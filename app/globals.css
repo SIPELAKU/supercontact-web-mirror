@@ -356,6 +356,47 @@
   }
 }
 
+/* Every other scroll area (the page, tables, dropdowns, modals) looks and
+   behaves like the sidebar's scrollbar-on-hover below: a slim rounded slate
+   thumb that shows only while the pointer is over it. Chrome does not repaint
+   a scrollbar on the scroller's OWN :hover, only on a parent's, hence
+   `:hover > *`: hovering the scroller hovers its parent too. The page's own
+   scrollbar is the root's, which has no parent: it shows while the pointer is
+   in the window. In @layer base so the utilities (scrollbar-on-hover,
+   scrollbar-hide) still win where they are used. */
+@layer base {
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background-color: transparent;
+  }
+  :hover > ::-webkit-scrollbar-thumb,
+  html:hover::-webkit-scrollbar-thumb {
+    background-color: var(--color-slate-300);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--color-slate-400);
+  }
+  /* Firefox has no ::-webkit-scrollbar. */
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: transparent transparent;
+    }
+    :hover > *,
+    html:hover {
+      scrollbar-color: var(--color-slate-300) transparent;
+    }
+  }
+}
+
 /* A slim, rounded scrollbar that shows only while the pointer is anywhere on
    a parent marked `scrollbar-hover-zone` (e.g. the whole sidebar). Put the
    two on different elements: Chrome ignores the scroller's own :hover for its

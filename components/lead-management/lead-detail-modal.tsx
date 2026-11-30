@@ -8,7 +8,6 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { updateLead, UpdateLeadData, User } from "@/lib/api";
-import { useUsers } from "@/lib/hooks/useUsers";
 import { Lead } from "@/lib/models/types";
 import { AppInput } from "@/components/ui/app-input";
 import { AppSelect } from "@/components/ui/app-select";
@@ -19,6 +18,7 @@ import { logger } from "../../lib/utils/logger";
 import { notify } from "@/lib/notifications";
 import { useAuth } from "@/lib/context/AuthContext";
 import { LockedContactField, LOCKED_FIELD_LABELS } from "./LockedContactField";
+import { LeadAssigneePicker } from "./LeadAssigneePicker";
 import { useActiveSalesChannels } from "@/lib/hooks/useCommercialContext";
 
 //export type LeadStatus = "New" | "Contacted" | "Qualified" | "Proposal" | "Closed - Won" | "Closed - Lost";
@@ -71,12 +71,9 @@ export default function LeadDetailModal({ open, onOpenChange, lead }: LeadDetail
   const { getToken } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [showUserDropdown, setShowUserDropdown] = useState(false);
   const [selectedUserId, setSelectedUserId] = useState<string>("");
   const [assignedToName, setAssignedToName] = useState<string>("");
   const queryClient = useQueryClient();
-  // lead_assignee: Staff only see themselves, Admin / Manager see everyone.
-  const { data: usersResponse } = useUsers(1, 10, undefined, undefined, undefined, "lead_assignee");
   const { data: salesChannelPage } = useActiveSalesChannels({ enabled: open });
 
   const [form, setForm] = useState<FormData>({
@@ -138,19 +135,13 @@ export default function LeadDetailModal({ open, onOpenChange, lead }: LeadDetail
     setSelectedUserId(user.id);
     setAssignedToName(user.fullname);
     updateField("assignedTo", user.id);
-    setShowUserDropdown(false);
   };
 
   const handleAssignedToChange = (value: string) => {
     setAssignedToName(value);
     setSelectedUserId("");
     updateField("assignedTo", "");
-    setShowUserDropdown(value.length > 0);
   };
-
-  const filteredUsers = usersResponse?.data?.users?.filter(user =>
-    user.fullname.toLowerCase().includes(assignedToName.toLowerCase())
-  ) || [];
 
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
@@ -395,41 +386,13 @@ export default function LeadDetailModal({ open, onOpenChange, lead }: LeadDetail
               {/* Assigned To with Autocomplete */}
               <div className="space-y-2 relative">
                 <Label className="text-sm font-medium text-gray-700">Assigned To</Label>
-                <AppInput
-                  type="text"
-                  placeholder="Search and select user"
-                  value={assignedToName}
-                  onChange={(e) => handleAssignedToChange(e.target.value)}
-                  onFocus={() => setShowUserDropdown(assignedToName.length > 0)}
-                  onBlur={() => setTimeout(() => setShowUserDropdown(false), 200)}
+                <LeadAssigneePicker
+                  name={assignedToName}
+                  onNameChange={handleAssignedToChange}
+                  onSelect={handleUserSelect}
                   error={!!errors.assignedTo}
                   helperText={errors.assignedTo}
-                  isBgWhite
-                  height="48px"
-                  rounded="8px"
                 />
-
-                {/* User Dropdown */}
-                {showUserDropdown && filteredUsers.length > 0 && (
-                  <div className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-60 overflow-y-auto">
-                    {filteredUsers.slice(0, 5).map((user) => (
-                      <div
-                        key={user.id}
-                        // Same as the contact picker above: select on
-                        // mousedown so the input's blur cannot swallow it.
-                        onMouseDown={(e) => {
-                          e.preventDefault();
-                          handleUserSelect(user);
-                        }}
-                        className="px-4 py-3 hover:bg-gray-50 cursor-pointer border-b border-gray-100 last:border-b-0"
-                      >
-                        <div className="font-medium text-gray-900">{user.fullname}</div>
-                        <div className="text-sm text-gray-500">{user.email}</div>
-                        <div className="text-sm text-gray-500 capitalize">{user.position}</div>
-                      </div>
-                    ))}
-                  </div>
-                )}
               </div>
             </div>
 

@@ -170,7 +170,10 @@ export function TicketDashboardPanel() {
                                 <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" vertical={false} />
                                 <XAxis dataKey="label" tick={{ fontSize: 12 }} />
                                 <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
-                                <RechartsTooltip />
+                                {/* Each bar is coloured by its Cell, so the Bar has no fill
+                                    and Recharts would write the value in black - unreadable
+                                    in dark mode. Use the card's own text colour instead. */}
+                                <RechartsTooltip itemStyle={{ color: "inherit" }} />
                                 <Bar dataKey="count" radius={[4, 4, 0, 0]} maxBarSize={48}>
                                     {(volume?.by_priority || []).map((entry, idx) => (
                                         <Cell key={idx} fill={PRIORITY_COLORS[entry.label] || PRIMARY_COLOR} />

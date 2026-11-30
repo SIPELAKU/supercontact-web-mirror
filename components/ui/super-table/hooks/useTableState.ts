@@ -89,11 +89,11 @@ export function useTableState<TData extends object>(
   );
 
   // ─── DEBOUNCE GLOBAL SEARCH LOGIC ─────────────────────────────────
-  // 300ms, down from 500. Previously the table also blanked to a skeleton on
-  // every keystroke-triggered refetch, so a longer pause hid the flashing;
-  // with keepPreviousData in place the old rows stay put and a shorter debounce
-  // just reads as faster.
-  const debounceTime = props.features?.globalFilterDebounce ?? 300;
+  // 500ms. 300ms was shorter than the pause between keys of normal typing
+  // (~300-400ms), so "tanaka" sent six requests (t, ta, tan, ...) instead of
+  // one. The old rows stay put while the search runs (keepPreviousData), so
+  // the longer wait does not flash the table.
+  const debounceTime = props.features?.globalFilterDebounce ?? 500;
   
   // The first debounce tick is the mount itself, not a search. It must NOT
   // reset the page, or a deep link like `?p=3&q=budi` would land on page 1

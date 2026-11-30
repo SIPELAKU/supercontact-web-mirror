@@ -9,6 +9,118 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.153.6] - 2026-11-30
+
+### Detail Versi 1.153.6
+
+#### ✨ Ping Kehadiran Agen agar Status Otomatis Offline
+
+- **Deskripsi:**
+  - **Masalah:** status agen (Online/Away/Offline) hanya berubah kalau agen menekan tombolnya sendiri di Workspace. Agen yang sudah logout atau menutup browser tetap terbaca Online, jadi fotonya tetap tampil di web widget dan ia tetap bisa mendapat chat dari routing.
+  - **Perbaikan (bersama BE):** dashboard sekarang mengirim ping `POST /agents/me/presence/heartbeat` (tanpa body) saat dibuka, lalu setiap 60 detik:
+    - `lib/hooks/usePresenceHeartbeat.ts` (baru), dipasang di `components/layout/AuthenticatedLayout.tsx`, jadi berlaku di **semua halaman dashboard**, bukan hanya Workspace;
+    - hanya untuk user dengan permission `omnichannel:use`, sama dengan tombol presence. Kalau BE tetap membalas 403, ping berhenti sampai halaman dimuat ulang;
+    - tetap jalan di tab yang tersembunyi: browser memperlambat timer sampai ±1× per menit, masih di dalam batas BE 3 menit;
+    - berhenti saat logout; ping yang gagal diabaikan tanpa toast; beberapa tab sekaligus tidak masalah;
+    - `lib/api/agents.ts` → `sendPresenceHeartbeat()`; `AgentProfile` mendapat field `last_seen_at`.
+  - Tombol Online/Away/Offline tidak berubah. Ping hanya mencatat waktu; status pilihan agen tetap.
+  - **Rollout:** aturan BE "online = status Online + ping < 180 detik" masih dikunci saklar `AGENT_PRESENCE_HEARTBEAT_REQUIRED` (default mati). **Setelah versi ini live, kabari BE untuk menyalakan saklarnya.** Sebelum endpoint BE ter-deploy, ping dibalas 404 tanpa efek apa pun ke pengguna.
+
+- **🧪 Testing:**
+  - `tsc --noEmit` bersih, ESLint 4 file: tidak ada masalah.
+  - Tes browser `/contact` dengan API tiruan: user dengan `omnichannel:use` mengirim ping saat halaman dibuka lalu di detik ke-63 (satu interval). User tanpa permission itu: 0 ping dalam 31 detik. Di mode dev, ping pertama terkirim dua kali karena React Strict Mode; di build produksi hanya sekali.
+  - **Cek manual (setelah BE live):**
+    - buka dashboard → tab Network menunjukkan `POST …/agents/me/presence/heartbeat` setiap ±60 detik, termasuk di halaman selain Workspace;
+    - logout → ping berhenti;
+    - setelah saklar BE menyala: set Online, tutup browser, tunggu ±3 menit → foto agen hilang dari widget.
+
+---
+
+## [1.153.5] - 2026-11-30
+
+### Detail Versi 1.153.5
+
+#### 💄 Semua Scrollbar Seperti Scrollbar Sidebar
+
+- **Deskripsi:**
+  - **Masalah (feedback PO):** scrollbar halaman dan tabel (misalnya Products) masih bawaan browser: lebar, kotak, dan selalu tampil. Ini tidak konsisten dengan sidebar, yang sejak 1.151.3 memakai scrollbar tipis yang hanya muncul saat kursor di atasnya.
+  - **Perbaikan:** `app/globals.css` → satu aturan global di `@layer base` untuk **semua** area scroll (halaman, tabel vertikal/horizontal, dropdown, modal, panel):
+    - tipis 6 px, bulat, warna slate seperti sidebar, dan ikut mode gelap;
+    - **hanya muncul saat kursor di atas area tersebut**. Scrollbar halaman muncul selama kursor ada di dalam jendela;
+    - warnanya sedikit lebih gelap saat scrollbar itu sendiri di-hover;
+    - lebarnya tetap dicadangkan, jadi isi tidak bergeser saat scrollbar muncul, dan scroll dengan mouse/touchpad/keyboard tetap jalan saat scrollbar tersembunyi;
+    - Firefox: `scrollbar-width: thin` dengan aturan hover yang sama.
+  - **Catatan teknis:** Chrome tidak menggambar ulang scrollbar saat elemen yang di-scroll itu sendiri di-hover, hanya saat induknya di-hover. Karena itu aturannya `:hover > ::-webkit-scrollbar-thumb` (meng-hover area scroll berarti juga meng-hover induknya). Utility yang sudah ada (`scrollbar-on-hover` di sidebar, `scrollbar-hide`) tetap berlaku karena berada di layer utilities.
+
+- **🧪 Testing:**
+  - Tes Chrome headless di `/sales/product` (40 produk tiruan): kursor di sidebar → scrollbar tabel tidak terlihat, scrollbar halaman tipis terlihat; kursor di tabel → scrollbar vertikal dan horizontal tabel muncul tipis dan bulat. Tidak ada elemen yang memakai `scrollbar-width`/`scrollbar-color` standar, yang bisa mematikan gaya ini di Chrome.
+  - **Cek manual:** Products, Contacts, dropdown panjang, modal panjang, dan mode gelap: scrollbar tersembunyi sampai kursor masuk area, lalu muncul tipis dan bulat.
+
+---
+
+## [1.153.4] - 2026-11-30
+
+### Detail Versi 1.153.4
+
+#### 🐛 Pencarian Tabel Mengirim Request di Setiap Huruf
+
+- **Deskripsi:**
+  - **Masalah:** di tabel yang mencari ke server (misalnya `/contact?q=tanaka`), mengetik dengan kecepatan normal mengirim satu request per huruf: `t`, `ta`, `tan`, `tana`, `tanak`, `tanaka`. Debounce sebenarnya ada, tapi hanya 300 ms, lebih pendek dari jeda antarhuruf orang mengetik biasa (±300–400 ms).
+  - **Perbaikan:** `components/ui/super-table/hooks/useTableState.ts` → debounce pencarian default SuperTable naik dari **300 ms** ke **500 ms**. Berlaku untuk semua tabel SuperTable (Contact, Leads, Recipients, dll.); belum ada tabel yang mengatur `globalFilterDebounce` sendiri. Baris lama tetap tampil selama pencarian berjalan, jadi tabel tidak berkedip.
+
+- **🧪 Testing:**
+  - Tes browser `/contact` dengan API tiruan, mengetik "tanaka":
+
+    | Jeda antarhuruf | Sebelum | Sesudah |
+    |---|---|---|
+    | 120 ms | 1 request | 1 request |
+    | 400 ms | 6 request | **1 request** |
+  - **Cek manual:** buka `/contact`, ketik nama dengan kecepatan biasa, dan lihat tab Network: hanya satu request `/contacts?...&search=` setelah berhenti mengetik.
+
+---
+
+## [1.153.3] - 2026-11-30
+
+### Detail Versi 1.153.3
+
+#### 🐛 Assigned To Lead: Daftar Orang Langsung Muncul Tanpa Mengetik
+
+- **Deskripsi:**
+  - **Masalah (feedback PO):**
+    - di **Detail Lead**, dropdown Assigned To baru muncul setelah pengguna mengetik. Klik pada field yang kosong atau yang sudah berisi nama assignee tidak menampilkan apa pun;
+    - di **Create Lead** dan **Detail Lead**, hanya 10 user pertama yang diambil lalu disaring di browser. User ke-11 dan seterusnya tidak pernah muncul walaupun namanya diketik lengkap.
+  - **Perbaikan:** komponen bersama baru `components/lead-management/LeadAssigneePicker.tsx`, dipakai oleh `add-lead-form.tsx` dan `lead-detail-modal.tsx`:
+    - saat field diklik/fokus, langsung tampil **5 orang teratas** tanpa perlu mengetik, termasuk saat field sudah berisi nama assignee saat ini;
+    - saat mengetik, pencarian dikirim ke API (`GET /users?search=…&limit=5&scope=lead_assignee`, jeda 300 ms), jadi semua anggota perusahaan bisa dicari;
+    - aturan scope tetap: Admin/Manager melihat semua anggota, role lain hanya dirinya sendiri;
+    - tampilan baris tetap sama (nama, email, posisi), juga pesan Loading, error, dan "No users found";
+    - logika daftar user lama di kedua form dihapus.
+
+- **🧪 Testing:**
+  - `tsc --noEmit` bersih; ESLint pada 3 file: 0 error (1 warning lama di `add-lead-form.tsx`, bukan dari perubahan ini).
+  - **Cek manual:**
+    - Create Lead → klik Assigned To tanpa mengetik → 5 orang muncul → pilih satu → tersimpan.
+    - Detail Lead → klik Assigned To (berisi nama assignee) → 5 orang muncul → ketik nama user yang tidak ada di 5 teratas → user itu muncul → pilih → Save.
+    - Login sebagai Staff → daftar hanya berisi dirinya sendiri.
+
+---
+
+## [1.153.2] - 2026-11-30
+
+### Detail Versi 1.153.2
+
+#### 🐛 Teks Tooltip "Volume by Priority" Tidak Terlihat di Mode Gelap
+
+- **Deskripsi:**
+  - **Masalah (feedback PO):** di Support › Analytics tab Tickets (`/support/analytics`, juga `/support/tickets/dashboard`), grafik **Volume by Priority** menampilkan tooltip yang angkanya (`count : 61`) berwarna hitam di atas latar gelap, jadi tidak terbaca.
+  - **Penyebab:** setiap batang diberi warna sendiri lewat `Cell` (Low biru, Medium oranye, dst.), sehingga `Bar` tidak punya warna dasar. Recharts lalu memakai hitam untuk teks nilai di tooltip. Grafik lain tidak kena karena `Bar`-nya punya `fill`.
+  - **Perbaikan:** `components/support/tickets/dashboard/TicketDashboardClient.tsx` → tooltip grafik ini memakai `itemStyle={{ color: "inherit" }}`, jadi teksnya mengikuti warna teks kartu: terang di mode gelap, gelap di mode terang.
+
+- **🧪 Testing:**
+  - **Cek manual:** `/support/analytics` tab Tickets, mode gelap → arahkan kursor ke batang Low/Medium/High/Urgent → label dan `count : N` terbaca. Ulangi di mode terang → teks tetap gelap dan terbaca.
+
+---
+
 ## [1.153.1] - 2026-11-30
 
 ### Detail Versi 1.153.1

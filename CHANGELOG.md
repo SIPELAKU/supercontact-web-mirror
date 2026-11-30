@@ -9,6 +9,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.153.1] - 2026-11-30
+
+### Detail Versi 1.153.1
+
+#### 🔧 Sembunyikan Kembali Tombol Light/Dark Sebelum Rilis ke PROD
+
+- **Deskripsi:**
+  - **Tujuan:** mode gelap belum selesai dicek di semua halaman. Selama ini tombolnya sengaja ditampilkan di DEV (`themeSwitch: false`) supaya progresnya bisa dilihat. Sebelum naik ke PROD, tombol itu disembunyikan lagi.
+  - **Perubahan:** `lib/config/featureFlags.ts` → `HIDDEN_FEATURES.themeSwitch: true`.
+  - **Dampak bagi pengguna:**
+    - tombol Light/Dark di Topbar tidak tampil;
+    - aplikasi selalu tampil terang, termasuk bagi pengguna yang sebelumnya sudah memilih Dark (pilihan yang tersimpan di browser diabaikan selama tombol disembunyikan, dan akan berlaku lagi saat tombol ditampilkan);
+    - skrip awal yang memasang mode gelap sebelum halaman tampil tidak dimuat, jadi tidak ada kedipan gelap saat halaman dibuka;
+    - pekerjaan mode gelap yang sudah ada (1.148.0–1.151.3) tetap di kode dan tidak berpengaruh selama tombol disembunyikan.
+  - **Untuk menampilkan lagi:** ubah kembali ke `themeSwitch: false` (atau hapus barisnya) setelah semua halaman selesai dicek dalam mode gelap.
+
+- **🧪 Testing:**
+  - Vitest `lib/utils/theme.test.ts`: 10/10 lulus, termasuk "the switch is hidden for now" yang sebelumnya gagal selama tombol ditampilkan di DEV, dan "a hidden switch keeps everything light, whatever was saved".
+  - **Cek manual:** buka halaman aplikasi mana pun → tombol bulan/matahari di Topbar tidak ada dan halaman terang. Di browser yang sebelumnya memakai Dark, halaman juga harus terang.
+
+---
+
 ## [1.153.0] - 2026-11-27
 
 ### Detail Versi 1.153.0

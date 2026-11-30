@@ -321,6 +321,26 @@ export async function fetchMyPresence(token: string): Promise<AgentProfile> {
   return json.data || json;
 }
 
+/**
+ * POST /agents/me/presence/heartbeat (no body): "this agent still has the
+ * dashboard open". Only the time is recorded; the status the agent chose
+ * (Online/Away/Offline) is unchanged. Once the BE turns on
+ * AGENT_PRESENCE_HEARTBEAT_REQUIRED, an Online agent without a ping for 3
+ * minutes reads as offline (widget avatars, routing, agent lists).
+ * Never throws: returns the HTTP status, or 0 when the request failed.
+ */
+export async function sendPresenceHeartbeat(token: string): Promise<number> {
+  try {
+    const res = await fetchWithTimeout(`${ME_BASE}/presence/heartbeat`, {
+      method: "POST",
+      headers: authHeaders(token),
+    });
+    return res.status;
+  } catch {
+    return 0;
+  }
+}
+
 /** PUT /agents/me/presence body { status } -> { data: AgentProfile }. */
 export async function setMyPresence(
   token: string,

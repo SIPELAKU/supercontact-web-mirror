@@ -8,9 +8,10 @@ import Sidebar from './Sidebar';
 import Topbar from './Topbar';
 import WhatsAppFloatingButton from './WhatsAppFloatingButton';
 import { ImportProgressDock } from '@/components/import-history/ImportProgressDock';
+import { usePresenceHeartbeat } from '@/lib/hooks/usePresenceHeartbeat';
 
 export default function AuthenticatedLayout({ children }: { children: React.ReactNode }) {
-  const { isAuthenticated, loading } = useAuth();
+  const { isAuthenticated, loading, hasPermission } = useAuth();
   const pathname = usePathname();
   const router = useRouter();
 
@@ -43,6 +44,12 @@ export default function AuthenticatedLayout({ children }: { children: React.Reac
     pathname?.startsWith('/solusi/operasional') ||
     pathname?.startsWith('/solusi/integrasi-sales-marketing') ||
     pathname?.startsWith('/blog');
+
+  // "Still here" pings for the agent presence, on every dashboard page, only
+  // for users who can take chats (same permission as the presence switch).
+  usePresenceHeartbeat(
+    isAuthenticated && !loading && !isAuthRoute && hasPermission('omnichannel:use')
+  );
 
   // Redirect unauthenticated users to login (except for auth routes)
   useEffect(() => {

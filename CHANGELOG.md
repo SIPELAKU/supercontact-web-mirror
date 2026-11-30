@@ -9,6 +9,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.153.6] - 2026-11-30
+
+### Detail Versi 1.153.6
+
+#### ✨ Ping Kehadiran Agen agar Status Otomatis Offline
+
+- **Deskripsi:**
+  - **Masalah:** status agen (Online/Away/Offline) hanya berubah kalau agen menekan tombolnya sendiri di Workspace. Agen yang sudah logout atau menutup browser tetap terbaca Online, jadi fotonya tetap tampil di web widget dan ia tetap bisa mendapat chat dari routing.
+  - **Perbaikan (bersama BE):** dashboard sekarang mengirim ping `POST /agents/me/presence/heartbeat` (tanpa body) saat dibuka, lalu setiap 60 detik:
+    - `lib/hooks/usePresenceHeartbeat.ts` (baru), dipasang di `components/layout/AuthenticatedLayout.tsx`, jadi berlaku di **semua halaman dashboard**, bukan hanya Workspace;
+    - hanya untuk user dengan permission `omnichannel:use`, sama dengan tombol presence. Kalau BE tetap membalas 403, ping berhenti sampai halaman dimuat ulang;
+    - tetap jalan di tab yang tersembunyi: browser memperlambat timer sampai ±1× per menit, masih di dalam batas BE 3 menit;
+    - berhenti saat logout; ping yang gagal diabaikan tanpa toast; beberapa tab sekaligus tidak masalah;
+    - `lib/api/agents.ts` → `sendPresenceHeartbeat()`; `AgentProfile` mendapat field `last_seen_at`.
+  - Tombol Online/Away/Offline tidak berubah. Ping hanya mencatat waktu; status pilihan agen tetap.
+  - **Rollout:** aturan BE "online = status Online + ping < 180 detik" masih dikunci saklar `AGENT_PRESENCE_HEARTBEAT_REQUIRED` (default mati). **Setelah versi ini live, kabari BE untuk menyalakan saklarnya.** Sebelum endpoint BE ter-deploy, ping dibalas 404 tanpa efek apa pun ke pengguna.
+
+- **🧪 Testing:**
+  - `tsc --noEmit` bersih, ESLint 4 file: tidak ada masalah.
+  - Tes browser `/contact` dengan API tiruan: user dengan `omnichannel:use` mengirim ping saat halaman dibuka lalu di detik ke-63 (satu interval). User tanpa permission itu: 0 ping dalam 31 detik. Di mode dev, ping pertama terkirim dua kali karena React Strict Mode; di build produksi hanya sekali.
+  - **Cek manual (setelah BE live):**
+    - buka dashboard → tab Network menunjukkan `POST …/agents/me/presence/heartbeat` setiap ±60 detik, termasuk di halaman selain Workspace;
+    - logout → ping berhenti;
+    - setelah saklar BE menyala: set Online, tutup browser, tunggu ±3 menit → foto agen hilang dari widget.
+
+---
+
 ## [1.153.5] - 2026-11-30
 
 ### Detail Versi 1.153.5

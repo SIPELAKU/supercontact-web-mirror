@@ -9,6 +9,1078 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.153.1] - 2026-11-30
+
+### Detail Versi 1.153.1
+
+#### 🔧 Sembunyikan Kembali Tombol Light/Dark Sebelum Rilis ke PROD
+
+- **Deskripsi:**
+  - **Tujuan:** mode gelap belum selesai dicek di semua halaman. Selama ini tombolnya sengaja ditampilkan di DEV (`themeSwitch: false`) supaya progresnya bisa dilihat. Sebelum naik ke PROD, tombol itu disembunyikan lagi.
+  - **Perubahan:** `lib/config/featureFlags.ts` → `HIDDEN_FEATURES.themeSwitch: true`.
+  - **Dampak bagi pengguna:**
+    - tombol Light/Dark di Topbar tidak tampil;
+    - aplikasi selalu tampil terang, termasuk bagi pengguna yang sebelumnya sudah memilih Dark (pilihan yang tersimpan di browser diabaikan selama tombol disembunyikan, dan akan berlaku lagi saat tombol ditampilkan);
+    - skrip awal yang memasang mode gelap sebelum halaman tampil tidak dimuat, jadi tidak ada kedipan gelap saat halaman dibuka;
+    - pekerjaan mode gelap yang sudah ada (1.148.0–1.151.3) tetap di kode dan tidak berpengaruh selama tombol disembunyikan.
+  - **Untuk menampilkan lagi:** ubah kembali ke `themeSwitch: false` (atau hapus barisnya) setelah semua halaman selesai dicek dalam mode gelap.
+
+- **🧪 Testing:**
+  - Vitest `lib/utils/theme.test.ts`: 10/10 lulus, termasuk "the switch is hidden for now" yang sebelumnya gagal selama tombol ditampilkan di DEV, dan "a hidden switch keeps everything light, whatever was saved".
+  - **Cek manual:** buka halaman aplikasi mana pun → tombol bulan/matahari di Topbar tidak ada dan halaman terang. Di browser yang sebelumnya memakai Dark, halaman juga harus terang.
+
+---
+
+## [1.153.0] - 2026-11-27
+
+### Detail Versi 1.153.0
+
+#### ✨ Add Deal Multi-Produk + Rekomendasi Produk AI
+
+- **Deskripsi:**
+  - **Tujuan:** satu Client/Lead bisa langsung mendapat banyak produk dalam satu kali simpan. Setiap produk menjadi kartu pipeline sendiri di kolom stage masing-masing. Produk bisa diambil dari rekomendasi AI untuk lead tersebut.
+  - **Alur baru Add Deal** (tombol **Add Deal** di Pipeline):
+    1. **Step 1 – Client:** pilih Client/Account (lead Contacted/Qualified, sama seperti sebelumnya) dan Assign To (terisi otomatis dari PIC lead; hanya Admin/Manager yang bisa mengganti), lalu **Next step**.
+    2. **Step 2 – Products:**
+       - tombol **AI Recommendation Product** membuka dropdown berisi input **jumlah rekomendasi** (1–20, default 3) dengan tombol panah → untuk mengambil rekomendasi. Setiap rekomendasi menampilkan nama produk, SKU, dan alasannya, dengan tombol **Add**. Di bawahnya ada keterangan sumber (diurutkan AI, atau berdasarkan riwayat penjualan bila AI sedang tidak tersedia) dan tombol **Refresh** untuk menghitung ulang tanpa cache;
+       - tombol **+ Add Product** membuka form produk (SKU, Product Name, Deal Stage, Expected Close Date, Quantity, Probability of Close Won, Notes) dengan aturan yang sama seperti form lama. **Cancel** kembali ke daftar, **Add to deal** memasukkan produk ke daftar (belum disimpan);
+       - produk yang ditambahkan dari rekomendasi AI langsung masuk ke daftar, tetapi baru berisi produknya. Barisnya diberi tanda kuning **"Complete the data: Deal Stage, Expected Close Date, Probability"** sampai datanya dilengkapi. Klik baris (atau ikon pensil) untuk mengedit, ikon tempat sampah untuk menghapus;
+       - satu produk hanya bisa masuk sekali: di dropdown AI tombolnya berubah menjadi "Added", dan di pilihan SKU produk itu bertanda "Already added" dan tidak bisa dipilih;
+       - **Save deals** baru mengirim data jika semua produk sudah lengkap. Jika ada yang belum lengkap, baris tersebut diberi garis kuning dan muncul pesan "Complete the marked products first".
+    3. Setelah berhasil: muncul "N deals created", board dimuat ulang sehingga semua kartu baru langsung tampil, dan dialog tertutup.
+  - **Tampilan AI** (warna logo SmartSales, biru `#5479EE` ke hijau `#5BC557`; ujung hijaunya tetap dicampur biru supaya teks putih terbaca):
+    - tombol **AI Recommendation Product** dan tombol panah → bergradasi biru-hijau; garis tipis biru-hijau di atas dropdown;
+    - **saat memproses:** cincin biru-hijau berputar dengan ikon ✨, judul "AI is finding the best products…", dan baris status yang berganti sesuai yang memang dibaca BE (profil lead, chat terakhir, deal Won di perusahaan serupa, katalog, lalu pemeringkatan). Kartu placeholder disapu cahaya biru-hijau, garis atas dropdown berjalan seperti progress bar, dan tombol utama ikut berkilau;
+    - **hasil:** kartu muncul satu per satu (naik dan memudar masuk). Hasil AI diberi judul "AI picks for this lead" dan tepi kiri kartu bergradasi;
+    - **bila AI tidak dipakai** (`source: "rule_fallback"`): muncul kotak kuning "AI is unavailable right now, so these are ranked from your sales history and catalogue. Use Refresh to try the AI again.", dan tepi kartu abu-abu. Menurut kode BE, ini terjadi bila LLM perusahaan belum dikonfigurasi, panggilan AI gagal/timeout, atau jawabannya tidak valid; penyebab persisnya tidak dikirim ke FE. Hasil fallback ikut ter-cache 1 jam, jadi Refresh berguna untuk mencoba AI lagi;
+    - **di HP:** padding dialog dan judul lebih kecil; tombol AI Recommendation Product dan + Add Product selebar layar dan bertumpuk, teksnya tetap satu baris; nama client dan "Assigned to …" di dua baris dengan "Change" tetap di kanan; tombol Cancel/Next step dan Back/Save deals sama lebar. Mulai ukuran tablet (`sm`) tata letaknya seperti di desktop;
+    - semua animasi mati untuk pengguna yang mengaktifkan "kurangi gerakan" (`prefers-reduced-motion`). Utilitasnya (`ai-gradient`, `ai-gradient-text`, `ai-shimmer`, `ai-orbit`, `ai-rise`) ada di `app/globals.css`.
+  - **Aturan yang tetap dijaga:** tanggal close tidak boleh di masa lalu; jika ada produk dengan stage Won/Lost, muncul satu konfirmasi sebelum disimpan; menutup dialog yang sudah berisi client/produk meminta konfirmasi; maksimal 50 produk per simpan (batas BE).
+  - **Jika simpan gagal:** BE menyimpan semua atau tidak sama sekali. Error yang menyebut produk tertentu (misalnya produk tidak ditemukan, atau error validasi per item) ditampilkan di baris produk itu; error lain ditampilkan di atas daftar. Rekomendasi yang gagal dimuat tidak memblokir form: produk tetap bisa ditambah lewat + Add Product.
+  - **Update Pipeline** (klik kartu) tetap form satu deal seperti sebelumnya. Bagian khusus Add di form itu (pemilih lead dan pencarian SKU) dipindahkan ke komponen bersama, sehingga Add dan Update memakai field yang sama.
+  - **API:** `GET /pipelines/recommended-products?lead_id=&limit=&refresh=` dan `POST /pipelines/bulk` (`client_account`, `lead_id`, `assigned_to`, `items[]`).
+  - File: `components/pipeline/add-deal/` (baru: `AddDealsDialog.tsx`, `AiRecommendationButton.tsx`, `DealItemForm.tsx`, `DealItemList.tsx`, `DealFormParts.tsx`, `dealItems.ts` + test), `components/pipeline/AddDealModal.tsx` (kini khusus Update), `components/pipeline/pipeline-board/PipelineBoard.tsx`, `lib/api/pipelines.ts`, `lib/store/pipeline/index.ts`, `app/globals.css` (utilitas `ai-*`).
+  - **Rilis:** membutuhkan API **≥ 1.172.0** di environment tujuan (DEV sudah 1.172.0 sejak 27 Nov 2026 sore).
+
+- **🧪 Testing:**
+  - Vitest `dealItems.test.ts`: 12 tes lulus (produk dari AI wajib dilengkapi, tanggal hari ini boleh dan kemarin tidak, qty bilangan bulat > 0, probability wajib, produk ganda, bentuk body bulk termasuk `assigned_to` kosong dan notes kosong → null, format tanggal lokal, batas jumlah rekomendasi 1–20, pemetaan error 422 per `loc`, 404 per `details.index`, dan error umum).
+  - Chrome headless dengan API mock, 20/20 cek lulus: step 1 dan error "Client is required", Assign To terisi dari lead, step 2 kosong, dropdown memanggil `limit=3` lalu `limit=5` dan Refresh mengirim `refresh=true`, input 25 menonaktifkan panah, alasan dan keterangan sumber tampil, tombol Added, Escape hanya menutup dropdown, baris AI meminta data yang kurang, Save deals tertahan (tidak ada POST) dan baris bergaris kuning, Delete, Edit Product menampilkan field yang kurang, Cancel, form + Add Product menampilkan error wajib, dan SKU yang sudah ada tertanda "Already added".
+  - tsc bersih, lint file yang diubah bersih, vitest 1241/1242 (yang gagal `theme.test.ts` karena `themeSwitch: false` sengaja di dev, tidak terkait).
+  - Tampilan AI dicek dengan screenshot Chrome (API mock, jawaban AI diperlambat 3,5 detik): kondisi memproses, hasil AI, dan hasil fallback.
+  - Belum dites: simpan sampai `201` di browser dengan data nyata (bentuk body dicek di vitest) dan tes manual dengan data DEV.
+
+---
+
+## [1.152.3] - 2026-11-27
+
+### Detail Versi 1.152.3
+
+#### 💄 Tombol Kembali Seragam di Semua Halaman Detail
+
+- **Deskripsi:**
+  - **Masalah:** halaman detail/turunan punya tombol kembali dengan bentuk dan posisi berbeda-beda: tombol "← Back" di kanan header (Email Campaign detail, New/Edit), baris tombol sendiri di bawah header ("← Back to Magnets" di Smart Capture detail, "← Back to Templates" di WA Template detail, "← Back to Group Broadcasting" di WA Group Broadcasting detail), link biru "← Key People" di profil Key People, sementara halaman detail lain tidak punya tombol kembali sama sekali (hanya breadcrumb).
+  - **Perbaikan:**
+    - komponen baru `components/ui/back-button.tsx` (`BackButton` + `useResolvedHref`): panah ← kotak 36px dengan tooltip. Bila berupa link, daftar yang dituju kembali ke halaman/pencarian/urutan terakhir (sama seperti breadcrumb). Bila halaman harus bertanya dulu (perubahan belum disimpan), memakai `onBack`;
+    - `PageHeader` memakai `BackButton` dan mendapat prop `onBack`; `SettingsPageHeader` mendapat `backHref`/`backLabel` dengan panah yang sama;
+    - tombol kembali lama diganti panah di header: Email Campaign detail, Email Campaign New/Edit (konfirmasi perubahan belum disimpan tetap muncul), Smart Capture detail, WA Template detail, WA Group Broadcasting detail (padding halamannya juga disamakan dengan halaman standar), Settings › Key People profil;
+    - panah baru di halaman detail yang sebelumnya hanya punya breadcrumb: Contact detail, Ticket detail, Mailing List detail, Quotation builder/detail, WA Create Template, Settings › Organization detail, Segmen Pelanggan detail, Daftar Harga detail, serta Data Intelligence ICP detail, Company profile, dan Prospect profile.
+  - **Tidak diubah:** tombol "Back to …" di tampilan error/tidak ditemukan (itu tombol utama di sana), layar kerja penuh (Omnichannel conversation, Flow Studio, Workspace di HP), dan link keluar wizard ICP.
+  - File: `components/ui/back-button.tsx` (baru), `components/ui/page-header.tsx`, `lib/types/Pipeline.ts`, `components/settings/SettingsPageHeader.tsx`, `components/email-marketing/campaigns/{CampaignDetailClient,CampaignComposer}.tsx`, `components/email-marketing/mailing-lists/MailingListDetailClient.tsx`, `components/smart-capture/detail/SmartCaptureDetailClient.tsx`, `components/whatsapp-marketing/templates/{detail/TemplateDetailClient,create/CreateTemplateClient}.tsx`, `app/(app)/whatsapp-marketing/group-broadcasting/[id]/page.tsx`, `components/omnichannel/key-people/KeyPersonProfileClient.tsx`, `app/(app)/settings/{organization/[id],sales/customer-segments/[id],sales/price-lists/[id]}/page.tsx`, `components/contact/detail/ContactDetailClient.tsx`, `components/support/tickets/detail/TicketDetailClient.tsx`, `components/quotation/QuotationFormClient.tsx`, `app/(app)/data-intelligence/icp/[id]/page.tsx`, `components/data-intelligence/{company-profile/CompanyProfile360Client,prospecting/ProspectProfileClient}.tsx`.
+
+- **🧪 Testing:**
+  - tsc bersih; lint pada file yang diubah tidak ada temuan baru.
+  - Cek otomatis di browser untuk tombol kembali dihentikan di tengah jalan (terlalu lama), jadi belum ada hasil browser untuk versi ini.
+  - Belum dites manual.
+
+---
+
+## [1.152.2] - 2026-11-27
+
+### Detail Versi 1.152.2
+
+#### 💄 Header Halaman Seragam: Smart Capture, Knowledge Base, Product Detail, dan Jarak Halaman Lain
+
+- **Deskripsi:**
+  - **Masalah:** header halaman Smart Capture berbeda dari halaman lain. Kartunya hanya selebar teks judul, tidak selebar halaman, dan jarak ke kartu statistik di bawahnya dua kali lebih besar. Saat diperiksa ke semua halaman, beberapa halaman lain juga tidak memakai header standar (`PageHeader`) dan membuat header sendiri tanpa kartu, serta beberapa halaman memakai padding yang berbeda.
+  - **Akar masalah:**
+    - Smart Capture: `PageHeader` dibungkus `div` flex-row. Di layar `sm` ke atas kartu menyusut ke lebar isinya, dan margin bawah kartu (24px) tidak bisa bergabung dengan jarak `space-y-6` karena ada di dalam flex, jadi jaraknya 48px. Dari 53 file yang memakai `PageHeader`, hanya ini yang dibungkus seperti itu;
+    - Smart Capture Add/Edit, KB Categories & sections, KB Fill placeholders, KB Template Gallery, KB New/Edit article, dan Product detail membuat header sendiri: judul lebih kecil, tanpa kartu, tanpa breadcrumb (kecuali Product), dan KB Categories/Placeholders/Template Gallery memakai lebar maksimal sendiri (`max-w-4xl`/`max-w-6xl`);
+    - Quotation (detail, form, approvals) memakai `p-6`, Omnichannel `py-8`, Notifications `p-4 md:p-8`, dan 4 halaman Data Intelligence (Compliance DSR, Suppression, Import Center, Data Sources) memakai `flex gap-4 p-4 md:p-8` sehingga jarak di bawah header 40px.
+  - **Perbaikan:**
+    - `PageHeader` mendapat dua prop opsional: `backHref`/`backLabel` (tombol panah kembali di kiri judul, di dalam kartu; daftar yang dituju kembali ke halaman/pencarian/urutan terakhir seperti link breadcrumb) dan `children` (isi tambahan di dalam kartu, di bawah judul). Halaman lama yang tidak memakainya tidak berubah;
+    - Smart Capture: pembungkus flex dihapus, kartu selebar halaman dan jarak ke kartu statistik 24px seperti halaman lain;
+    - semua halaman di atas sekarang memakai `PageHeader` dengan breadcrumb. **Tidak ada yang dihilangkan:** tombol kembali tetap ada (menjadi panah di kartu), subjudul, tombol aksi (Save As Draft, Publish And Finish, New category, History, Publish/Unpublish/Archive, Save, Delete, Ubah produk), badge status artikel, label "Read only", angka views/helpful artikel, SKU, chip produk (status, tipe, harga, satuan, kategori, jumlah varian), dan link "Varian dari" tetap tampil;
+    - KB Categories, Fill placeholders, dan Template Gallery sekarang selebar halaman seperti daftar KB;
+    - padding halaman Quotation, Omnichannel, Notifications, dan 4 halaman Data Intelligence disamakan dengan halaman standar (`px-4 sm:px-6 md:px-8 pt-6`), jadi posisi kartu header dan jarak di bawahnya sama di semua halaman.
+  - **Tidak diubah (memang berbeda):** halaman Settings (header sendiri di samping menu Settings), Support Workspace, Flow Studio, dan tampilan percakapan Omnichannel (layar kerja penuh tanpa header halaman). Tombol "Back to Magnets" di detail Smart Capture juga dibiarkan.
+  - File: `components/ui/page-header.tsx`, `lib/types/Pipeline.ts` (`PageHeaderProps`), `components/smart-capture/SmartCaptureClient.tsx`, `components/smart-capture/create/CreateSmartCaptureClient.tsx`, `components/knowledge/{KnowledgeCategoriesClient,KnowledgePlaceholdersClient,KbTemplateGallery,KnowledgeArticleEditorClient}.tsx`, `components/product/ProductDetailClient.tsx`, `app/(app)/sales/quotation/[id]/page.tsx`, `components/quotation/{QuotationApprovalsClient,QuotationFormClient}.tsx`, `components/omnichannel/OmnichannelClient.tsx`, `app/(app)/notifications/page.tsx`, `app/(app)/data-intelligence/compliance/{dsr,suppression}/page.tsx`, `components/data-intelligence/{imports/ImportCenterClient,sources/DataSourcesClient}.tsx`.
+
+- **🧪 Testing:**
+  - Chrome headless dengan API mock, 14 halaman, diukur terhadap halaman pembanding WhatsApp › Recipients (kartu selebar kolom, 24px di bawah topbar, jarak 24px ke blok berikutnya): Smart Capture, Smart Capture Add, KB Categories, Fill placeholders, Template Gallery, New article, Edit article, Product detail, Quotation approvals, Omnichannel, Notifications, Data Sources semuanya sama. Notifications 15px lebih sempit karena scrollbar yang memang selalu tampil di halaman itu (`overflow-y-scroll`, tidak diubah).
+  - Dicek di halaman yang sama: tombol panah, breadcrumb, deskripsi, semua tombol aksi, badge "Draft", angka views/helpful, dan 6 chip produk tampil. Mode gelap dicek untuk Smart Capture, Smart Capture Add, dan KB Categories.
+  - tsc bersih, `npm run build` berhasil, vitest 1229/1230 lulus (yang gagal `theme.test.ts` "switch is hidden", karena `themeSwitch: false` sengaja di dev, tidak terkait).
+  - Lint pada file yang diubah: tidak ada temuan baru (4 temuan `'` dan 3 warning hooks yang muncul sudah ada sebelumnya di baris yang tidak diubah).
+  - Belum dites manual dengan data DEV.
+
+---
+
+## [1.152.1] - 2026-11-26
+
+### Detail Versi 1.152.1
+
+#### 🐛 Ikon Quick Action di Widget Sama Semua, Tidak Sesuai yang Dipilih di Settings
+
+- **Deskripsi:**
+  - **Masalah:** di Home widget, semua kartu quick action memakai ikon yang sama (bintang abu-abu), padahal ikonnya sudah diisi di Settings › Web Widget. Ini terjadi pada widget yang quick action-nya dibuat oleh **Setup Cepat**.
+  - **Akar masalah:**
+    - template industri di BE (`app/db/seeds/data/industry_blueprints/*.json`, `widget_quick_actions`) mengisi `icon` dengan **emoji**, misalnya banking: 🏦 📋 💳 🔒. Ada 64 emoji berbeda di semua template;
+    - widget hanya mengenali kata (`chat`, `quote`, `order`, …), jadi emoji jatuh ke ikon default yang sama;
+    - Settings hanya punya 8 pilihan ikon: emoji tampil mentah di dropdown, dan pratinjau di sebelah "ACTION 1" jatuh ke ikon chat;
+    - selain itu, 4 dari 8 ikon pilihan Settings digambar berbeda di widget (contoh: "Sales" di Settings berupa grafik naik, di widget berupa orang; "Calendar" di widget jatuh ke bintang).
+  - **Perbaikan** (di FE, karena emoji sudah tersimpan di data widget tenant yang memakai Setup Cepat):
+    - helper baru `lib/utils/widgetQuickActionIcon.ts`, dipakai bersama oleh Settings dan widget: daftar 8 kunci ikon, `quickActionIconKey()`, dan `quickActionEmoji()` (mengenali emoji, termasuk yang terdiri dari beberapa karakter seperti ⚠️ dan 👩‍⚕️);
+    - **widget:** emoji tampil apa adanya di kotak ikon (latar warna brand tipis). Ke-8 kunci digambar dengan ikon yang sama dengan pratinjau Settings (Chat, Quote, Order, Sales, Help, Info, Calendar, Star), masing-masing dengan warnanya sendiri. Kata lama seperti `question`/`dollar` tetap dikenali seperti sebelumnya;
+    - **Settings › Web Widget:** pratinjau menampilkan emoji dari template, dan dropdown Icon menampilkan "🏦 From template" sebagai pilihan pertama. Admin bisa mempertahankannya atau mengganti ke salah satu dari 8 ikon.
+  - File: `lib/utils/widgetQuickActionIcon.ts` (baru), `widget/src/widget.ts`, `components/omnichannel/QuickActionsBuilder.tsx`, `lib/types/omnichannel.ts` (komentar).
+  - **Rilis:** tidak perlu perubahan BE. Tampilan widget berubah di semua situs klien saat versi ini naik.
+
+- **🧪 Testing:**
+  - Vitest `widgetQuickActionIcon.test.ts`: 6 tes lulus (kunci dengan huruf besar/spasi; 10 emoji dari template; bendera; kata, teks campur emoji, dan string kosong menghasilkan null). Dicek juga bahwa tes gagal kalau pengecekan huruf di `quickActionEmoji` dihapus.
+  - Widget di Chrome headless dengan API mock:
+    - quick action banking (🏦 📋 💳 🔒): keempat emoji tampil;
+    - 8 kunci ikon: setiap kartu memakai ikon dan warnanya sendiri, sama dengan pratinjau Settings.
+  - Settings › Web Widget di Chrome dengan API mock:
+    - pratinjau "Buka Rekening" = 🏦, "Info Kredit" = 📋, "Jadwal" (`calendar`) = ikon kalender;
+    - dropdown berisi "🏦 From template" lalu 8 ikon.
+  - tsc dan lint bersih.
+  - Belum dites manual dengan data DEV.
+  - **Saran untuk BE (belum dikerjakan):** komentar di FE dulu menyebut ikon harus salah satu dari 8 kunci, sedangkan template mengisi emoji. Sekarang keduanya didukung FE, jadi template tidak wajib diubah.
+
+---
+
+## [1.152.0] - 2026-11-26
+
+### Detail Versi 1.152.0
+
+#### 💄 Tampilan Baru Widget Chat: Lebih Modern, Jelas Kapan Bot yang Menjawab
+
+- **Deskripsi:**
+  - **Tujuan:** widget chat di situs klien terlihat lebih modern dan pengunjung tahu bahwa jawaban pertama bisa datang dari bot. **Hanya tampilan yang berubah.** Alur, fitur, teks, API, dan ukuran serta sudut kotak panel (16px) tetap sama.
+  - **Warna** mengikuti tema dan logo SmartSales:
+    - warna default (biru logo `#5479EE`) memakai gradasi biru ke arah hijau logo (`#5BC557`, dicampur 45% supaya teks putih tetap terbaca);
+    - klien yang memilih warna sendiri di pengaturan Web Widget mendapat gradasi dari warna itu saja (gelap ke terang), tanpa dicampur warna lain.
+  - **Penanda bot:**
+    - di header, label **"Bot"** di sebelah nama bot. Label hilang begitu agen mengambil chat (header sudah berganti ke nama perusahaan);
+    - ikon robot di avatar header (seperti sebelumnya) dan di samping jawaban bot;
+    - avatar robot hanya muncul di pesan yang ditandai BE sebagai jawaban bot (`answer_feedback`, `offer_agent`, `suggestions`) dan di sapaan awal. Balasan agen tidak pernah mendapat robot, melainkan inisial perusahaan (atau ikon orang bila tidak ada nama).
+  - **Tampilan lain:**
+    - tombol launcher bergradasi dengan ikon chat, ada lingkaran halus yang berdenyut, dan berubah jadi panah bawah saat panel terbuka;
+    - header bergradasi dengan kilau halus dan titik online yang berdenyut;
+    - Home: latar gradasi lembut, judul bergradasi gelap ke warna brand, kartu quick action ditata vertikal supaya teks tidak berdesakan;
+    - gelembung chat lebih bulat dan berbayang tipis, pesan pengunjung bergradasi;
+    - kolom ketik menjadi satu kotak bulat dengan cahaya fokus;
+    - kartu saran, kartu agen, tombol 👍/👎, dan scrollbar tipis ikut dirapikan.
+  - **Form nama + email** (sebelum chat pertama):
+    - bagian pembuka memakai teks yang sudah ada di Home: "Halo!", judul form, dan "Tim kami siap membantu Anda";
+    - emoji 👋 dihapus dari sapaan "Halo!" / "Hi there!" (satu teks `greetingHi`, jadi berlaku di form dan Home);
+    - kolom Nama dan Email ada di dalam kartu, dengan ikon orang dan amplop di dalam kolom. Label dan ikon berubah ke warna brand saat kolom aktif, dan kolom aktif diberi cahaya fokus;
+    - latar biru/kuning dari autofill browser dihilangkan supaya kolom tetap seragam;
+    - kolom yang salah berwarna merah dan bergetar sekali, lalu pesan error muncul halus;
+    - tombol "Mulai chat" diberi panah yang bergeser saat di-hover;
+    - teks privasi dari pengaturan widget (yang sudah tampil di Home) juga tampil di bawah form. Pembuatnya digabung ke satu fungsi `buildPrivacyFooter()` untuk Home dan form.
+    - Isi kolom, validasi, dan alurnya tidak berubah.
+  - **Animasi saat interaksi:**
+    - panel muncul dan menutup dengan animasi singkat;
+    - halaman (form, Home, chat) muncul dengan fade, dan kartu Home muncul satu per satu;
+    - pesan baru meluncur masuk (dari kanan untuk pengunjung, dari kiri untuk tim);
+    - kartu saran, kartu agen, garis status, dan indikator mengetik muncul halus;
+    - menu ⋮ muncul dengan animasi, badge pesan belum dibaca "memantul";
+    - tombol dan kartu sedikit mengecil saat ditekan, kartu terangkat saat di-hover.
+    - Riwayat chat yang dimuat saat panel tertutup tidak dianimasikan. Pengguna dengan pengaturan "kurangi gerakan" di perangkatnya tidak mendapat animasi.
+  - **Catatan teknis:**
+    - `renderMessages` menggambar ulang seluruh thread setiap kali ada perubahan (mengirim pesan memicu gambar ulang begitu server membalas). Karena itu setiap pesan dan kartu dicatat waktu pertama tampilnya. Selama 0,7 detik setelahnya, animasinya dilanjutkan dari posisi terakhir lewat `--ss-skip`, tidak terpotong dan tidak mengulang.
+    - Pesan pengunjung tidak menyimpan `id` dari server, jadi kuncinya memakai urutan + isi supaya salinan dari server tidak dianimasikan dua kali.
+    - Logika toggle panel tidak berubah; hanya penyembunyiannya ditunda 160ms (`showPanel`) untuk animasi tutup.
+  - File: `widget/src/widget.ts`.
+  - **Rilis:** `public/widget.js` dibangun ulang saat `npm run build`, jadi tampilan baru langsung berlaku di semua situs klien begitu versi ini naik. Tidak perlu perubahan BE.
+
+- **🧪 Testing:**
+  - Bundel widget dibangun dengan esbuild (seperti `build:widget`), lalu dibuka di halaman tiruan situs klien di Chrome headless dengan API mock. Skenario yang dicek:
+    - form nama + email: kosong, dikirim kosong (kedua kolom merah dengan pesan error), dan kolom Email sedang aktif;
+    - Home (atas, bawah, kartu di-hover) dan chat berisi jawaban bot dengan 👍/👎, saran, dan kartu agen;
+    - chat yang sudah diambil agen: label "Bot" hilang, pesan agen memakai inisial "S", jawaban bot tetap robot;
+    - warna brand klien hijau `#16A34A`: gradasi hijau saja;
+    - layar mobile 390px: panel layar penuh seperti sebelumnya.
+  - Animasi:
+    - riwayat yang dimuat saat panel tertutup: 0 elemen beranimasi;
+    - setelah mengirim pesan: gelembung baru beranimasi dan berlanjut melewati gambar ulang (`--ss-skip: -10ms`, opacity 0,76 di tengah animasi);
+    - menutup panel: kelas `closing` lalu tersembunyi;
+    - membuka lagi: tidak ada animasi pesan yang terulang.
+  - tsc dan lint bersih.
+  - Belum dites manual di situs sungguhan dengan BE DEV, dan belum dicek di Safari/Firefox.
+
+---
+
+## [1.151.3] - 2026-11-26
+
+### Detail Versi 1.151.3
+
+#### 💄 Scrollbar Sidebar Utama dan Sidebar Settings Lebih Rapi, Hanya Muncul Saat Di-hover
+
+- **Deskripsi:**
+  - **Masalah:** saat menu sidebar lebih tinggi dari layar (layar pendek atau grup menu dibuka), muncul scrollbar bawaan browser yang tebal dan selalu terlihat. Ini terjadi di sidebar utama dan di sidebar Settings (misalnya saat grup Sales dibuka).
+  - **Perbaikan:**
+    - utilitas baru `scrollbar-on-hover` di `app/globals.css`: scrollbar tipis 6px, ujung bulat, tanpa track;
+    - scrollbar hanya terlihat saat kursor ada di area sidebar (termasuk area logo di sidebar utama), lewat penanda `scrollbar-hover-zone` di `<aside>`, dan sedikit lebih gelap saat scrollbar-nya sendiri di-hover;
+    - lebar scrollbar tetap dipesan walau tidak terlihat, jadi menu tidak bergeser saat scrollbar muncul. Scroll dengan roda mouse, touch dan keyboard tetap jalan.
+  - **Catatan teknis:** penanda `scrollbar-hover-zone` harus ada di elemen induk, bukan di elemen yang di-scroll. Chrome tidak menggambar ulang scrollbar saat `:hover` ada di elemen yang di-scroll itu sendiri (sudah dicoba, termasuk bentuk CSS hasil build), tetapi menggambar ulang saat `:hover` ada di induknya.
+    - Karena itu `<aside>` Settings tidak lagi di-scroll sendiri. Menunya sekarang di-scroll di `<div>` di dalamnya, sama seperti sidebar utama. Tampilan menu tidak berubah.
+  - Warnanya memakai `--color-slate-300`/`--color-slate-400`, jadi otomatis gelap di mode gelap.
+  - Firefox (tanpa `::-webkit-scrollbar`) memakai `scrollbar-width: thin` dan `scrollbar-color` dengan aturan hover yang sama.
+  - File: `app/globals.css`, `components/layout/Sidebar.tsx`, `components/settings/SettingsSidebar.tsx`.
+
+- **🧪 Testing:** Chrome headless, tinggi window dibuat pendek supaya menu ter-scroll:
+  - **Sidebar utama** (window 380px): lebar scrollbar 6px.
+    - **Terang:** kursor di luar sidebar, scrollbar tidak terlihat. Kursor di logo sidebar, scrollbar abu-abu muda. Kursor di scrollbar, warnanya lebih gelap.
+    - **Gelap:** sama, dengan abu-abu gelap yang tetap terlihat di sidebar gelap.
+  - **Sidebar Settings** (`/settings/sales/pipeline-stages`, window 520px, semua izin Settings, grup Sales terbuka): lebar scrollbar 6px. Kursor di luar tidak terlihat, kursor di item menu terlihat, kursor di scrollbar lebih gelap, di terang dan gelap.
+  - Hasil build CSS (lightningcss) sudah dicek: nesting dan `@supports` jadi selector biasa.
+  - Lint dan tsc bersih.
+  - Belum dites manual dan belum dicek di Firefox.
+
+---
+
+## [1.151.2] - 2026-11-26
+
+### Detail Versi 1.151.2
+
+#### ✨ Mode Gelap: Menu Profil di Topbar dan Analytics Dashboard (Masih Disembunyikan)
+
+- **Deskripsi:**
+  - **Masalah:** di mode gelap, menu profil (klik avatar di Topbar) masih memakai warna terang yang ditulis di `sx`:
+    - baris My Profile / My Inbox menjadi putih saat di-hover (`#f5f7fc`), sehingga teksnya tidak terbaca;
+    - kotak ikon pucat (`#e7e9fc`);
+    - badge paket ("EXCLUSIVE", "TRIAL") memakai `success.light`/`warning.light` bawaan MUI, yang di mode gelap berupa pastel menyala.
+  - **Perbaikan** (`components/layout/ProfileDropdown.tsx`):
+    - hover baris memakai `themed("raised")`, kotak ikon `themed("tint")`;
+    - ikon memakai biru brand terang (`--dk-accent`) di mode gelap;
+    - badge paket memakai `darkChip` (hijau untuk paket berbayar, oranye untuk Trial).
+  - **Analytics Dashboard** (`components/analytics/AnalyticsDashboardClient.tsx`, hex di `sx` diganti `themed()` seperti di Dashboard):
+    - tombol Export dan tombol periode Last 30 days / This Month;
+    - kotak legend total per orang di Sales Trend dan teks totalnya;
+    - lintasan progress bar Team Performance Overview;
+    - header tabel Performance Ranking (`bg-[#EEF2FD]!`, tidak tercakup aturan global karena ada `!`) ditambah `dark:bg-[var(--dk-tint)]!`, dan hover barisnya;
+    - kotak item Recent Activity.
+
+    Grafik, kartu statistik dan kolom input sudah gelap lewat aturan dan komponen bersama.
+  - **Rilis:** aman naik selama `HIDDEN_FEATURES.themeSwitch` masih `true`. Mode terang tidak berubah.
+
+- **🧪 Testing:** lint dan tsc bersih. Chrome dengan API mock, menu dibuka dan baris di-hover dengan mouse, paket Exclusive dan Trial:
+  - **Gelap:** kotak ikon `rgb(26, 35, 64)`, ikon `rgb(143, 164, 243)`, hover baris `rgb(31, 41, 55)`, badge Exclusive hijau 18% dengan teks hijau terang, badge Trial oranye 18% dengan teks oranye terang.
+  - **Terang:** semua nilainya sama dengan aslinya (kotak `#E7E9FC`, ikon `#4C5CFF`, hover `#F5F7FC`, badge `#4CAF50`/`#1B5E20` dan `#FF9800`/`#E65100`).
+  - Analytics Dashboard (data tiruan untuk kelima endpoint, baris Ranking di-hover dengan mouse):
+    - **Gelap:** tombol periode `rgb(11, 17, 32)` dengan yang terpilih `rgb(31, 41, 55)`; kotak legend `rgb(11, 17, 32)` bergaris `rgb(55, 65, 81)` dengan total `rgb(243, 244, 246)`; lintasan progress `rgb(31, 41, 55)`; header Ranking `rgb(26, 35, 64)`; hover baris `rgb(31, 41, 55)`; kotak Recent Activity `rgb(11, 17, 32)`.
+    - **Terang:** semua nilainya sama dengan aslinya (`#F0F2F5`, `#FFF`, `#F9FAFB`/`#F0F0F0`, `#374151`, `#F5F5F5`, `#EEF2FD`, `#F8F9FA`, `#FAFAFA`).
+    - Lint 0 error (2 warning `react-hooks/exhaustive-deps` lama di baris yang tidak diubah).
+  - Belum dites manual.
+
+---
+
+## [1.151.1] - 2026-11-24
+
+### Detail Versi 1.151.1
+
+#### ✨ Mode Gelap: Support (Workspace, Tickets), Leads, Email Marketing, Smart Capture, dan Warna Hex Global (Masih Disembunyikan)
+
+- **Deskripsi:**
+  - **Masalah:** di mode gelap, badge jumlah "Assigned to me" di Support Workspace masih putih (`bg-[#E1E8FC]`), dan teks biru brand yang gelap (`#3E63D8`) kurang terbaca di atas tint gelap.
+  - **Perbaikan** (aturan global di `app/globals.css`, hanya di mode gelap):
+    - `bg-[#E1E8FC]` dan `bg-[#DDE4FC]`, yang di mode terang sedikit lebih pekat daripada `#EEF2FD`, menjadi biru brand 28% (sebelumnya `#DDE4FC` ikut menjadi tint biasa). Badge tetap terlihat di atas baris aktif yang berwarna tint.
+    - `bg-[#E8F0FF]`, `bg-[#EFF6FF]` dan `bg-[#E8F4FD]` menjadi tint biasa (`--dk-tint`).
+    - `border-[#C7D5F8]` menjadi garis gelap.
+    - **Teks biru brand yang gelap** (`text-[#3E63D8]`, `text-[#3f5fd0]`, `text-[#3F66E0]`, ±45 kali, termasuk `hover:` dan varian opacity) memakai `--dk-accent`.
+    - **Abu-abu sangat muda yang ditulis sebagai hex** menjadi warna kolom input gelap (`--dk-field`): `bg-[#F6F6F8]`, `bg-[#fafafa]`, `bg-[#F8F9FC]`, `bg-[#F3F4F6]`, `bg-[#FAFAF6]`, `bg-[#F1F5F9]`, `bg-[#F0F2F5]`, `bg-[#F7F8FB]`. Kelas `dark:` di sebelahnya tetap menang. Contoh di Tickets yang sebelumnya putih:
+      - kotak balasan "Write a reply…" di detail tiket;
+      - input email Followers & CC dan pencarian kontak;
+      - input Side conversations.
+    - `bg-[#F4F7FE]` (kebiruan) masuk ke kelompok tint.
+    - **Description di Add/Edit Ticket** memakai `!bg-white` (putih dengan `!important`, jadi tidak tercakup aturan `bg-white`). Sekarang ditambah `dark:!bg-[var(--dk-field)]`.
+    - **Pastel berwarna yang ditulis sebagai hex**, dipakai untuk badge status lead, tag lead, dan prioritas, menjadi warna tipis dari warnanya sendiri:
+      - oranye: `#FFF0E8`, `#FFF7ED`, `#FFF4E5`, `#FEF5E7`; kuning: `#FFFBEB`;
+      - merah: `#FFE8E8`, `#FCE8E8`, `#FFEBEB`;
+      - pink: `#FFE8F0`, `#FFF5F7`;
+      - ungu: `#F7EEFF`, `#F3EEFF`, `#F0E8FF`;
+      - hijau: `#F0FDF4`, `#EDFDEC`, `#ECFDF5`, `#EAF9E6`;
+      - abu-abu `#EBEBEB` menjadi abu-abu gelap.
+
+      Warna solid (`#FFB02E`, `#F34E4E`, dll.) tidak disentuh.
+    - **Teks hex gelap:**
+      - `#262B43` (12 kali), `#0D121B`, `#374151` menjadi teks terang;
+      - `#617589`, `#6B7280` menjadi abu-abu terang (`--dk-muted`);
+      - `#2980B9`, `#6B21A8`, `#C0392B` menjadi biru, ungu, merah muda.
+    - **`hover:bg-white` dan `group-hover:bg-white`** (efek "terangkat" di atas panel abu-abu, 8 tempat: ikon kotak chat Inbox dan WhatsApp, tombol ⋮ kolom Pipeline, kartu bagikan Smart Capture) membuat elemen putih saat di-hover. Sekarang menjadi `--dk-raised`.
+  - **Leads:**
+    - Tombol Table View / Kanban View (`sx` `#f0f2f5`/`#FFFFFF`) memakai `themed()`, seperti tombol periode di Dashboard.
+    - Badge status di tabel (New, Contacted, Qualified, Unqualified) ikut gelap lewat aturan pastel di atas.
+    - **Ikon WhatsApp** (`public/wa.svg`, digambar `#111418` hampir hitam) hilang di latar gelap. Sekarang ditambah `dark:invert`.
+    - **Form Add Lead** dibungkus tema MUI buatan sendiri yang selalu terang: di mode gelap kolom inputnya putih dengan teks hitam. Sekarang di mode gelap form memakai tema aplikasi dengan bentuk input yang sama (latar `--dk-field`). Di mode terang tetap tema lamanya persis.
+    - **ContactPickerDialog:** header tabel `bg-[#EEF2FD]!` (penanda `!` di belakang) ditambah `dark:bg-[var(--dk-tint)]!`; garis dan teks abu-abu memakai `themed()`.
+  - **Komponen bersama:**
+    - **`AppButtonIcon`** diatur sama seperti `AppButton`: di mode gelap, latar varian `soft` menjadi warna tombolnya sendiri yang transparan (bukan pastel `#DDE4FC`), dan warna `gray` sedikit lebih terang.
+    - **Dialog error API** (`ApiErrorDisplay`, "Validation Errors Detail"): judul berlatar `#FEE2E2` dengan teks `#991B1B` menjadi merah tipis dengan teks merah terang.
+    - **Helper baru `darkChip(warna)`** di `lib/constants/theme.ts` untuk chip status yang warnanya ditulis di `sx`: di mode gelap menjadi tile tipis dari warnanya sendiri dengan teks lebih terang. Badge status deal di Dashboard memakai helper ini (hasilnya sama persis dengan sebelumnya).
+  - **Email Marketing** (`sx` dengan hex abu-abu Tailwind, memakai `themed()`):
+    - **Editor campaign:** header tab (`#f9fafb`; tab "Visual Builder" sebelumnya hampir tak terbaca), toolbar (dropdown "Paragraph" sebelumnya tak terlihat), latar di sekitar area tulis (label "Isi Email" sebelumnya putih di atas putih), dan garis tepi.
+    - **Area tulis email tetap putih** di mode gelap, karena itu tampilan email yang diterima pelanggan. Begitu juga preview email di panel statistik campaign dan contoh HTML email di dialog panduan.
+    - Kotak "No mailing lists yet" di pemilih penerima, label "Recipient Source", panel statistik campaign (Message Preview, Subscribers Status, garis), kotak peringatan dan header tabel di dialog panduan template, dan garis input di modal Add Subscriber.
+    - Visual Builder (Unlayer) adalah editor pihak ketiga di dalam iframe dan tetap terang.
+  - **Smart Capture** (warna chip ditulis di `sx`, jadi tidak tercakup aturan global):
+    - **Chip status lead magnet** (Active/Draft/Inactive) di tabel dan di header detail: kodenya kembar, sekarang satu helper `magnetStatusChipSx` yang memakai `darkChip`. Garis menu ubah status memakai `themed()`.
+    - **Badge jumlah di tab Active/Inactive** (`#EEF2FF`/`#F8FAFC`, putih di mode gelap) memakai tint, raised dan accent.
+    - **Chip Email Status dan Phone Status** di tabel Recent Captured Leads (Sent, Delivered, Opened, Clicked, Pending, Bounced, Failed, Valid, Invalid, Unknown) memakai `darkChip`. "Failed" (teks `#991B1B`, terlalu gelap di mode gelap) memakai merah `#EF4444` di mode gelap.
+    - **Tombol "Back to Magnets"** (`hover:bg-white!`) tidak lagi putih saat di-hover.
+    - **Kartu Live Preview** tetap navy dengan tombol "Open Preview" putih, sama seperti di mode terang. Teks "See how your magnet appears…" (`text-slate-400`) sebelumnya tak terlihat, karena skala abu-abu dibalik di mode gelap sehingga slate-400 menjadi gelap. Sekarang ditambah `dark:text-[#90A1B9]`, yaitu slate-400 versi terang.
+  - **Latar gelap tetap yang ditulis dengan kelas abu-abu gelap** (skala abu-abu dibalik, jadi kelas ini menjadi terang di mode gelap):
+    - avatar platform di Omnichannel › Company activity (`bg-slate-800 text-white`) dan angka di filter jumlah karyawan Data Intelligence (`bg-gray-800 text-white`): sebelumnya teks putih di atas abu-abu terang. Sekarang ditambah `dark:bg-[var(--dk-raised)]`;
+    - overlay hover thumbnail template quotation (Settings › Quotation Templates dan pemilih template di form) dan backdrop sidebar detail percakapan Omnichannel: sebelumnya selubung putih. Sekarang `dark:…bg-black/40`.
+  - **Rilis:** aman naik selama `HIDDEN_FEATURES.themeSwitch` masih `true`.
+
+- **🧪 Testing:** Chrome dengan API mock, elemen uji dengan kelas-kelas di atas:
+  - **Gelap:** `#E1E8FC` dan `#DDE4FC` menjadi biru brand 28%; `#E8F0FF`, `#EFF6FF`, `#E8F4FD` menjadi `rgb(26, 35, 64)`; tiga teks biru menjadi `rgb(143, 164, 243)`, dengan varian `/70` dan `/60` tetap transparan; `border-[#C7D5F8]` menjadi `#374151`.
+  - **Terang:** semua nilainya sama dengan aslinya.
+
+  - Abu-abu muda:
+    - **Gelap:** `#F6F6F8`, `#fafafa`, `#F3F4F6`, `#F0F2F5` menjadi `rgb(11, 17, 32)`; `#F4F7FE` menjadi `rgb(26, 35, 64)`.
+    - **Terang:** semua tetap seperti aslinya.
+  - Description `!bg-white dark:!bg-[var(--dk-field)]`: gelap `rgb(11, 17, 32)`, terang putih.
+  - Kelas `dark:` lama tetap menang: catatan kontak `rgb(11, 17, 32)`, area chat `rgb(3, 7, 18)`.
+  - Halaman Leads dan form Add Lead:
+    - **Gelap:**
+      - tombol view: latar `#0B1120`, terpilih `#1F2937`;
+      - New `#1F2937` dengan teks `#9CA3AF`;
+      - Qualified ungu 20% dengan teks `#D8B4FE`;
+      - Contacted `#1A2340` dengan teks `#93C5FD`;
+      - Unqualified merah 18% dengan teks `#FCA5A5`;
+      - ikon WhatsApp `invert(1)`, teks Kanal/Assigned `#9CA3AF`;
+      - input form `#0B1120` dengan teks putih, tinggi 48px.
+    - **Terang:** semua nilainya sama dengan aslinya (`#F0F2F5`, `#EBEBEB`, `#F7EEFF`, `#E8F4FD`, `#FCE8E8`, ikon tanpa filter, input putih dengan teks hitam).
+  - Halaman New Campaign:
+    - **Gelap:** header tab `#1F2937`; toolbar dan latar area tulis `#111827`; label "Isi Email" terang; kotak mailing list kosong `#0B1120`; label "Recipient Source" `#F3F4F6`; area tulis email tetap putih.
+    - **Terang:** semuanya sama dengan aslinya (`#F9FAFB`, putih, `#374151`).
+  - Smart Capture, list dan detail (4 magnet, 10 status email/telepon):
+    - **Gelap:** chip Active hijau 18% dengan teks `rgb(92, 191, 128)`; badge tab `rgb(26, 35, 64)` dengan teks `rgb(143, 164, 243)` dan `rgb(31, 41, 55)`; garis menu status `#374151`; semua 10 chip status menjadi warnanya sendiri 18% dengan teks terang (Failed merah terang); hover tombol Back `rgb(31, 41, 55)`.
+    - **Terang:** semua nilainya sama dengan aslinya (`#DCFCE7`/`#16A34A`, `#EEF2FF`/`#5479EE`, `#F8FAFC`, garis menu `#F1F5F9`, 10 chip sesuai tabel warna lama, hover Back putih).
+  - `hover:bg-white` dan `group-hover:bg-white` (elemen uji, di-hover dengan mouse): gelap `rgb(31, 41, 55)`, terang tetap putih.
+  - Teks Live Preview: gelap `rgb(144, 161, 185)` (terbaca di kartu navy), terang tetap `oklch(0.704 0.04 256.788)` (slate-400).
+  - Latar gelap tetap (elemen uji dengan kelas yang sama, overlay di-hover dengan mouse):
+    - **Gelap:** avatar dan angka `rgb(31, 41, 55)` dengan teks putih, overlay dan backdrop hitam 40%.
+    - **Terang:** tetap slate-800/gray-800, overlay slate-900 30%, backdrop gray-900 20%.
+  - Lint 0 error di file yang diubah, kecuali 8 error `react/no-unescaped-entities` di `EmailTemplateGuideDialog.tsx` yang sudah ada sebelumnya (jumlah sama di HEAD). tsc bersih.
+
+  Support Workspace dan Tickets sudah dicek user di mode gelap. Leads belum dicek ulang setelah perbaikan; kanban dan detail lead belum dicek.
+
+#### 🐛 Klik Status Lead Magnet Langsung Membuka Halaman Detail
+
+- **Deskripsi:**
+  - **Masalah:** di daftar Smart Capture, klik chip status (Active/Inactive) di sebuah baris seharusnya membuka menu ubah status. Menunya sempat muncul, tetapi klik yang sama juga dihitung sebagai klik baris, sehingga halaman langsung pindah ke detail magnet dan status tidak bisa diubah dari daftar.
+  - **Penyebab:** sejak refactor SuperTable 2026-08-26 (`5f1a49d`), tabel tidak lagi memeriksa klik di chip sendiri. SuperTable hanya mengabaikan klik di elemen bertanda `data-st-no-row-click`, dan chip status tidak diberi tanda itu.
+  - **Perbaikan:** chip status di `LeadMagnetsTable` diberi `data-st-no-row-click`.
+  - **Tabel lain:** semua tabel lain yang memakai row click sudah dicek. Tidak ada kontrol interaktif lain di dalam sel yang belum bertanda (toggle Active di pengaturan tiket sudah bertanda).
+  - **Tidak disembunyikan flag:** perbaikan ini juga berlaku di mode terang.
+
+- **🧪 Testing:** lint dan tsc bersih. Chrome dengan API mock, klik mouse sungguhan:
+  - **Dengan perbaikan:** klik chip membuka menu ("Set as Inactive") dan tetap di `/smart-capture`. Klik item menu mengirim `PATCH /smart-captures/status` `{"smart_capture_ids":["s1"],"status":"Inactive"}` dan tetap di halaman. Klik sel lain di baris tetap membuka `/smart-capture/detail/s1`.
+  - **Tanpa tanda** (dihapus dari DOM, sama dengan kode lama): klik chip langsung pindah ke detail tanpa menu, persis seperti laporan.
+  - Belum dites manual.
+
+#### 💄 Tombol "Coba lagi" di Alert Harga Quotation
+
+- **Deskripsi:**
+  - **Masalah:** di Create dan detail Quotation, alert merah "Harga belum bisa dihitung" berisi tombol "Coba lagi" yang berantakan:
+    - tombol `AppButton` outline biru diselipkan ke dalam teks deskripsi, jadi biru di atas merah;
+    - tombol ikut menyusut sehingga teksnya terpotong dua baris;
+    - deskripsi alert adalah `<p>`, sehingga `<div>` dan tombol di dalamnya tidak valid sebagai HTML.
+  - **Perbaikan:**
+    - `AppAlert` punya properti baru `action` (`label`, `onClick`, `loading`, `disabled`): tombol putih dengan teks sewarna alert, satu baris, di samping teks, tetap putih di mode gelap.
+    - Form quotation memakai properti itu; deskripsinya tinggal teks pesan dan kode error.
+    - Halaman uji `/test/alerts` diberi satu contoh alert bertombol.
+  - **Tidak disembunyikan flag:** perubahan ini juga terlihat di mode terang.
+
+- **🧪 Testing:** tsc dan lint bersih. Di `/test/alerts`, gelap dan terang: tombol `rgb(255, 255, 255)` dengan teks `rgb(243, 78, 78)`, tinggi 32px (satu baris), tepat di tengah secara vertikal. Belum dicek di halaman quotation dengan error harga sungguhan.
+
+---
+
+## [1.151.0] - 2026-11-24
+
+### Detail Versi 1.151.0
+
+#### ✨ Mode Gelap per Halaman, Lanjutan (Masih Disembunyikan)
+
+- **Deskripsi:**
+  - Perbaikan mode gelap dari pengecekan halaman demi halaman. Semuanya hanya berlaku di mode gelap. Selama `HIDDEN_FEATURES.themeSwitch` masih `true`, tidak ada yang terlihat berubah.
+  - **Toast dan alert (`AppAlert`):** kotak ikon putih di atas warna hijau, merah, kuning atau biru berubah jadi hitam di mode gelap. Penyebabnya, `bg-white` di mode gelap dijadikan permukaan gelap. Sekarang kotak itu tetap putih. Ini berlaku di semua toast (`notify.*`) dan alert di halaman.
+  - **Pola untuk putih yang harus tetap putih** (di atas warna solid): tambahkan `dark:bg-white` di samping `bg-white`.
+  - **Tint biru brand yang ditulis sebagai hex**, diatur global di `app/globals.css`:
+    - kelasnya `bg-[#EEF2FD]`, `bg-[#DDE4FC]`, `bg-[#EEF2FF]`, `bg-[#F5F8FF]`, dipakai ±60 kali untuk header tabel, chip terpilih, dan baris hover;
+    - di mode gelap, keempatnya menjadi tint biru gelap (`--dk-tint`), termasuk `hover:` (biru brand 28%) dan ring fokus;
+    - contohnya header tabel Field/Existing/New di dialog duplikat Import, yang sebelumnya putih kebiruan.
+  - **Import History:** dropdown Auto-refresh (sebelumnya `backgroundColor: 'white'` sehingga teks putih tidak terbaca) memakai warna kolom input.
+  - **Tombol (`AppButton`), di mode gelap:**
+    - hover varian `text` (misalnya tombol **Urutkan** di tabel) sebelumnya `#DDE4FC` yang menyala, sekarang biru brand transparan 16%;
+    - latar varian `soft` menjadi warna tombolnya sendiri yang transparan 16% (hover 24%), bukan pastel;
+    - warna `gray` sedikit lebih terang (`#9CA3AF`) supaya terbaca.
+
+    Diatur lewat `theme.palette.mode`, jadi mode terang tidak berubah.
+  - **Tema MUI mode gelap: `primary.light`** sebelumnya tetap `#DDE4FC`, sekarang `#1E2A4F` (`DARK_BRAND_LIGHT` di `lib/theme.ts`). Semua yang memakainya ikut gelap:
+    - bar aksi massal di tabel ("2 selected", Save As, Duplicate, Delete);
+    - kartu terpilih di pemilih penerima Email;
+    - kotak ikon di Email Overview;
+    - contoh variabel template WA.
+  - **Modal Save As dan Bulk Update Status:** kotak info biru muda, pilihan tujuan atau status, dan garis tombol Cancel (`#F0F4FF`, `#D1DBFF`, `#F9FAFB`) sekarang gelap. Teks biru (`#4F70DD`) menjadi biru terang. Status terpilih di Bulk Update Status (Active/Inactive/Archived) memakai warna tipis, bukan pastel. Save As dipakai di Contacts, Subscribers, Recipients WA dan Smart Capture; Bulk Update Status di Smart Capture.
+  - **Token baru `accent`** (`#8FA4F3`): biru brand untuk teks dan garis di mode gelap, karena biru brand aslinya terlalu gelap di atas latar gelap. Dipakai lewat `themed("accent", "#4F70DD")`.
+  - **Header tabel (SuperTable):** material-react-table memberi header yang menempel di atas (sticky) `opacity: 0.97`. Di mode gelap, teks baris yang lewat di bawahnya ikut terlihat menembus header. Sekarang di mode gelap header buram penuh (`muiTableHeadProps`). Mode terang tetap 0.97.
+  - **Rilis:** aman naik selama flag masih `true`.
+
+- **🧪 Testing:** tsc bersih, lint 0 error. Chrome dengan API mock:
+  - Di `/test/alerts`, kotak ikon keempat varian (failed, warning, info, success) bernilai `rgb(255, 255, 255)` di mode gelap maupun terang.
+  - Elemen uji dengan kelas tint biru:
+    - **Gelap:** keempatnya `rgb(26, 35, 64)`; dengan `:hover` dipaksa, biru brand 28%.
+    - **Terang:** tetap `#EEF2FD`, `#DDE4FC`, `#F5F8FF`, `#EEF2FF`, dan hover `#DDE4FC`.
+  - Di `/test/buttons`, hover tombol varian `text`: gelap `rgba(84, 121, 238, 0.16)`, terang tetap `#DDE4FC`.
+  - Daftar kontak dengan 2 baris dipilih:
+    - **Gelap:** bar aksi massal `rgb(30, 42, 79)`, tombol Delete All Data (varian `soft`) merah 16%, opacity header 1.
+    - **Terang:** bar `#DDE4FC`, Delete All Data `#FEF2F2`, opacity header 0.97, sama seperti sebelumnya.
+  - Modal Save As dengan Subscriber dicentang:
+    - **Gelap:** kotak info `rgb(26, 35, 64)` dengan teks `rgb(143, 164, 243)`; pilihan tercentang bergaris biru terang; pilihan lain dan tombol Cancel bergaris `#374151`.
+    - **Terang:** `#F0F4FF`, `#D1DBFF`, `#4F70DD`, `#E5E7EB`, sama seperti sebelumnya.
+  - Bulk Update Status belum dicek di browser.
+  - Tes sinkronisasi token (CSS dan kode) tetap lulus setelah token `accent` ditambahkan.
+
+  Belum dites manual.
+
+---
+
+## [1.150.0] - 2026-11-24
+
+### Detail Versi 1.150.0
+
+#### 💄 Detail Kontak: Activity dan Task Mengisi Layar
+
+- **Deskripsi:**
+  - **Masalah (masukan BO):** di tab Activity, daftar Activity dan Task punya tinggi tetap (200px dan 150px). Di layar besar banyak ruang kosong di bawahnya.
+  - **Perbaikan:**
+    - Di layar `md` ke atas (lebar ≥768px), halaman tab Activity dibuat setinggi layar dikurangi Topbar. Daftar Activity dan Task mengisi sisa ruang sampai bawah, masing-masing dengan scroll sendiri, dan halaman tidak perlu di-scroll.
+    - Pengaturannya memakai flex, bukan angka tetap, jadi tetap pas walaupun tinggi header berbeda di tiap ukuran layar.
+    - **Layar pendek:** tinggi minimum 880px menjaga daftar Activity tetap sekitar 200px, sama seperti sebelumnya. Di layar laptop seperti 1366×768 halaman masih di-scroll sekitar sama dengan sebelumnya. Daftar Task jadi lebih tinggi (±370px, sebelumnya 150px).
+    - **HP** (di bawah 768px): tetap seperti sebelumnya, kolom bertumpuk dan halaman di-scroll biasa.
+    - **Garis timeline Task:**
+      - Sebelumnya tingginya tetap 75px. Pada task dengan deskripsi panjang garisnya terputus sebelum task berikutnya, dan pada task pendek garisnya kelebihan. Sekarang garis mengikuti tinggi tiap task, dari 8px di bawah ikon sampai 8px di atas ikon task berikutnya.
+      - Latar putih di kolom ikon dihapus. Gunanya dulu menutupi garis, padahal tidak ada yang perlu ditutupi. Di mode gelap latar itu tampil sebagai strip abu-abu yang panjangnya berbeda-beda.
+      - Ikon status `todo` dan status lain digabung, karena sebelumnya ditulis dua kali dengan isi yang sama.
+  - **Technical Notes:**
+    - `ContactTasks.tsx`: kolom ikon `relative`, garis `absolute top-9 -bottom-8` (bukan `h-[75px]`)
+    - `ContactDetailClient.tsx`: `FILL_SCREEN` (`md:h-[max(calc(100dvh-52px),880px)]`, flex kolom) hanya di tab Activity; grid `md:grid-rows-[minmax(0,1fr)]`
+    - `ContactNotes.tsx` dan `ContactTasks.tsx`: kolom `md:h-full`, daftar `md:flex-1 md:min-h-0` (batas `max-h` lama hanya di HP)
+  - **Tidak disembunyikan flag:** langsung terlihat setelah naik.
+
+- **🧪 Testing:** lint dan tsc bersih. Chrome dengan API mock (12 catatan, 10 task), diukur di tujuh ukuran layar:
+
+  | Ukuran | Halaman di-scroll | Daftar Activity | Daftar Task |
+  |---|---|---|---|
+  | 1920×969 | tidak (0px) | 234px | 405px |
+  | Tablet 820×1180 | tidak (0px) | 445px | 616px |
+  | 1536×730 | 202px | 197px | 368px |
+  | 1366×657 | 275px | 197px | 368px |
+  | 1280×720 | 212px | 197px | 368px |
+  | 1024×768 | 164px | 197px | 368px |
+  | HP 390×844 | 446px, seperti sebelumnya | 200px | 150px |
+
+  Di semua ukuran, kedua daftar bisa di-scroll.
+
+  Garis timeline Task diuji dengan 4 task setinggi 46 sampai 118px (deskripsi panjang, tanpa deskripsi, tanpa prioritas, terakhir). Di setiap task, garisnya berjarak 8px dari ikon di atas dan di bawahnya. Kolom ikon tidak punya latar, baik di mode terang maupun gelap. Belum dites manual.
+
+#### 💄 Kotak Kirim Pesan Dirapikan
+
+- **Deskripsi:**
+  - **Masalah:** di kotak kirim pesan (percakapan di detail kontak dan Omnichannel), tombol Lampiran, AI Copilot dan Kirim bertumpuk tiga. Tumpukan itu lebih tinggi daripada kotak teks dan menonjol ke atas, dan ketiga tombolnya berbeda ukuran.
+  - **Perbaikan:**
+    - Kotak teks dan tombol sama tinggi. Lampiran dan AI berdampingan sejajar dengan tepi atas kotak, Kirim selebar keduanya sejajar dengan tepi bawah.
+    - Semua tombol setinggi 36px.
+    - Di mode gelap, kotak teks memakai warna kolom input.
+  - **Technical Notes:** `components/omnichannel/MessageInput.tsx`. Tombol Kirim diatur lewat `sx`, karena kelas Tailwind tidak bisa menimpa gaya MUI (`p-2` lama tidak berpengaruh). Tombol AI hanya tampil untuk user yang punya akses; tanpa tombol AI, tombol Lampiran mengisi lebar penuh.
+  - **Tidak disembunyikan flag:** tata letak baru juga terlihat di mode terang.
+
+- **🧪 Testing:** lint dan tsc bersih. Chrome dengan API mock (percakapan WhatsApp terbuka), gelap dan terang:
+  - kotak teks tinggi 90px;
+  - tombol Lampiran 36px, tepi atasnya sejajar dengan kotak;
+  - tombol Kirim 36px, tepi bawahnya sejajar dengan kotak.
+
+  Tampilan dengan tombol AI belum dicek, karena akun tiruan tidak punya aksesnya. Belum dites manual.
+
+---
+
+## [1.149.1] - 2026-11-24
+
+### Detail Versi 1.149.1
+
+#### 🐛 Pipeline Kosong Tanpa Tanda Loading
+
+- **Deskripsi:**
+  - **Masalah:** board Pipeline kadang tampil kosong tanpa skeleton atau pesan apa pun, sehingga terlihat seperti tidak ada deal. Setelah halaman di-reload, deal muncul lagi. Ada tiga penyebab:
+    1. Sebelum role user diketahui, board belum dimuat. Tetapi karena status loading awalnya "tidak loading", yang tampil kolom kosong.
+    2. Daftar user untuk filter Assigned To ikut mematikan status loading board. Kalau daftar user datang lebih dulu, skeleton hilang sementara deal belum datang.
+    3. Kalau request board gagal, kegagalan itu hanya dicatat di store dan tidak pernah ditampilkan. Board tetap kosong sampai halaman di-reload.
+  - **Perbaikan:**
+    - Skeleton tampil sejak halaman dibuka sampai board pertama datang.
+    - Daftar user tidak lagi menyentuh status loading board.
+    - Board yang gagal dimuat menampilkan pesan "Couldn't load the pipeline" dan tombol **Try again**.
+    - Kalau board sudah tampil tetapi pembaruannya gagal (misalnya setelah filter diganti), muncul pesan kecil bahwa isi board mungkin sudah tidak terbaru, juga dengan **Try again**.
+  - **Technical Notes:**
+    - `lib/store/pipeline/index.ts`: `loading` awalnya `true`; `fetchActiveUser()` tanpa parameter `isSilent` dan tidak lagi mengubah `loading`; flag baru `boardLoadFailed`, diisi hanya oleh load board terakhir
+    - `components/pipeline/pipeline-board/BoardLoadError.tsx` (baru), dipasang di `PipelineBoard.tsx`
+  - **Tidak disembunyikan flag:** perubahan ini langsung terlihat oleh semua user setelah naik.
+
+- **🧪 Testing:** Vitest 4 tes baru di store:
+  - status awal `loading`;
+  - skeleton tetap tampil saat daftar user datang lebih dulu;
+  - load yang gagal ditandai, dan load berikutnya menghapus tandanya;
+  - reload diam-diam yang gagal tetap mempertahankan board.
+
+  Satu tes lama disesuaikan (`fetchActiveUser` tanpa `isSilent`); total 27 tes store lulus. Chrome dengan API mock di server dev:
+  - board dibuat lambat 6 detik: yang tampil skeleton, tanpa kolom kosong, lalu board muncul;
+  - board selalu gagal: pesan dan tombol Try again tampil, dan setelah API pulih Try again memuat board.
+
+  Belum dites manual.
+
+---
+
+## [1.149.0] - 2026-11-24
+
+### Detail Versi 1.149.0
+
+#### ✨ Mode Gelap: Kartu, Kolom Input, Grafik, Warna Badge, Notifikasi, dan Dashboard (Masih Disembunyikan)
+
+- **Deskripsi:**
+  - **Masalah:** setelah fondasi 1.148.0, mode gelap di Dashboard masih kurang rapi:
+    - Kartu tidak terlihat karena warnanya sama dengan latar halaman.
+    - Kolom input dan dropdown tetap putih terang.
+    - Tombol pilihan periode, kotak ikon di kartu KPI, header tabel dan badge status masih memakai warna pastel yang "bersinar".
+  - **Perbaikan:**
+    - Latar halaman dibuat lebih gelap daripada kartu. Kartu MUI diberi garis tepi tipis, karena bayangan tidak terlihat di latar gelap.
+    - Semua kolom input bersama (`AppInput`, `AppSelect`, `AppDatePicker`, `AppAutocomplete`, `AppTextarea`) ikut gelap di semua halaman: latar, garis tepi, label, dan teks tanggal.
+    - Semua grafik Recharts di aplikasi ikut gelap sekaligus: garis grid, teks sumbu, sorotan saat hover, dan tooltip.
+    - Kotak ikon di kartu statistik (`CardStatistik`) memakai warna ikonnya yang ditipiskan, bukan pastel terang.
+    - Dashboard: tombol Last 30 days/This Month dan Weekly/Monthly, tombol Export, tabel Top Deal (header, hover, badge status), tooltip Product Performance, dan kartu error.
+    - **Warna pastel dan teks berwarna di semua halaman** (red sampai rose, ±870 pemakaian):
+      - Latar `bg-*-50/100/200`, garis `border-*-100/200`, dan sejenisnya menjadi warna tipis transparan. Contohnya notifikasi yang belum dibaca: sebelumnya kotak abu-abu terang dengan teks yang tidak terbaca.
+      - Teks `text-*-600` menjadi setingkat `400`, dan `text-*-700/800/900` menjadi setingkat `300`, supaya tetap terbaca di latar gelap. Begitu juga saat hover.
+      - Teks terang `text-*-100/200` di atas warna solid (misalnya gelembung chat biru) tetap terang.
+      - Tombol solid (`bg-*-500` sampai `900` dengan teks putih) tidak berubah.
+    - Panel notifikasi: badge "New", tag (reminder, update, mention), dan baris yang belum dibaca terbaca di mode gelap.
+    - Permukaan putih tembus pandang `bg-white/50` sampai `/95` (badge jumlah di kolom Pipeline, overlay kartu, header chat) ikut gelap. `bg-white/10` sampai `/30` tetap putih, karena dipakai sebagai sorotan tipis di atas warna solid.
+    - Detail kontak, tab Activity:
+      - kolom catatan (sebelumnya `#F6F6F8` terang);
+      - badge prioritas Task (Low/Medium/High) berwarna tipis;
+      - garis timeline, judul task yang selesai, dan tanggal;
+      - kalender dan jam di modal Add Task (sebelumnya `#fafafa`).
+    - Area chat berlatar `#F7F8FB` ikut gelap di semua tempat yang memakainya:
+      - drawer percakapan di detail kontak (tab Conversations);
+      - Support Workspace (halaman dan area thread);
+      - Flow Studio.
+    - Jam di gelembung pesan masuk (`MessageList`) dibuat lebih terang. Di mode gelap warnanya terlalu mirip dengan latar gelembung.
+  - **Pola untuk kelas Tailwind dengan hex:** kelas lama dibiarkan, lalu ditambah kelas `dark:`, misalnya `bg-[#F6F6F8] dark:bg-[var(--dk-field)]` atau `bg-[#EAF9E6] dark:bg-[#71D860]/15`. Di dalam `dark:` jangan memakai abu-abu Tailwind (`dark:bg-gray-800`), karena skala abu-abu sudah dibalik di mode gelap. Pakai token `--dk-*`.
+    - Setup Cepat: 5 kelas `dark:` lama yang selama ini tidak pernah aktif dihapus. Kelas itu bentrok dengan aturan di atas (teks `dark:text-*-200`, `dark:bg-slate-800`). Tampilan terang tetap sama.
+  - **Mode terang tidak berubah:** warna gelap disimpan sebagai variabel CSS `--dk-*` yang hanya diisi di mode gelap. Kode memakai `themed("field", "#FAFAF6")`, yang menghasilkan `var(--dk-field, #FAFAF6)`. Di mode terang variabel itu kosong, jadi warna lama yang dipakai.
+  - **Technical Notes:**
+    - `lib/constants/theme.ts`: `DARK_TOKENS`, `themed()`, `darkTint()`
+    - `app/globals.css`: token `--dk-*` di `.dark`, latar `body` gelap, aturan Recharts gelap di akhir file
+    - `lib/theme.ts`: `MuiCard` diberi garis tepi di mode gelap
+    - Untuk warna hex di `sx`: pakai `themed(token, warnaTerang)`, atau `".dark &": { ... }` untuk warna yang dihitung (chip, ikon)
+    - `app/dark-palette.css` (dibuat oleh `scripts/dark-palette.mjs` dari nilai warna Tailwind, diimpor `globals.css`): versi gelap 17 skala warna. Jangan diedit manual; jalankan `node scripts/dark-palette.mjs > app/dark-palette.css`. Ada tes yang gagal kalau file ini tidak sesuai dengan generatornya.
+  - **Rilis:** aman naik selama `themeSwitch` masih `true`.
+
+- **🧪 Testing:** tsc bersih, lint 0 error di file yang diubah. Vitest 7 tes baru:
+  - token di CSS dan di kode sama, dan hanya diisi di `.dark`;
+  - `dark-palette.css` sesuai generator, diimpor, dan hanya berlaku di `.dark`.
+
+  Total 1219 lulus; 1 gagal, yaitu tes flag, karena flag sedang dimatikan di lokal untuk mencoba. Panel notifikasi di Chrome dengan API mock, gelap dan terang: di mode gelap semua teks terbaca; di mode terang warnanya sama dengan sebelumnya (`indigo-50/40`, tag `amber-100`/`amber-700`, badge `indigo-100`/`indigo-600`). Dashboard di Chrome dengan API mock di server dev:
+  - Mode gelap: latar `#030712`, kartu `#111827` bergaris tepi, input `#0B1120`, header tabel `#1A2340`, badge transparan, grid dan teks grafik redup.
+  - Mode terang: nilainya sama dengan sebelumnya (input `#FFFFFF`, track tombol `#F0F2F5`, header tabel `#EEF2FD`, badge `#DCFCE7`, grid `#F0F0F0`, teks grafik `#666`).
+  - Belum dites manual.
+
+---
+
+## [1.148.0] - 2026-11-24
+
+### Detail Versi 1.148.0
+
+#### ✨ Fondasi Tema Terang/Gelap untuk Aplikasi (Disembunyikan)
+
+- **Deskripsi:**
+  - **Masalah:** aplikasi hanya punya tampilan terang. BO meminta pilihan terang/gelap, yang akan dikerjakan bertahap untuk semua halaman.
+  - **Perbaikan (tahap pertama, fondasi):**
+    - Tombol tema (ikon bulan/matahari) di Topbar aplikasi, di kiri lonceng notifikasi (dan di kiri tombol bahasa kalau tombol itu juga ditampilkan). Pilihan **Light/Dark** disimpan di browser dan berlaku di tab lain juga.
+    - Mode gelap hanya berlaku di halaman aplikasi setelah login. Website publik dan halaman login tetap terang walaupun Dark dipilih.
+    - Tidak ada kedipan putih saat membuka atau me-refresh halaman dalam mode gelap: tema dipasang sebelum halaman tampil.
+    - Komponen MUI (menu, dialog, popover, dll.) ikut gelap lewat tema MUI versi gelap.
+    - Sekitar 4.300 kelas warna abu-abu/putih Tailwind di seluruh aplikasi ikut gelap sekaligus. Teks putih di tombol biru tetap putih.
+    - Token warna yang sudah ada (brand light, surface) diberi versi gelap.
+  - **Disembunyikan dulu:** selama `HIDDEN_FEATURES.themeSwitch` di `lib/config/featureFlags.ts` bernilai `true`, tombol tidak muncul di mana pun (termasuk dev), semua halaman tetap terang walaupun browser pernah menyimpan Dark, dan skrip tema tidak disisipkan. Tampilan terang tidak berubah sama sekali. Warna yang ditulis langsung (hex) di komponen dan halaman belum ikut gelap; itu dikerjakan di tahap berikutnya (komponen bersama, lalu per modul).
+  - **Technical Notes:**
+    - `lib/config/appRoutes.ts`: daftar halaman aplikasi (`APP_ROUTE_PREFIXES`, `isAppPath`), kini dipakai `middleware.ts` dan tema, jadi satu sumber. `/knowledge-base` ditambahkan karena sebelumnya terlewat: tanpanya Knowledge Base tidak ikut gelap, dan pengunjung yang belum login tidak dialihkan ke `/login` oleh middleware seperti halaman aplikasi lain. Tes baru gagal kalau ada folder baru di `app/(app)` yang belum masuk daftar.
+    - `lib/constants/theme.ts`, `lib/utils/theme.ts` (`readStoredTheme`, `writeStoredTheme`, `effectiveTheme`, `themeBootScript`), `lib/context/ThemeModeContext.tsx` (kelas `dark` di `<html>`), `components/layout/ThemeSwitch.tsx`
+    - `lib/theme.ts`: `buildTheme(mode)`; `AppThemeProvider` memakai mode halaman
+    - `app/globals.css`: di `.dark`, skala `--color-gray-*` dan `--color-slate-*` dibalik, token brand/surface gelap, `color-scheme: dark`; `bg-white`, `text-black`, `border-white` diganti lewat `:where(.dark)` supaya varian hover/focus tetap menang
+    - `app/layout.tsx`: `ThemeModeProvider`, skrip tema di `<head>` (hanya kalau switch tidak disembunyikan), `<body>` `bg-[#ffffff]` → `bg-white` (warna sama)
+  - **Rilis:** aman naik selama flag masih `true`.
+
+- **🧪 Testing:** Vitest 12 tes baru (semua 1213 lulus dengan flag `true`; satu tes sengaja gagal kalau flag dimatikan, supaya tidak ter-commit dalam keadaan mati), tsc bersih, lint 0 error. Chrome dengan API mock: 6 cek dengan flag menyala (tanpa tombol, tetap terang walau tersimpan Dark, tanpa skrip tema, latar/Topbar/menu MUI putih) dan 11 cek dengan flag dihapus sementara (tombol, berubah gelap dan tersimpan, Topbar/latar/teks abu-abu gelap, teks putih di tombol biru tetap putih, menu MUI gelap, reload langsung gelap tanpa kedipan, website publik tetap terang, kembali ke aplikasi gelap lagi, kembali ke terang). Belum dites manual.
+
+---
+
+## [1.147.0] - 2026-11-23
+
+### Detail Versi 1.147.0
+
+#### ✨ Setup Cepat: Tahapan Awal dan Quotation dari Template Dipasangkan Otomatis
+
+- **Deskripsi:**
+  - **Masalah:** tahapan pertama template selalu dianggap pengganti Prospect hanya karena urutannya, dan tahapan template yang berfungsi untuk quotation tidak dikenali, sehingga Proposal tidak pernah ikut diganti dan user harus menebak.
+  - **Perbaikan:**
+    - Template kini menandai tahapan **awal** dan tahapan **quotation** (API 1.171.2), seperti tahapan menang/kalah. Contoh: Pendaftaran Vendor = tahapan awal, Penawaran Harga = tahapan quotation.
+    - Pasangannya tetap dan otomatis berdasarkan fungsi, bukan urutan: tahapan awal → Prospect, tahapan quotation → Proposal, menang → Closed - Won, kalah → Closed - Lost. Di layar tampil "Menggantikan tahapan Anda “Proposal”" tanpa dropdown, beserta hasilnya (misalnya “Proposal” → “Penawaran Harga” · 20 deal tetap di dalamnya).
+    - Keempat tahapan itu tidak bisa "Tambah baru". Alasannya muncul saat kursor diarahkan: "Pipeline hanya punya satu tahapan awal." / "…satu tahapan quotation." / "…menang." / "…kalah."
+    - Tahapan template biasa hanya bisa mengganti nama tahapan biasa milik Anda: Prospect, Proposal, Closed - Won, dan Closed - Lost tidak lagi ditawarkan di dropdown-nya.
+    - Perusahaan yang belum punya tahapan tetap memakai tombol "Buat 6 tahapan bawaan" (1.146.0); setelah itu tahapan awal dan quotation template langsung terpasang ke Prospect dan Proposal yang baru.
+  - **Technical Notes:**
+    - `stageMappingRules.ts`: `readBlueprintStages` menyimpan `entry`/`quotation`; `isPairedStage`; `allowedTargets` dan `createBlockReason` memperlakukan entry/quotation/won/lost sebagai pasangan tetap; `initialPlan` memasangkan berdasarkan `outcome` (aturan "tahapan pertama → Prospect" dihapus)
+    - `BlueprintStage.outcome` kini `entry | quotation | open | won | lost`; `StageMappingSection` menampilkan pasangan tetap untuk keempatnya
+  - **Rilis:** butuh **API 1.171.2**, yang ada di branch BE `fix/blueprint-stages` (commit `125f6d6`) dan akan dinaikkan bersamaan dengan FE ini. Kontraknya sudah dicocokkan dengan kode branch itu: validasi `apply_blueprint_plan` sama dengan aturan FE, dan 27 template industri masing-masing punya tepat 1 tahapan awal (tahapan pertama), 1 quotation, 1 menang, 1 kalah. Dengan API lama, template belum menandai tahapan awal, sehingga tahapan pertama tidak lagi otomatis mengganti Prospect dan akan ditawarkan sebagai tahapan baru. Jangan naik sebelum API 1.171.2.
+
+- **🧪 Testing:** Vitest semua 1201 lulus (tes aturan ditulis ulang untuk data template 1.171.2), 7 dari 7 mutasi aturan baru tertangkap, tsc bersih, lint 0 error di folder yang diubah. Chrome dengan API mock: 31 cek alur utama Setup Cepat (pilihan awal berdasarkan fungsi, pasangan tetap tahapan awal/quotation/menang, alasan di tooltip, dropdown hanya tahapan biasa, hasil pipeline, batas 8, pratinjau, Pasang sama dengan pratinjau, tahapan berubah setelah pratinjau), perusahaan tanpa tahapan 6 cek, tanpa akses 2, Manager 2, server tanpa daftar 2, dan data asli template Multi Financing dari branch BE `fix/blueprint-stages` 4 cek (Prospek → Prospect, Simulasi & Pengajuan → Proposal). Belum dites manual.
+
+---
+
+## [1.146.0] - 2026-11-23
+
+### Detail Versi 1.146.0
+
+#### ✨ Pipeline Kosong Bisa Langsung ke Setup Cepat, dan Teks Batas 8 Tahapan
+
+- **Deskripsi:**
+  - **Masalah:**
+    - Pipeline yang belum punya tahapan hanya menawarkan setup manual, tanpa jalan ke template industri di Setup Cepat.
+    - Kalau perusahaan tanpa tahapan membuka Setup Cepat, yang muncul hanya "Atur tahapan pipeline dulu" dengan link kembali ke Pipeline, jadi user bisa bolak-balik tanpa ujung.
+    - Dialog setup menulis "Add as many stages as you need", padahal maksimal 8 tahapan.
+  - **Perbaikan:**
+    - Layar "Set up your pipeline" (halaman Pipeline dan Settings › Tahapan Penjualan) punya link **"Or start from an industry template in Setup Cepat"** ke `/settings/onboarding`, khusus Admin. Teksnya juga menyebut "up to 8 stages".
+    - Di Setup Cepat, perusahaan yang belum punya tahapan melihat tombol **"Buat 6 tahapan bawaan"** (setup Default yang sama dengan halaman Pipeline). Setelah dibuat, modul "Tahapan penjualan" otomatis tercentang dan tabel pilihan langsung muncul, sehingga tahapan template bisa mengganti nama tahapan bawaan. Link "atau atur sendiri di halaman Pipeline" tetap ada.
+    - Dialog setup: "Add your own stages, up to 8 in total", dan keterangan langkah Customize menyebut "(8 at most)".
+  - **Technical Notes:**
+    - `PipelineSetupEmpty`: prop `showTemplateLink` (bawaan aktif) dan konstanta `SETUP_CEPAT_HREF`
+    - `StageMappingSection`: prop `onCreateDefaultStages`, `creatingDefaults`; `BlueprintWizard` memakai `useSetupPipelineStages({ mode: "default" })`, memuat ulang tahapan, lalu mencentang modul
+    - Setup tahapan tetap lewat `POST /pipeline-stages/setup` oleh Admin, sesuai keputusan BE bahwa Setup Cepat tidak membuat tahapan sebelum pipeline di-setup.
+
+- **🧪 Testing:** Vitest semua 1199 lulus, tsc bersih, lint 0 error di folder yang diubah. Chrome dengan API mock: Setup Cepat tanpa tahapan 6 cek (tombol, body setup Default, modul tercentang, tabel muncul dengan Prospect baru), alur utama Setup Cepat 30 cek, halaman Pipeline 67 cek (termasuk link Setup Cepat dan teks batas 8), Settings tanpa tahapan 3 cek. Belum dites manual.
+
+---
+
+## [1.145.0] - 2026-11-23
+
+### Detail Versi 1.145.0
+
+#### ✨ Settings › Tahapan Penjualan Memakai Editor yang Sama dengan Halaman Pipeline
+
+- **Deskripsi:**
+  - **Masalah:** halaman Settings › Sales › Tahapan Penjualan masih memakai tabel lama (urutan dengan panah, kolom "Arti" open/won/lost, probabilitas, teks berbahasa Indonesia) yang sudah tidak cocok dengan API 1.170.0 dan berbeda dari pengaturan tahapan di halaman Pipeline. Halaman itu hanya diberi keterangan "still under development".
+  - **Perbaikan:**
+    - Halaman ini sekarang menampilkan **editor yang sama** dengan tombol gear di halaman Pipeline, langsung di halaman (tanpa modal): catatan aturan, "Show inactive stages", geser untuk mengurutkan, ganti nama dengan saran atau "Custom name…", warna (Palette/Wheel), tambah tahapan sebelum Closed - Won, hapus, Activate/Deactivate, tanda Required dan Quotation, batas 8 tahapan, dan pratinjau.
+    - **Bilah bawah** berisi status ("You have unsaved changes." / "All changes are saved."), **Discard** (dengan konfirmasi) dan **Save**. Bilah tetap terlihat saat halaman di-scroll, di desktop maupun HP. Setelah Save, halaman tetap terbuka dan menampilkan tahapan terbaru dari API. Activate/Deactivate tersimpan langsung, sama seperti di Pipeline.
+    - Meninggalkan halaman lewat reload, menutup tab, atau mengetik alamat lain saat masih ada perubahan memunculkan peringatan bawaan browser.
+    - Perusahaan yang belum punya tahapan: tampil "Set up your pipeline" dengan tombol yang membuka setup Default/Customize yang sama dengan halaman Pipeline.
+    - Selain Admin: keterangan "Only an Admin can change the pipeline stages." dan pratinjau tahapan yang dipakai sekarang, tanpa tombol ubah (sebelumnya Manager bisa mengubah lalu ditolak API).
+    - Keterangan "still under development" dan tabel lama dihapus. Isian probabilitas tidak ada lagi di halaman ini, sama seperti editor di Pipeline.
+  - **Technical Notes:**
+    - Hook baru `components/pipeline/stage-editor/useStageManager.ts`: memuat semua tahapan, draft, Save (hapus → tambah → ubah → urutkan), Activate/Deactivate, dan muat ulang. Dipakai `StageManageDialog` (gear) dan `components/admin/pipeline-settings/PipelineStagesSettings.tsx` (halaman Settings), jadi keduanya selalu sama.
+    - `StageEditorLoadState.tsx` (memuat / gagal memuat), `PipelineSetupEmpty` menerima `className`
+    - `PipelineStagesTab.tsx` dihapus
+    - Di layar di bawah `lg` bilah Save memakai `fixed`, karena layout aplikasi memakai `overflow-x-hidden` yang membuat `sticky` tidak bekerja saat seluruh halaman di-scroll
+  - **Rilis:** butuh API 1.170.0 ke atas (sama dengan halaman Pipeline).
+
+- **🧪 Testing:** Vitest semua 1199 lulus, tsc bersih, lint 0 error (config `next/core-web-vitals` saja). Chrome dengan API mock: 14 cek halaman Settings untuk Admin (editor sama tanpa modal, tabel lama hilang, status bilah, Discard, Save mengirim rename dan tahapan baru lalu tetap di halaman, Activate langsung tersimpan, bilah terlihat dan tidak menutupi konten di desktop dan HP 390 px), 2 cek non-Admin, 3 cek perusahaan tanpa tahapan. Regresi dialog gear di halaman Pipeline: 65 cek Admin + 4 cek Staff lulus. Belum dites manual.
+
+---
+
+## [1.144.0] - 2026-11-20
+
+### Detail Versi 1.144.0
+
+#### ✨ Setup Cepat: Pilih Tahapan Template Mana yang Mengganti Tahapan Lama
+
+- **Deskripsi:**
+  - **Masalah:** memasang modul "Tahapan penjualan" dari blueprint selalu menambah tahapan baru setelah tahapan yang sudah ada. Perusahaan yang sudah berjalan jadi punya dua set tahapan (misalnya Prospect dan Prospek), dan sejak batas 8 tahapan, tahapan template sering tidak terpasang sama sekali.
+  - **Perbaikan:**
+    - Di langkah **Isi data & modul**, kalau "Tahapan penjualan" dicentang, muncul daftar tahapan dari template dengan penjelasan singkat tiga pilihan. Tiap tahapan punya tiga tombol: **Ganti nama** (salah satu tahapan Anda diberi nama dari template; deal di dalamnya tetap), **Tambah baru**, atau **Lewati**. Kalau Ganti nama dipilih, muncul pilihan "Tahapan Anda yang diganti" dan hasilnya ditulis di bawahnya, misalnya “Prospect” → “Prospek” · 12 deal tetap di dalamnya. Tahapan menang/kalah langsung menggantikan Closed - Won/Closed - Lost tanpa perlu memilih.
+    - Di bawahnya ada **Hasil pipeline Anda**: urutan tahapan setelah dipasang, masing-masing bertanda **Nama baru** (dengan nama lamanya), **Baru**, atau **Tetap**, beserta jumlah "X dari maks. 8 tahapan". Kartunya memakai warna tahapan seperti di board: tahapan yang diganti namanya tetap memakai warnanya, tahapan baru berwarna abu-abu (warna bawaan API) dan bisa diganti di halaman Pipeline. Pilihan "Tahapan Anda yang diganti" juga memakai titik warna.
+    - Pilihan awal otomatis: tahapan menang/kalah template mengganti Closed - Won/Closed - Lost, tahapan pertama mengganti tahapan awal (Prospect), tahapan yang namanya sudah ada dipasangkan ke tahapan itu, dan sisanya ditambahkan selama totalnya tidak lebih dari 8. User tinggal mengubah.
+    - Aturan: tahapan menang/kalah hanya bisa mengganti tahapan menang/kalah; satu tahapan lama hanya bisa dipilih satu baris (yang sudah dipakai tampil "dipakai “nama tahapan template”"); nama hasil akhir tidak boleh dobel; nama mengikuti data yang diisi di atas (misalnya `{{PRODUK}}`).
+    - Tahapan non-aktif ikut dihitung dalam batas 8. Lebih dari 8: jumlahnya merah, ada penjelasan, dan **Lihat pratinjau** dikunci. Perusahaan yang sudah punya 8 tahapan atau lebih hanya bisa memakai Ganti nama dan Lewati.
+    - **Pratinjau** menampilkan rincian per tahapan (ganti nama "Prospect → Prospek", tahapan baru, tidak dipasang) dengan error dari API di baris tahapan yang bersangkutan. **Ubah pilihan** kembali ke langkah 2 dengan semua pilihan tetap ada.
+    - **Pasang** mengirim pilihan yang sama persis dengan pratinjau. Sebelum memasang, tahapan perusahaan dimuat ulang; kalau ada yang berubah sejak pratinjau (misalnya dihapus admin lain), pemasangan dibatalkan dan user diarahkan kembali ke langkah 2 dengan penjelasan per baris.
+    - Rencana yang isinya hanya ganti nama tetap bisa dipasang (tombol "Pasang perubahan tahapan").
+    - Perusahaan yang belum punya tahapan: pesan "Atur tahapan pipeline dulu" dengan link ke Pipeline, dan modul tidak bisa dicentang. User tanpa akses pipeline, atau yang bukan Admin (API hanya memetakan tahapan untuk Admin): pesan dan modul tidak bisa dicentang.
+    - Kalau API menemukan kesalahan di rencana saat pratinjau (API tidak menulis apa pun bila ada satu saja yang salah), error tampil di rincian, termasuk error untuk seluruh rencana seperti batas 8 tahapan, dan tombol **Pasang** dikunci sampai pilihan diperbaiki.
+    - Kalau server tidak mengirim daftar tahapan template, bagian ini menjelaskannya dan modul tetap bisa dipasang dengan cara lama.
+  - **Technical Notes:**
+    - `components/admin/blueprints/stageMappingRules.ts`: `readBlueprintStages`, `renderStageName` (aturan sama dengan `render_template` BE), `initialPlan`, `allowedTargets`, `freeTargets`, `createBlockReason`, `checkPlan`, `resultPipeline`, `describePlan`, `renameCount`
+    - `StageMappingSection.tsx` (controlled), `StageMappingPreview.tsx`. Rencana disimpan di state `BlueprintWizard` (bukan di section) supaya tidak hilang saat pindah ke pratinjau; di-reset saat blueprint diganti atau modul dilepas. Tidak disimpan di browser.
+    - Body install: `pipeline_stage_plan: [{ index, action: "assign" | "create" | "skip", stage_id }]`, dikirim hanya kalau modul dicentang dan API mengirim `pipeline_stages` di detail blueprint
+    - `usePipelineStages(includeInactive, enabled)`; `previewCanInstall`/`installButtonLabel` menghitung ganti nama
+  - **Rilis:** butuh API 1.171.1 (sudah di DEV): detail blueprint mengirim `pipeline_stages`, dan rencana yang hanya ganti nama tetap diterima walau perusahaan sudah lebih dari 8 tahapan. Dengan API lebih lama, bagian ini menampilkan penjelasan dan pemasangan berjalan dengan cara lama.
+
+- **🧪 Testing:** Vitest semua 1199 lulus (tes baru untuk aturan pemetaan, error per tahapan, dan tombol Pasang), 25 dari 26 mutasi aturan tertangkap (satu sisanya tidak mengubah perilaku, karena baris "Tambah baru"/"Lewati" selalu tanpa `stage_id`), tsc bersih, lint 0 error (config `next/core-web-vitals` saja). Chrome dengan API mock: 30 cek alur utama (warna hasil pipeline, tiga tombol pilihan, hasil pipeline, error seluruh rencana mengunci Pasang, pilihan awal, batas 8, menang/kalah, tahapan yang sudah dipilih, body pratinjau, error per tahapan, Ubah pilihan menyimpan pilihan, body Pasang sama dengan pratinjau, tahapan berubah setelah pratinjau, modul dilepas, lebar HP 390 px) + 3 cek perusahaan tanpa tahapan + 2 cek tanpa akses pipeline + 2 cek bukan Admin + 2 cek server tanpa daftar tahapan. Kontrak dicocokkan dengan kode BE 1.171.1 (`get_blueprint_summary`, `apply_blueprint_plan`), plus 4 cek dengan data tahapan asli template Multi Financing dari BE. Bentuk tahapan di 28 template BE sudah dicek: semua `{name, outcome, default_probability}`, tanpa warna. Belum dites manual.
+
+---
+
+## [1.143.0] - 2026-11-20
+
+### Detail Versi 1.143.0
+
+#### ✨ Setup dan Pengaturan Stage Pipeline dari Halaman Pipeline
+
+- **Deskripsi:**
+  - **Masalah:** daftar stage, warna, dan kunci Won/Lost di halaman Pipeline ditulis tetap di kode (6 nama). Stage lain milik perusahaan tampil abu-abu, tidak bisa dipilih di Add Deal maupun filter, dan kalau "Closed - Won" diganti nama, deal di sana tidak lagi terkunci. Perusahaan baru juga tidak bisa memilih stage sendiri.
+  - **Perbaikan:**
+    - **Perusahaan tanpa stage:** board diganti layar "Set up your pipeline" dan Add Deal dinonaktifkan. Admin klik **+ Set Up Stages** lalu memilih **Default** (6 stage) atau **Customize**. Selain Admin hanya melihat "Your pipeline isn't set up yet. Ask an Admin to set it up."
+    - **Customize:** 6 stage default bisa diganti nama lewat 5 saran per stage atau "Custom name…", diberi warna, digeser (Prospect tetap pertama, Closed - Won dan Closed - Lost tetap terakhir), ditambah (masuk sebelum Closed - Won), dan dihapus kecuali 4 stage wajib.
+    - **Nama:** memilih "Custom name…" mengganti dropdown dengan kolom teks dan tombol **Cancel**, yang mengembalikan dropdown beserta nama sebelumnya.
+    - **Warna:** tab **Palette** (10 warna) dan tab **Wheel** (roda warna dengan slider kecerahan), ditambah kolom hex.
+    - **Pratinjau** kolom ada di bawah daftar dan selalu satu baris. Kalau lebih lebar dari modal, pratinjau bisa digeser ke samping dengan drag mouse (kursor berubah jadi tangan) atau usap di HP. Di Edit, stage yang sedang diubah diberi garis tepi.
+    - **Maksimal 8 stage**, termasuk yang non-aktif. Di bawah daftar ada penghitung (misalnya "6 of 8 stages (1 inactive)"). Begitu mencapai 8, tombol **Add Stage** hilang dan diganti info "You've reached the maximum of 8 stages. Delete a stage to add another." Perusahaan yang sudah terlanjur lebih dari 8 tetap memakai semua stage-nya, tapi mendapat info bahwa stage baru hanya bisa ditambah setelah jumlahnya di bawah 8. BE juga menambahkan batas yang sama.
+    - **Tombol gear** di samping Add Deal (Admin): editor yang sama untuk semua stage, dengan jumlah deal, checkbox "Show inactive stages", Activate/Deactivate yang langsung tersimpan, dan Save yang mengirim hapus, tambah, ubah, lalu urutkan. Di atasnya ada catatan aturan: deal harus dipindah dulu sebelum stage bisa dihapus; stage yang dinonaktifkan hilang dari Add Deal dan filter, dan deal-nya hanya tetap terlihat di kolom paling ujung selama stage itu masih berisi deal; stage wajib hanya bisa diganti nama dan warna. Menutup dengan perubahan yang belum disimpan meminta konfirmasi "Discard unsaved changes?".
+    - **Tanda Quotation:** stage yang dipakai untuk quotation (Proposal) diberi tanda **Quotation** di editor dan ikon di judul kolom board, dengan penjelasan saat diarahkan: customer yang punya deal di stage ini bisa dipilih saat membuat quotation, dan produk dari deal itu otomatis jadi item. Tanda mengikuti fungsi stage, jadi tetap ada setelah nama atau warnanya diubah.
+    - **Titik tiga di tiap kolom** (Admin, kursor tangan saat diarahkan): menu dengan nama dan warna stage di atas, **Edit** (nama dan warna satu stage), dan **Delete**. Delete nonaktif untuk stage wajib atau yang masih punya deal, dengan alasannya tertulis di bawahnya. Jumlah deal memakai `total_deals`, bukan angka kolom yang ikut filter.
+    - **Judul kolom:** nama stage punya baris sendiri di atas (panjang pun tampil utuh, turun ke baris berikutnya, tidak terpotong) dengan titik tiga di sampingnya; jumlah deal, tanda Quotation, dan total ada di baris bawahnya.
+    - Warna kolom, badge kartu deal, dan chip filter memakai warna stage dari API. Kolom Prospect kini biru muda, bukan abu-abu.
+    - Pilihan stage di Add Deal dan filter board diambil dari daftar stage perusahaan.
+    - Kunci Won/Lost (kartu tidak bisa digeser, konfirmasi sebelum memindah atau menyimpan ke Won/Lost) memakai fungsi stage (`outcome`), jadi tetap berlaku setelah stage diganti nama.
+    - Form Quotation: pilihan deal hanya menyembunyikan deal di stage Won/Lost. Sebelumnya deal di Prospect dan Proposal akan ikut hilang dengan API 1.170.0.
+    - Settings › Sales › Tahapan Penjualan diberi keterangan bahwa halaman masih dalam pengembangan dan stage diatur dari halaman Pipeline.
+    - Menu dropdown bersama kini bisa ditutup dengan tombol Escape.
+  - **Technical Notes:**
+    - Folder baru `components/pipeline/stage-editor/`: `colorMath.ts` (HSV, titik roda warna), `stageRules.ts` (stage default, saran nama, palet, aturan urutan/hapus/nonaktif, validasi nama, `canManageStages`), `useStageDraft.ts` (`diffStages`, `applyStageRequests`), `StageEditor` (mode `setup`/`manage`/`single`), `StageRow`, `StageRowActions`, `StageNameField`, `StageColorPicker`, `StagePreview`, `StageSetupDialog`, `StageManageDialog`, `StageColumnMenu`, `PipelineSetupEmpty`
+    - `StageOutcome` jadi `entry`/`quotation`/`open`/`won`/`lost`; stage punya `color`, `is_locked`. Create/Update tanpa `outcome`. `setupPipelineStages()` + `useSetupPipelineStages()`
+    - Board: `needs_setup`, kolom `id`, `color`, `is_locked`, `total_deals`. `isClosedStage()`/`CLOSED_STAGES` diganti `isClosedOutcome()`; `wonDate`/`lostDate` dari `outcome`
+    - Dihapus: `stageColors` (board), `dealStages` (AddDealModal dan DealCard)
+    - Kalau satu request Save gagal, request sebelumnya tetap tersimpan (tidak ada endpoint batch); pesan API ditampilkan dan daftar dimuat ulang.
+    - Tidak diubah: label funnel Dashboard, filter ICP `"Closed - Won"`, industry blueprint.
+  - **Rilis:** butuh API 1.170.0 (sudah di DEV). Jangan naik ke staging/PROD sebelum API di sana 1.170.0, karena board lama tidak mengirim `color`/`outcome` baru dan setup tidak ada.
+
+- **🧪 Testing:** Vitest 45 tes baru/diubah (semua 1167 lulus), 15 dari 16 mutasi tertangkap (sisanya mutasi yang hasilnya identik), tsc bersih, lint 0 error (config `next/core-web-vitals` saja). Chrome dengan API mock yang menyimpan state: 65 cek Admin (batas 8 stage dan perusahaan di atas batas, nama stage panjang tidak terpotong, tanda Quotation, scrollbar pratinjau tersembunyi, setup Customize sampai body request, Custom name + Cancel, tab Wheel, pratinjau satu baris dan geser dengan drag, board, menu titik tiga, Edit, catatan aturan gear, Show inactive, Activate, Discard, Save yang gagal di tengah, pilihan Add Deal, lebar HP 390 px) dan 4 cek Staff. Kontrak dicocokkan dengan openapi DEV 1.170.0. Belum dites manual.
+
+---
+
+## [1.142.0] - 2026-11-20
+
+### Detail Versi 1.142.0
+
+#### ✨ Pilihan Bahasa Indonesia/Inggris untuk Aplikasi (Disembunyikan)
+
+- **Deskripsi:**
+  - **Masalah:** aplikasi setelah login hanya berbahasa Inggris. Website publik sudah punya tombol ID/EN, tapi pilihannya tidak tersimpan (setelah refresh kembali ke ID) dan tidak terhubung ke aplikasi.
+  - **Perbaikan (tahap 1 dari penerjemahan bertahap):**
+    - Tombol bahasa di Topbar aplikasi (ikon bahasa + EN/ID), dengan menu English dan Bahasa Indonesia.
+    - Satu pilihan untuk website publik dan aplikasi, disimpan di browser: memilih di salah satu tempat langsung berlaku di tempat lain, juga di tab lain, dan tetap setelah refresh.
+    - Sebelum user memilih, website publik tetap Indonesia dan aplikasi tetap Inggris.
+    - Yang sudah diterjemahkan: menu Sidebar, menu Settings, menu profil (My Profile, My Inbox, Logout), dan label tombol di Topbar. Halaman lain menyusul per modul.
+  - **Disembunyikan dulu:** fitur ini tidak tampil di environment mana pun, termasuk dev, selama `HIDDEN_FEATURES.languageSwitch` di `lib/config/featureFlags.ts` bernilai `true`. Selama disembunyikan, aplikasi tetap bahasa Inggris dan website publik bekerja persis seperti sebelumnya. Untuk menampilkannya, hapus baris itu. Flag ini sengaja bukan variabel env.
+  - **Technical Notes:**
+    - Kamus teks: `lib/constants/i18n/en.ts` dan `id.ts` (key sama, dicek TypeScript dan tes), `index.ts` (bahasa, nilai bawaan, key penyimpanan `smartsales.language`)
+    - `lib/utils/language.ts`: membaca/menyimpan pilihan dengan aman, `siteLanguage`, `appLanguage`, `formatText` untuk `{placeholder}`, `navLabel`
+    - Hook `lib/hooks/useT.ts` untuk komponen aplikasi; `LanguageContext` kini juga memberi `appLanguage`
+    - Menu Sidebar dipindah ke `lib/config/sidebarNav.ts`; nama menu tetap bahasa Inggris dan terjemahannya ada di `navLabels` pada kamus `id`
+    - Komponen baru `components/layout/LanguageSwitch.tsx`
+  - **Rilis:** aman naik ke mana pun selama flag masih `true`, karena tidak ada yang berubah di layar.
+
+- **🧪 Testing:** Vitest 13 tes baru (semua 1123 lulus), 5 dari 5 mutasi tertangkap, tsc bersih, lint bersih (memakai `next/core-web-vitals` saja karena config `next/typescript` tidak tersedia di eslint-config-next 14.2.5 yang terpasang). Chrome dengan API mock: 8 cek dengan flag menyala (tidak ada tombol, aplikasi tetap Inggris walau tersimpan "id", website publik seperti sebelumnya) dan 11 cek dengan flag dihapus (ganti ke Indonesia, tersimpan setelah refresh, terhubung dua arah dengan website publik, muat di lebar HP 390 px). Belum dites manual.
+
+---
+
+## [1.141.0] - 2026-11-10
+
+### Detail Versi 1.141.0
+
+#### ✨ Halaman Profil Key People Seperti My Profile
+
+- **Deskripsi:**
+  - **Masalah:** panel Full Profile hanya mengulang isi kartu Key People.
+  - **Perbaikan:**
+    - **Full Profile** membuka halaman profil sendiri (`/settings/general/company/key-people/{id}`) dengan tampilan seperti My Profile: banner, foto besar, nama dengan status online, jabatan dan departemen, cabang dan negara, serta tanggal bergabung.
+    - Bagian Personal Information berisi level, departemen dan cabang, kode karyawan, negara, dan bahasa (ABOUT), serta telepon ke WhatsApp, email, dan **jam lokal** orang itu (CONTACTS), ditambah bio. Email dan telepon tetap bisa disalin dengan ikon.
+    - Hanya untuk dilihat: tidak ada tombol Settings atau edit. Baris yang datanya kosong tidak ditampilkan. Orang yang tidak ditemukan mendapat pesan dan link kembali ke Key People.
+    - Di halaman yang sempit karena menu Settings, ABOUT dan CONTACTS bertumpuk supaya email dan telepon tidak terpotong.
+    - Di HP, label ada di atas nilainya dan jarak tepi kartu lebih kecil, jadi email, telepon, dan departemen tampil utuh tanpa geser ke samping. My Profile ikut membaik karena memakai komponen yang sama, dan tampilan di layar lebar tidak berubah.
+    - Panel samping Full Profile yang lama dihapus.
+  - **Technical Notes:**
+    - My Profile dipecah menjadi komponen bersama `components/profile/ProfileHeroCard.tsx` dan `ProfileInfoCard.tsx`. Tampilan My Profile tidak berubah
+    - `lib/utils/profileFormat.ts`: `formatJoinedDate` (kini juga aman untuk tanggal yang tidak terbaca), `localTime`
+    - `components/omnichannel/key-people/KeyPersonProfileClient.tsx`, `CopyIconButton.tsx`
+    - Field baru dari API 1.169.0: `country`, `language`, `timezone`, `joined_at`
+  - **Rilis:** butuh API 1.169.0. Dengan API lama halaman tetap berjalan tanpa negara, bahasa, jam lokal, dan tanggal bergabung.
+
+- **🧪 Testing:** Vitest 4 tes helper (semua 1110 lulus), 9 dari 10 mutasi tertangkap (satu sisanya pengaman kosong yang hasilnya sama karena zona waktu kosong juga ditolak `Intl`), tsc dan lint bersih. Chrome dengan API mock: 14 cek lulus, termasuk My Profile yang menampilkan semua isi sebelumnya, ditambah 9 cek di lebar HP 390 px. Belum dites manual.
+
+---
+
+## [1.140.0] - 2026-11-10
+
+### Detail Versi 1.140.0
+
+#### ✨ Header Widget Menampilkan Perusahaan Saat Ditangani Agen
+
+- **Deskripsi:**
+  - **Masalah:** setelah agen menerima chat, header widget masih menampilkan foto dan nama bot, sehingga pelanggan mengira masih bicara dengan bot.
+  - **Perbaikan:** setelah agen Accept, foto dan nama di header berganti menjadi logo dan nama perusahaan, juga setelah reload. Perusahaan tanpa logo menampilkan huruf awal namanya. Saat chat baru dimulai, header kembali ke bot. Tombol bulat widget tetap memakai foto bot. API lama yang belum mengirim data perusahaan tidak mengubah header.
+  - **Technical Notes:** `lib/utils/widgetHeader.ts` (`headerIdentity`), `renderHeaderIdentity` di `widget/src/widget.ts`, field `company_name` dan `company_logo_url` di `GET /public/widget/config`.
+  - **Rilis:** butuh API 1.168.0.
+
+- **🧪 Testing:** Vitest 5 tes helper, mutasi tertangkap semua. Chrome dengan API mock: 8 cek lulus. Belum dites manual.
+
+---
+
+## [1.139.0] - 2026-11-10
+
+### Detail Versi 1.139.0
+
+#### ✨ Key People: Foto, Telepon, Status, dan Link Departemen
+
+- **Deskripsi:**
+  - **Perbaikan:**
+    - Foto tampil kalau ada, dan inisial kalau tidak ada.
+    - Telepon bisa diklik untuk membuka WhatsApp (`0812…` diubah ke `62812…`), dengan ikon salin.
+    - Titik status dari Workspace: hijau Online, kuning Away, abu-abu Offline. Orang yang bukan agen tidak punya titik.
+    - Jabatan membuka halaman departemennya di Settings › Organization.
+    - Panel Full Profile menampilkan status, WhatsApp, link departemen, dan About yang sekarang terisi.
+  - **Technical Notes:** `whatsappLink` dan `presenceBadge` di `lib/utils/keyPeople.ts`, field `department_id`, `phone`, `avatar_url`, `presence`, dan `bio` dari API.
+  - **Rilis:** butuh API 1.168.0. Dengan API lama halaman tetap berjalan tanpa data baru itu.
+
+- **🧪 Testing:** Vitest untuk helper dan mapper, mutasi tertangkap semua. Chrome dengan API mock: 8 cek lulus. Belum dites manual.
+
+---
+
+## [1.138.0] - 2026-11-10
+
+### Detail Versi 1.138.0
+
+#### ✨ Kirim Ulang Undangan User
+
+- **Deskripsi:**
+  - **Masalah:** kalau email undangan tidak sampai, user baru tidak punya cara masuk, karena password-nya ada di email itu.
+  - **Perbaikan:** di Settings › Users, menu aksi baris user berstatus **Pending** memuat **Resend invitation**. Email baru dikirim dengan link dan password baru, dan link lama tidak berlaku lagi. User yang sudah aktif tidak mendapat pilihan ini.
+  - **Technical Notes:** `resendInvitation` di `lib/api/manage-users.ts`, `useResendInvitation`, prop `onResendInvitation` di `TableListUsers`, `POST /manage-users/{id}/resend-invitation`.
+  - **Rilis:** butuh API 1.168.0.
+
+- **🧪 Testing:** Chrome dengan API mock: 4 cek lulus (Pending mendapat pilihan, Active tidak, request terkirim, pesan sukses menyebut email). Belum dites manual.
+
+---
+
+## [1.137.1] - 2026-11-10
+
+### Detail Versi 1.137.1
+
+#### 🐛 Badge Notifikasi di Tombol Widget Tidak Terpotong Lagi
+
+- **Deskripsi:**
+  - **Root Cause:** tombol bulat widget memakai `overflow: hidden` supaya foto bot ikut bulat. Badge merah diletakkan sedikit di luar lingkaran, jadi ikut terpotong.
+  - **Perbaikan:** sudut bulat dipindah ke foto di dalam tombol, `overflow: hidden` di tombol dihapus, dan padding bawaan tombol dibuang supaya foto tetap memenuhi lingkaran. Badge tampil utuh, termasuk angka dua digit dan widget di kiri bawah. Bentuk tombol tidak berubah.
+  - **Technical Notes:** CSS `.bubble` dan `.bubble img` di `widget/src/widget.ts`.
+
+- **🧪 Testing:** Chrome dengan API mock: 5 cek. Sebelum diperbaiki kelimanya gagal, sesudahnya kelimanya lulus (tombol dengan foto, tanpa foto, angka 12, dan posisi kiri bawah), dan foto bot tetap bulat penuh. Belum dites manual.
+
+---
+
+## [1.137.0] - 2026-11-10
+
+### Detail Versi 1.137.0
+
+#### ✨ Halaman Key People Bisa Dipakai Sepenuhnya
+
+- **Deskripsi:**
+  - **Masalah:** di Settings › Company Profile › Key People, tombol Full Profile, ⋮, dan jabatan tidak melakukan apa pun, titik "online" selalu hijau, setiap kartu bertuliskan "No description provided.", dan hanya 12 orang pertama yang tampil dan bisa dicari.
+  - **Perbaikan:**
+    - Tombol ⋮ dihapus (keputusan BO). Jabatan tampil sebagai teks biasa, dan titik status palsu dihapus. Keduanya menunggu data BE.
+    - Email bisa diklik untuk menulis email, dengan ikon salin di sebelahnya. Ikon berubah menjadi centang sebentar setelah disalin. Telepon juga begitu, setelah BE mengirimnya.
+    - Kartu menampilkan inisial nama kalau tidak ada foto, departemen dan cabang ("Sales · HO"), dan level (Admin atau Manager). Bio hanya tampil kalau ada isinya.
+    - **Full Profile** membuka panel profil, hanya lihat: level, departemen, cabang, kode karyawan, email, dan About. Foto, telepon, dan bio otomatis ikut tampil setelah BE mengirimnya.
+    - Pencarian (nama, email, atau cabang) dan halaman dilakukan API, 12 orang per halaman. Saat mengetik, request dikirim paling cepat 1 detik sekali.
+    - Keterangan "Showing active Admins and Managers." di atas daftar.
+  - **Technical Notes:**
+    - `lib/api/company-profile.ts`: `fetchKeyPeoplePage` (dengan `total` dan `q`), `fetchKeyPersonDetail`, satu mapper `mapKeyPerson`
+    - `lib/hooks/useKeyPeople.ts`: `useKeyPeople`, `useKeyPersonDetail` (TanStack Query)
+    - `lib/utils/keyPeople.ts`: `personInitials`, `keyPeoplePageCount`, `departmentLine`
+    - `components/omnichannel/key-people/ContactLine.tsx`, `KeyPersonProfileDrawer.tsx`
+  - **Rilis:** tidak perlu API baru. Foto, telepon, link jabatan, dan status online menyusul setelah BE menambah field.
+
+- **🧪 Testing:** Vitest 10 tes (semua 1096 lulus), 12 mutasi tertangkap, tsc dan lint bersih. Chrome dengan API mock: 18 cek lulus. Belum dites manual.
+
+---
+
+## [1.136.0] - 2026-11-10
+
+### Detail Versi 1.136.0
+
+#### ✨ Kolom Branch di Add User dan Edit User
+
+- **Deskripsi:**
+  - **Masalah:** daftar branch baru muncul setelah mengetik, jadi saat diklik kolomnya terlihat rusak. Departemen yang belum punya branch tidak bisa dipakai dari form ini.
+  - **Perbaikan:**
+    - Saat kolom Branch diklik, branch departemen terpilih langsung tampil (maksimal 10). Mengetik menyaring daftar, dan sisa yang tersembunyi ditulis "Type to find N more".
+    - Departemen tanpa branch menampilkan "No branches in {department} yet".
+    - Tombol **+ Add branch** di bawah daftar membuka kolom nama. **Add** (atau Enter) membuat branch untuk departemen itu dan langsung memilihnya. Nama yang sudah ada ditolak tanpa mengirim request.
+    - Tanpa izin `departments:manage` tombol itu diganti "Ask an admin to add a branch in Settings › Organization."
+    - Kolom Branch nonaktif sampai Department dipilih. Nama branch yang diketik persis sama dengan branch yang ada langsung dianggap terpilih.
+  - **Technical Notes:**
+    - Komponen bersama `components/users/users-modal/BranchPicker.tsx`, dipakai Add User dan Edit User
+    - `lib/utils/branchOptions.ts`: `branchOptions`, `findBranch`, `hasBranches`
+    - `components/users/users-modal/userFormOptions.ts`: daftar Department, Level, dan Position yang tadinya disalin di dua form
+    - Branch baru = data departemen baru (`POST /departments` dengan `department` dan `branch`), karena nama departemen di API hanya empat pilihan tetap
+  - **Rilis:** tidak perlu API baru.
+
+- **🧪 Testing:** Vitest 9 tes helper (semua 1086 lulus), 12 mutasi tertangkap, tsc dan lint bersih. Chrome dengan API mock: 18 cek lulus di Add User. Edit User memakai komponen yang sama, tapi belum dicek di browser. Belum dites manual.
+
+---
+
+## [1.135.1] - 2026-11-10
+
+### Detail Versi 1.135.1
+
+#### 💄 Pesan Sukses Add User Menyebut Email Undangan
+
+- **Deskripsi:** setelah user ditambahkan, pesan sukses berbunyi "Invitation sent to {email}. Ask them to check the spam folder too.", supaya admin tahu user baru harus membuka email undangan. Pesan saat branch belum dipilih dari daftar juga diperjelas.
+
+- **🧪 Testing:** dicek di Chrome dengan API mock (bagian dari cek Add User di 1.136.0). Belum dites manual.
+
+---
+
+## [1.135.0] - 2026-11-09
+
+### Detail Versi 1.135.0
+
+#### ✨ Angka "Selesai tanpa agen" di Laporan Bot
+
+- **Deskripsi:**
+  - **Masalah:** angka deflection dihitung per jawaban bot dan hanya naik kalau pelanggan menekan "Tidak" pada kartu, jadi terlihat lebih rendah dari kenyataan.
+  - **Perbaikan:** kartu "Answer Bot Deflections" menampilkan persentase **Selesai tanpa agen** dan jumlah chatnya, misalnya "80 dari 100 chat". Dihitung API per chat yang sudah berakhir. Selama API belum mengirim angkanya, kartu tetap menampilkan deflection rate lama.
+  - **Technical Notes:**
+    - `lib/utils/deflectionReport.ts`: `resolvedWithoutAgentView`
+    - `components/support/analytics/ConversationsTab.tsx`, `lib/api/support-analytics.ts`
+    - Field baru dari API: `resolved_without_agent`, `ended_bot_chats`, `resolved_without_agent_pct`. Nama field masih usulan
+  - **Rilis:** aman naik sebelum API, karena field-nya tambahan.
+
+#### 🐛 Penyesuaian dengan API 1.167.0
+
+- **Deskripsi:**
+  - Chat web widget yang sudah selesai dan tidak punya pemilik menampilkan "This chat has ended.", bukan tombol Accept yang pasti gagal.
+  - Kalau chat ternyata sudah selesai saat Accept diklik, pesannya "This chat has already ended.", bukan "Another agent accepted this chat first."
+  - Bot Playground mengenal sumber balasan baru: "Asked back" dan "AI reply, no article".
+  - Pesan otomatis "Masih di sana?" tidak lagi menghilangkan baris "Menghubungkan…" atau "Tim kami masih sibuk". Baris itu baru hilang setelah API menyatakan agen memegang chat.
+
+#### 💄 Keterangan Business Hours di Pengaturan Widget
+
+- **Deskripsi:** pengaturan Web Widget menjelaskan bahwa jadwal Business Hours menentukan kapan tim dianggap tersedia.
+
+- **🧪 Testing:** Vitest 4 tes pada helper ini (semua 1079 lulus, berkurang karena helper lama dihapus), 7 mutasi tertangkap, tsc dan lint bersih. Chrome dengan API mock: 6 cek lulus untuk kartu laporan, 28 cek Accept dan widget, 4 cek chat selesai, dan 6 cek pesan "Masih di sana?". Belum dites dengan API asli dan belum dites manual.
+
+---
+
+## [1.134.0] - 2026-11-09
+
+### Detail Versi 1.134.0
+
+#### ✨ Pilihan Bantuan Saat Bot Tidak Punya Jawaban
+
+- **Deskripsi:**
+  - **Masalah:** saat bot tidak menemukan jawaban, pelanggan hanya mendapat teks "belum menemukan jawabannya" tanpa pilihan lanjutan.
+  - **Perbaikan:**
+    - **Widget:** di bawah balasan itu muncul "Mungkin maksud Anda:" berisi artikel terdekat dan tombol quick action. Klik artikel mengirim judulnya sebagai pertanyaan, klik tombol berlaku seperti quick action di layar Home. Pilihan hilang setelah ada pesan baru, tetap ada setelah reload, dan tidak tampil saat agen sudah diminta atau chat selesai. Kartu tawaran agen tetap di bawahnya.
+    - **Bot Playground:** "Why this answer" menampilkan apakah pertanyaan dianggap satu topik dengan sebelumnya, kata yang dicari, dan alasan bot bertanya balik.
+  - **Technical Notes:**
+    - `lib/utils/noAnswerSuggestions.ts`: `readSuggestions`, `latestSuggestions`. Paling banyak 3 artikel dan 4 tombol
+    - `widget/src/widget.ts`: `buildSuggestions`
+    - `components/omnichannel/answerBotHints.ts`: `followUpRows`
+    - Field baru dari API: `suggestions` pada pesan, `topik_sama`, `cari`, `alasan_tanya_balik` pada respons Playground. Selama API belum mengirim, tampilan tidak berubah
+  - **Rilis:** aman naik sebelum API, karena field-nya tambahan.
+
+- **🧪 Testing:** Vitest untuk helper ini dan semua 1083 tes lulus, 17 mutasi tertangkap, tsc dan lint bersih. Chrome dengan API mock: 16 cek lulus untuk pilihan di widget. Tampilan di Bot Playground belum dicek di browser. Belum dites dengan API asli dan belum dites manual.
+
+---
+
+## [1.133.0] - 2026-11-09
+
+### Detail Versi 1.133.0
+
+#### ✨ Chat Widget yang Selesai dan Tombol Mulai Chat Baru
+
+- **Deskripsi:**
+  - **Masalah:** pelanggan tidak tahu chat sudah selesai. Pesan yang dikirim setelah Solved bisa tidak dibalas siapa pun, dan chat Closed hanya menampilkan "Gagal — ketuk untuk mencoba lagi".
+  - **Perbaikan:**
+    - Saat chat menjadi Solved, Closed, atau Archived, widget menampilkan "Chat ini sudah selesai. Terima kasih!" dan kolom ketik diganti tombol **Mulai chat baru**. Kartu tawaran agen disembunyikan. Survei CSAT tetap muncul di chat lama.
+    - Tampilan yang sama muncul setelah reload, dan saat pesan ditolak karena chat sudah selesai (misalnya dari tab lain). Pesan itu tidak ditandai gagal.
+    - **Mulai chat baru:** riwayat lama hilang dari layar, dan pesan pertama membuat chat baru tanpa form nama dan email. Kalau data pelanggan tidak tersedia, form tampil seperti biasa.
+    - Kalau agen membuka kembali chat, kolom ketik kembali.
+    - Tombol di layar Home dan menu "Bicara dengan agen" pada chat yang selesai membuka chat baru.
+  - **Technical Notes:**
+    - `lib/utils/widgetChatEnded.ts`: `isEndedStatus`, `isConversationEndedError`, `readVisitorIdentity`
+    - `widget/src/widget.ts`: `setChatEnded`, `placeComposer`, `startNewChat`, `clearChat` (dipisah dari `resetAll`); `apiFetch` membawa `error.code`
+    - Frame WS baru `conversation_ended` dan `conversation_reopened`, error 409 `CONVERSATION_ENDED`, dan field `visitor` di `GET /public/widget/conversation`
+  - **Rilis:** naik bersamaan dengan API chat selesai.
+
+- **🧪 Testing:** Vitest 6 tes pada helper ini (semua 1070 lulus), 11 dari 12 mutasi tertangkap (satu sisanya hanya pengaman tipe TypeScript dan tidak mengubah hasil), tsc dan lint bersih. Chrome dengan API mock: 34 cek lulus. Belum dites dengan API asli dan belum dites manual.
+
+---
+
+## [1.132.0] - 2026-11-09
+
+### Detail Versi 1.132.0
+
+#### ✨ Survei CSAT Bahasa Indonesia dan "Powered by SmartSales" di Widget
+
+- **Deskripsi:**
+  - **Masalah:** halaman survei CSAT yang dibaca pelanggan masih berbahasa Inggris, dan widget gratis belum menyebut SmartSales.
+  - **Perbaikan:**
+    - **Survei CSAT:** semua teks berbahasa Indonesia tanpa pilihan bahasa, termasuk label wajah, daftar alasan, layar terima kasih, link kedaluwarsa, dan judul tab. Kode alasan yang dikirim ke API tidak berubah.
+    - **Widget:** teks kecil "Powered by SmartSales" di bawah kolom ketik, membuka smartsales.id di tab baru.
+  - **Technical Notes:**
+    - `components/csat/CsatSurveyClient.tsx`, `app/(survey)/csat/[token]/page.tsx`
+    - `widget/src/widget.ts`: `buildPoweredBy`
+  - **Rilis:** tidak perlu API baru.
+
+- **🧪 Testing:** Perubahan teks dan tampilan, jadi tidak ada tes helper baru (semua 1064 Vitest lulus), tsc dan lint bersih. Chrome dengan API mock: 21 cek lulus untuk semua layar survei dan posisi teks di widget. Belum dites dengan data survei asli.
+
+---
+
+## [1.131.0] - 2026-11-09
+
+### Detail Versi 1.131.0
+
+#### ✨ Agen Mengambil Chat Widget dengan Accept
+
+- **Deskripsi:**
+  - **Masalah:** agen tiba-tiba mendapat chat tanpa tahu, pelanggan tiba-tiba melihat "Anda terhubung dengan agen" walaupun belum ada yang membalas, dan quick action langsung masuk ke agen setiap kali bot tidak yakin.
+  - **Perbaikan:**
+    - **Accept:** chat web widget tetap di Live & unassigned dan All open. Kolom balas diganti tombol **Accept** sampai agen menjadi pemilik chat. Chat yang dipegang agen lain menampilkan "This chat is being handled by …". Berlaku di Workspace, halaman Omnichannel, dan detail kontak. Selama data chat dimuat, kolom balas dan tombol Accept sama-sama belum tampil. Catatan internal tetap bisa dibuat sebelum Accept. Saluran lain tidak berubah.
+    - **Widget:** "Anda terhubung dengan Rina" baru tampil setelah Accept. Setelah 5 menit tanpa Accept: "Tim kami masih sibuk. Kami akan membalas di sini secepatnya." Di luar jam kerja: "Tim kami sedang offline. Kami akan segera menghubungi Anda."
+    - **Quick action:** tombol yang ditekan di tengah chat mengirim `action_id`, jadi kategori KB dan antreannya tetap berlaku. Settings memberi peringatan kalau tombol belum punya kategori KB.
+  - **Technical Notes:**
+    - `lib/utils/widgetReplyGate.ts` (`widgetReplyState`), `WidgetReplyGate.tsx`, `useWidgetReply`, `useAcceptConversation`, `acceptConversation`
+    - `lib/utils/agentRequest.ts`: `msUntilAgentBusy`, `readAgentRequestedAt`, `readAgentName`, `connectedAgentLine`, status `offline`. `readAgentAssigned` dihapus
+    - Frame WS baru `agent_connected`
+  - **Rilis:** harus naik bersamaan dengan API Accept. Tanpa API ini, tombol Accept gagal.
+
+- **🧪 Testing:** Vitest 33 tes pada helper ini (semua 1064 lulus), 21 mutasi tertangkap, tsc dan lint bersih. Chrome dengan API mock: 24 cek lulus di Workspace dan widget, ditambah 4 skenario chat yang lambat dimuat (kolom balas tidak muncul sesaat). Belum dites dengan API asli, dan tombol Accept di halaman Omnichannel serta detail kontak belum dicek di browser.
+
+---
+
 ## [1.130.1] - 2026-11-06
 
 ### Detail Versi 1.130.1

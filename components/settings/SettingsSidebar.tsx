@@ -6,12 +6,14 @@ import { usePermission } from "@/lib/hooks/usePermission";
 import { useSettingsSidebar } from "@/lib/context/SettingsSidebarContext";
 import { settingsNav, findActiveSettingsEntry } from "@/lib/config/settingsNav";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/hooks/useT";
 import SettingsGroup from "./SettingsGroup";
 import SettingsMenuItem from "./SettingsMenuItem";
 
 export default function SettingsSidebar() {
   const pathname = usePathname();
   const { can } = usePermission();
+  const { nav } = useT();
   const { isMobileOpen, openGroups, closeMobile, toggleGroup, openGroup } = useSettingsSidebar();
 
   const activeEntry = findActiveSettingsEntry(pathname);
@@ -28,15 +30,18 @@ export default function SettingsSidebar() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
 
+  // Titles in the chosen language; ids and paths stay as they are.
   const visibleSections = settingsNav
     .map((section) => {
       if (section.children) {
-        const children = section.children.filter((item) => !item.permission || can(item.permission));
+        const children = section.children
+          .filter((item) => !item.permission || can(item.permission))
+          .map((item) => ({ ...item, title: nav(item.title) }));
         if (children.length === 0) return null;
-        return { ...section, children };
+        return { ...section, title: nav(section.title), children };
       }
       if (section.permission && !can(section.permission)) return null;
-      return section;
+      return { ...section, title: nav(section.title) };
     })
     .filter((section): section is NonNullable<typeof section> => section !== null);
 
@@ -67,13 +72,15 @@ export default function SettingsSidebar() {
     <>
       <aside
         className={cn(
-          // lg: a plain column, as tall as SettingsLayout; scrolls on its own.
-          "fixed lg:static top-0 left-0 z-40 h-screen lg:h-full w-[260px] shrink-0",
-          "bg-white border-r border-border overflow-y-auto transition-transform duration-300",
+          // lg: a plain column, as tall as SettingsLayout. The menu scrolls
+          // inside it, with a slim scrollbar shown while the pointer is on the
+          // sidebar (the hover has to be on a parent, see scrollbar-on-hover).
+          "scrollbar-hover-zone fixed lg:static top-0 left-0 z-40 h-screen lg:h-full w-[260px] shrink-0",
+          "flex flex-col bg-white border-r border-border transition-transform duration-300",
           isMobileOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0",
         )}
       >
-        {navContent}
+        <div className="min-h-0 flex-1 overflow-y-auto scrollbar-on-hover">{navContent}</div>
       </aside>
 
       {isMobileOpen && (

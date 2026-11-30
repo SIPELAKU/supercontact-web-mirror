@@ -2,11 +2,12 @@ import { describe, expect, it } from "vitest";
 
 import {
   afterAgentOutcome,
-  agentAnsweredSince,
   agentRequestLine,
-  agentRequestMark,
   canRequestAgent,
-  readAgentAssigned,
+  connectedAgentLine,
+  msUntilAgentBusy,
+  readAgentName,
+  readAgentRequestedAt,
   readAgentRequestOutcome,
   showsAgentCards,
   type AgentRequestUi,
@@ -32,56 +33,6 @@ describe("agentRequestLine", () => {
     expect(agentRequestLine(failed)).toBe("failed");
   });
 
-  it("gone once an agent answered; only a handed-over request is affected", () => {
-    expect(agentRequestLine(requested, true)).toBeNull();
-    expect(agentRequestLine(submitting, true)).toBe("connecting");
-    expect(agentRequestLine(failed, true)).toBe("failed");
-    expect(agentRequestLine(idle, true)).toBeNull();
-  });
-});
-
-describe("agentRequestMark", () => {
-  it("the newest stored message, skipping local ones without an id", () => {
-    expect(agentRequestMark([{ id: "a" }, { id: "b" }, {}])).toBe("b");
-  });
-
-  it("null while nothing is stored yet", () => {
-    expect(agentRequestMark([])).toBeNull();
-    expect(agentRequestMark([{}])).toBeNull();
-  });
-});
-
-describe("agentAnsweredSince", () => {
-  const thread = [
-    { id: "bot1", direction: "inbound" },
-    { id: "v1", direction: "outbound" },
-  ];
-
-  it("a team message after the mark is an answer", () => {
-    expect(agentAnsweredSince([...thread, { id: "agent1", direction: "inbound" }], "v1")).toBe(true);
-  });
-
-  it("the team messages before the mark (bot answers) do not count", () => {
-    expect(agentAnsweredSince(thread, "bot1")).toBe(false);
-    expect(agentAnsweredSince([...thread, { id: "v2", direction: "outbound" }], "bot1")).toBe(false);
-  });
-
-  it("a request made on an empty thread: any stored team message counts", () => {
-    expect(agentAnsweredSince([{ id: "v1", direction: "outbound" }], null)).toBe(false);
-    expect(agentAnsweredSince([{ id: "v1", direction: "outbound" }, { id: "a", direction: "inbound" }], null)).toBe(true);
-  });
-
-  it("a team message not stored yet does not count", () => {
-    expect(agentAnsweredSince([...thread, { direction: "inbound" }], "v1")).toBe(false);
-  });
-
-  it("no mark, or a mark no longer in the thread: not answered", () => {
-    const answered = [...thread, { id: "agent1", direction: "inbound" }];
-    expect(agentAnsweredSince(answered, undefined)).toBe(false);
-    expect(agentAnsweredSince(answered, "gone")).toBe(false);
-    // A local message has no id either: "no mark" must not match it.
-    expect(agentAnsweredSince([{ direction: "outbound" }, { id: "agent1", direction: "inbound" }], undefined)).toBe(false);
-  });
 });
 
 describe("readAgentRequestOutcome", () => {
@@ -105,18 +56,63 @@ describe("readAgentRequestOutcome", () => {
   });
 });
 
-describe("readAgentAssigned", () => {
-  it("an online agent took the chat at once", () => {
-    expect(readAgentAssigned({ success: true, outcome: "escalated", assigned: true })).toBe(true);
-    expect(readAgentAssigned({ success: true, agent_request: { outcome: "escalated", assigned: true } })).toBe(true);
+describe("the wait for an agent (W5)", () => {
+  const at = "2026-11-09T03:00:00.000Z";
+  const start = Date.parse(at);
+  const minutes = (n: number) => start + n * 60 * 1000;
+
+  it("connecting for 5 minutes, then busy", () => {
+    expect(agentRequestLine(requested, at, minutes(4.9))).toBe("connecting");
+    expect(agentRequestLine(requested, at, minutes(5))).toBe("busy");
+    expect(agentRequestLine(requested, at, minutes(60))).toBe("busy");
   });
 
-  it("queued for the team, not yet taken: false", () => {
-    expect(readAgentAssigned({ outcome: "escalated", assigned: false })).toBe(false);
-    expect(readAgentAssigned({ agent_request: { outcome: "escalated", assigned: false } })).toBe(false);
-    expect(readAgentAssigned({ agent_request: null })).toBe(false);
-    expect(readAgentAssigned({ assigned: "true" })).toBe(false);
-    expect(readAgentAssigned(null)).toBe(false);
+  it("no time known: keeps connecting", () => {
+    expect(agentRequestLine(requested, null, minutes(60))).toBe("connecting");
+    expect(agentRequestLine(requested, "not a date", minutes(60))).toBe("connecting");
+  });
+
+  it("msUntilAgentBusy counts down to zero and stops there", () => {
+    expect(msUntilAgentBusy(at, minutes(1))).toBe(4 * 60 * 1000);
+    expect(msUntilAgentBusy(at, minutes(6))).toBe(0);
+  });
+});
+
+describe("outside business hours (W6)", () => {
+  const offline: AgentRequestUi = { state: "offline" };
+
+  it("shows the offline line and offers no more requests", () => {
+    expect(agentRequestLine(offline)).toBe("offline");
+    expect(canRequestAgent(offline)).toBe(false);
+  });
+
+  it("is read from every response shape", () => {
+    expect(readAgentRequestOutcome({ outcome: "offline" })).toBe("offline");
+    expect(readAgentRequestOutcome({ agent_request: { outcome: "offline" } })).toBe("offline");
+    expect(afterAgentOutcome(submitting, "offline", "menu")).toEqual(offline);
+  });
+});
+
+describe("readAgentRequestedAt", () => {
+  it("reads either response shape, nothing else", () => {
+    expect(readAgentRequestedAt({ agent_requested_at: "t" })).toBe("t");
+    expect(readAgentRequestedAt({ agent_request: { agent_requested_at: "t" } })).toBe("t");
+    expect(readAgentRequestedAt({ agent_requested_at: 5 })).toBeNull();
+    expect(readAgentRequestedAt(null)).toBeNull();
+  });
+});
+
+describe("the connected line (W8)", () => {
+  it("names the agent when known", () => {
+    expect(connectedAgentLine("Anda terhubung dengan {name}", "Anda terhubung dengan agen", readAgentName({ name: " Rina " }))).toBe(
+      "Anda terhubung dengan Rina",
+    );
+  });
+
+  it("falls back without a usable name", () => {
+    for (const agent of [null, undefined, {}, { name: "" }, { name: 5 }]) {
+      expect(connectedAgentLine("x {name}", "plain", readAgentName(agent))).toBe("plain");
+    }
   });
 });
 

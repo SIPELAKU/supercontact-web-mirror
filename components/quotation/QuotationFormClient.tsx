@@ -1396,7 +1396,7 @@ export default function QuotationFormClient({ initialData }: QuotationFormClient
   ]);
 
   return (
-    <div className="p-6">
+    <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 pb-6">
       <PageHeader
         title={isNew ? "Quotation Builder" : quotation.quotation_number}
         breadcrumbs={[
@@ -1404,6 +1404,8 @@ export default function QuotationFormClient({ initialData }: QuotationFormClient
           { label: "Quotation Builder", href: "/sales/quotation" },
           { label: isNew ? "Add Quotation" : quotation.quotation_number },
         ]}
+        backHref="/sales/quotation"
+        backLabel="Back to Quotations"
         actions={
           quotation ? (
             <QuotationStatusChip
@@ -1582,24 +1584,12 @@ export default function QuotationFormClient({ initialData }: QuotationFormClient
               <AppAlert
                 variant="failed"
                 title="Harga belum bisa dihitung"
-                description={
-                  <div className="flex flex-col items-start gap-2 text-sm sm:flex-row sm:items-center sm:justify-between">
-                    <span>
-                      {previewError.message}
-                      {previewError.code ? ` (${previewError.code})` : ""}
-                    </span>
-                    <AppButton
-                      variantStyle="outline"
-                      color="primary"
-                      size="small"
-                      onClick={() => setPreviewRetry((n) => n + 1)}
-                      disabled={previewing}
-                      isLoading={previewing}
-                    >
-                      Coba lagi
-                    </AppButton>
-                  </div>
-                }
+                description={`${previewError.message}${previewError.code ? ` (${previewError.code})` : ""}`}
+                action={{
+                  label: "Coba lagi",
+                  onClick: () => setPreviewRetry((n) => n + 1),
+                  loading: previewing,
+                }}
               />
             </div>
           )}

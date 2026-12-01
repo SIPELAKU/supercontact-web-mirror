@@ -111,6 +111,8 @@ export type AgentSeatType = "full" | "light";
 /** The signed-in agent's own presence + routing profile. */
 export interface AgentProfile {
   presence_status: AgentPresenceStatus;
+  /** Last heartbeat (or presence change) the BE recorded, ISO datetime. */
+  last_seen_at?: string | null;
   max_concurrent_open: number | null;
   accepts_transfers: boolean;
   seat_type: AgentSeatType;

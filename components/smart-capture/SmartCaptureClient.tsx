@@ -12,6 +12,7 @@ import { useSmartCaptures } from '@/lib/hooks/useSmartCaptures';
 import { SuperTableState } from '@/components/ui/super-table/types';
 import { Box, Chip } from '@mui/material';
 import { AppTabs } from '@/components/ui/app-tabs';
+import { themed } from '@/lib/constants/theme';
 
 type CaptureTab = 'active' | 'inactive';
 const VALID_TABS: CaptureTab[] = ['active', 'inactive'];
@@ -102,19 +103,15 @@ export default function SmartCaptureClient() {
   return (
     <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 space-y-6">
 
-      {/* Header Section */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <PageHeader
-          title="Smart Capture"
-          description="Manage your forms and soft-selling assets to get validated prospects."
-          breadcrumbs={[
-            {
-              label: "Smart Capture",
-              href: "/smart-capture",
-            },
-          ]}
-        />
-      </div>
+      {/* PageHeader sits directly in the page column, like every other page.
+          It used to be wrapped in a flex-row div, which shrank the card to the
+          width of its text and doubled the gap below it (a flex item's margin
+          does not collapse into space-y). */}
+      <PageHeader
+        title="Smart Capture"
+        description="Manage your forms and soft-selling assets to get validated prospects."
+        breadcrumbs={[{ label: "Smart Capture", href: "/smart-capture" }]}
+      />
 
       {/* Summary Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -164,8 +161,8 @@ export default function SmartCaptureClient() {
                         height: 20,
                         fontSize: '10px',
                         fontWeight: 700,
-                        bgcolor: isActiveTab ? '#EEF2FF' : '#F8FAFC',
-                        color: isActiveTab ? '#5479EE' : '#94A3B8',
+                        bgcolor: isActiveTab ? themed('tint', '#EEF2FF') : themed('raised', '#F8FAFC'),
+                        color: isActiveTab ? themed('accent', '#5479EE') : '#94A3B8',
                         transition: 'all 0.2s'
                       }}
                     />
@@ -184,8 +181,8 @@ export default function SmartCaptureClient() {
                         height: 20,
                         fontSize: '10px',
                         fontWeight: 700,
-                        bgcolor: !isActiveTab ? '#EEF2FF' : '#F8FAFC',
-                        color: !isActiveTab ? '#5479EE' : '#94A3B8',
+                        bgcolor: !isActiveTab ? themed('tint', '#EEF2FF') : themed('raised', '#F8FAFC'),
+                        color: !isActiveTab ? themed('accent', '#5479EE') : '#94A3B8',
                         transition: 'all 0.2s'
                       }}
                     />

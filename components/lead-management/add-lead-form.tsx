@@ -11,12 +11,13 @@ import { useState, useCallback, useRef, useMemo } from "react";
 import CustomDealStageSelect from "@/components/pipeline/SelectDealStage";
 import { Contact, createLead, CreateLeadData, User } from "@/lib/api";
 import { useContacts } from "@/lib/hooks/useContacts";
-import { useUsers } from "@/lib/hooks/useUsers";
+import { LeadAssigneePicker } from "./LeadAssigneePicker";
 import { useQueryClient } from "@tanstack/react-query";
 import { GrAdd } from "react-icons/gr";
 import { useAuth } from "@/lib/context/AuthContext";
 import { notify } from "@/lib/notifications";
-import { Paper, createTheme, ThemeProvider } from "@mui/material";
+import { Paper, createTheme, ThemeProvider, type Theme } from "@mui/material";
+import { DARK_TOKENS } from "@/lib/constants/theme";
 import { AppButton } from "../ui/app-button";
 import { AppInput } from "../ui/app-input";
 import { AppSelect } from "../ui/app-select";
@@ -47,6 +48,23 @@ const theme = createTheme({
     },
   },
 });
+
+// The form's theme in the app's current mode. This standalone light theme
+// used to apply in dark mode too: white inputs with black text. Dark mode now
+// takes the app's dark theme with the same input shape; light mode keeps the
+// theme above exactly as it was.
+const formTheme = (outer: Theme) =>
+  outer.palette.mode === "dark"
+    ? createTheme(outer, {
+        components: {
+          MuiOutlinedInput: {
+            styleOverrides: {
+              root: { borderRadius: "8px", height: "48px", backgroundColor: DARK_TOKENS.field },
+            },
+          },
+        },
+      })
+    : theme;
 
 // Lead status options with colors
 export const leadStatusOptions = [
@@ -90,7 +108,6 @@ export default function AddLeadForm({ onSave }: AddLeadFormProps) {
   const [open, setOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [showUserDropdown, setShowUserDropdown] = useState(false);
   const [selectedContactId, setSelectedContactId] = useState<string>("");
   const [selectedUserId, setSelectedUserId] = useState<string>("");
   const [assignedToName, setAssignedToName] = useState<string>("");
@@ -98,10 +115,6 @@ export default function AddLeadForm({ onSave }: AddLeadFormProps) {
   const [showContactPicker, setShowContactPicker] = useState(false);
   const queryClient = useQueryClient();
   const { data: contactsResponse, isLoading: isLoadingContacts } = useContacts(contactSearch);
-  // lead_assignee: Staff only see themselves, Admin / Manager see everyone.
-  const { data: usersResponse, isLoading: isLoadingUsers, error: usersError } = useUsers(
-    1, 10, undefined, undefined, undefined, "lead_assignee"
-  );
   // Four channels are seeded for EVERY company (spec A20), so this is never
   // an empty select.
   const { data: salesChannelPage } = useActiveSalesChannels();
@@ -201,20 +214,13 @@ export default function AddLeadForm({ onSave }: AddLeadFormProps) {
     setSelectedUserId(user.id);
     setAssignedToName(user.fullname);
     updateField("assignedTo", user.id);
-    setShowUserDropdown(false);
   };
 
   const handleAssignedToChange = (value: string) => {
     setAssignedToName(value);
     setSelectedUserId("");
     updateField("assignedTo", "");
-    // Always show dropdown when typing
-    setShowUserDropdown(true);
   };
-
-  const filteredUsers = usersResponse?.data?.users?.filter(user =>
-    assignedToName.length === 0 || user.fullname.toLowerCase().includes(assignedToName.toLowerCase())
-  ) || [];
 
   const reset = () => {
     setForm({
@@ -235,7 +241,6 @@ export default function AddLeadForm({ onSave }: AddLeadFormProps) {
     setSelectedContactId("");
     setSelectedUserId("");
     setAssignedToName("");
-    setShowUserDropdown(false);
     setErrors({});
   };
 
@@ -360,7 +365,7 @@ export default function AddLeadForm({ onSave }: AddLeadFormProps) {
           </div>
 
           <form className="mt-6 space-y-8" onSubmit={handleSubmit}>
-            <ThemeProvider theme={theme}>
+            <ThemeProvider theme={formTheme}>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
 
                 {/* Name with Autocomplete */}
@@ -555,57 +560,13 @@ export default function AddLeadForm({ onSave }: AddLeadFormProps) {
                 {/* Assigned To with Autocomplete */}
                 <div className="space-y-2 relative">
                   <Label className="text-sm font-medium text-gray-700">Assigned To</Label>
-                  <AppInput
-                    type="text"
-                    placeholder="Search and select user"
-                    value={assignedToName}
-                    onChange={(e) => handleAssignedToChange(e.target.value)}
-                    onFocus={() => {
-                      setShowUserDropdown(true);
-                    }}
-                    onBlur={() => setTimeout(() => setShowUserDropdown(false), 200)}
+                  <LeadAssigneePicker
+                    name={assignedToName}
+                    onNameChange={handleAssignedToChange}
+                    onSelect={handleUserSelect}
                     error={!!errors.assignedTo}
                     helperText={errors.assignedTo || "Please assign this lead to a user"}
-                    isBgWhite
-                    height="48px"
-                    rounded="8px"
                   />
-                  {/* User Dropdown */}
-                  {showUserDropdown && (
-                    <div className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-60 overflow-y-auto">
-                      {isLoadingUsers ? (
-                        <div className="px-4 py-3 text-gray-500 text-center">
-                          Loading users...
-                        </div>
-                      ) : usersError ? (
-                        <div className="px-4 py-3 text-red-500 text-center">
-                          Error loading users: {usersError.message}
-                        </div>
-                      ) : filteredUsers.length > 0 ? (
-                        filteredUsers.slice(0, 5).map((user) => (
-                          <div
-                            key={user.id}
-                            // mousedown + preventDefault keeps the input from
-                            // blurring first: the blur re-validates the form,
-                            // the layout shifts, and a plain click misses.
-                            onMouseDown={(e) => {
-                              e.preventDefault();
-                              handleUserSelect(user);
-                            }}
-                            className="px-4 py-3 hover:bg-gray-50 cursor-pointer border-b border-gray-100 last:border-b-0"
-                          >
-                            <div className="font-medium text-gray-900">{user.fullname}</div>
-                            <div className="text-sm text-gray-500">{user.email}</div>
-                            <div className="text-sm text-gray-500 capitalize">{user.position}</div>
-                          </div>
-                        ))
-                      ) : (
-                        <div className="px-4 py-3 text-gray-500 text-center">
-                          No users found
-                        </div>
-                      )}
-                    </div>
-                  )}
                 </div>
               </div>
 

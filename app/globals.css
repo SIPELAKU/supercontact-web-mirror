@@ -1,5 +1,7 @@
 @import "tailwindcss";
 @import "tw-animate-css";
+/* Dark mode for the coloured Tailwind scales (generated). */
+@import "./dark-palette.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -160,6 +162,152 @@
   --chart-3: oklch(0.769 0.188 70.08);
   --chart-4: oklch(0.627 0.265 303.9);
   --chart-5: oklch(0.645 0.246 16.439);
+
+  /* ---- App dark mode (ThemeModeContext puts .dark on <html>, app pages only).
+     Brand and surface tokens get dark values; the brand blue itself stays. */
+  --brand-light: #1E2A4F;
+  --brand-primary-subtle: #1A2340;
+  --surface-base: #111827;
+  --surface-alt: #030712;
+  --surface-tint: #1A2340;
+
+  /* Colours for code that writes its own (hex in sx, charts): used as
+     var(--dk-x, <light colour>) through themed() in lib/constants/theme.ts.
+     Only dark mode defines them, so light keeps its colours. Keep in sync
+     with DARK_TOKENS there (a test compares them). */
+  --dk-page: #030712;
+  --dk-surface: #111827;
+  --dk-field: #0B1120;
+  --dk-raised: #1F2937;
+  --dk-line: #374151;
+  --dk-text: #F3F4F6;
+  --dk-muted: #9CA3AF;
+  --dk-tint: #1A2340;
+  --dk-accent: #8FA4F3;
+
+  /* Tailwind's grey scales, reversed: the ~4,300 bg-gray-*, text-gray-*,
+     border-gray-* (and slate-*) classes across the app turn dark together,
+     light text on dark backgrounds, without touching each file. 500 stays. */
+  --color-gray-50: oklch(13% 0.028 261.692);
+  --color-gray-100: oklch(21% 0.034 264.665);
+  --color-gray-200: oklch(27.8% 0.033 256.848);
+  --color-gray-300: oklch(37.3% 0.034 259.733);
+  --color-gray-400: oklch(44.6% 0.03 256.802);
+  --color-gray-600: oklch(70.7% 0.022 261.325);
+  --color-gray-700: oklch(87.2% 0.01 258.338);
+  --color-gray-800: oklch(92.8% 0.006 264.531);
+  --color-gray-900: oklch(96.7% 0.003 264.542);
+  --color-gray-950: oklch(98.5% 0.002 247.839);
+  --color-slate-50: oklch(12.9% 0.042 264.695);
+  --color-slate-100: oklch(20.8% 0.042 265.755);
+  --color-slate-200: oklch(27.9% 0.041 260.031);
+  --color-slate-300: oklch(37.2% 0.044 257.287);
+  --color-slate-400: oklch(44.6% 0.043 257.281);
+  --color-slate-600: oklch(70.4% 0.04 256.788);
+  --color-slate-700: oklch(86.9% 0.022 252.894);
+  --color-slate-800: oklch(92.9% 0.013 255.508);
+  --color-slate-900: oklch(96.8% 0.007 247.896);
+  --color-slate-950: oklch(98.4% 0.003 247.858);
+  color-scheme: dark;
+}
+
+/* White surfaces and black text in dark mode. Not through --color-white,
+   which text-white shares (white text on blue buttons must stay white).
+   :where() keeps the specificity of a plain utility, so hover:/focus:
+   variants on the same element still win. */
+@layer utilities {
+  :where(.dark) .bg-white {
+    background-color: oklch(21% 0.034 264.665);
+  }
+  :where(.dark) .text-black {
+    color: oklch(96.7% 0.003 264.542);
+  }
+  :where(.dark) .border-white {
+    border-color: oklch(27.8% 0.033 256.848);
+  }
+  /* "Lift to white on hover" over a grey panel (chat input icons, the
+     pipeline column menu, Smart Capture share cards): the raised colour,
+     not a white flash with light text on it. */
+  :where(.dark) .hover\:bg-white:hover,
+  :where(.dark) .group:hover .group-hover\:bg-white {
+    background-color: var(--dk-raised);
+  }
+  /* The page behind the cards is darker than the cards (bg-white above),
+     so cards stand out without the shadows that dark hides. */
+  :where(.dark) body.bg-white {
+    background-color: var(--dk-page);
+  }
+  /* See-through near-white surfaces (count pills, overlays, sticky headers)
+     turn dark as well. The faint ones (bg-white/10 … /30) are highlights on
+     coloured fills and stay white. */
+  :where(.dark) .bg-white\/50 { background-color: color-mix(in oklab, oklch(21% 0.034 264.665) 50%, transparent); }
+  :where(.dark) .bg-white\/60 { background-color: color-mix(in oklab, oklch(21% 0.034 264.665) 60%, transparent); }
+  :where(.dark) .bg-white\/70 { background-color: color-mix(in oklab, oklch(21% 0.034 264.665) 70%, transparent); }
+  :where(.dark) .bg-white\/80 { background-color: color-mix(in oklab, oklch(21% 0.034 264.665) 80%, transparent); }
+  :where(.dark) .bg-white\/90 { background-color: color-mix(in oklab, oklch(21% 0.034 264.665) 90%, transparent); }
+  :where(.dark) .bg-white\/95 { background-color: color-mix(in oklab, oklch(21% 0.034 264.665) 95%, transparent); }
+  /* The brand's pale blue tints written as hex across the app (table heads,
+     picked chips, hover rows: about 60 places) become the dark brand tint;
+     the two a step stronger in light (#DDE4FC, #E1E8FC: count pills, hover)
+     stay a step stronger, so a pill still shows on a tinted row. */
+  :where(.dark) :is(.bg-\[\#EEF2FD\], .bg-\[\#EEF2FF\], .bg-\[\#F5F8FF\], .bg-\[\#E8F0FF\], .bg-\[\#EFF6FF\], .bg-\[\#E8F4FD\], .bg-\[\#F4F7FE\]) {
+    background-color: var(--dk-tint);
+  }
+  :where(.dark) :is(.bg-\[\#DDE4FC\], .bg-\[\#E1E8FC\]) {
+    background-color: color-mix(in oklab, var(--brand) 28%, transparent);
+  }
+  :where(.dark) :is(.hover\:bg-\[\#EEF2FD\], .hover\:bg-\[\#EEF2FF\], .hover\:bg-\[\#DDE4FC\]):hover {
+    background-color: color-mix(in oklab, var(--brand) 28%, transparent);
+  }
+  :where(.dark) :is(.focus\:ring-\[\#EEF2FD\]:focus, .focus-within\:ring-\[\#EEF2FD\]:focus-within) {
+    --tw-ring-color: var(--dk-tint);
+  }
+  :where(.dark) .border-\[\#C7D5F8\] {
+    border-color: var(--dk-line);
+  }
+  /* Near-white greys written as hex, mostly input and panel fills (the
+     ticket reply box, the CC and contact search fields): the dark field
+     colour. A `dark:` class next to one still wins. */
+  :where(.dark) :is(.bg-\[\#F6F6F8\], .bg-\[\#fafafa\], .bg-\[\#FAFAFA\], .bg-\[\#F8F9FC\], .bg-\[\#F3F4F6\], .bg-\[\#FAFAF6\], .bg-\[\#F1F5F9\], .bg-\[\#F0F2F5\], .bg-\[\#F7F8FB\]) {
+    background-color: var(--dk-field);
+  }
+  /* Pastel chips written as hex (lead status, lead tags, priorities):
+     a faint tint of their own colour, like the Tailwind pastels in
+     dark-palette.css. Solid fills (#FFB02E, #F34E4E …) are left alone. */
+  :where(.dark) :is(.bg-\[\#FFF0E8\], .bg-\[\#FFF7ED\], .bg-\[\#FFF4E5\], .bg-\[\#FEF5E7\]) {
+    background-color: color-mix(in oklab, #F97316 18%, transparent);
+  }
+  :where(.dark) .bg-\[\#FFFBEB\] { background-color: color-mix(in oklab, #F59E0B 18%, transparent); }
+  :where(.dark) :is(.bg-\[\#FFE8E8\], .bg-\[\#FCE8E8\], .bg-\[\#FFEBEB\]) {
+    background-color: color-mix(in oklab, #EF4444 18%, transparent);
+  }
+  :where(.dark) :is(.bg-\[\#FFE8F0\], .bg-\[\#FFF5F7\]) {
+    background-color: color-mix(in oklab, #EC4899 18%, transparent);
+  }
+  :where(.dark) :is(.bg-\[\#F7EEFF\], .bg-\[\#F3EEFF\], .bg-\[\#F0E8FF\]) {
+    background-color: color-mix(in oklab, #A855F7 20%, transparent);
+  }
+  :where(.dark) :is(.bg-\[\#F0FDF4\], .bg-\[\#EDFDEC\], .bg-\[\#ECFDF5\], .bg-\[\#EAF9E6\]) {
+    background-color: color-mix(in oklab, #22C55E 18%, transparent);
+  }
+  :where(.dark) .bg-\[\#EBEBEB\] { background-color: var(--dk-raised); }
+  /* Dark text written as hex: near-black becomes the light text colour,
+     coloured ones a light shade of their colour. */
+  :where(.dark) :is(.text-\[\#262B43\], .text-\[\#0D121B\], .text-\[\#374151\]) { color: var(--dk-text); }
+  :where(.dark) :is(.text-\[\#617589\], .text-\[\#6B7280\], .text-\[\#6b7280\]) { color: var(--dk-muted); }
+  :where(.dark) .text-\[\#2980B9\] { color: #93C5FD; }
+  :where(.dark) .text-\[\#6B21A8\] { color: #D8B4FE; }
+  :where(.dark) .text-\[\#C0392B\] { color: #FCA5A5; }
+  /* The brand's darker blues, used as text on those tints, are too dark on
+     a dark page: the light brand blue (--dk-accent) instead. */
+  :where(.dark) :is(.text-\[\#3E63D8\], .text-\[\#3f5fd0\], .text-\[\#3F66E0\]) {
+    color: var(--dk-accent);
+  }
+  :where(.dark) :is(.hover\:text-\[\#3E63D8\], .hover\:text-\[\#3f5fd0\], .hover\:text-\[\#3F66E0\]):hover {
+    color: var(--dk-accent);
+  }
+  :where(.dark) .text-\[\#3E63D8\]\/70 { color: color-mix(in oklab, var(--dk-accent) 70%, transparent); }
+  :where(.dark) .text-\[\#3f5fd0\]\/60 { color: color-mix(in oklab, var(--dk-accent) 60%, transparent); }
 }
 
 @layer base {
@@ -205,6 +353,83 @@
   -ms-overflow-style: none;
   &::-webkit-scrollbar {
     display: none;
+  }
+}
+
+/* Every other scroll area (the page, tables, dropdowns, modals) looks and
+   behaves like the sidebar's scrollbar-on-hover below: a slim rounded slate
+   thumb that shows only while the pointer is over it. Chrome does not repaint
+   a scrollbar on the scroller's OWN :hover, only on a parent's, hence
+   `:hover > *`: hovering the scroller hovers its parent too. The page's own
+   scrollbar is the root's, which has no parent: it shows while the pointer is
+   in the window. In @layer base so the utilities (scrollbar-on-hover,
+   scrollbar-hide) still win where they are used. */
+@layer base {
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background-color: transparent;
+  }
+  :hover > ::-webkit-scrollbar-thumb,
+  html:hover::-webkit-scrollbar-thumb {
+    background-color: var(--color-slate-300);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--color-slate-400);
+  }
+  /* Firefox has no ::-webkit-scrollbar. */
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: transparent transparent;
+    }
+    :hover > *,
+    html:hover {
+      scrollbar-color: var(--color-slate-300) transparent;
+    }
+  }
+}
+
+/* A slim, rounded scrollbar that shows only while the pointer is anywhere on
+   a parent marked `scrollbar-hover-zone` (e.g. the whole sidebar). Put the
+   two on different elements: Chrome ignores the scroller's own :hover for its
+   scrollbar, but repaints it when a parent's :hover changes. Its width stays
+   reserved, so nothing shifts when it appears, and scrolling still works
+   while it is hidden. The slate colours follow dark mode on their own (the
+   scale is reversed there). */
+@utility scrollbar-on-hover {
+  &::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  &::-webkit-scrollbar-track,
+  &::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+  &::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background-color: transparent;
+  }
+  :where(.scrollbar-hover-zone:hover) &::-webkit-scrollbar-thumb {
+    background-color: var(--color-slate-300);
+  }
+  &::-webkit-scrollbar-thumb:hover {
+    background-color: var(--color-slate-400);
+  }
+  /* Firefox has no ::-webkit-scrollbar. */
+  @supports not selector(::-webkit-scrollbar) {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+    :where(.scrollbar-hover-zone:hover) & {
+      scrollbar-color: var(--color-slate-300) transparent;
+    }
   }
 }
 /* Knowledge Base Markdown preview (components/knowledge/MarkdownEditor.tsx,
@@ -254,3 +479,102 @@
   white-space: pre;
 }
 .kb-prose hr { border: 0; border-top: 1px solid #e5e7eb; margin: 1rem 0; }
+
+/* Recharts in dark mode, every chart at once: grid lines, axis text, the
+   hover highlight and the default tooltip. CSS wins over the SVG attributes
+   the charts set (stroke="#f0f0f0", fill="#666"); the tooltip's inline
+   colours need !important. Light mode is untouched. */
+.dark .recharts-cartesian-grid line,
+.dark .recharts-polar-grid line,
+.dark .recharts-polar-grid path {
+  stroke: var(--dk-raised);
+}
+.dark .recharts-cartesian-axis-line,
+.dark .recharts-cartesian-axis-tick-line {
+  stroke: var(--dk-line);
+}
+.dark .recharts-cartesian-axis-tick-value,
+.dark .recharts-polar-angle-axis-tick-value,
+.dark .recharts-polar-radius-axis-tick-value {
+  fill: var(--dk-muted);
+}
+.dark .recharts-rectangle.recharts-tooltip-cursor {
+  fill: var(--dk-raised);
+  stroke: none;
+}
+.dark .recharts-curve.recharts-tooltip-cursor {
+  stroke: var(--dk-line);
+}
+.dark .recharts-default-tooltip {
+  background-color: var(--dk-surface) !important;
+  border-color: var(--dk-line) !important;
+}
+
+/* ---- AI surfaces (Add Deal › AI Recommendation Product) -------------------
+   The logo's blue into its green. The green end keeps some blue (35/65) so
+   white text on it stays readable; pure logo green is too light for it. */
+@utility ai-gradient {
+  background-image: linear-gradient(
+    110deg,
+    var(--brand) 0%,
+    color-mix(in srgb, var(--brand) 60%, var(--brand-green)) 55%,
+    color-mix(in srgb, var(--brand) 35%, var(--brand-green)) 100%
+  );
+}
+@utility ai-gradient-text {
+  background-image: linear-gradient(110deg, var(--brand) 0%, color-mix(in srgb, var(--brand) 45%, var(--brand-green)) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+/* A blue-green light sweeping across a placeholder while the AI works. */
+@utility ai-shimmer {
+  background-image: linear-gradient(
+    100deg,
+    transparent 20%,
+    color-mix(in srgb, var(--brand) 16%, transparent) 42%,
+    color-mix(in srgb, var(--brand-green) 20%, transparent) 58%,
+    transparent 80%
+  );
+  background-size: 220% 100%;
+  animation: ai-shimmer 1.5s linear infinite;
+}
+/* Spinning blue-green ring behind the "thinking" icon. */
+@utility ai-orbit {
+  background-image: conic-gradient(from 0deg, var(--brand), var(--brand-green), color-mix(in srgb, var(--brand) 20%, transparent), var(--brand));
+  animation: ai-spin 1.4s linear infinite;
+}
+/* One result arriving; stagger with an inline animation-delay. */
+@utility ai-rise {
+  animation: ai-rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes ai-shimmer {
+  from {
+    background-position: 160% 0;
+  }
+  to {
+    background-position: -60% 0;
+  }
+}
+@keyframes ai-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes ai-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ai-shimmer,
+  .ai-orbit,
+  .ai-rise {
+    animation: none;
+  }
+}

@@ -1,5 +1,7 @@
 // Omnichannel Types
 
+import type { PageDetectionMode } from "@/lib/utils/pageDetection";
+
 // THE channel union. Every FE channel_type value flows through this one type -
 // adding a channel (Phase 9: sms, messenger, instagram) means extending it
 // here and letting the compiler surface every switch/record that needs a
@@ -502,6 +504,10 @@ export interface WebWidgetConfig {
   // (the widget uses its embed data-locale attribute or its own default);
   // otherwise one of the shipped string-pack locales ("id" | "en").
   default_locale?: string | null;
+  /** Page detection: how the widget recognises the product page the visitor
+   *  is on ("off" = not at all). Absent on backends without the feature,
+   *  read as "off". See lib/utils/pageDetection.ts. */
+  page_detection_mode?: PageDetectionMode;
 }
 
 export type UpdateWebWidgetConfigRequest = Omit<WebWidgetConfig, 'id' | 'account_id' | 'default_texts'>;

@@ -29,6 +29,11 @@ import type {
   KbBulkPublishReport,
   KbBulkStatusRequest,
   KbBulkStatusReport,
+  KbPageDetectionInfo,
+  KbFaqQuestionsRequest,
+  KbFaqQuestionsResponse,
+  KbFaqAnswerRequest,
+  KbFaqAnswerResponse,
 } from "../types/knowledge";
 
 // Re-export types for convenience (mirrors omnichannel.ts).
@@ -250,6 +255,42 @@ export async function aiAdaptKbArticle(token: string, id: string): Promise<KbArt
     headers: authHeaders(token),
   });
   return handle<KbArticleAiAdaptResponse>(res, "Failed to generate an AI suggestion");
+}
+
+// ---- Page detection + questions & answers ---------------------------------------
+
+/**
+ * Which page detection modes the company's widgets use. null = this API has no
+ * page detection yet (404), so the editor shows neither new field.
+ */
+export async function fetchKbPageDetection(token: string): Promise<KbPageDetectionInfo | null> {
+  const res = await fetchWithTimeout(`${API_BASE}/page-detection`, { headers: authHeaders(token) });
+  if (res.status === 404) return null;
+  const info = await handle<KbPageDetectionInfo>(res, "Failed to load page detection");
+  return { active_modes: Array.isArray(info?.active_modes) ? info.active_modes : [] };
+}
+
+// Both AI calls read the article content from the body (not a saved id), so
+// they also work on a new article; nothing is saved by them.
+export async function generateKbFaqQuestions(
+  token: string,
+  payload: KbFaqQuestionsRequest
+): Promise<KbFaqQuestionsResponse> {
+  const res = await fetchWithTimeout(`${API_BASE}/articles/ai/faq-questions`, {
+    method: "POST",
+    headers: jsonHeaders(token),
+    body: JSON.stringify(payload),
+  });
+  return handle<KbFaqQuestionsResponse>(res, "Failed to generate questions");
+}
+
+export async function generateKbFaqAnswer(token: string, payload: KbFaqAnswerRequest): Promise<KbFaqAnswerResponse> {
+  const res = await fetchWithTimeout(`${API_BASE}/articles/ai/faq-answer`, {
+    method: "POST",
+    headers: jsonHeaders(token),
+    body: JSON.stringify(payload),
+  });
+  return handle<KbFaqAnswerResponse>(res, "Failed to generate an answer");
 }
 
 export async function archiveKbArticle(token: string, id: string): Promise<KbArticle> {

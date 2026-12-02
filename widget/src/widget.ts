@@ -67,6 +67,14 @@ import {
   type PreChatErrors,
 } from "../../lib/utils/preChat";
 import { quickActionEmoji, quickActionIconKey, type WidgetQuickActionIconKey } from "../../lib/utils/widgetQuickActionIcon";
+import {
+  nextChatPageCard,
+  readPageArticle,
+  takeCardsBefore,
+  type ChatPageCard,
+  type PageArticle,
+  type PageQuestion,
+} from "../../lib/utils/widgetPageContext";
 
 interface QuickAction {
   id: string;
@@ -109,6 +117,9 @@ interface WidgetConfig {
   privacy_footer_text?: string | null;
   privacy_url?: string | null;
   presence?: WidgetPresence | null;
+  // Page detection: "url" = recognise the product page by its URL and show
+  // its product card; "off" or absent = the widget as it always was.
+  page_detection_mode?: string | null;
 
   // AI Answer Bot (Phase 7B) - the PUBLIC subset of the tenant's answer-bot
   // config (get_public_config omits answer_bot_min_confidence, which is
@@ -196,6 +207,9 @@ interface WidgetStrings {
   preChatSubmit: string;
   preChatNameError: string;
   preChatEmailError: string;
+  // Page detection product card ("You're viewing" + product):
+  pageViewing: string;
+  pageNowViewing: string;
 }
 
 const STRINGS_EN: WidgetStrings = {
@@ -252,6 +266,8 @@ const STRINGS_EN: WidgetStrings = {
   preChatSubmit: "Start chat",
   preChatNameError: "Name is required",
   preChatEmailError: "Please enter a valid email",
+  pageViewing: "You're viewing",
+  pageNowViewing: "You're now viewing",
 };
 
 const STRINGS_ID: WidgetStrings = {
@@ -308,6 +324,8 @@ const STRINGS_ID: WidgetStrings = {
   preChatSubmit: "Mulai chat",
   preChatNameError: "Nama wajib diisi",
   preChatEmailError: "Email tidak valid",
+  pageViewing: "Anda sedang melihat",
+  pageNowViewing: "Anda sekarang melihat",
 };
 
 // Base pack selected by locale (default Indonesian - the product's tenants
@@ -334,6 +352,9 @@ interface StoredSession {
   // Ids of the no-answer replies whose "talk to an agent?" card the visitor
   // answered "No" to, so a reload doesn't bring them back.
   dismissed_agent_offers?: string[];
+  // Page detection: the product the chat last showed a card for, so a reload
+  // on the same page adds no card and moving to another product does.
+  last_page_article_id?: string;
 }
 
 interface WidgetAttachment {
@@ -365,6 +386,10 @@ interface WidgetMessage {
   suggestions?: NoAnswerSuggestions | null;
   // The quick action tapped in an ongoing chat, so a retry sends it again.
   actionId?: string | null;
+  // Page detection: a question tapped on a product card (the bot replies with
+  // its stored answer), and the product page the message was sent from.
+  faq?: { articleId: string; itemId: string } | null;
+  contextArticleId?: string | null;
 }
 
 // Client-only state for the true-deflection card (Phase 7B.2), built from a WS
@@ -864,6 +889,19 @@ function svgEl(svg: string, cls?: string): HTMLSpanElement {
     // "Talk to a human" overflow-menu item - a chat-view-only defense-in-depth
     // escape hatch (Phase 7B.2), shown/hidden per view in setView().
     private talkHumanItem!: HTMLButtonElement;
+    // Page detection (URL mode). The article for the page the visitor is on,
+    // looked up when the panel opens and again when the URL changes while it
+    // is open (single-page sites change it without a reload).
+    private pageArticle: PageArticle | null = null;
+    private pageContextUrl: string | null = null;
+    private pageContextSeq = 0;
+    private pageContextCache = new Map<string, PageArticle | null>();
+    private pageWatchTimer: number | null = null;
+    private static readonly PAGE_WATCH_MS = 1000;
+    // Product cards shown in the chat after a move to another product.
+    // Display only: never sent, gone after a reload.
+    private chatPageCards: ChatPageCard[] = [];
+    private homeIntroEl!: HTMLDivElement;
 
     constructor() {
       this.root = document.createElement("div");
@@ -1153,6 +1191,20 @@ function svgEl(svg: string, cls?: string): HTMLSpanElement {
         .handoff-btn:hover { background: ${grad}; color: #fff; border-color: transparent; }
         .handoff-btn:focus-visible { outline: 2px solid ${brand}; outline-offset: 2px; }
 
+        /* Page detection: the product card (Home top, or in the chat). */
+        .pcard {
+          margin-bottom: 14px; padding: 14px; border: 1px solid ${line}; border-radius: 14px;
+          background: rgba(255,255,255,.94); box-shadow: 0 1px 2px rgba(15,23,42,.04);
+        }
+        .pcard-k { font-size: 12px; font-weight: 600; color: #64748B; }
+        .pcard-t { font-size: 17px; font-weight: 800; letter-spacing: -.01em; color: #0F172A; line-height: 1.25; margin: 2px 0 4px; }
+        .pcard-x {
+          font-size: 13px; color: #64748B; line-height: 1.45;
+          display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+        }
+        .pcard-qs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+        .pcard.chat { align-self: stretch; margin: 2px 0 2px 32px; background: #fff; }
+
         .privacy { display: flex; align-items: center; gap: 6px; padding: 9px 16px; font-size: 11px; color: #94A3B8; border-top: 1px solid #F1F3F6; background: #fff; }
         .privacy svg { width: 13px; height: 13px; flex: 0 0 auto; }
         .privacy a { color: ${brand}; text-decoration: none; }
@@ -1357,7 +1409,7 @@ function svgEl(svg: string, cls?: string): HTMLSpanElement {
         .msg.inbound.enter { animation: ss-in-left .34s cubic-bezier(.2,.9,.3,1.15) backwards; animation-delay: var(--ss-skip, 0s); }
         .msg.outbound.enter, .upload-row.enter { animation: ss-in-right .34s cubic-bezier(.2,.9,.3,1.15) backwards; animation-delay: var(--ss-skip, 0s); }
         .msg-time.enter, .answer-vote.enter, .day-sep.enter, .sys-line.enter { animation: ss-fade .4s ease-out backwards; animation-delay: calc(.1s + var(--ss-skip, 0s)); }
-        .suggest.enter, .deflect.enter, .typing.enter { animation: ss-rise .34s ease-out backwards; animation-delay: calc(.12s + var(--ss-skip, 0s)); }
+        .suggest.enter, .deflect.enter, .typing.enter, .pcard.enter { animation: ss-rise .34s ease-out backwards; animation-delay: calc(.12s + var(--ss-skip, 0s)); }
         .suggest.enter .suggest-chip { animation: ss-rise .3s ease-out backwards; animation-delay: calc(.18s + var(--ss-skip, 0s)); }
         .suggest.enter .suggest-chip:nth-child(2) { animation-delay: calc(.24s + var(--ss-skip, 0s)); }
         .suggest.enter .suggest-chip:nth-child(3) { animation-delay: calc(.3s + var(--ss-skip, 0s)); }
@@ -1369,6 +1421,7 @@ function svgEl(svg: string, cls?: string): HTMLSpanElement {
         .home .card:nth-child(3) { animation-delay: .1s; }
         .home .card:nth-child(n+4) { animation-delay: .15s; }
         .home .handoff { animation: ss-rise .36s ease-out .18s backwards; }
+        .home .pcard { animation: ss-rise .36s ease-out backwards; }
         .menu.open { animation: ss-menu-in .16s ease-out; transform-origin: top right; }
         .panel.closing { animation: ss-pop-out .16s ease-in forwards; pointer-events: none; }
         .badge.show { animation: ss-badge-pop .35s ease-out; }
@@ -1393,7 +1446,7 @@ function svgEl(svg: string, cls?: string): HTMLSpanElement {
 
         @media (prefers-reduced-motion: reduce) {
           .bubble::before, .dot.on::after, .panel.open, .panel.closing, .view, .enter, .suggest.enter .suggest-chip,
-          .home .card, .home .handoff, .menu.open, .badge.show, .prechat-card, .prechat-err.show,
+          .home .card, .home .handoff, .home .pcard, .menu.open, .badge.show, .prechat-card, .prechat-err.show,
           .prechat-field input[aria-invalid="true"] { animation: none; }
           .bubble, .bubble-face, .bubble-close, .card, .card-chevron, button.send { transition: none; }
           .bubble:hover, .card:hover, button.send:hover:not(:disabled) { transform: none; }
@@ -1725,20 +1778,10 @@ function svgEl(svg: string, cls?: string): HTMLSpanElement {
       const scroll = document.createElement("div");
       scroll.className = "home-scroll";
 
-      const greet = document.createElement("div");
-      greet.className = "home-greet";
-      greet.textContent = this.strings.greetingHi;
-      scroll.appendChild(greet);
-
-      const headline = document.createElement("div");
-      headline.className = "home-headline";
-      headline.textContent = widgetText(this.config!.home_headline, "home_headline", this.locale);
-      scroll.appendChild(headline);
-
-      const sub = document.createElement("div");
-      sub.className = "home-sub";
-      sub.textContent = widgetHomeSubtext(this.config!.home_subtext, this.config!.greeting_message, this.locale);
-      scroll.appendChild(sub);
+      // Greeting + headline + subtext, or the product card on a product page.
+      this.homeIntroEl = document.createElement("div");
+      scroll.appendChild(this.homeIntroEl);
+      this.renderHomeIntro();
 
       const actions = this.config!.quick_actions || [];
       if (actions.length) {
@@ -1761,6 +1804,144 @@ function svgEl(svg: string, cls?: string): HTMLSpanElement {
       if (privacy) home.appendChild(privacy);
 
       return home;
+    }
+
+    // The top of Home. On a recognised product page the greeting, headline
+    // and subtext make way for one product card of about the same height;
+    // quick actions, the handoff card and the composer stay as they are.
+    private renderHomeIntro() {
+      this.homeIntroEl.innerHTML = "";
+      if (this.pageArticle) {
+        this.homeIntroEl.appendChild(this.buildPageCard(this.pageArticle, "home"));
+        return;
+      }
+      const greet = document.createElement("div");
+      greet.className = "home-greet";
+      greet.textContent = this.strings.greetingHi;
+      this.homeIntroEl.appendChild(greet);
+
+      const headline = document.createElement("div");
+      headline.className = "home-headline";
+      headline.textContent = widgetText(this.config!.home_headline, "home_headline", this.locale);
+      this.homeIntroEl.appendChild(headline);
+
+      const sub = document.createElement("div");
+      sub.className = "home-sub";
+      sub.textContent = widgetHomeSubtext(this.config!.home_subtext, this.config!.greeting_message, this.locale);
+      this.homeIntroEl.appendChild(sub);
+    }
+
+    // "You're viewing" + product name + excerpt + its top questions. On Home
+    // it replaces the greeting; in the chat it marks a move to another product.
+    private buildPageCard(article: PageArticle, place: "home" | "chat"): HTMLDivElement {
+      const card = document.createElement("div");
+      card.className = place === "chat" ? "pcard chat" : "pcard";
+
+      const kicker = document.createElement("div");
+      kicker.className = "pcard-k";
+      kicker.textContent = place === "chat" ? this.strings.pageNowViewing : this.strings.pageViewing;
+      card.appendChild(kicker);
+
+      const title = document.createElement("div");
+      title.className = "pcard-t";
+      title.textContent = article.title;
+      card.appendChild(title);
+
+      if (article.excerpt) {
+        const excerpt = document.createElement("div");
+        excerpt.className = "pcard-x";
+        excerpt.textContent = article.excerpt;
+        card.appendChild(excerpt);
+      }
+
+      if (article.questions.length) {
+        const chips = document.createElement("div");
+        chips.className = "pcard-qs";
+        for (const q of article.questions) {
+          const chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = "suggest-chip";
+          chip.textContent = q.question;
+          chip.onclick = () => this.onPageQuestion(article, q);
+          chips.appendChild(chip);
+        }
+        card.appendChild(chips);
+      }
+      return card;
+    }
+
+    // A tapped question goes out as the visitor's message; the backend
+    // replies with the answer stored on the article.
+    private onPageQuestion(article: PageArticle, q: PageQuestion) {
+      void this.sendVisitorMessage(q.question, null, null, undefined, false, {
+        faq: { articleId: article.id, itemId: q.id },
+      });
+    }
+
+    private pageDetectionOn(): boolean {
+      return this.config?.page_detection_mode === "url";
+    }
+
+    // Look up the article for the page the visitor is on (once per URL per
+    // page load). A failure only means no product card: never shown.
+    private async refreshPageContext() {
+      if (!this.pageDetectionOn()) return;
+      const url = window.location.href;
+      if (url === this.pageContextUrl) return;
+      this.pageContextUrl = url;
+      const seq = ++this.pageContextSeq;
+      let article = this.pageContextCache.get(url);
+      if (article === undefined) {
+        try {
+          article = readPageArticle(
+            await apiFetch(`/public/widget/page-context`, {
+              method: "POST",
+              body: JSON.stringify({ widget_key: widgetKey, page_url: url }),
+            }),
+          );
+        } catch (e) {
+          console.warn("[SmartSales Widget] page context failed", e);
+          article = null;
+        }
+        this.pageContextCache.set(url, article);
+      }
+      // The visitor moved on while this was loading: the newer URL wins.
+      if (seq !== this.pageContextSeq) return;
+      this.applyPageArticle(article);
+    }
+
+    private applyPageArticle(article: PageArticle | null) {
+      const changed = (article?.id ?? null) !== (this.pageArticle?.id ?? null);
+      this.pageArticle = article;
+      if (!changed) return;
+      // Home on screen: swap its top only while the visitor hasn't started
+      // typing, so nothing jumps under their fingers. A hidden Home just
+      // updates for next time.
+      if (this.view !== "home" || !this.messageInputEl?.value.trim()) this.renderHomeIntro();
+      // In a chat: a card when the visitor moved to another product.
+      if (this.session) {
+        const card = nextChatPageCard(article, this.session.last_page_article_id, Date.now());
+        if (card) {
+          this.chatPageCards.push(card);
+          this.session.last_page_article_id = card.article.id;
+          setSession(this.session);
+          if (this.view === "chat") this.renderMessages();
+        }
+      }
+    }
+
+    // While the panel is open, notice a URL change (single-page sites).
+    private startPageWatch() {
+      if (!this.pageDetectionOn() || this.pageWatchTimer !== null) return;
+      this.pageWatchTimer = window.setInterval(() => {
+        if (window.location.href !== this.pageContextUrl) void this.refreshPageContext();
+      }, SmartSalesWidget.PAGE_WATCH_MS);
+    }
+
+    private stopPageWatch() {
+      if (this.pageWatchTimer === null) return;
+      window.clearInterval(this.pageWatchTimer);
+      this.pageWatchTimer = null;
     }
 
     // Privacy footer (Home and the pre-chat form), or null when none is set.
@@ -1986,6 +2167,7 @@ function svgEl(svg: string, cls?: string): HTMLSpanElement {
       actionId: string | null,
       sendBtn?: HTMLButtonElement,
       requestAgent = false,
+      extra: { faq?: { articleId: string; itemId: string } } = {},
     ) {
       // Home-screen buttons stay usable after the chat ended: they open a new one.
       if (this.chatEnded) this.clearChat();
@@ -2000,6 +2182,8 @@ function svgEl(svg: string, cls?: string): HTMLSpanElement {
           ? undefined
           : { target_queue_id: targetQueueId, action_id: actionId, request_agent: requestAgent || undefined },
         actionId: this.session ? actionId : undefined,
+        faq: extra.faq ?? null,
+        contextArticleId: this.pageArticle?.id ?? null,
       };
       this.messages.push(msg);
       if (this.view !== "chat") this.setView("chat");
@@ -2100,9 +2284,12 @@ function svgEl(svg: string, cls?: string): HTMLSpanElement {
               // The Home button: this first message IS the request for an agent.
               request_agent: msg.startCtx?.request_agent || undefined,
               page_url: window.location.href,
+              ...this.pageContextFields(msg),
             }),
           });
           this.session = { visitor_token: result.visitor_token, conversation_id: result.conversation_id };
+          // The product on screen is the one this chat starts on: no card for it.
+          if (this.pageArticle) this.session.last_page_article_id = this.pageArticle.id;
           setSession(this.session);
           this.refreshComposerState(); // a session now exists -> enable attach
           // A brand-new session must not inherit a prior "stop reconnecting"
@@ -2128,6 +2315,7 @@ function svgEl(svg: string, cls?: string): HTMLSpanElement {
               client_message_id: msg.client_message_id,
               // A quick action tapped in an ongoing chat: its KB categories and queue.
               ...(msg.actionId ? { action_id: msg.actionId } : {}),
+              ...this.pageContextFields(msg),
             }),
           });
           // The stored time for the bubble (BE 1.157.0).
@@ -2163,6 +2351,19 @@ function svgEl(svg: string, cls?: string): HTMLSpanElement {
         if (sendBtn) sendBtn.disabled = false;
         this.renderMessages();
       }
+    }
+
+    // Page detection fields on /start and /messages: a tapped product-card
+    // question (answered from the article), and the product page the message
+    // came from (the bot's first source). Nothing when neither applies.
+    private pageContextFields(msg: WidgetMessage): Record<string, string> {
+      const fields: Record<string, string> = {};
+      if (msg.faq) {
+        fields.faq_article_id = msg.faq.articleId;
+        fields.faq_item_id = msg.faq.itemId;
+      }
+      if (msg.contextArticleId) fields.context_article_id = msg.contextArticleId;
+      return fields;
     }
 
     // Feature 2 (visitor-typing emit). Best-effort, leading-edge throttled:
@@ -2400,11 +2601,23 @@ function svgEl(svg: string, cls?: string): HTMLSpanElement {
       // and text, the team's by id.
       let outIndex = 0;
       let inIndex = 0;
+      // Product cards (page detection) sit between the messages by time.
+      let pageCards: ChatPageCard[] = this.chatPageCards;
+      const appendPageCards = (cards: ChatPageCard[]) => {
+        for (const c of cards) {
+          this.bodyEl.appendChild(enter(this.buildPageCard(c.article, "chat"), `page:${c.article.id}:${c.at}`));
+        }
+      };
       for (const m of this.messages) {
         const key =
           m.direction === "outbound" ? `out:${outIndex++}:${m.content}` : `in:${inIndex++}:${m.id ?? m.content}`;
         const skip = enterSkip(key);
         const sentAt = parseMessageTime(m.sent_at);
+        if (pageCards.length) {
+          const split = takeCardsBefore(pageCards, m.status === "sending" || !sentAt ? null : sentAt.getTime());
+          appendPageCards(split.before);
+          pageCards = split.rest;
+        }
         if (sentAt && dayKey(sentAt) !== lastDay) {
           lastDay = dayKey(sentAt);
           const sep = document.createElement("div");
@@ -2482,6 +2695,8 @@ function svgEl(svg: string, cls?: string): HTMLSpanElement {
           if (card) this.bodyEl.appendChild(enter(card, `deflect:${this.deflection?.id}`));
         }
       }
+
+      appendPageCards(pageCards);
 
       // Older backend without message_id: the card at the bottom instead.
       if (cardPlacement === "bottom") {
@@ -3037,6 +3252,7 @@ function svgEl(svg: string, cls?: string): HTMLSpanElement {
       this.clearAgentTyping();
       this.upload = null;
       this.uploadErrorText = null;
+      this.chatPageCards = [];
       this.setChatEnded(false);
       this.refreshComposerState(); // session gone -> attach unusable again
       // Allow the next conversation to reconnect normally.
@@ -3289,6 +3505,14 @@ function svgEl(svg: string, cls?: string): HTMLSpanElement {
       this.showPanel(this.isOpen);
       this.bubbleEl.classList.toggle("is-open", this.isOpen); // launcher shows a chevron
       if (!this.isOpen) this.closeMenu();
+      // Page detection: only while the panel is open, so a visitor who never
+      // opens the widget causes no lookups at all.
+      if (this.isOpen) {
+        void this.refreshPageContext();
+        this.startPageWatch();
+      } else {
+        this.stopPageWatch();
+      }
       if (this.isOpen) {
         this.clearUnread();
         // a11y (item 2): move focus into the composer (or the pre-chat form's

@@ -9,6 +9,113 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.157.0] - 2026-12-02
+
+### Detail Versi 1.157.0
+
+#### ✨ Web Widget: Kartu Produk dari Halaman yang Sedang Dibuka (Mode URL)
+
+- **Deskripsi:**
+  - **Kebutuhan:** PO ingin widget tahu pengunjung sedang melihat produk/jasa apa, lalu menjelaskannya dari Knowledge Base tanpa pengunjung harus bertanya dulu.
+  - **Perubahan di `widget/src/widget.ts`** (hanya jika widget memakai mode `url`; mode `off` atau API lama = widget persis seperti sebelumnya, tanpa request tambahan):
+    - **Saat panel dibuka:** widget mengirim `POST /public/widget/page-context` dengan URL halaman lengkap. Pengunjung yang tidak membuka widget tidak menimbulkan request apa pun.
+    - **Layar awal:** jika ada artikel untuk URL itu, sapaan + headline + subtext diganti **satu kartu produk**: "Anda sedang melihat", nama produk, Excerpt (maks. 2 baris), dan maks. 2 tombol pertanyaan. Quick actions, kartu "Butuh bantuan lain?" dan kolom ketik tidak berubah. Jika pengunjung sudah mulai mengetik, layar tidak diganti di bawah jarinya.
+    - **Klik pertanyaan:** teks pertanyaan terkirim sebagai pesan pengunjung dengan `faq_article_id` + `faq_item_id`. BE membalas dengan jawaban yang tersimpan di artikel.
+    - **Pesan yang diketik** membawa `context_article_id`, sehingga BE memakai artikel halaman itu sebagai acuan pertama.
+    - **Pindah halaman saat panel terbuka** (situs SPA seperti React/Next): URL dicek tiap 1 detik **hanya selama panel terbuka**. Jika produknya berganti, muncul kartu kecil "Anda sekarang melihat" di chat. Kartu ini hanya tampilan, tidak disimpan sebagai pesan, dan tidak muncul lagi saat reload di produk yang sama (id produk terakhir disimpan bersama sesi).
+    - **Hasil per URL disimpan di memori** selama halaman terbuka. Request yang gagal tidak pernah ditampilkan ke pengunjung (layar awal biasa).
+  - Logika murni dipisah ke `lib/utils/widgetPageContext.ts`: membaca balasan BE, aturan "kartu hanya jika produk berganti", dan penempatan kartu di antara pesan menurut waktu.
+  - **Butuh BE:** `page-context` serta field baru di `/start` dan `/messages`. Sebelum BE naik, mode `url` tidak bisa dipilih (lihat 1.154.0), jadi tidak ada efek ke pengunjung.
+
+- **🧪 Testing:**
+  - `lib/utils/widgetPageContext.test.ts`: 6 tes. Cek mutasi: membuang aturan "hanya jika produk berganti" membuat tesnya gagal.
+  - Tes browser dengan API tiruan, halaman uji + `public/widget.js` hasil build:
+    - **Mode URL, 12 cek lulus:**
+      - panel tertutup → 0 request;
+      - dibuka → 1 request dengan URL lengkap;
+      - kartu menggantikan sapaan, Quick actions tetap;
+      - klik pertanyaan → `/start` membawa id pertanyaan + konteks;
+      - `pushState` ke produk lain → 1 kartu "Anda sekarang melihat";
+      - pesan ketik membawa konteks produk baru;
+      - URL yang sama tanpa `?utm_source` → tidak ada kartu (cocok persis);
+      - panel ditutup → perubahan URL tidak memicu request.
+    - **Mode Off, 4 cek lulus:** tanpa request, layar awal seperti biasa.
+  - `tsc --noEmit` bersih, ESLint file baru bersih, `npm run build:widget` sukses (98 KB).
+
+---
+
+## [1.156.0] - 2026-12-02
+
+### Detail Versi 1.156.0
+
+#### ✨ Artikel KB: Form Pertanyaan & Jawaban + Generate dengan AI
+
+- **Deskripsi:**
+  - **Kebutuhan:** kartu produk di widget butuh pertanyaan yang sering ditanyakan beserta jawabannya. Field `question_variants` yang sudah ada di BE tidak bisa dipakai, karena isinya cara lain menanyakan hal yang **sama** (untuk pencarian), tanpa jawaban, dan tidak pernah tampil ke pengunjung.
+  - **Form baru "Questions & answers"** di editor artikel, di bawah Excerpt (`components/knowledge/ArticleFaqEditor.tsx`). **Field yang sudah ada tidak berubah.**
+    - Baris bisa ditambah sampai 20. Tiap baris berisi pertanyaan (maks. 200) + jawaban (maks. 2000), tombol naik/turun (dua teratas tampil di widget), dan hapus. Artikel baru mulai dengan 1 baris kosong.
+    - **Generate questions with AI** (`POST /knowledge/articles/ai/faq-questions`): aktif jika Title dan Body terisi. AI membaca Title, Body, Excerpt dan Locale. Hasilnya **ditambahkan** sebagai baris baru, tanpa menimpa baris lama dan tanpa pertanyaan yang sudah ada (perbandingan mengabaikan huruf besar/kecil dan tanda baca).
+    - **Generate answer with AI** per baris (`POST /knowledge/articles/ai/faq-answer`): jawaban yang sudah ada hanya diganti setelah konfirmasi. Jika artikel tidak membahasnya, tampil peringatan dan jawaban tidak diubah.
+    - **AI belum diatur** (`available: false`): toast yang sama dengan tombol "Generate with AI" di Body.
+    - Keduanya membaca isi form saat itu, jadi bisa dipakai sebelum artikel disimpan. Hasil AI tidak tersimpan sampai klik Save.
+  - **Simpan:**
+    - baris kosong dibuang;
+    - baris setengah terisi ditandai merah, dan tandanya hilang begitu dilengkapi;
+    - artikel yang punya Page URLs wajib punya minimal 1 pasang;
+    - `faq_items` dikirim dengan `id` lama, lalu id dari balasan BE diambil supaya simpan berikutnya mempertahankannya.
+  - Logika form di `lib/utils/kbFaq.ts`.
+  - **Butuh BE:** form ini hanya tampil jika `GET /knowledge/page-detection` ada. API lama: form tidak tampil dan `faq_items` tidak dikirim.
+
+- **🧪 Testing:**
+  - `lib/utils/kbFaq.test.ts`: 10 tes. Cek mutasi: membuang pengecekan duplikat membuat 2 tes gagal.
+  - Tes browser editor dengan API tiruan, **19 cek lulus**:
+    - AI menambah 2 pertanyaan dan melewati duplikat;
+    - AI menjawab baris 2; baris 3 "Not in this article";
+    - konfirmasi sebelum mengganti jawaban;
+    - baris setengah terisi menahan Save;
+    - PATCH berisi 3 item dengan `id` lama;
+    - setelah urutan diubah, id dari BE tetap ikut.
+  - API lama (404): form tidak tampil dan PATCH tanpa `faq_items`.
+
+---
+
+## [1.155.0] - 2026-12-02
+
+### Detail Versi 1.155.0
+
+#### ✨ Artikel KB: Field Page URLs (Deteksi Halaman, Mode URL)
+
+- **Deskripsi:**
+  - Field **Page URLs** di editor artikel (`components/knowledge/ArticlePageUrlsField.tsx`). Tampil hanya jika minimal satu web widget memakai mode URL (`GET /knowledge/page-detection` → `active_modes`).
+  - **Pengisian:** tempel URL lengkap lalu Enter. Harus diawali `https://`, maks. 20 per artikel, tanpa duplikat di artikel yang sama. **URL tidak dirapikan** (query, huruf besar, garis miring disimpan apa adanya), karena BE mencocokkannya persis.
+  - **Disimpan per mode:** `page_markers: { url: [...] }`, dan hanya dikirim saat field tampil. Jika semua widget Mati, field tersembunyi tapi **data di BE tidak dihapus**. Saat mode URL dinyalakan lagi, URL terakhir muncul kembali. Struktur ini siap untuk mode lain nanti tanpa mengganggu data mode URL.
+  - **URL dipakai artikel lain** (409 `page_marker_taken`): chip yang bentrok ditandai merah dan muncul nama artikel pemiliknya. Tandanya hilang saat daftar URL diubah.
+  - Tipe & helper bersama: `lib/utils/pageDetection.ts` (mode, validasi URL, baca 409), `lib/types/knowledge.ts`, `lib/api/knowledge.ts`, `lib/hooks/useKnowledge.ts`.
+
+- **🧪 Testing:**
+  - `lib/utils/pageDetection.test.ts`: 8 tes (mode lama/tidak dikenal = off, URL dengan/tanpa query dianggap berbeda, batas 20, baca 409).
+  - Tes browser: URL tersimpan tampil; URL tanpa `https://` ditolak dengan pesan; PATCH berisi kedua URL; 409 menampilkan "already used on the article 'Artikel Lain'".
+  - API lama (404): field tidak tampil dan PATCH tanpa `page_markers`.
+
+---
+
+## [1.154.0] - 2026-12-02
+
+### Detail Versi 1.154.0
+
+#### ✨ Settings › Web Widget: Pilihan Deteksi Halaman (Off / URL)
+
+- **Deskripsi:**
+  - Section baru **Page detection** di Settings › Web Widget (`components/omnichannel/PageDetectionSettings.tsx`), dengan dua pilihan: **Off** (default) dan **URL**.
+  - Saat **URL** dipilih, muncul peringatan bahwa URL harus sama persis termasuk bagian setelah `?`, beserta link ke Knowledge Base.
+  - Field `page_detection_mode` dikirim bersama config. Section **hanya tampil jika BE sudah mengirim field itu**, karena API lama membuangnya saat simpan dan pilihan akan kembali ke Off tanpa kabar.
+  - Setelah simpan, cache mode di editor KB ikut di-refresh.
+
+- **🧪 Testing:**
+  - Tes browser dengan API tiruan: section tampil; peringatan muncul setelah memilih URL; PUT berisi `page_detection_mode: "url"` dan field lain tetap. API tanpa field → section tidak tampil.
+
+---
+
 ## [1.153.6] - 2026-11-30
 
 ### Detail Versi 1.153.6

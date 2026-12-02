@@ -4,6 +4,8 @@
 // `/knowledge` prefix - every list/detail endpoint returns its payload under
 // the standard `{ success, data, error }` envelope's `.data`.
 
+import type { PageMarkers } from "@/lib/utils/pageDetection";
+
 export type KbArticleStatus = "draft" | "published" | "archived";
 
 export interface KbCategory {
@@ -65,6 +67,53 @@ export interface KbArticleSummary {
 export interface KbArticle extends KbArticleSummary {
   body: string;
   last_edited_by_id: string | null;
+  /** Page detection: the page markers per mode (`{ url: [...] }`). Absent on
+   *  backends without the feature. */
+  page_markers?: PageMarkers;
+  /** Questions & answers about this article; the first two are the buttons on
+   *  the widget's product card. Absent on backends without the feature. */
+  faq_items?: KbFaqItem[];
+}
+
+/** One question with its answer. `id` is set by the BE and kept across saves. */
+export interface KbFaqItem {
+  id?: string;
+  question: string;
+  answer: string;
+}
+
+/** GET /knowledge/page-detection: modes in use by at least one widget. */
+export interface KbPageDetectionInfo {
+  active_modes: string[];
+}
+
+/** Article content the AI reads; sent as is, so it works on unsaved drafts. */
+export interface KbFaqAiSource {
+  title: string;
+  body: string;
+  excerpt?: string | null;
+  locale?: string;
+}
+
+export interface KbFaqQuestionsRequest extends KbFaqAiSource {
+  existing_questions: string[];
+  count?: number;
+}
+
+export interface KbFaqQuestionsResponse {
+  available: boolean;
+  questions: string[];
+}
+
+export interface KbFaqAnswerRequest extends KbFaqAiSource {
+  question: string;
+}
+
+export interface KbFaqAnswerResponse {
+  available: boolean;
+  answer: string;
+  /** "not_in_article" when the article does not cover the question. */
+  reason?: string | null;
 }
 
 export interface KbArticleVersion {
@@ -187,6 +236,9 @@ export interface CreateKbArticleRequest {
   locale?: string;
   labels?: string[];
   is_public?: boolean;
+  /** Only the modes sent are replaced; the others are left as they are. */
+  page_markers?: PageMarkers;
+  faq_items?: KbFaqItem[];
 }
 
 export interface UpdateKbArticleRequest {
@@ -197,6 +249,9 @@ export interface UpdateKbArticleRequest {
   locale?: string;
   labels?: string[];
   is_public?: boolean;
+  /** Only the modes sent are replaced; the others are left as they are. */
+  page_markers?: PageMarkers;
+  faq_items?: KbFaqItem[];
 }
 
 export interface KbArticleListParams {

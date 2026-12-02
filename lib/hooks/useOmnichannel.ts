@@ -298,6 +298,8 @@ export function useUpdateWebWidgetConfig(accountId?: string) {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['omnichannels', 'web-widget-config', accountId] });
+      // The article editor shows the page URL field by the widgets' modes.
+      queryClient.invalidateQueries({ queryKey: ['knowledge', 'page-detection'] });
     },
   });
 }

@@ -22,6 +22,8 @@ import {
 } from "@/lib/utils/widgetHomeTexts";
 import { isTitleListOnly } from "./answerBotHints";
 import QuickActionsBuilder from "./QuickActionsBuilder";
+import PageDetectionSettings from "./PageDetectionSettings";
+import { toPageDetectionMode } from "@/lib/utils/pageDetection";
 
 interface WebWidgetConfigPanelProps {
   accountId: string;
@@ -79,6 +81,8 @@ const DEFAULT_FORM: UpdateWebWidgetConfigRequest = {
   idle_warn_minutes: 30,
   idle_close_minutes: 30,
   idle_warn_text: null,
+  // Page detection
+  page_detection_mode: "off",
 };
 
 const ToggleRow: React.FC<{
@@ -179,6 +183,7 @@ const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }
       idle_close_minutes:
         config.idle_close_minutes ?? DEFAULT_FORM.idle_close_minutes,
       idle_warn_text: config.idle_warn_text ?? null,
+      page_detection_mode: toPageDetectionMode(config.page_detection_mode),
     });
     setDomainsInput((config.allowed_domains || []).join(", "));
   }, [config]);
@@ -439,6 +444,20 @@ const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }
         )}
       </Section>
 
+      {/* Page detection. Only once the BE returns the field: an older API
+          drops it on save, so a choice made here would silently revert. */}
+      {config?.page_detection_mode !== undefined && (
+        <Section
+          title="Page detection"
+          description="When the widget recognises the product or service page the visitor is on, its home screen introduces that product from the Knowledge Base, with its top questions as buttons."
+        >
+          <PageDetectionSettings
+            value={toPageDetectionMode(form.page_detection_mode)}
+            onChange={(mode) => setField("page_detection_mode", mode)}
+          />
+        </Section>
+      )}
+
       {/* Presence & response time */}
       <Section
         title="Presence & response time"
@@ -554,7 +573,7 @@ const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }
           <>
             <div className="space-y-2">
               <label className="text-sm font-medium text-gray-700">
-                Pesan "masih di sana?"
+                Pesan &quot;masih di sana?&quot;
               </label>
               <AppInput
                 fullWidth

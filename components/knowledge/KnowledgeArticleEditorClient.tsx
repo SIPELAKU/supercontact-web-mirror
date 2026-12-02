@@ -33,12 +33,17 @@ import {
   useDeleteKbArticle,
   useAiAdaptKbArticle,
   useKbPermissions,
+  useKbPageDetection,
 } from "@/lib/hooks/useKnowledge";
 import { MarkdownEditor } from "./MarkdownEditor";
 import { KbStatusBadge } from "./KbStatusBadge";
 import { ArticleVersionHistoryDrawer } from "./ArticleVersionHistoryDrawer";
 import { ArticleFlagsPanel } from "./ArticleFlagsPanel";
 import { UnfilledPlaceholdersDialog } from "./UnfilledPlaceholdersDialog";
+import { ArticlePageUrlsField } from "./ArticlePageUrlsField";
+import { ArticleFaqEditor } from "./ArticleFaqEditor";
+import { faqItemsForSave, faqRowErrors, faqRowsFromItems, newFaqRow, type FaqRow } from "@/lib/utils/kbFaq";
+import { pageMarkerConflict } from "@/lib/utils/pageDetection";
 import {
   placeholderRejection,
   unfilledPlaceholders,
@@ -75,6 +80,24 @@ export default function KnowledgeArticleEditorClient({ articleId }: KnowledgeArt
   // Publish sends the SAVED article, so it is the saved body that may not
   // still carry a {{…}} placeholder (the answer bot would read it out).
   const [blockedPublish, setBlockedPublish] = useState<ArticleWithPlaceholders[]>([]);
+  // Page detection (URL mode) + Questions & answers. A new article starts
+  // with one empty question row; blank rows are dropped on save.
+  const [pageUrls, setPageUrls] = useState<string[]>([]);
+  const [urlConflict, setUrlConflict] = useState<{ value: string; articleTitle: string } | null>(null);
+  const [faqRows, setFaqRows] = useState<FaqRow[]>(() => (isNew ? [newFaqRow()] : []));
+  // Half-filled rows are marked from the first Save attempt on, and the mark
+  // goes as soon as the row is completed.
+  const [faqChecked, setFaqChecked] = useState(false);
+  const faqErrors = useMemo(() => (faqChecked ? faqRowErrors(faqRows) : {}), [faqChecked, faqRows]);
+
+  // null = this API has no page detection yet: neither new field is shown,
+  // and neither is sent (an older API would drop them without a word).
+  const { data: pageDetection } = useKbPageDetection();
+  const pageDetectionReady = !!pageDetection;
+  // The URL field only while a widget uses URL mode. Hidden is not deleted:
+  // the BE keeps the URLs, and they are back when the mode is.
+  const showPageUrls = !!pageDetection?.active_modes.includes("url");
+  const faqRequired = showPageUrls && pageUrls.length > 0;
 
   const { data: sections = [] } = useKbSections(categoryId || undefined);
 
@@ -93,7 +116,10 @@ export default function KnowledgeArticleEditorClient({ articleId }: KnowledgeArt
     setLocale(article.locale ?? "en");
     setLabels(Array.isArray(article.labels) ? article.labels : []);
     setIsPublic(!!article.is_public);
-  }, [article, isNew]);
+    setPageUrls(article.page_markers?.url ?? []);
+    const rows = faqRowsFromItems(article.faq_items);
+    setFaqRows(rows.length > 0 || readOnly ? rows : [newFaqRow()]);
+  }, [article, isNew, readOnly]);
 
   const createMutation = useCreateKbArticle();
   const updateMutation = useUpdateKbArticle();
@@ -131,23 +157,58 @@ export default function KnowledgeArticleEditorClient({ articleId }: KnowledgeArt
     locale: locale.trim() || "en",
     labels,
     is_public: isPublic,
+    // Only the URL mode, and only while its field is shown: the BE replaces
+    // the modes sent and leaves the others as they are.
+    ...(showPageUrls ? { page_markers: { url: pageUrls } } : {}),
+    ...(pageDetectionReady ? { faq_items: faqItemsForSave(faqRows) } : {}),
   });
+
+  // Half-filled rows, and a URL-marked article without a single question.
+  const faqProblem = (): string | null => {
+    if (!pageDetectionReady) return null;
+    setFaqChecked(true);
+    if (Object.keys(faqRowErrors(faqRows)).length > 0) return "Each question needs its answer, and each answer its question.";
+    if (faqRequired && faqItemsForSave(faqRows).length === 0) {
+      return "Articles with page URLs need at least one question and answer for the widget's product card.";
+    }
+    return null;
+  };
 
   const handleSave = async () => {
     if (!title.trim()) {
       notify.error("Title required", { description: "Give the article a title before saving." });
       return;
     }
+    const problem = faqProblem();
+    if (problem) {
+      notify.error("Questions & answers incomplete", { description: problem });
+      return;
+    }
+    setUrlConflict(null);
     try {
       if (isNew) {
         const created = await createMutation.mutateAsync(buildPayload());
         notify.success("Draft saved", { description: "Your article has been created." });
         router.replace(`/knowledge-base/articles/${created.id}`);
       } else {
-        await updateMutation.mutateAsync({ id: articleId!, data: buildPayload() });
+        const saved = await updateMutation.mutateAsync({ id: articleId!, data: buildPayload() });
+        // Take the ids the BE gave new questions, so the next save keeps them
+        // (a widget card that is open refers to a question by its id).
+        if (pageDetectionReady && Array.isArray(saved?.faq_items)) {
+          const rows = faqRowsFromItems(saved.faq_items);
+          setFaqRows(rows.length > 0 ? rows : [newFaqRow()]);
+        }
         notify.success("Saved", { description: "Your changes have been saved." });
       }
     } catch (err) {
+      const conflict = pageMarkerConflict(err);
+      if (conflict) {
+        setUrlConflict({ value: conflict.value, articleTitle: conflict.articleTitle });
+        notify.error("URL already in use", {
+          description: `A page URL on this article is already used on "${conflict.articleTitle}".`,
+        });
+        return;
+      }
       notify.error("Error", { description: getErrorMessage(err, "Failed to save article") });
     }
   };
@@ -223,7 +284,7 @@ export default function KnowledgeArticleEditorClient({ articleId }: KnowledgeArt
   if (!isNew && isError) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-24 text-center">
-        <p className="text-sm text-red-500">Couldn't load this article.</p>
+        <p className="text-sm text-red-500">Couldn&apos;t load this article.</p>
         <button
           type="button"
           onClick={() => router.push("/knowledge-base")}
@@ -417,6 +478,30 @@ export default function KnowledgeArticleEditorClient({ articleId }: KnowledgeArt
               className="w-full resize-none rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm outline-none focus:border-[#5479EE] disabled:cursor-not-allowed disabled:opacity-60"
             />
           </div>
+
+          {pageDetectionReady && (
+            <div className="space-y-5 border-t border-gray-200 pt-5">
+              {showPageUrls && (
+                <ArticlePageUrlsField
+                  urls={pageUrls}
+                  onChange={(urls) => {
+                    setPageUrls(urls);
+                    setUrlConflict(null);
+                  }}
+                  readOnly={readOnly}
+                  conflict={urlConflict}
+                />
+              )}
+              <ArticleFaqEditor
+                rows={faqRows}
+                setRows={setFaqRows}
+                errors={faqErrors}
+                required={faqRequired}
+                readOnly={readOnly}
+                source={{ title, body, excerpt: excerpt.trim() || null, locale: locale.trim() || "en" }}
+              />
+            </div>
+          )}
         </div>
 
         {/* Sidebar */}

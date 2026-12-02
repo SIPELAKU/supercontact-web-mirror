@@ -25,6 +25,9 @@ import {
   archiveKbArticle,
   deleteKbArticle,
   aiAdaptKbArticle,
+  fetchKbPageDetection,
+  generateKbFaqQuestions,
+  generateKbFaqAnswer,
   fetchKbArticleVersions,
   searchKb,
   submitKbFeedback,
@@ -54,6 +57,9 @@ import type {
   UpdateKbArticleRequest,
   KbArticleListParams,
   KbFeedbackRequest,
+  KbPageDetectionInfo,
+  KbFaqQuestionsRequest,
+  KbFaqAnswerRequest,
   KbBulkPublishRequest,
   KbBulkStatusRequest,
 } from "../types/knowledge";
@@ -333,6 +339,44 @@ export function useAiAdaptKbArticle() {
     mutationFn: (id: string) => {
       if (!token) throw new Error("No authentication token");
       return aiAdaptKbArticle(token, id);
+    },
+  });
+}
+
+// ---- Page detection + questions & answers ---------------------------------------
+
+/** Modes the company's widgets use; null when the API has no page detection. */
+export function useKbPageDetection(enabled = true) {
+  const { token } = useAuth();
+  return useQuery<KbPageDetectionInfo | null, Error>({
+    queryKey: [KB, "page-detection"],
+    queryFn: () => {
+      if (!token) throw new Error("No authentication token");
+      return fetchKbPageDetection(token);
+    },
+    staleTime: 1000 * 60,
+    refetchOnWindowFocus: false,
+    enabled: !!token && enabled,
+  });
+}
+
+// Draft-only, like ai-adapt: nothing is saved, so nothing to invalidate.
+export function useGenerateKbFaqQuestions() {
+  const { token } = useAuth();
+  return useMutation({
+    mutationFn: (payload: KbFaqQuestionsRequest) => {
+      if (!token) throw new Error("No authentication token");
+      return generateKbFaqQuestions(token, payload);
+    },
+  });
+}
+
+export function useGenerateKbFaqAnswer() {
+  const { token } = useAuth();
+  return useMutation({
+    mutationFn: (payload: KbFaqAnswerRequest) => {
+      if (!token) throw new Error("No authentication token");
+      return generateKbFaqAnswer(token, payload);
     },
   });
 }

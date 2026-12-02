@@ -36,14 +36,14 @@ const PlanCard = ({
         <Paper
             elevation={0} // Clean look from image
             sx={{
-                bgcolor: isContactPrice ? "var(--brand)" : "#FFFFFF",
+                bgcolor: isContactPrice ? "var(--brand)" : "var(--dk-surface, #FFFFFF)",
                 p: 4,
                 height: '100%',
                 display: 'flex',
                 flexDirection: 'column',
                 borderRadius: '24px',
                 position: 'relative',
-                border: '1px solid #E5E7EB',
+                border: '1px solid var(--dk-line, #E5E7EB)',
                 transition: 'all 0.3s ease-in-out',
                 '&:hover': {
                     borderColor: 'var(--brand)', // Subtle blue border on hover
@@ -68,10 +68,10 @@ const PlanCard = ({
             )}
 
             <Box sx={{ textAlign: 'center', mb: 4 }}>
-                <Typography variant="h5" sx={{ fontWeight: 700, color: isContactPrice ? "#FFFFFF" : '#334155', mb: 1 }}>
+                <Typography variant="h5" sx={{ fontWeight: 700, color: isContactPrice ? "#FFFFFF" : 'var(--dk-text, #334155)', mb: 1 }}>
                     {title}
                 </Typography>
-                <Typography variant="body2" sx={{ color: isContactPrice ? "#FFFFFF" : '#64748B', lineHeight: 1.6, px: 2 }}>
+                <Typography variant="body2" sx={{ color: isContactPrice ? "#FFFFFF" : 'var(--dk-muted, #64748B)', lineHeight: 1.6, px: 2 }}>
                     {desc}
                 </Typography>
             </Box>
@@ -112,7 +112,7 @@ const PlanCard = ({
                     </Typography>
                 ) : (
                     <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                        <Typography variant="body2" sx={{ fontWeight: 600, color: '#64748B', mt: 1, mr: 0.5 }}>
+                        <Typography variant="body2" sx={{ fontWeight: 600, color: 'var(--dk-muted, #64748B)', mt: 1, mr: 0.5 }}>
                             Rp.
                         </Typography>
                         <Typography
@@ -131,7 +131,7 @@ const PlanCard = ({
                                     alignSelf: 'flex-end',
                                     mb: 0.5,
                                     ml: 0.1,
-                                    color: '#64748B',
+                                    color: 'var(--dk-muted, #64748B)',
                                     fontSize: '0.9rem'
                                 }}
                             >
@@ -148,14 +148,14 @@ const PlanCard = ({
                     return (
                         <ListItem key={index} disableGutters sx={{ py: 0.75, alignItems: 'flex-start' }}>
                             <ListItemIcon sx={{ minWidth: 28, mt: 0.5 }}>
-                                <RadioButtonUncheckedIcon sx={{ fontSize: '1rem', color: isContactPrice ? "#FFFF" : isStruck ? '#CBD5E1' : '#94A3B8' }} />
+                                <RadioButtonUncheckedIcon sx={{ fontSize: '1rem', color: isContactPrice ? "#FFFF" : isStruck ? 'var(--dk-muted, #CBD5E1)' : 'var(--dk-muted, #94A3B8)' }} />
                             </ListItemIcon>
                             <ListItemText
                                 primary={feature}
                                 primaryTypographyProps={{
                                     variant: 'body2',
                                     sx: {
-                                        color: isContactPrice ? "#FFFF" : isStruck ? '#94A3B8' : '#475569',
+                                        color: isContactPrice ? "#FFFF" : isStruck ? 'var(--dk-muted, #94A3B8)' : 'var(--dk-muted, #475569)',
                                         fontWeight: 500,
                                         lineHeight: 1.4,
                                         textDecoration: isStruck ? 'line-through' : 'none'
@@ -200,7 +200,7 @@ const PlanCard = ({
                         <Typography
                             variant="caption"
                             sx={{
-                                color: '#64748B',
+                                color: 'var(--dk-muted, #64748B)',
                                 textAlign: 'center',
                                 lineHeight: 1.5,
                                 whiteSpace: 'pre-line'

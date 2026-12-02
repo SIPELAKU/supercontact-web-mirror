@@ -9,6 +9,7 @@ import ConfirmationNumberOutlinedIcon from '@mui/icons-material/ConfirmationNumb
 import AccountTreeOutlinedIcon from '@mui/icons-material/AccountTreeOutlined';
 import TimerOutlinedIcon from '@mui/icons-material/TimerOutlined';
 import QuickreplyOutlinedIcon from '@mui/icons-material/QuickreplyOutlined';
+import { pastelTileSx } from '@/lib/constants/theme';
 
 export default function CrmServicesFeatures() {
     useLanguage();
@@ -93,7 +94,7 @@ export default function CrmServicesFeatures() {
                                     p: 4,
                                     height: '100%',
                                     borderRadius: '24px',
-                                    bgcolor: '#FAFAFA',
+                                    bgcolor: 'var(--dk-raised, #FAFAFA)',
                                     border: '1px solid',
                                     borderColor: 'divider',
                                     transition: 'all 0.3s ease',
@@ -109,7 +110,7 @@ export default function CrmServicesFeatures() {
                                         width: 64,
                                         height: 64,
                                         borderRadius: '16px',
-                                        bgcolor: feature.iconBg,
+                                        ...pastelTileSx(feature.iconBg),
                                         display: 'flex',
                                         alignItems: 'center',
                                         justifyContent: 'center',

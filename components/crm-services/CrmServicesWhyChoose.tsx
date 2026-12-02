@@ -42,7 +42,7 @@ export default function CrmServicesWhyChoose() {
                             component="h2"
                             sx={{
                                 fontWeight: 800,
-                                color: '#111827',
+                                color: 'var(--dk-text, #111827)',
                                 mb: 3,
                                 fontSize: { xs: '2rem', md: '2.5rem' },
                                 lineHeight: 1.2
@@ -82,7 +82,7 @@ export default function CrmServicesWhyChoose() {
                                         </Box>
                                     </Box>
                                     <Box>
-                                        <Typography variant="h6" sx={{ fontWeight: 700, fontSize: '1.1rem', color: '#111827', mb: 0.5 }}>
+                                        <Typography variant="h6" sx={{ fontWeight: 700, fontSize: '1.1rem', color: 'var(--dk-text, #111827)', mb: 0.5 }}>
                                             {item.title}
                                         </Typography>
                                         <Typography variant="body2" sx={{ color: 'text.secondary', lineHeight: 1.6 }}>

@@ -58,14 +58,14 @@ export function OmniHeroVisual() {
                 {/* Mac OS Window Header */}
                 <Box sx={{
                     display: 'flex', alignItems: 'center', px: 2, py: 1.5,
-                    bgcolor: 'white', borderBottom: '1px solid #E2E8F0'
+                    bgcolor: 'var(--dk-surface, white)', borderBottom: '1px solid var(--dk-line, #E2E8F0)'
                 }}>
                     <Box sx={{ display: 'flex', gap: 1 }}>
                         <Box sx={{ width: 12, height: 12, borderRadius: '50%', bgcolor: '#FF5F56' }} />
                         <Box sx={{ width: 12, height: 12, borderRadius: '50%', bgcolor: '#FFBD2E' }} />
                         <Box sx={{ width: 12, height: 12, borderRadius: '50%', bgcolor: '#27C93F' }} />
                     </Box>
-                    <Typography sx={{ mx: 'auto', fontSize: '0.85rem', fontWeight: 600, color: '#475569' }}>
+                    <Typography sx={{ mx: 'auto', fontSize: '0.85rem', fontWeight: 600, color: 'var(--dk-muted, #475569)' }}>
                         Unified Inbox
                     </Typography>
                     <Box sx={{
@@ -79,11 +79,11 @@ export function OmniHeroVisual() {
                 {/* Inbox Body */}
                 <Box sx={{ display: 'flex', height: 380 }}>
                     {/* Sidebar Chat List */}
-                    <Box sx={{ width: '35%', borderRight: '1px solid #E2E8F0', bgcolor: 'white', display: 'flex', flexDirection: 'column' }}>
-                        <Box sx={{ p: 1.5, borderBottom: '1px solid #F1F5F9' }}>
+                    <Box sx={{ width: '35%', borderRight: '1px solid var(--dk-line, #E2E8F0)', bgcolor: 'var(--dk-surface, white)', display: 'flex', flexDirection: 'column' }}>
+                        <Box sx={{ p: 1.5, borderBottom: '1px solid var(--dk-line, #F1F5F9)' }}>
                             <Paper elevation={0} sx={{
                                 display: 'flex', alignItems: 'center', px: 1.5, py: 0.5,
-                                bgcolor: '#F1F5F9', borderRadius: '8px'
+                                bgcolor: 'var(--dk-raised, #F1F5F9)', borderRadius: '8px'
                             }}>
                                 <SearchIcon className="text-[#94A3B8] text-[18px] mr-1" />
                                 <InputBase placeholder="Cari chat..." sx={{ fontSize: '0.8rem', flex: 1 }} />
@@ -93,12 +93,12 @@ export function OmniHeroVisual() {
                         {/* Chat Items */}
                         <Box sx={{ flex: 1, overflow: 'hidden' }}>
                             {/* Active Chat */}
-                            <Box sx={{ display: 'flex', p: 1.5, bgcolor: '#F1F5F9', cursor: 'pointer', position: 'relative' }}>
+                            <Box sx={{ display: 'flex', p: 1.5, bgcolor: 'var(--dk-raised, #F1F5F9)', cursor: 'pointer', position: 'relative' }}>
                                 <Box sx={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: 3, bgcolor: '#3B82F6' }} />
                                 <Avatar sx={{ width: 40, height: 40, bgcolor: '#E2E8F0', mr: 1.5 }} />
                                 <Box sx={{ flex: 1, minWidth: 0 }}>
                                     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                        <Typography sx={{ fontWeight: 700, fontSize: '0.85rem', color: '#1E293B' }}>Andi Setiawan</Typography>
+                                        <Typography sx={{ fontWeight: 700, fontSize: '0.85rem', color: 'var(--dk-text, #1E293B)' }}>Andi Setiawan</Typography>
                                         <WhatsAppIconMock />
                                     </Box>
                                     <Typography variant="caption" sx={{ color: '#3B82F6', display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', fontWeight: 500 }}>
@@ -108,14 +108,14 @@ export function OmniHeroVisual() {
                             </Box>
 
                             {/* Inactive Chat 1 */}
-                            <Box sx={{ display: 'flex', p: 1.5, borderBottom: '1px solid #F1F5F9', cursor: 'pointer' }}>
+                            <Box sx={{ display: 'flex', p: 1.5, borderBottom: '1px solid var(--dk-line, #F1F5F9)', cursor: 'pointer' }}>
                                 <Avatar sx={{ width: 40, height: 40, bgcolor: '#E2E8F0', mr: 1.5 }} />
                                 <Box sx={{ flex: 1, minWidth: 0 }}>
                                     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                        <Typography sx={{ fontWeight: 600, fontSize: '0.85rem', color: '#64748B' }}>Budi Santoso</Typography>
+                                        <Typography sx={{ fontWeight: 600, fontSize: '0.85rem', color: 'var(--dk-muted, #64748B)' }}>Budi Santoso</Typography>
                                         <WhatsAppIconMock />
                                     </Box>
-                                    <Typography variant="caption" sx={{ color: '#94A3B8', display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                    <Typography variant="caption" sx={{ color: 'var(--dk-muted, #94A3B8)', display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                                         Terima kasih atas in...
                                     </Typography>
                                 </Box>
@@ -126,10 +126,10 @@ export function OmniHeroVisual() {
                                 <Avatar sx={{ width: 40, height: 40, bgcolor: '#E2E8F0', mr: 1.5 }} />
                                 <Box sx={{ flex: 1, minWidth: 0 }}>
                                     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                        <Typography sx={{ fontWeight: 600, fontSize: '0.85rem', color: '#64748B' }}>PT. Makmur</Typography>
+                                        <Typography sx={{ fontWeight: 600, fontSize: '0.85rem', color: 'var(--dk-muted, #64748B)' }}>PT. Makmur</Typography>
                                         <WhatsAppIconMock />
                                     </Box>
-                                    <Typography variant="caption" sx={{ color: '#94A3B8', display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                    <Typography variant="caption" sx={{ color: 'var(--dk-muted, #94A3B8)', display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                                         Bisa kirim penawar...
                                     </Typography>
                                 </Box>
@@ -138,12 +138,12 @@ export function OmniHeroVisual() {
                     </Box>
 
                     {/* Main Chat Area */}
-                    <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', bgcolor: 'white' }}>
+                    <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', bgcolor: 'var(--dk-surface, white)' }}>
                         {/* Chat Header */}
-                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', p: 2, borderBottom: '1px solid #F1F5F9' }}>
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', p: 2, borderBottom: '1px solid var(--dk-line, #F1F5F9)' }}>
                             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                                 <WhatsAppIconMock />
-                                <Typography sx={{ fontWeight: 700, color: '#1E293B', fontSize: '0.9rem' }}>Andi Setiawan</Typography>
+                                <Typography sx={{ fontWeight: 700, color: 'var(--dk-text, #1E293B)', fontSize: '0.9rem' }}>Andi Setiawan</Typography>
                             </Box>
                             <Button
                                 size="small"
@@ -159,17 +159,17 @@ export function OmniHeroVisual() {
 
                         {/* Chat Messages */}
                         <Box sx={{ flex: 1, p: 3, display: 'flex', flexDirection: 'column', gap: 2, overflow: 'hidden', bgcolor: 'var(--surface-alt)' }}>
-                            <Typography sx={{ textAlign: 'center', color: '#94A3B8', fontSize: '0.7rem', my: 1 }}>Hari ini, 10:24 AM</Typography>
+                            <Typography sx={{ textAlign: 'center', color: 'var(--dk-muted, #94A3B8)', fontSize: '0.7rem', my: 1 }}>Hari ini, 10:24 AM</Typography>
 
                             {/* Customer Message */}
                             <Box sx={{ display: 'flex', gap: 1.5 }}>
                                 <Avatar sx={{ width: 28, height: 28, bgcolor: '#CBD5E1' }} />
                                 <Box sx={{
-                                    bgcolor: 'white', p: 1.5, borderRadius: '0 12px 12px 12px',
+                                    bgcolor: 'var(--dk-surface, white)', p: 1.5, borderRadius: '0 12px 12px 12px',
                                     boxShadow: '0 1px 2px rgba(0,0,0,0.05)', maxWidth: '80%',
-                                    border: '1px solid #E2E8F0'
+                                    border: '1px solid var(--dk-line, #E2E8F0)'
                                 }}>
-                                    <Typography sx={{ fontSize: '0.85rem', color: '#334155' }}>
+                                    <Typography sx={{ fontSize: '0.85rem', color: 'var(--dk-text, #334155)' }}>
                                         Halo admin, saya mau tanya apakah produk tas warna navy yang di post terbaru masih ada stoknya?
                                     </Typography>
                                 </Box>
@@ -178,10 +178,10 @@ export function OmniHeroVisual() {
                             {/* Agent Message (Faded initially, acting like it's being typed or just sent) */}
                             <Box sx={{ display: 'flex', gap: 1.5, alignSelf: 'flex-end', opacity: 0.9 }}>
                                 <Box sx={{
-                                    bgcolor: '#E0E7FF', p: 1.5, borderRadius: '12px 0 12px 12px',
-                                    maxWidth: '100%', border: '1px solid #C7D2FE'
+                                    bgcolor: 'var(--dk-tint, #E0E7FF)', p: 1.5, borderRadius: '12px 0 12px 12px',
+                                    maxWidth: '100%', border: '1px solid var(--dk-line, #C7D2FE)'
                                 }}>
-                                    <Typography sx={{ fontSize: '0.85rem', color: '#1E3A8A' }}>
+                                    <Typography sx={{ fontSize: '0.85rem', color: 'var(--dk-text, #1E3A8A)' }}>
                                         Halo Kak Andi! 👋 Terima kasih sudah menghubungi kami. Sebentar ya Kak, kami cek terlebih dahulu stoknya di gudang.
                                     </Typography>
                                 </Box>
@@ -190,14 +190,14 @@ export function OmniHeroVisual() {
                         </Box>
 
                         {/* Chat Input */}
-                        <Box sx={{ p: 2, borderTop: '1px solid #F1F5F9' }}>
+                        <Box sx={{ p: 2, borderTop: '1px solid var(--dk-line, #F1F5F9)' }}>
                             <Paper elevation={0} sx={{
                                 display: 'flex', alignItems: 'center', px: 2, py: 1,
-                                border: '1px solid #E2E8F0', borderRadius: '24px', bgcolor: 'var(--surface-alt)'
+                                border: '1px solid var(--dk-line, #E2E8F0)', borderRadius: '24px', bgcolor: 'var(--surface-alt)'
                             }}>
-                                <AttachmentIcon sx={{ color: '#94A3B8', mr: 1, fontSize: 20 }} />
+                                <AttachmentIcon sx={{ color: 'var(--dk-muted, #94A3B8)', mr: 1, fontSize: 20 }} />
                                 <InputBase placeholder="Ketik balasan..." sx={{ flex: 1, fontSize: '0.85rem' }} />
-                                <IconButton size="small" sx={{ color: '#94A3B8' }}>
+                                <IconButton size="small" sx={{ color: 'var(--dk-muted, #94A3B8)' }}>
                                     <SendIcon sx={{ fontSize: 18 }} />
                                 </IconButton>
                             </Paper>

@@ -49,7 +49,7 @@ export function CrmSalesHeroVisual() {
                 className="main-card"
                 elevation={24}
                 sx={{
-                    bgcolor: 'white',
+                    bgcolor: 'var(--dk-surface, white)',
                     borderRadius: '16px',
                     p: { xs: 3, md: 4 },
                     transform: 'rotate(2deg) translateY(0)', // Initially rotated & slightly unaligned
@@ -61,7 +61,7 @@ export function CrmSalesHeroVisual() {
                 {/* Header */}
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 3 }}>
                     <Box>
-                        <Typography variant="h6" sx={{ fontWeight: 700, color: '#1A1D20', mb: 0.5 }}>
+                        <Typography variant="h6" sx={{ fontWeight: 700, color: 'var(--dk-text, #1A1D20)', mb: 0.5 }}>
                             {strings.crm_sales_pipeline_title}
                         </Typography>
                         <Typography variant="body2" sx={{ color: 'text.secondary' }}>
@@ -94,13 +94,13 @@ export function CrmSalesHeroVisual() {
                                 {strings.formatString(strings.crm_sales_card_new_prospects, '12')}
                             </Typography>
 
-                            <Paper elevation={0} sx={{ border: '1px solid #E5E7EB', borderRadius: '8px', p: 1.5, mb: 1, bgcolor: '#FAFAFA' }}>
-                                <Typography variant="body2" sx={{ fontWeight: 600, color: '#111827', mb: 0.5 }}>PT. Maju Jaya</Typography>
+                            <Paper elevation={0} sx={{ border: '1px solid var(--dk-line, #E5E7EB)', borderRadius: '8px', p: 1.5, mb: 1, bgcolor: 'var(--dk-raised, #FAFAFA)' }}>
+                                <Typography variant="body2" sx={{ fontWeight: 600, color: 'var(--dk-text, #111827)', mb: 0.5 }}>PT. Maju Jaya</Typography>
                                 <Typography variant="caption" sx={{ color: 'text.secondary' }}>Rp 45.000.000</Typography>
                             </Paper>
 
-                            <Paper elevation={0} sx={{ border: '1px solid #E5E7EB', borderRadius: '8px', p: 1.5, bgcolor: '#FAFAFA' }}>
-                                <Typography variant="body2" sx={{ fontWeight: 600, color: '#111827', mb: 0.5 }}>Toko Sentosa</Typography>
+                            <Paper elevation={0} sx={{ border: '1px solid var(--dk-line, #E5E7EB)', borderRadius: '8px', p: 1.5, bgcolor: 'var(--dk-raised, #FAFAFA)' }}>
+                                <Typography variant="body2" sx={{ fontWeight: 600, color: 'var(--dk-text, #111827)', mb: 0.5 }}>Toko Sentosa</Typography>
                                 <Typography variant="caption" sx={{ color: 'text.secondary' }}>Rp 12.500.000</Typography>
                             </Paper>
                         </Box>
@@ -124,7 +124,7 @@ export function CrmSalesHeroVisual() {
                                 <Typography variant="body2" sx={{ fontWeight: 600, color: '#1E3A8A', mb: 0.5 }}>CV. Abadi</Typography>
                                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                                     <Box component="span" sx={{ width: 10, height: 10, borderRadius: '50%', border: '2px solid #9CA3AF' }} />
-                                    <Typography variant="caption" sx={{ color: '#4B5563' }}>{strings.crm_sales_follow_up}</Typography>
+                                    <Typography variant="caption" sx={{ color: 'var(--dk-muted, #4B5563)' }}>{strings.crm_sales_follow_up}</Typography>
                                 </Box>
                             </Box>
                         </Box>

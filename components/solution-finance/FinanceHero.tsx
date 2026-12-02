@@ -42,7 +42,7 @@ export function FinanceHeroVisual() {
                     borderRadius: '16px',
                     width: '100%',
                     p: 3,
-                    bgcolor: 'white',
+                    bgcolor: 'var(--dk-surface, white)',
                     transform: { lg: 'perspective(1000px) rotateY(-5deg) rotateX(2deg)' },
                     transition: 'all 0.4s ease',
                     '&:hover': {
@@ -52,10 +52,10 @@ export function FinanceHeroVisual() {
             >
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
                     <Box>
-                        <Typography sx={{ fontWeight: 800, fontSize: '1.1rem', color: '#1E293B' }}>
+                        <Typography sx={{ fontWeight: 800, fontSize: '1.1rem', color: 'var(--dk-text, #1E293B)' }}>
                             Pipeline Pengajuan Kredit
                         </Typography>
-                        <Typography sx={{ fontSize: '0.85rem', color: '#64748B' }}>
+                        <Typography sx={{ fontSize: '0.85rem', color: 'var(--dk-muted, #64748B)' }}>
                             Target Bulan Ini
                         </Typography>
                     </Box>
@@ -72,17 +72,17 @@ export function FinanceHeroVisual() {
 
                     {/* Column 1: Prospek Baru */}
                     <Box sx={{ flex: 1, minWidth: '150px' }}>
-                        <Typography sx={{ fontSize: '0.7rem', fontWeight: 700, color: '#94A3B8', mb: 1, textTransform: 'uppercase' }}>
+                        <Typography sx={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--dk-muted, #94A3B8)', mb: 1, textTransform: 'uppercase' }}>
                             Prospek Baru (24)
                         </Typography>
                         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                            <Paper variant="outlined" sx={{ p: 1.5, borderRadius: '8px', borderLeft: '4px solid #E2E8F0' }}>
-                                <Typography sx={{ fontWeight: 700, fontSize: '0.85rem', color: '#334155' }}>Bpk. Santoso</Typography>
-                                <Typography sx={{ fontSize: '0.7rem', color: '#64748B' }}>Kredit Usaha Rakyat</Typography>
+                            <Paper variant="outlined" sx={{ p: 1.5, borderRadius: '8px', borderLeft: '4px solid var(--dk-line, #E2E8F0)' }}>
+                                <Typography sx={{ fontWeight: 700, fontSize: '0.85rem', color: 'var(--dk-text, #334155)' }}>Bpk. Santoso</Typography>
+                                <Typography sx={{ fontSize: '0.7rem', color: 'var(--dk-muted, #64748B)' }}>Kredit Usaha Rakyat</Typography>
                             </Paper>
                             <Paper variant="outlined" sx={{ p: 1.5, borderRadius: '8px', borderLeft: '4px solid #FCD34D' }}>
-                                <Typography sx={{ fontWeight: 700, fontSize: '0.85rem', color: '#334155' }}>Ibu Wati</Typography>
-                                <Typography sx={{ fontSize: '0.7rem', color: '#64748B' }}>Dari IG Ads</Typography>
+                                <Typography sx={{ fontWeight: 700, fontSize: '0.85rem', color: 'var(--dk-text, #334155)' }}>Ibu Wati</Typography>
+                                <Typography sx={{ fontSize: '0.7rem', color: 'var(--dk-muted, #64748B)' }}>Dari IG Ads</Typography>
                             </Paper>
                         </Box>
                     </Box>
@@ -94,8 +94,8 @@ export function FinanceHeroVisual() {
                         </Typography>
                         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Paper variant="outlined" sx={{ p: 1.5, borderRadius: '8px', borderLeft: '4px solid #F59E0B' }}>
-                                <Typography sx={{ fontWeight: 700, fontSize: '0.85rem', color: '#334155' }}>PT. Maju Terus</Typography>
-                                <Typography sx={{ fontSize: '0.7rem', color: '#64748B' }}>Proses Verifikasi</Typography>
+                                <Typography sx={{ fontWeight: 700, fontSize: '0.85rem', color: 'var(--dk-text, #334155)' }}>PT. Maju Terus</Typography>
+                                <Typography sx={{ fontSize: '0.7rem', color: 'var(--dk-muted, #64748B)' }}>Proses Verifikasi</Typography>
                             </Paper>
                         </Box>
                     </Box>
@@ -107,7 +107,7 @@ export function FinanceHeroVisual() {
                         </Typography>
                         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Paper variant="outlined" sx={{ p: 1.5, borderRadius: '8px', borderLeft: '4px solid #10B981' }}>
-                                <Typography sx={{ fontWeight: 700, fontSize: '0.85rem', color: '#334155' }}>Sdr. Budi P.</Typography>
+                                <Typography sx={{ fontWeight: 700, fontSize: '0.85rem', color: 'var(--dk-text, #334155)' }}>Sdr. Budi P.</Typography>
                                 <Typography sx={{ fontSize: '0.7rem', color: '#10B981', fontWeight: 600 }}>Siap Cair</Typography>
                             </Paper>
                         </Box>

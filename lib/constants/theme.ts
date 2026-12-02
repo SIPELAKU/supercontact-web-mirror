@@ -68,3 +68,25 @@ export function darkTint(color: string, percent = 18): string {
 export function darkChip(color: string): { bgcolor: string; color: string } {
   return { bgcolor: darkTint(color), color: `color-mix(in srgb, ${color} 70%, white)` };
 }
+
+/**
+ * A pastel chip's colours as sx: the pastel in light mode (unchanged), the
+ * faint tile with lighter text (darkChip) in dark mode. For the many
+ * `{ backgroundColor, color }` chip palettes written in components.
+ */
+export function pastelChipSx(colors: { backgroundColor: string; color: string }) {
+  return { ...colors, ".dark &": darkChip(colors.color) };
+}
+
+/**
+ * A pastel tile behind a coloured icon (feature cards on the public pages),
+ * when only the pastel is known: the pastel in light mode; in dark mode the
+ * dark surface with a hint of the pastel's hue, a shade deeper than the card
+ * around it, so every tile reads the same and none glows. The icon keeps its colour.
+ */
+export function pastelTileSx(background: string) {
+  return {
+    bgcolor: background,
+    ".dark &": { bgcolor: `color-mix(in srgb, ${background} 12%, var(--dk-surface))` },
+  };
+}

@@ -181,21 +181,21 @@ const Hero = () => {
                                 </Box>
                             </Box>
                             <Box sx={{ mt: 3 }}>
-                                <Typography variant="h4" sx={{ fontWeight: 700, mb: 0.5, color: '#1F2937' }}>
+                                <Typography variant="h4" sx={{ fontWeight: 700, mb: 0.5, color: 'var(--dk-text, #1F2937)' }}>
                                     $13.4k
                                 </Typography>
-                                <Typography variant="body1" sx={{ color: '#6B7280', mb: 4 }}>
+                                <Typography variant="body1" sx={{ color: 'var(--dk-muted, #6B7280)', mb: 4 }}>
                                     {strings.hero_card_total_sales}
                                 </Typography>
                             </Box>
                             <Box sx={{
-                                bgcolor: '#F3F4F6',
+                                bgcolor: 'var(--dk-raised, #F3F4F6)',
                                 borderRadius: '99px',
                                 py: 1,
                                 px: 2,
                                 width: 'fit-content'
                             }}>
-                                <Typography variant="caption" sx={{ color: '#4B5563', fontWeight: 600 }}>
+                                <Typography variant="caption" sx={{ color: 'var(--dk-muted, #4B5563)', fontWeight: 600 }}>
                                     {strings.hero_card_last_6_months}
                                 </Typography>
                             </Box>
@@ -217,17 +217,17 @@ const Hero = () => {
                             gap: 1
                         }}>
                             <Box sx={{ flexGrow: 1 }}>
-                                <Typography variant="subtitle1" sx={{ fontWeight: 600, color: '#1F2937', fontSize: '1rem' }}>
+                                <Typography variant="subtitle1" sx={{ fontWeight: 600, color: 'var(--dk-text, #1F2937)', fontSize: '1rem' }}>
                                     {strings.hero_card_congrats} <Box component="span" sx={{ fontWeight: 800 }}>Muhammad!</Box>
                                 </Typography>
-                                <Typography variant="body2" sx={{ color: '#6B7280', mb: 2 }}>
+                                <Typography variant="body2" sx={{ color: 'var(--dk-muted, #6B7280)', mb: 2 }}>
                                     {strings.hero_card_best_seller}
                                 </Typography>
                                 <Typography variant="h4" sx={{ color: '#3B82F6', fontWeight: 700, mb: 0.5 }}>
                                     $42.8k
                                 </Typography>
                                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
-                                    <Typography variant="body2" sx={{ color: '#6B7280' }}>
+                                    <Typography variant="body2" sx={{ color: 'var(--dk-muted, #6B7280)' }}>
                                         78% {strings.hero_card_target}
                                     </Typography>
                                     <Box sx={{ width: 14, height: 14, bgcolor: '#4B5563', borderRadius: '3px' }} />

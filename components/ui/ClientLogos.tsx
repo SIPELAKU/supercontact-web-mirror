@@ -8,7 +8,7 @@ import { strings } from "@/lib/utils/strings";
 const LogoCard = ({ logo, index }: { logo: string; index: number }) => (
   <div
     key={`logo-${index}`}
-    className="shrink-0 h-16 w-32 md:h-24 md:w-48 relative bg-brand-primary-subtle rounded-xl flex items-center justify-center backdrop-blur-sm hover:opacity-60 hover:shadow-md transition-all duration-300 group"
+    className="shrink-0 h-16 w-32 md:h-24 md:w-48 relative bg-brand-primary-subtle dark:[background-color:#E2E8F0] rounded-xl flex items-center justify-center backdrop-blur-sm hover:opacity-60 hover:shadow-md transition-all duration-300 group"
   >
     <Image
       src={logo}
@@ -110,13 +110,13 @@ export const ClientLogos = () => {
         <Box sx={{ textAlign: 'center', mb: { xs: 2, md: 4 } }}>
           <Typography variant="h4" sx={{
               fontWeight: 800,
-              color: "rgba(38, 43, 67, 0.9)",
+              color: "var(--dk-text, rgba(38, 43, 67, 0.9))",
               mb: 2,
               fontSize: { xs: '1.75rem', md: '24px' }
           }}>
               {strings.trusted_by_title}
           </Typography>
-          <Typography variant="body1" sx={{ color: "rgba(38, 43, 67, 0.9)", maxWidth: "700px", mx: "auto", px: 2, fontSize: { xs: '1rem', md: '16px' } }}>
+          <Typography variant="body1" sx={{ color: "var(--dk-text, rgba(38, 43, 67, 0.9))", maxWidth: "700px", mx: "auto", px: 2, fontSize: { xs: '1rem', md: '16px' } }}>
               {strings.trusted_by_subtitle}
           </Typography>
         </Box>

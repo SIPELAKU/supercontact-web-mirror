@@ -161,7 +161,7 @@ export default function CrmServicesComparison() {
                                         fontWeight: 800,
                                         fontSize: '0.95rem',
                                         color: 'text.primary',
-                                        bgcolor: '#FAFAFA',
+                                        bgcolor: 'var(--dk-raised, #FAFAFA)',
                                         borderBottom: '1px solid',
                                         borderColor: 'divider',
                                         width: { xs: '28%', md: '24%' }
@@ -173,14 +173,14 @@ export default function CrmServicesComparison() {
                                     sx={{
                                         fontWeight: 800,
                                         fontSize: '0.95rem',
-                                        color: '#6B7280',
-                                        bgcolor: '#FAFAFA',
+                                        color: 'var(--dk-muted, #6B7280)',
+                                        bgcolor: 'var(--dk-raised, #FAFAFA)',
                                         borderBottom: '1px solid',
                                         borderColor: 'divider'
                                     }}
                                 >
                                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                                        <CloseRoundedIcon sx={{ fontSize: 18, color: '#9CA3AF' }} />
+                                        <CloseRoundedIcon sx={{ fontSize: 18, color: 'var(--dk-muted, #9CA3AF)' }} />
                                         {t.colManual}
                                     </Box>
                                 </TableCell>
@@ -237,7 +237,7 @@ export default function CrmServicesComparison() {
                                             fontSize: '0.875rem',
                                             lineHeight: 1.6,
                                             verticalAlign: 'top',
-                                            bgcolor: '#F5F7FF',
+                                            bgcolor: 'var(--dk-tint, #F5F7FF)',
                                             borderColor: 'divider'
                                         }}
                                     >

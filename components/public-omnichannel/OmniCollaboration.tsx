@@ -60,7 +60,7 @@ export default function OmniCollaboration() {
                             component="h2"
                             sx={{
                                 fontWeight: 800,
-                                color: '#111827',
+                                color: 'var(--dk-text, #111827)',
                                 mb: 3,
                                 fontSize: { xs: '2rem', md: '2.5rem' },
                                 lineHeight: 1.2
@@ -100,7 +100,7 @@ export default function OmniCollaboration() {
                                         </Box>
                                     </Box>
                                     <Box>
-                                        <Typography variant="h6" sx={{ fontWeight: 700, fontSize: '1.1rem', color: '#111827', mb: 0.5 }}>
+                                        <Typography variant="h6" sx={{ fontWeight: 700, fontSize: '1.1rem', color: 'var(--dk-text, #111827)', mb: 0.5 }}>
                                             {item.title}
                                         </Typography>
                                         <Typography variant="body2" sx={{ color: 'text.secondary', lineHeight: 1.6 }}>
@@ -123,7 +123,7 @@ export default function OmniCollaboration() {
                                     width: '75%',
                                     height: '60%',
                                     borderRadius: '16px',
-                                    bgcolor: 'white',
+                                    bgcolor: 'var(--dk-surface, white)',
                                     display: 'flex',
                                     flexDirection: 'column',
                                     alignItems: 'center',
@@ -139,10 +139,10 @@ export default function OmniCollaboration() {
                                 }}>
                                     <InboxOutlinedIcon sx={{ fontSize: 32, color: '#3B82F6' }} />
                                 </Box>
-                                <Typography variant="h6" sx={{ fontWeight: 800, color: '#1E293B', mb: 0.5 }}>
+                                <Typography variant="h6" sx={{ fontWeight: 800, color: 'var(--dk-text, #1E293B)', mb: 0.5 }}>
                                     SmartSales Inbox
                                 </Typography>
-                                <Typography variant="caption" sx={{ color: '#64748B' }}>
+                                <Typography variant="caption" sx={{ color: 'var(--dk-muted, #64748B)' }}>
                                     Semua chat terkumpul disini
                                 </Typography>
                             </Paper>
@@ -160,7 +160,7 @@ export default function OmniCollaboration() {
                                     display: 'flex',
                                     alignItems: 'center',
                                     gap: 1.5,
-                                    bgcolor: 'white',
+                                    bgcolor: 'var(--dk-surface, white)',
                                     minWidth: 160,
                                     animation: `${bounceAnimation1} 4s ease-in-out infinite`,
                                 }}
@@ -169,8 +169,8 @@ export default function OmniCollaboration() {
                                     <CallIcon sx={{ fontSize: 18 }} />
                                 </Box>
                                 <Box>
-                                    <Typography sx={{ fontWeight: 700, fontSize: '0.8rem', color: '#1E293B', lineHeight: 1.2 }}>WhatsApp API</Typography>
-                                    <Typography variant="caption" sx={{ color: '#64748B', fontSize: '0.65rem' }}>Official Partner</Typography>
+                                    <Typography sx={{ fontWeight: 700, fontSize: '0.8rem', color: 'var(--dk-text, #1E293B)', lineHeight: 1.2 }}>WhatsApp API</Typography>
+                                    <Typography variant="caption" sx={{ color: 'var(--dk-muted, #64748B)', fontSize: '0.65rem' }}>Official Partner</Typography>
                                 </Box>
                             </Paper>
 
@@ -188,7 +188,7 @@ export default function OmniCollaboration() {
                                     display: 'flex',
                                     alignItems: 'center',
                                     gap: 1.5,
-                                    bgcolor: 'white',
+                                    bgcolor: 'var(--dk-surface, white)',
                                     minWidth: 180,
                                     animation: `${bounceAnimation3} 4.5s ease-in-out infinite`,
                                     animationDelay: '0.5s'
@@ -198,8 +198,8 @@ export default function OmniCollaboration() {
                                     <EmailOutlinedIcon sx={{ fontSize: 18 }} />
                                 </Box>
                                 <Box>
-                                    <Typography sx={{ fontWeight: 700, fontSize: '0.8rem', color: '#1E293B', lineHeight: 1.2 }}>Email & Web Chat</Typography>
-                                    <Typography variant="caption" sx={{ color: '#64748B', fontSize: '0.65rem' }}>Live Support</Typography>
+                                    <Typography sx={{ fontWeight: 700, fontSize: '0.8rem', color: 'var(--dk-text, #1E293B)', lineHeight: 1.2 }}>Email & Web Chat</Typography>
+                                    <Typography variant="caption" sx={{ color: 'var(--dk-muted, #64748B)', fontSize: '0.65rem' }}>Live Support</Typography>
                                 </Box>
                             </Paper>
 

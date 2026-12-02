@@ -58,7 +58,7 @@ export default function TicketComparison() {
 
     return (
         <>
-        <Box sx={{ py: { xs: 8, md: 12 }, bgcolor: 'white' }}>
+        <Box sx={{ py: { xs: 8, md: 12 }, bgcolor: 'var(--dk-surface, white)' }}>
             <Container maxWidth="lg">
                 <Box sx={{ textAlign: 'center', mb: 8 }}>
                     <Typography
@@ -79,13 +79,13 @@ export default function TicketComparison() {
                         sx={{
                             fontWeight: 800,
                             fontSize: { xs: '2rem', md: '2.5rem' },
-                            color: '#0F172A',
+                            color: 'var(--dk-text, #0F172A)',
                             mb: 2,
                         }}
                     >
                         {t.title}
                     </Typography>
-                    <Typography variant="body1" sx={{ color: '#64748B', maxWidth: '640px', mx: 'auto' }}>
+                    <Typography variant="body1" sx={{ color: 'var(--dk-muted, #64748B)', maxWidth: '640px', mx: 'auto' }}>
                         {t.subtitle}
                     </Typography>
                 </Box>
@@ -95,7 +95,7 @@ export default function TicketComparison() {
                     elevation={0}
                     sx={{
                         borderRadius: '24px',
-                        border: '1px solid #E2E8F0',
+                        border: '1px solid var(--dk-line, #E2E8F0)',
                         boxShadow: '0 20px 40px -10px rgba(0,0,0,0.05)',
                         overflow: 'hidden',
                     }}
@@ -103,10 +103,10 @@ export default function TicketComparison() {
                     <Table sx={{ minWidth: 640 }}>
                         <TableHead>
                             <TableRow sx={{ bgcolor: 'var(--surface-alt)' }}>
-                                <TableCell sx={{ fontWeight: 800, color: '#0F172A', fontSize: '0.95rem', py: 2.5 }}>
+                                <TableCell sx={{ fontWeight: 800, color: 'var(--dk-text, #0F172A)', fontSize: '0.95rem', py: 2.5 }}>
                                     {t.colAspect}
                                 </TableCell>
-                                <TableCell sx={{ fontWeight: 800, color: '#64748B', fontSize: '0.95rem', py: 2.5 }}>
+                                <TableCell sx={{ fontWeight: 800, color: 'var(--dk-muted, #64748B)', fontSize: '0.95rem', py: 2.5 }}>
                                     {t.colManual}
                                 </TableCell>
                                 <TableCell
@@ -130,13 +130,13 @@ export default function TicketComparison() {
                                         '&:last-child td': { borderBottom: 0 },
                                     }}
                                 >
-                                    <TableCell sx={{ fontWeight: 700, color: '#0F172A', verticalAlign: 'top', py: 3 }}>
+                                    <TableCell sx={{ fontWeight: 700, color: 'var(--dk-text, #0F172A)', verticalAlign: 'top', py: 3 }}>
                                         {row.aspect}
                                     </TableCell>
-                                    <TableCell sx={{ color: '#64748B', verticalAlign: 'top', py: 3 }}>
+                                    <TableCell sx={{ color: 'var(--dk-muted, #64748B)', verticalAlign: 'top', py: 3 }}>
                                         <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start' }}>
                                             <CancelIcon sx={{ fontSize: 18, color: '#F43F5E', mt: 0.3, flexShrink: 0 }} />
-                                            <Typography variant="body2" sx={{ color: '#64748B', lineHeight: 1.6 }}>
+                                            <Typography variant="body2" sx={{ color: 'var(--dk-muted, #64748B)', lineHeight: 1.6 }}>
                                                 {row.manual}
                                             </Typography>
                                         </Box>
@@ -150,7 +150,7 @@ export default function TicketComparison() {
                                     >
                                         <Box sx={{ display: 'flex', gap: 1, alignItems: 'flex-start' }}>
                                             <CheckCircleIcon sx={{ fontSize: 18, color: '#22C55E', mt: 0.3, flexShrink: 0 }} />
-                                            <Typography variant="body2" sx={{ color: '#334155', fontWeight: 500, lineHeight: 1.6 }}>
+                                            <Typography variant="body2" sx={{ color: 'var(--dk-text, #334155)', fontWeight: 500, lineHeight: 1.6 }}>
                                                 {row.smart}
                                             </Typography>
                                         </Box>

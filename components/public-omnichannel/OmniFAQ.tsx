@@ -132,7 +132,7 @@ export default function OmniFAQ() {
                     sx={{
                         fontWeight: 800,
                         fontSize: { xs: "2rem", md: "2.5rem" },
-                        color: "#0F172A",
+                        color: "var(--dk-text, #0F172A)",
                         textAlign: "center",
                         mb: 6,
                     }}
@@ -149,9 +149,9 @@ export default function OmniFAQ() {
                         sx={{
                             mb: 1.5,
                             borderRadius: "16px !important",
-                            border: "1px solid #E2E8F0",
+                            border: "1px solid var(--dk-line, #E2E8F0)",
                             "&:before": { display: "none" },
-                            bgcolor: "white",
+                            bgcolor: "var(--dk-surface, white)",
                         }}
                     >
                         <AccordionSummary
@@ -159,10 +159,10 @@ export default function OmniFAQ() {
                             id={`faq-summary-${index}`}
                             aria-controls={`faq-panel-${index}`}
                         >
-                            <Typography sx={{ fontWeight: 700, color: "#0F172A" }}>{faq.q}</Typography>
+                            <Typography sx={{ fontWeight: 700, color: "var(--dk-text, #0F172A)" }}>{faq.q}</Typography>
                         </AccordionSummary>
                         <AccordionDetails id={`faq-panel-${index}`} aria-labelledby={`faq-summary-${index}`}>
-                            <Typography variant="body2" sx={{ color: "#475569", lineHeight: 1.7 }}>
+                            <Typography variant="body2" sx={{ color: "var(--dk-muted, #475569)", lineHeight: 1.7 }}>
                                 {faq.a}
                             </Typography>
                         </AccordionDetails>

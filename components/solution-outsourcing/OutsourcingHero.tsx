@@ -37,8 +37,8 @@ export function OutsourcingHeroVisual() {
             sx={{
                 p: 3,
                 borderRadius: '24px',
-                bgcolor: 'white',
-                color: '#1E293B',
+                bgcolor: 'var(--dk-surface, white)',
+                color: 'var(--dk-text, #1E293B)',
                 boxShadow: '0 50px 100px -20px rgba(0,0,0,0.25)',
                 overflow: 'hidden',
                 transform: { lg: 'perspective(1000px) rotateY(-5deg) rotateX(2deg)' },
@@ -51,10 +51,10 @@ export function OutsourcingHeroVisual() {
             {/* Mockup Header */}
             <Box sx={{ mb: 3, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                 <Box>
-                    <Typography sx={{ fontWeight: 800, fontSize: '1.25rem', color: '#0F172A' }}>
+                    <Typography sx={{ fontWeight: 800, fontSize: '1.25rem', color: 'var(--dk-text, #0F172A)' }}>
                         {strings.out_hero_mock_title}
                     </Typography>
-                    <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 600 }}>
+                    <Typography variant="caption" sx={{ color: 'var(--dk-muted, #64748B)', fontWeight: 600 }}>
                         {strings.out_hero_mock_subtitle}
                     </Typography>
                 </Box>
@@ -79,17 +79,17 @@ export function OutsourcingHeroVisual() {
                 {/* Col 1 */}
                 <Grid item xs={4}>
                     <Box sx={{ p: 1.5, bgcolor: 'var(--surface-alt)', borderRadius: '12px', height: '100%' }}>
-                        <Typography variant="caption" sx={{ display: 'block', fontWeight: 700, fontSize: '0.65rem', color: '#64748B', mb: 1.5 }}>
+                        <Typography variant="caption" sx={{ display: 'block', fontWeight: 700, fontSize: '0.65rem', color: 'var(--dk-muted, #64748B)', mb: 1.5 }}>
                             {strings.out_hero_mock_col1}
                         </Typography>
                         <Stack spacing={1}>
                             <Paper sx={{ p: 1, borderRadius: '8px', borderLeft: '3px solid #64748B' }}>
                                 <Typography variant="caption" sx={{ fontWeight: 700, display: 'block', fontSize: '0.7rem' }}>Anton Syahputra</Typography>
-                                <Typography variant="caption" sx={{ color: '#94A3B8', fontSize: '0.6rem' }}>Posisi: Security</Typography>
+                                <Typography variant="caption" sx={{ color: 'var(--dk-muted, #94A3B8)', fontSize: '0.6rem' }}>Posisi: Security</Typography>
                             </Paper>
                             <Paper sx={{ p: 1, borderRadius: '8px', borderLeft: '3px solid #64748B' }}>
                                 <Typography variant="caption" sx={{ fontWeight: 700, display: 'block', fontSize: '0.7rem' }}>Rina Melati</Typography>
-                                <Typography variant="caption" sx={{ color: '#94A3B8', fontSize: '0.6rem' }}>Posisi: Admin Staff</Typography>
+                                <Typography variant="caption" sx={{ color: 'var(--dk-muted, #94A3B8)', fontSize: '0.6rem' }}>Posisi: Admin Staff</Typography>
                             </Paper>
                         </Stack>
                     </Box>
@@ -103,7 +103,7 @@ export function OutsourcingHeroVisual() {
                         </Typography>
                         <Paper sx={{ p: 1, borderRadius: '8px', borderLeft: '3px solid #F59E0B' }}>
                             <Typography variant="caption" sx={{ fontWeight: 700, display: 'block', fontSize: '0.7rem' }}>Budi Santoso</Typography>
-                            <Typography variant="caption" sx={{ color: '#94A3B8', fontSize: '0.6rem' }}>Jadwal Psikotes: Besok</Typography>
+                            <Typography variant="caption" sx={{ color: 'var(--dk-muted, #94A3B8)', fontSize: '0.6rem' }}>Jadwal Psikotes: Besok</Typography>
                         </Paper>
                     </Box>
                 </Grid>
@@ -116,7 +116,7 @@ export function OutsourcingHeroVisual() {
                         </Typography>
                         <Paper sx={{ p: 1, borderRadius: '8px', borderLeft: '3px solid #10B981' }}>
                             <Typography variant="caption" sx={{ fontWeight: 700, display: 'block', fontSize: '0.7rem' }}>Kiki Setiawan</Typography>
-                            <Typography variant="caption" sx={{ color: '#94A3B8', fontSize: '0.6rem' }}>Klien: PT Maju Jaya</Typography>
+                            <Typography variant="caption" sx={{ color: 'var(--dk-muted, #94A3B8)', fontSize: '0.6rem' }}>Klien: PT Maju Jaya</Typography>
                         </Paper>
                     </Box>
                 </Grid>

@@ -2,6 +2,7 @@
 
 import { RoleType } from "@/lib/types/Role";
 import { Chip, SxProps, Theme, Tooltip, Typography } from "@mui/material";
+import { pastelChipSx, themed } from "@/lib/constants/theme";
 import React from 'react';
 import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
@@ -58,9 +59,9 @@ const BASE_CHIP_STYLE: SxProps<Theme> = {
 const PERMISSION_CHIP_STYLE: SxProps<Theme> = {
   fontSize: "11px",
   height: "24px",
-  backgroundColor: "#F4F7FE",
-  color: "#4D5E80",
-  border: "1px solid #E2E8F0",
+  backgroundColor: themed("raised", "#F4F7FE"),
+  color: themed("muted", "#4D5E80"),
+  border: `1px solid ${themed("line", "#E2E8F0")}`,
   "& .MuiChip-label": {
     paddingLeft: "8px",
     paddingRight: "8px",
@@ -80,7 +81,7 @@ const ROLE_COLOR_STYLE: Record<
 
 const getChipStyle = (role: string) => ({
   ...BASE_CHIP_STYLE,
-  ...(ROLE_COLOR_STYLE[role] || ROLE_COLOR_STYLE.Default),
+  ...pastelChipSx(ROLE_COLOR_STYLE[role] || ROLE_COLOR_STYLE.Default),
 });
 
 export default function RolesTable({

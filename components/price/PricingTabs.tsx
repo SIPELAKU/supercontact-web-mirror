@@ -9,9 +9,9 @@ interface PricingTabsProps {
 
 const StyledTabs = styled(Tabs)(({ theme }) => ({
     minHeight: '48px',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: 'var(--dk-surface, #FFFFFF)',
     borderRadius: '12px',
-    border: '1px solid #E5E7EB',
+    border: '1px solid var(--dk-line, #E5E7EB)',
     padding: '4px',
     maxWidth: '100%',
     '& .MuiTabs-indicator': {

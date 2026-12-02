@@ -2,6 +2,7 @@
 
 import React, { useMemo } from "react";
 import { Box, Chip, SxProps, Theme } from "@mui/material";
+import { pastelChipSx } from "@/lib/constants/theme";
 import { Building2 } from "lucide-react";
 import {
   SuperTable,
@@ -40,25 +41,21 @@ const getDynamicChipStyle = (label: string): SxProps<Theme> => {
     { backgroundColor: "#E0F2FE", color: "#0284C7" },
   ];
 
-  // Special-case known statuses
-  if (label.toLowerCase() === "success")
-    return { ...BASE_CHIP_STYLE, backgroundColor: "#E6F4EA", color: "#1E8E3E" };
-  if (label.toLowerCase() === "failed")
-    return { ...BASE_CHIP_STYLE, backgroundColor: "#FCE8E6", color: "#C5221F" };
-  if (label.toLowerCase() === "enriching")
-    return { ...BASE_CHIP_STYLE, backgroundColor: "#FFF7E0", color: "#D97706" };
-
-  // Special-case confidence tiers, matching ConfidenceBadge's colors.
-  if (label.toLowerCase() === "verified")
-    return { ...BASE_CHIP_STYLE, backgroundColor: "#E2F8E8", color: "#1D8F4E" };
-  if (label.toLowerCase() === "high confidence")
-    return { ...BASE_CHIP_STYLE, backgroundColor: "#DDF7FF", color: "#1C93B8" };
-  if (label.toLowerCase() === "medium confidence")
-    return { ...BASE_CHIP_STYLE, backgroundColor: "#FFF3D1", color: "#D0941F" };
-  if (label.toLowerCase() === "low confidence")
-    return { ...BASE_CHIP_STYLE, backgroundColor: "#F3F4F6", color: "#6B7280" };
-  if (label.toLowerCase() === "manually added")
-    return { ...BASE_CHIP_STYLE, backgroundColor: "#E8E4FF", color: "#6A5BF7" };
+  // Known statuses and confidence tiers (matching ConfidenceBadge's colors);
+  // any other label gets a colour from its hash. Pastel in light mode, a
+  // faint tile with lighter text in dark mode.
+  const known: Record<string, ChipColors> = {
+    success: { backgroundColor: "#E6F4EA", color: "#1E8E3E" },
+    failed: { backgroundColor: "#FCE8E6", color: "#C5221F" },
+    enriching: { backgroundColor: "#FFF7E0", color: "#D97706" },
+    verified: { backgroundColor: "#E2F8E8", color: "#1D8F4E" },
+    "high confidence": { backgroundColor: "#DDF7FF", color: "#1C93B8" },
+    "medium confidence": { backgroundColor: "#FFF3D1", color: "#D0941F" },
+    "low confidence": { backgroundColor: "#F3F4F6", color: "#6B7280" },
+    "manually added": { backgroundColor: "#E8E4FF", color: "#6A5BF7" },
+  };
+  const special = known[label.toLowerCase()];
+  if (special) return { ...BASE_CHIP_STYLE, ...pastelChipSx(special) };
 
   let hash = 0;
   for (let i = 0; i < label.length; i++) {
@@ -66,7 +63,7 @@ const getDynamicChipStyle = (label: string): SxProps<Theme> => {
   }
   const index = Math.abs(hash) % colors.length;
 
-  return { ...BASE_CHIP_STYLE, ...colors[index] };
+  return { ...BASE_CHIP_STYLE, ...pastelChipSx(colors[index]) };
 };
 
 const CONFIDENCE_TIER_LABELS: Record<string, string> = {

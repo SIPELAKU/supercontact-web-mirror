@@ -42,7 +42,7 @@ export function FmcgHeroVisual() {
                     borderRadius: '16px',
                     width: '100%',
                     p: 3,
-                    bgcolor: 'white',
+                    bgcolor: 'var(--dk-surface, white)',
                     transform: { lg: 'perspective(1000px) rotateY(-5deg) rotateX(2deg)' },
                     transition: 'all 0.4s ease',
                     '&:hover': {
@@ -52,10 +52,10 @@ export function FmcgHeroVisual() {
             >
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
                     <Box>
-                        <Typography sx={{ fontWeight: 800, fontSize: '1.1rem', color: '#1E293B' }}>
+                        <Typography sx={{ fontWeight: 800, fontSize: '1.1rem', color: 'var(--dk-text, #1E293B)' }}>
                             {strings.fmcg_hero_mockup_title}
                         </Typography>
-                        <Typography sx={{ fontSize: '0.85rem', color: '#64748B' }}>
+                        <Typography sx={{ fontSize: '0.85rem', color: 'var(--dk-muted, #64748B)' }}>
                             {strings.fmcg_hero_mockup_period}
                         </Typography>
                     </Box>
@@ -72,17 +72,17 @@ export function FmcgHeroVisual() {
 
                     {/* Column 1: Pesanan Baru */}
                     <Box sx={{ flex: 1, minWidth: '160px' }}>
-                        <Typography sx={{ fontSize: '0.7rem', fontWeight: 700, color: '#94A3B8', mb: 1, textTransform: 'uppercase' }}>
+                        <Typography sx={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--dk-muted, #94A3B8)', mb: 1, textTransform: 'uppercase' }}>
                             {strings.fmcg_hero_mockup_col1}
                         </Typography>
                         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                            <Paper variant="outlined" sx={{ p: 1.5, borderRadius: '8px', borderLeft: '4px solid #E2E8F0' }}>
-                                <Typography sx={{ fontWeight: 700, fontSize: '0.85rem', color: '#334155' }}>Toko Rejeki Lancar</Typography>
-                                <Typography sx={{ fontSize: '0.7rem', color: '#64748B' }}>Order: 15 Karton Sabun</Typography>
+                            <Paper variant="outlined" sx={{ p: 1.5, borderRadius: '8px', borderLeft: '4px solid var(--dk-line, #E2E8F0)' }}>
+                                <Typography sx={{ fontWeight: 700, fontSize: '0.85rem', color: 'var(--dk-text, #334155)' }}>Toko Rejeki Lancar</Typography>
+                                <Typography sx={{ fontSize: '0.7rem', color: 'var(--dk-muted, #64748B)' }}>Order: 15 Karton Sabun</Typography>
                             </Paper>
                             <Paper variant="outlined" sx={{ p: 1.5, borderRadius: '8px', borderLeft: '4px solid #FCD34D' }}>
-                                <Typography sx={{ fontWeight: 700, fontSize: '0.85rem', color: '#334155' }}>Warung Bu Yati</Typography>
-                                <Typography sx={{ fontSize: '0.7rem', color: '#64748B' }}>Order: 5 Dus Kopi</Typography>
+                                <Typography sx={{ fontWeight: 700, fontSize: '0.85rem', color: 'var(--dk-text, #334155)' }}>Warung Bu Yati</Typography>
+                                <Typography sx={{ fontSize: '0.7rem', color: 'var(--dk-muted, #64748B)' }}>Order: 5 Dus Kopi</Typography>
                             </Paper>
                         </Box>
                     </Box>
@@ -94,8 +94,8 @@ export function FmcgHeroVisual() {
                         </Typography>
                         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Paper variant="outlined" sx={{ p: 1.5, borderRadius: '8px', borderLeft: '4px solid #F59E0B' }}>
-                                <Typography sx={{ fontWeight: 700, fontSize: '0.85rem', color: '#334155' }}>Grosir Makmur</Typography>
-                                <Typography sx={{ fontSize: '0.7rem', color: '#64748B' }}>Picking & Packing</Typography>
+                                <Typography sx={{ fontWeight: 700, fontSize: '0.85rem', color: 'var(--dk-text, #334155)' }}>Grosir Makmur</Typography>
+                                <Typography sx={{ fontSize: '0.7rem', color: 'var(--dk-muted, #64748B)' }}>Picking & Packing</Typography>
                             </Paper>
                         </Box>
                     </Box>
@@ -107,7 +107,7 @@ export function FmcgHeroVisual() {
                         </Typography>
                         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Paper variant="outlined" sx={{ p: 1.5, borderRadius: '8px', borderLeft: '4px solid #10B981' }}>
-                                <Typography sx={{ fontWeight: 700, fontSize: '0.85rem', color: '#334155' }}>Mitra Mart</Typography>
+                                <Typography sx={{ fontWeight: 700, fontSize: '0.85rem', color: 'var(--dk-text, #334155)' }}>Mitra Mart</Typography>
                                 <Typography sx={{ fontSize: '0.7rem', color: '#10B981', fontWeight: 600 }}>Estimasi Tiba: 14:00</Typography>
                             </Paper>
                         </Box>

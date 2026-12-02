@@ -39,7 +39,7 @@ export function TicketHeroVisual() {
                     borderRadius: '12px',
                     width: { xs: '80%', md: 320 },
                     p: 2,
-                    bgcolor: 'white',
+                    bgcolor: 'var(--dk-surface, white)',
                     '&::after': {
                         content: '""',
                         position: 'absolute',
@@ -56,13 +56,13 @@ export function TicketHeroVisual() {
             >
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 1.5 }}>
                     <ChatBubbleOutlineIcon sx={{ color: '#22C55E', fontSize: 18 }} />
-                    <Typography sx={{ fontSize: '0.8rem', fontWeight: 700, color: '#334155' }}>
+                    <Typography sx={{ fontSize: '0.8rem', fontWeight: 700, color: 'var(--dk-text, #334155)' }}>
                         Pesan Pelanggan Masuk
                     </Typography>
                 </Box>
-                <Box sx={{ bgcolor: '#F1F5F9', p: 1.5, borderRadius: '8px', mb: 2 }}>
-                    <Typography sx={{ fontSize: '0.8rem', color: '#64748B', fontStyle: 'italic' }}>
-                        "Halo min, pesanan saya dengan resi #12345 kok statusnya batal otomatis ya? Padahal sudah bayar."
+                <Box sx={{ bgcolor: 'var(--dk-raised, #F1F5F9)', p: 1.5, borderRadius: '8px', mb: 2 }}>
+                    <Typography sx={{ fontSize: '0.8rem', color: 'var(--dk-muted, #64748B)', fontStyle: 'italic' }}>
+                        &quot;Halo min, pesanan saya dengan resi #12345 kok statusnya batal otomatis ya? Padahal sudah bayar.&quot;
                     </Typography>
                 </Box>
                 <Button
@@ -92,7 +92,7 @@ export function TicketHeroVisual() {
                     borderRadius: '12px',
                     width: { xs: '90%', md: 320 },
                     p: 3,
-                    bgcolor: 'white',
+                    bgcolor: 'var(--dk-surface, white)',
                     transform: { lg: 'rotate(3deg)' },
                     transition: 'all 0.3s ease',
                     '&:hover': {
@@ -101,7 +101,7 @@ export function TicketHeroVisual() {
                 }}
             >
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2.5 }}>
-                    <Typography sx={{ fontWeight: 800, fontSize: '0.9rem', color: '#1E293B' }}>
+                    <Typography sx={{ fontWeight: 800, fontSize: '0.9rem', color: 'var(--dk-text, #1E293B)' }}>
                         Detail Tiket Baru
                     </Typography>
                     <Box sx={{
@@ -114,25 +114,25 @@ export function TicketHeroVisual() {
 
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                     <Box>
-                        <Typography sx={{ fontSize: '0.65rem', fontWeight: 700, color: '#94A3B8', mb: 0.5 }}>
+                        <Typography sx={{ fontSize: '0.65rem', fontWeight: 700, color: 'var(--dk-muted, #94A3B8)', mb: 0.5 }}>
                             JUDUL TIKET
                         </Typography>
-                        <Box sx={{ border: '1px solid #E2E8F0', borderRadius: '6px', p: 1, bgcolor: 'var(--surface-alt)' }}>
-                            <Typography sx={{ fontSize: '0.8rem', color: '#334155' }}>Komplain Resi #12345 Batal</Typography>
+                        <Box sx={{ border: '1px solid var(--dk-line, #E2E8F0)', borderRadius: '6px', p: 1, bgcolor: 'var(--surface-alt)' }}>
+                            <Typography sx={{ fontSize: '0.8rem', color: 'var(--dk-text, #334155)' }}>Komplain Resi #12345 Batal</Typography>
                         </Box>
                     </Box>
 
                     <Box>
-                        <Typography sx={{ fontSize: '0.65rem', fontWeight: 700, color: '#94A3B8', mb: 0.5 }}>
+                        <Typography sx={{ fontSize: '0.65rem', fontWeight: 700, color: 'var(--dk-muted, #94A3B8)', mb: 0.5 }}>
                             TUGASKAN KE (ASSIGNEE)
                         </Typography>
-                        <Box sx={{ border: '1px solid #E2E8F0', borderRadius: '6px', p: 1, bgcolor: 'var(--surface-alt)' }}>
-                            <Typography sx={{ fontSize: '0.8rem', color: '#334155' }}>Rina (Tim Resolusi)</Typography>
+                        <Box sx={{ border: '1px solid var(--dk-line, #E2E8F0)', borderRadius: '6px', p: 1, bgcolor: 'var(--surface-alt)' }}>
+                            <Typography sx={{ fontSize: '0.8rem', color: 'var(--dk-text, #334155)' }}>Rina (Tim Resolusi)</Typography>
                         </Box>
                     </Box>
 
                     <Box>
-                        <Typography sx={{ fontSize: '0.65rem', fontWeight: 700, color: '#94A3B8', mb: 0.5 }}>
+                        <Typography sx={{ fontSize: '0.65rem', fontWeight: 700, color: 'var(--dk-muted, #94A3B8)', mb: 0.5 }}>
                             STATUS
                         </Typography>
                         <Box sx={{ display: 'inline-flex', bgcolor: '#DBEAFE', color: '#3B82F6', px: 1.5, py: 0.5, borderRadius: '4px', fontSize: '0.75rem', fontWeight: 600 }}>

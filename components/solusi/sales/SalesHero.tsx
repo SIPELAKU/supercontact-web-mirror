@@ -30,8 +30,8 @@ export function SalesHeroVisual() {
             sx={{
                 p: 3,
                 borderRadius: '24px',
-                bgcolor: 'white',
-                color: '#1E293B',
+                bgcolor: 'var(--dk-surface, white)',
+                color: 'var(--dk-text, #1E293B)',
                 boxShadow: '0 50px 100px -20px rgba(0,0,0,0.25)',
                 overflow: 'hidden',
                 transform: { lg: 'perspective(1000px) rotateY(-5deg) rotateX(2deg)' },
@@ -42,12 +42,12 @@ export function SalesHeroVisual() {
             }}
         >
             {/* Mockup Header */}
-            <Box sx={{ mb: 3, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '1px solid #E2E8F0', pb: 2 }}>
+            <Box sx={{ mb: 3, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '1px solid var(--dk-line, #E2E8F0)', pb: 2 }}>
                 <Box>
-                    <Typography sx={{ fontWeight: 800, fontSize: '1.25rem', color: '#0F172A' }}>
+                    <Typography sx={{ fontWeight: 800, fontSize: '1.25rem', color: 'var(--dk-text, #0F172A)' }}>
                         {strings.sol_sales_hero_mock_title}
                     </Typography>
-                    <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 600 }}>
+                    <Typography variant="caption" sx={{ color: 'var(--dk-muted, #64748B)', fontWeight: 600 }}>
                         {strings.sol_sales_hero_mock_period}
                     </Typography>
                 </Box>
@@ -58,7 +58,7 @@ export function SalesHeroVisual() {
                         gap: 1
                     }}
                 >
-                    <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 600 }}>
+                    <Typography variant="caption" sx={{ color: 'var(--dk-muted, #64748B)', fontWeight: 600 }}>
                         {strings.sol_sales_hero_mock_target}
                     </Typography>
                     <Box sx={{ bgcolor: '#DCFCE7', color: '#166534', px: 1, py: 0.5, borderRadius: '4px', fontSize: '0.75rem', fontWeight: 700 }}>
@@ -85,15 +85,15 @@ export function SalesHeroVisual() {
             {/* Bottom Cards */}
             <Grid container spacing={2}>
                 <Grid item xs={6}>
-                    <Box sx={{ p: 2, bgcolor: 'var(--surface-alt)', borderRadius: '12px', display: 'flex', alignItems: 'center', gap: 2, border: '1px solid #F1F5F9' }}>
+                    <Box sx={{ p: 2, bgcolor: 'var(--surface-alt)', borderRadius: '12px', display: 'flex', alignItems: 'center', gap: 2, border: '1px solid var(--dk-line, #F1F5F9)' }}>
                         <Box sx={{ bgcolor: '#FFEDD5', color: '#EA580C', p: 1, borderRadius: '8px', display: 'flex' }}>
                             <TrackChangesIcon fontSize="small" />
                         </Box>
                         <Box>
-                            <Typography variant="caption" sx={{ fontWeight: 700, color: '#64748B', fontSize: '0.65rem' }}>
+                            <Typography variant="caption" sx={{ fontWeight: 700, color: 'var(--dk-muted, #64748B)', fontSize: '0.65rem' }}>
                                 {strings.sol_sales_hero_mock_col1}
                             </Typography>
-                            <Typography sx={{ fontWeight: 800, color: '#0F172A', fontSize: '1.25rem' }}>
+                            <Typography sx={{ fontWeight: 800, color: 'var(--dk-text, #0F172A)', fontSize: '1.25rem' }}>
                                 48
                             </Typography>
                         </Box>
@@ -105,10 +105,10 @@ export function SalesHeroVisual() {
                             <WorkspacePremiumIcon fontSize="small" />
                         </Box>
                         <Box>
-                            <Typography variant="caption" sx={{ fontWeight: 700, color: '#64748B', fontSize: '0.65rem' }}>
+                            <Typography variant="caption" sx={{ fontWeight: 700, color: 'var(--dk-muted, #64748B)', fontSize: '0.65rem' }}>
                                 {strings.sol_sales_hero_mock_col2}
                             </Typography>
-                            <Typography sx={{ fontWeight: 800, color: '#0F172A', fontSize: '1.1rem' }}>
+                            <Typography sx={{ fontWeight: 800, color: 'var(--dk-text, #0F172A)', fontSize: '1.1rem' }}>
                                 Rp 245 Jt
                             </Typography>
                         </Box>

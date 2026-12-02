@@ -90,7 +90,7 @@ export default function HomeClient() {
           gap: 2,
           px: 2,
           py: 1,
-          bgcolor: "white",
+          bgcolor: "var(--dk-surface, white)",
           borderTop: "1px solid",
           borderColor: "divider",
           boxShadow: "0 -4px 16px rgba(0,0,0,0.08)",

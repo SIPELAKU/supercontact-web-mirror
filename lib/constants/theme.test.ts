@@ -1,7 +1,7 @@
 import fs from "fs";
 import path from "path";
 import { describe, expect, it } from "vitest";
-import { DARK_TOKENS, darkTint, themed } from "./theme";
+import { DARK_TOKENS, darkChip, darkTint, pastelChipSx, pastelTileSx, themed } from "./theme";
 
 describe("dark colour tokens", () => {
   it("app/globals.css defines every --dk-* token with the same colour, inside .dark only", () => {
@@ -23,5 +23,23 @@ describe("dark colour tokens", () => {
   it("darkTint() mixes the colour into transparent", () => {
     expect(darkTint("#666cff")).toBe("color-mix(in srgb, #666cff 18%, transparent)");
     expect(darkTint("#EF4444", 40)).toBe("color-mix(in srgb, #EF4444 40%, transparent)");
+  });
+});
+
+describe("pastelChipSx", () => {
+  it("keeps the pastel in light mode and adds the dark tile for dark mode", () => {
+    const sx = pastelChipSx({ backgroundColor: "#E8E4FF", color: "#6A5BF7" });
+    expect(sx.backgroundColor).toBe("#E8E4FF");
+    expect(sx.color).toBe("#6A5BF7");
+    expect(sx[".dark &"]).toEqual(darkChip("#6A5BF7"));
+  });
+});
+
+describe("pastelTileSx", () => {
+  it("keeps the pastel in light mode and uses the dark surface with its hue in dark mode", () => {
+    expect(pastelTileSx("#ECFDF5")).toEqual({
+      bgcolor: "#ECFDF5",
+      ".dark &": { bgcolor: "color-mix(in srgb, #ECFDF5 12%, var(--dk-surface))" },
+    });
   });
 });

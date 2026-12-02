@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { HIDDEN_FEATURES, isFeatureHidden } from "@/lib/config/featureFlags";
-import { isAppPath } from "@/lib/config/appRoutes";
+import { isAppPath, isDarkReadyPath } from "@/lib/config/appRoutes";
 import { THEME_STORAGE_KEY } from "@/lib/constants/theme";
 import { effectiveTheme, parseTheme, readStoredTheme, themeBootScript, writeStoredTheme } from "./theme";
 
@@ -72,9 +72,16 @@ describe("effectiveTheme", () => {
     expect(effectiveTheme(null, false, "/dashboard")).toBe("light");
   });
 
-  it("the public site stays light", () => {
-    expect(effectiveTheme("dark", false, "/")).toBe("light");
-    expect(effectiveTheme("dark", false, "/login")).toBe("light");
+  it("the public pages already done follow the choice; the rest of the public site stays light", () => {
+    for (const path of ["/login", "/register", "/forgot-password/verify-otp", "/new-password", "/email-verification", "/", "/price", "/company", "/produk/crm-sales", "/produk/ticket"]) {
+      expect(isDarkReadyPath(path)).toBe(true);
+      expect(effectiveTheme("dark", false, path)).toBe("dark");
+      expect(effectiveTheme(null, false, path)).toBe("light");
+    }
+    for (const path of ["/blog/x", "/solusi/sales", "/help/acme"]) {
+      expect(isDarkReadyPath(path)).toBe(false);
+      expect(effectiveTheme("dark", false, path)).toBe("light");
+    }
   });
 
   it("a hidden switch keeps everything light, whatever was saved", () => {
@@ -95,7 +102,11 @@ describe("themeBootScript", () => {
     expect(run("/dashboard", "dark")).toEqual({ dark: true, scheme: "dark" });
     expect(run("/dashboard", "light")).toEqual({ dark: false, scheme: "" });
     expect(run("/dashboard", null)).toEqual({ dark: false, scheme: "" });
-    expect(run("/", "dark")).toEqual({ dark: false, scheme: "" });
+    expect(run("/", "dark")).toEqual({ dark: true, scheme: "dark" });
+    expect(run("/login", "dark")).toEqual({ dark: true, scheme: "dark" });
+    expect(run("/price", "dark")).toEqual({ dark: true, scheme: "dark" });
+    // "/" is matched whole: it does not take in the pages under it.
+    expect(run("/blog/x", "dark")).toEqual({ dark: false, scheme: "" });
   });
 
   it("never throws (blocked storage)", () => {

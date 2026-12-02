@@ -440,6 +440,9 @@ export interface WebWidgetConfig {
   title: string;
   greeting_message: string;
   brand_color: string;
+  /** End colour of the widget's gradient ("#RRGGBB"), from brand_color to
+   *  this. null = the widget's own second colour. Absent on older backends. */
+  brand_gradient_color?: string | null;
   allowed_domains: string[];
   /** Mobile apps send no Origin, so a set allowlist rejects them unless this
    *  is on (BE B6). No UI yet - it only has to survive every save, see

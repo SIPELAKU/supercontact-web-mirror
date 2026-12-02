@@ -1,8 +1,8 @@
 // lib/utils/kbFaq.ts
 //
-// The "Questions & answers" form on a KB article. Its first two questions are
-// the buttons on the widget's product card (page detection); a click sends the
-// stored answer word for word.
+// The "Questions & answers" form on a KB article. Its questions, in this
+// order, are the buttons on the widget's product card (page detection); a
+// click sends the stored answer word for word.
 //
 // Not to be confused with the BE's `question_variants` / `ai_question_variants`:
 // those are other ways of asking the SAME thing, for search only, with no

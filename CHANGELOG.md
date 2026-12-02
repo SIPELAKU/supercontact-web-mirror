@@ -9,6 +9,94 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.158.1] - 2026-12-02
+
+### Detail Versi 1.158.1
+
+#### 💄 Web Widget: Avatar Bot di Chat Memakai Foto dari Settings
+
+- **Deskripsi:**
+  - **Masalah:** avatar kecil di samping pesan bot selalu ikon robot (dari redesign 1.152.0), walaupun **Bot Avatar URL** di Settings › Web Widget sudah diisi dan header sudah memakai foto itu.
+  - **Perubahan:** jika Bot Avatar URL diisi, avatar di samping pesan bot memakai foto yang sama dengan header. Jika kosong, tetap ikon robot. Jika foto gagal dimuat, yang terlihat warna brand.
+  - **Keamanan:** URL ketikan admin masuk ke stylesheet, jadi hanya `http(s)` dan data gambar base64 yang dipakai. Karakter yang bisa merusak `url("...")` (`"`, `'`, `(`, `)`, `\`, `<`, `>`) di-encode. Dikerjakan oleh `botAvatarCss()` di `lib/utils/widgetHeader.ts`.
+  - Tombol peluncur tetap ikon chat (1.157.1).
+
+- **🧪 Testing:**
+  - `lib/utils/widgetHeader.test.ts`: +5 tes `botAvatarCss` (URL biasa, karakter berbahaya di-encode termasuk backslash, data base64, `javascript:`/relatif/kosong → ikon robot).
+  - Tes browser dengan API tiruan: config dengan Bot Avatar URL → aturan CSS avatar pesan bot memakai URL itu; tanpa URL → ikon robot; peluncur tetap tanpa foto.
+  - `tsc` bersih, ESLint bersih, `npm run build:widget` sukses.
+
+---
+
+## [1.158.0] - 2026-12-02
+
+### Detail Versi 1.158.0
+
+#### ✨ Web Widget: Warna Gradasi Pilihan Sendiri (Gradient Color)
+
+- **Deskripsi:**
+  - **Kebutuhan:** tenant bisa memilih warna kedua gradasi widget sendiri (BE v1.176.0, field `brand_gradient_color`, format `#RRGGBB` atau `null`).
+  - **Settings › Web Widget**, di bawah Brand Color:
+    - Toggle **Gradient** (mati = `null`) + color picker **Gradient Color**. Toggle menyala saat halaman dibuka jika warnanya sudah tersimpan.
+    - Pertama kali dinyalakan, warnanya hijau logo `#5BC557`. Dimatikan lalu dinyalakan lagi, warna terakhir kembali.
+    - Ada pratinjau batang gradasi dari Brand Color ke warna pilihan.
+    - Validasi `#RRGGBB` sebelum simpan.
+    - Toggle hanya tampil jika BE sudah mengirim field ini, karena API lama membuangnya saat simpan.
+  - **Widget** (`widget/src/widget.ts`):
+    - **Gradient menyala:** gradasi dari Brand Color ke Gradient Color di semua tempat yang bergradasi sejak 1.152.0: header, launcher, gelembung pesan pengunjung, tombol kirim, tombol "Mulai chat", "Ya, hubungkan", hover chip, dan avatar bot.
+    - **Gradient mati (`null`):** semua tempat itu memakai **Brand Color polos**, tanpa gradasi.
+    - ⚠️ **Dampak:** gradasi otomatis 1.152.0 (biru logo → toska) dihapus. Semua widget yang belum mengisi Gradient Color, termasuk widget lama, akan tampil polos setelah rilis.
+  - **Teks tetap terbaca:** warna yang terlalu terang untuk teks putih digelapkan sedikit, dengan rona yang sama, sampai kontras minimal 3:1 (WCAG untuk teks besar/ikon). Contoh: `#5BC557` (kontras 2,2:1) menjadi `#4DA74A`. Pratinjau di Settings menampilkan warna hasil akhir yang sama.
+  - Fungsi warna bersama di `lib/utils/widgetColors.ts` (`isHexColor`, `readableGradientEnd`), dipakai widget dan Settings.
+  - **Beda dengan usulan BE:** BE mengusulkan gradasi hanya di header + launcher. Keputusan user: gradasi dipakai di semua tempat yang bergradasi, supaya tampilan seragam. Kalau mati, polos seperti usulan BE.
+
+- **🧪 Testing:**
+  - `lib/utils/widgetColors.test.ts`: 5 tes (format `#RRGGBB` saja, warna gelap tidak diubah, hijau logo digelapkan tetap hijau ≥ 3:1, putih/kuning aman).
+  - Tes browser dengan API tiruan:
+    - Settings: toggle mati tanpa picker; nyala → picker `#5BC557` + pratinjau; Save → PUT `"#5BC557"`; dimatikan → PUT `null`.
+    - Widget dengan `#5BC557`: launcher dan header berakhir di `rgb(77,167,74)` (kontras ≥ 3:1).
+    - Widget tanpa Gradient Color: header, launcher dan tombol "Mulai chat" polos `rgb(84,121,238)`, tanpa gradasi.
+  - `tsc` bersih, ESLint bersih, `npm run build:widget` sukses.
+
+---
+
+## [1.157.2] - 2026-12-02
+
+### Detail Versi 1.157.2
+
+#### 💄 Kartu Produk Widget: Semua Pertanyaan Tampil
+
+- **Deskripsi:**
+  - **Masalah:** kartu produk hanya menampilkan 2 pertanyaan pertama, padahal artikel bisa punya sampai 20. Angka 2 berasal dari rancangan awal (kartu ringkas), bukan permintaan PO.
+  - **Keputusan:** PO tidak menentukan jumlahnya, jadi tidak ada alasan membatasi. Semua pertanyaan yang diisi admin ditampilkan.
+  - **Perubahan:** kartu menampilkan **semua** pertanyaan artikel, sesuai urutan di editor. Tombol-tombolnya turun ke baris berikutnya bila tidak muat.
+    - `lib/utils/widgetPageContext.ts`: `PAGE_CARD_QUESTIONS` 2 → 20, sebagai batas pengaman saja (sama dengan maksimal pertanyaan per artikel).
+    - Teks bantuan di form Questions & answers diganti: "They appear as buttons on the widget's product card in this order".
+  - **Butuh BE:** `CARD_QUESTION_COUNT` di BE masih 2, jadi sampai BE ikut diubah, widget tetap hanya menerima 2 pertanyaan.
+
+- **🧪 Testing:**
+  - `lib/utils/widgetPageContext.test.ts`: tes diganti menjadi "semua pertanyaan, berurutan", ditambah batas 20 (7 tes, lulus). `tsc` bersih, ESLint bersih, `npm run build:widget` sukses.
+  - **Cek manual (setelah BE):** artikel dengan 5 pertanyaan → kartu menampilkan 5 tombol sesuai urutan editor.
+
+---
+
+## [1.157.1] - 2026-12-02
+
+### Detail Versi 1.157.1
+
+#### 💄 Web Widget: Tombol Peluncur Kembali ke Ikon Chat
+
+- **Deskripsi:**
+  - **Masalah:** sejak widget memakai avatar bot, tombol bulat di pojok situs (saat widget tertutup) menampilkan foto avatar. Menurut user, ikon chat seperti sebelumnya lebih bagus dan lebih jelas sebagai tombol chat.
+  - **Perubahan:** tombol peluncur **selalu** menampilkan ikon chat, dan berubah menjadi panah bawah saat terbuka. Avatar bot tetap tampil di **header panel saat widget dibuka**, tidak berubah.
+  - **Technical Notes:** cabang foto di pembuatan `.bubble-face` serta CSS `.bubble-face.photo` dan `.bubble img` dihapus dari `widget/src/widget.ts`.
+
+- **🧪 Testing:**
+  - `tsc --noEmit` bersih, `npm run build:widget` sukses.
+  - **Cek manual:** widget dengan Bot Avatar URL terisi → tombol tertutup berupa ikon chat; klik → header panel menampilkan avatar bot.
+
+---
+
 ## [1.157.0] - 2026-12-02
 
 ### Detail Versi 1.157.0

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { AlertTriangle, Loader2 } from "lucide-react";
 import type { SelectChangeEvent } from "@mui/material";
 import { AppInput } from "@/components/ui/app-input";
@@ -24,6 +24,11 @@ import { isTitleListOnly } from "./answerBotHints";
 import QuickActionsBuilder from "./QuickActionsBuilder";
 import PageDetectionSettings from "./PageDetectionSettings";
 import { toPageDetectionMode } from "@/lib/utils/pageDetection";
+import { isHexColor, readableGradientEnd } from "@/lib/utils/widgetColors";
+import { Switch } from "@/components/ui/switch";
+
+// Gradient Color when the switch is first turned on: the logo green.
+const DEFAULT_GRADIENT_COLOR = "#5BC557";
 
 interface WebWidgetConfigPanelProps {
   accountId: string;
@@ -40,6 +45,7 @@ const DEFAULT_FORM: UpdateWebWidgetConfigRequest = {
   title: "Chat with us",
   greeting_message: "",
   brand_color: "#5479EE",
+  brand_gradient_color: null,
   allowed_domains: [],
   is_widget_enabled: true,
   auto_create_ticket: true,
@@ -139,6 +145,12 @@ const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }
 
   const [form, setForm] = useState<UpdateWebWidgetConfigRequest>(DEFAULT_FORM);
   const [domainsInput, setDomainsInput] = useState("");
+  // The last Gradient Color, so switching the gradient off and on again
+  // brings the same colour back (off saves null).
+  const lastGradientRef = useRef(DEFAULT_GRADIENT_COLOR);
+  const gradientColor = form.brand_gradient_color ?? null;
+  // Only once the BE returns the field: an older API drops it on save.
+  const gradientSupported = config?.brand_gradient_color !== undefined;
 
   useEffect(() => {
     if (!config) return;
@@ -148,6 +160,7 @@ const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }
       title: config.title ?? DEFAULT_FORM.title,
       greeting_message: config.greeting_message ?? DEFAULT_FORM.greeting_message,
       brand_color: config.brand_color ?? DEFAULT_FORM.brand_color,
+      brand_gradient_color: isHexColor(config.brand_gradient_color) ? config.brand_gradient_color : null,
       allowed_domains: config.allowed_domains || [],
       is_widget_enabled: config.is_widget_enabled ?? DEFAULT_FORM.is_widget_enabled,
       auto_create_ticket: config.auto_create_ticket ?? DEFAULT_FORM.auto_create_ticket,
@@ -186,6 +199,7 @@ const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }
       page_detection_mode: toPageDetectionMode(config.page_detection_mode),
     });
     setDomainsInput((config.allowed_domains || []).join(", "));
+    if (isHexColor(config.brand_gradient_color)) lastGradientRef.current = config.brand_gradient_color;
   }, [config]);
 
   const setField = <K extends keyof UpdateWebWidgetConfigRequest>(
@@ -211,6 +225,11 @@ const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }
       .split(",")
       .map((d) => d.trim())
       .filter(Boolean);
+
+    if (gradientColor !== null && !isHexColor(gradientColor)) {
+      notify.error("Invalid gradient color", { description: "Pick a color in the #RRGGBB form." });
+      return;
+    }
 
     try {
       // On top of the stored config, so fields this form doesn't show (Shadow
@@ -257,6 +276,50 @@ const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }
             />
             <span className="text-sm text-gray-500 font-mono">{form.brand_color}</span>
           </div>
+
+          {gradientSupported && (
+            <div className="space-y-2 pt-1">
+              <div className="flex flex-wrap items-center gap-3">
+                <Switch
+                  checked={gradientColor !== null}
+                  onCheckedChange={(on) =>
+                    setField("brand_gradient_color", on ? lastGradientRef.current : null)
+                  }
+                />
+                <span className="text-sm font-medium text-gray-700">Gradient</span>
+                {gradientColor !== null && (
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="color"
+                      aria-label="Gradient Color"
+                      value={gradientColor}
+                      onChange={(e) => {
+                        const color = e.target.value.toUpperCase();
+                        lastGradientRef.current = color;
+                        setField("brand_gradient_color", color);
+                      }}
+                      className="h-8 w-12 rounded-md border border-gray-200 cursor-pointer bg-white"
+                    />
+                    <span className="text-sm text-gray-500 font-mono">{gradientColor}</span>
+                  </div>
+                )}
+              </div>
+              {gradientColor !== null && isHexColor(gradientColor) && (
+                <div
+                  aria-label="Gradient preview"
+                  className="h-7 w-full rounded-full"
+                  style={{
+                    background: `linear-gradient(135deg, ${form.brand_color} 0%, ${readableGradientEnd(gradientColor)} 100%)`,
+                  }}
+                />
+              )}
+              <p className="text-xs text-gray-500">
+                {gradientColor !== null
+                  ? "The widget's gradient (header, chat button, visitor messages, send button) runs from Brand Color to this color. A very light color is darkened a little so white text stays readable."
+                  : "Off: the widget uses Brand Color as one solid color."}
+              </p>
+            </div>
+          )}
         </div>
       </div>
 

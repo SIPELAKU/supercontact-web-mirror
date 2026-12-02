@@ -148,8 +148,8 @@ export function ArticleFaqEditor({ rows, setRows, errors, required, readOnly, so
         )}
       </div>
       <p className="mb-2 text-[12px] text-gray-500">
-        Questions visitors often ask about this article, with their answers. The first two appear as buttons on the
-        widget&apos;s product card, and a click sends the answer as written here.
+        Questions visitors often ask about this article, with their answers. They appear as buttons on the
+        widget&apos;s product card in this order, and a click sends the answer as written here.
         {required && " At least one is needed because this article has page URLs."}
       </p>
 

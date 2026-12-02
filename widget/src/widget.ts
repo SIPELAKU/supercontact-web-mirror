@@ -56,7 +56,7 @@ import {
   type AnswerFeedback,
   type AnswerVoteUi,
 } from "../../lib/utils/answerFeedback";
-import { headerIdentity } from "../../lib/utils/widgetHeader";
+import { botAvatarCss, headerIdentity } from "../../lib/utils/widgetHeader";
 import { latestSuggestions, readSuggestions, type NoAnswerSuggestions } from "../../lib/utils/noAnswerSuggestions";
 import {
   PRE_CHAT_EMAIL_MAX,
@@ -75,6 +75,7 @@ import {
   type PageArticle,
   type PageQuestion,
 } from "../../lib/utils/widgetPageContext";
+import { isHexColor, readableGradientEnd } from "../../lib/utils/widgetColors";
 
 interface QuickAction {
   id: string;
@@ -95,6 +96,8 @@ interface WidgetConfig {
   title: string;
   greeting_message: string;
   brand_color: string;
+  // End colour of the gradient the tenant picked ("#RRGGBB"); null = derived.
+  brand_gradient_color?: string | null;
   is_widget_enabled: boolean;
   is_within_business_hours: boolean;
   offline_message?: string | null;
@@ -540,10 +543,8 @@ function darken(hex: string, amount: number): string {
   return `#${((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1)}`;
 }
 
-// The SmartSales logo colours. The widget's default brand colour is the logo
-// blue, and its gradient runs into the logo green.
+// The SmartSales logo blue: the widget's default brand colour.
 const LOGO_BLUE = "#5479EE";
-const LOGO_GREEN = "#5BC557";
 
 // #RGB / #RRGGBB -> [r, g, b], or null for anything else (rgb(), names).
 function parseHex(hex: string): [number, number, number] | null {
@@ -970,15 +971,18 @@ function svgEl(svg: string, cls?: string): HTMLSpanElement {
       const brand = this.config!.brand_color || LOGO_BLUE;
       const brandDark = darken(brand, 0.18);
       const brandDeep = darken(brand, 0.3);
-      // The gradient's second stop. The default (logo blue) runs into the
-      // logo green; a client's own colour stays one colour, darker to lighter.
-      const isLogoBlue = parseHex(brand)?.join() === parseHex(LOGO_BLUE)?.join();
-      const accent = isLogoBlue ? mixHex(LOGO_BLUE, LOGO_GREEN, 0.45) : mixHex(brand, "#ffffff", 0.22);
+      // A gradient only when the tenant switched it on (Gradient Color set):
+      // from Brand Color to that colour, darkened if white text would be hard
+      // to read on it. Off: Brand Color, solid, everywhere the gradient goes.
+      const chosenEnd = this.config!.brand_gradient_color;
+      const hasGradient = isHexColor(chosenEnd);
+      const accent = hasGradient ? readableGradientEnd(chosenEnd) : brand;
       const mid = mixHex(brand, accent, 0.5);
-      const grad = `linear-gradient(135deg, ${brand} 0%, ${accent} 100%)`;
-      const headerBg =
-        `radial-gradient(130% 120% at 100% 0%, rgba(255,255,255,.26) 0%, rgba(255,255,255,0) 45%), ` +
-        `linear-gradient(135deg, ${brandDark} 0%, ${brand} 50%, ${accent} 100%)`;
+      const grad = hasGradient ? `linear-gradient(135deg, ${brand} 0%, ${accent} 100%)` : brand;
+      const headerBg = hasGradient
+        ? `radial-gradient(130% 120% at 100% 0%, rgba(255,255,255,.26) 0%, rgba(255,255,255,0) 45%), ` +
+          `linear-gradient(135deg, ${brandDark} 0%, ${brand} 50%, ${accent} 100%)`
+        : brand;
       const aurora =
         `radial-gradient(120% 70% at 0% 0%, ${withAlpha(brand, 0.1)} 0%, rgba(255,255,255,0) 60%), ` +
         `radial-gradient(90% 60% at 100% 0%, ${withAlpha(accent, 0.1)} 0%, rgba(255,255,255,0) 60%), #fff`;
@@ -988,6 +992,13 @@ function svgEl(svg: string, cls?: string): HTMLSpanElement {
       const ring = withAlpha(brand, 0.14);
       const glow = withAlpha(brand, 0.45);
       const robotUri = svgUrl(IC_ROBOT, "#ffffff");
+      // Beside the bot's messages: its photo from Settings (Bot Avatar URL),
+      // like the header; the robot icon when there is none. A photo that fails
+      // to load leaves the brand colour behind it.
+      const botPhoto = botAvatarCss(this.config!.bot_avatar_url);
+      const botAvatarBg = botPhoto
+        ? `${botPhoto} center / cover no-repeat, ${grad}`
+        : `${robotUri} center / 15px no-repeat, ${grad}`;
       // Avatar of a team message that isn't marked as the bot's: the team's
       // initial (it may be a person), or a person icon when there's no name.
       const teamInitial = (
@@ -1032,10 +1043,6 @@ function svgEl(svg: string, cls?: string): HTMLSpanElement {
         .bubble-close { opacity: 0; transform: rotate(-90deg) scale(.6); }
         .bubble.is-open .bubble-face { opacity: 0; transform: rotate(90deg) scale(.6); }
         .bubble.is-open .bubble-close { opacity: 1; transform: none; }
-        /* A bot photo sits inside a thin gradient ring. */
-        .bubble-face.photo { padding: 3px; }
-        /* Rounded here, not with overflow: hidden on .bubble, which cut off the unread badge. */
-        .bubble img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
         .badge {
           position: absolute; top: -4px; right: -4px; z-index: 1; min-width: 20px; height: 20px;
           padding: 0 5px; border-radius: 10px; background: #EF4444; color: #fff;
@@ -1223,7 +1230,7 @@ function svgEl(svg: string, cls?: string): HTMLSpanElement {
           content: "${teamInitial}"; position: absolute; left: -33px; top: -1px; width: 25px; height: 25px; border-radius: 8px;
           background: ${teamAvatarBg}; color: ${brandDark}; font-size: 11px; font-weight: 800; line-height: 25px; text-align: center;
         }
-        .msg.inbound.bot::before { content: ""; background: ${robotUri} center / 15px no-repeat, ${grad}; box-shadow: 0 4px 10px -4px ${glow}; }
+        .msg.inbound.bot::before { content: ""; background: ${botAvatarBg}; box-shadow: 0 4px 10px -4px ${glow}; }
         .msg.outbound { align-self: flex-end; background: ${grad}; color: #fff; border-bottom-right-radius: 6px; box-shadow: 0 6px 16px -8px ${glow}; }
         .msg.failed { opacity: .85; }
         .msg-time { font-size: 10.5px; line-height: 1.2; color: #94A3B8; margin-top: -4px; padding: 0 4px; }
@@ -1458,18 +1465,11 @@ function svgEl(svg: string, cls?: string): HTMLSpanElement {
       this.bubbleEl = document.createElement("button");
       this.bubbleEl.className = "bubble";
       this.bubbleEl.setAttribute("aria-label", this.strings.openChat);
-      // The bot's photo, else a chat icon; a chevron while open.
+      // Always the chat icon, a chevron while open. The bot's photo stays in
+      // the panel header: on the closed launcher it read as a person's face.
       const face = document.createElement("span");
       face.className = "bubble-face";
-      if (this.config!.bot_avatar_url) {
-        const img = document.createElement("img");
-        img.src = this.config!.bot_avatar_url;
-        img.alt = "";
-        face.classList.add("photo");
-        face.appendChild(img);
-      } else {
-        face.appendChild(svgEl(IC_CHAT));
-      }
+      face.appendChild(svgEl(IC_CHAT));
       this.bubbleEl.appendChild(face);
       this.bubbleEl.appendChild(svgEl(IC_CHEVRON_DOWN, "bubble-close"));
       // Toggle is driven by pointer/keyboard handlers (setupBubbleDrag) so a

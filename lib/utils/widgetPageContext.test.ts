@@ -9,7 +9,7 @@ const article: PageArticle = {
 };
 
 describe("readPageArticle", () => {
-  it("reads the article with at most two questions", () => {
+  it("reads the article with all its questions, in order", () => {
     const got = readPageArticle({
       article: {
         id: "a1",
@@ -23,7 +23,12 @@ describe("readPageArticle", () => {
       },
     });
     expect(got?.title).toBe("Paket Website eCommerce");
-    expect(got?.questions.map((q) => q.id)).toEqual(["q1", "q2"]);
+    expect(got?.questions.map((q) => q.id)).toEqual(["q1", "q2", "q3"]);
+  });
+
+  it("stops at the guard of 20 questions", () => {
+    const questions = Array.from({ length: 25 }, (_, i) => ({ id: `q${i}`, question: `Q${i}` }));
+    expect(readPageArticle({ article: { id: "a1", title: "T", questions } })?.questions).toHaveLength(20);
   });
 
   it("drops questions without an id or text, and an empty excerpt", () => {

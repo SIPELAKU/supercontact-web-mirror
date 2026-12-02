@@ -17,8 +17,11 @@ export interface PageArticle {
   questions: PageQuestion[];
 }
 
-/** The card shows at most this many questions (the BE sends the top two). */
-export const PAGE_CARD_QUESTIONS = 2;
+/**
+ * The card shows every question of the article, in the article's order. The
+ * cap is only a guard: an article holds at most 20 (FAQ_MAX_ITEMS in kbFaq.ts).
+ */
+export const PAGE_CARD_QUESTIONS = 20;
 
 /**
  * The article out of a page-context reply, or null for "no article for this

@@ -70,8 +70,8 @@ export interface KbArticle extends KbArticleSummary {
   /** Page detection: the page markers per mode (`{ url: [...] }`). Absent on
    *  backends without the feature. */
   page_markers?: PageMarkers;
-  /** Questions & answers about this article; the first two are the buttons on
-   *  the widget's product card. Absent on backends without the feature. */
+  /** Questions & answers about this article; all of them, in this order, are
+   *  the buttons on the widget's product card. Absent on backends without the feature. */
   faq_items?: KbFaqItem[];
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { headerIdentity } from "./widgetHeader";
+import { botAvatarCss, headerIdentity } from "./widgetHeader";
 
 const bot = { botName: "Yoshida", botAvatarUrl: "https://cdn/bot.png", title: "Chat with us" };
 const company = { companyName: "PT Toko Tes", companyLogoUrl: "https://cdn/logo.webp" };
@@ -42,5 +42,31 @@ describe("headerIdentity", () => {
       avatarUrl: null,
       initials: null,
     });
+  });
+});
+
+describe("botAvatarCss", () => {
+  it("wraps an http(s) photo for CSS", () => {
+    expect(botAvatarCss(" https://cdn/bot.png ")).toBe('url("https://cdn/bot.png")');
+  });
+
+  it("percent-encodes what could break out of url(...)", () => {
+    expect(botAvatarCss('https://cdn/a").x{color:red}/(b).png')).toBe(
+      'url("https://cdn/a%22%29.x{color:red}/%28b%29.png")',
+    );
+  });
+
+  it("encodes a backslash, which would escape the closing quote", () => {
+    expect(botAvatarCss("https://cdn/a\\")).toBe('url("https://cdn/a%5C")');
+  });
+
+  it("takes base64 image data", () => {
+    expect(botAvatarCss("data:image/png;base64,iVBORw0KGgo=")).toBe('url("data:image/png;base64,iVBORw0KGgo=")');
+  });
+
+  it("keeps the robot icon for nothing, or anything that isn't an image URL", () => {
+    for (const v of [null, undefined, "", "   ", "javascript:alert(1)", "/relative.png", "data:text/html,<b>"]) {
+      expect(botAvatarCss(v)).toBeNull();
+    }
   });
 });

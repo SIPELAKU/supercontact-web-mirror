@@ -68,11 +68,14 @@ import {
 } from "../../lib/utils/preChat";
 import { quickActionEmoji, quickActionIconKey, type WidgetQuickActionIconKey } from "../../lib/utils/widgetQuickActionIcon";
 import {
-  nextChatPageCard,
+  isCompactPageCard,
+  previewPageQuestions,
   readPageArticle,
-  takeCardsBefore,
-  type ChatPageCard,
+  readPageCardMemory,
+  remainingPageQuestions,
+  rememberPageMessage,
   type PageArticle,
+  type PageCardMemory,
   type PageQuestion,
 } from "../../lib/utils/widgetPageContext";
 import { isHexColor, readableGradientEnd } from "../../lib/utils/widgetColors";
@@ -212,7 +215,8 @@ interface WidgetStrings {
   preChatEmailError: string;
   // Page detection product card ("You're viewing" + product):
   pageViewing: string;
-  pageNowViewing: string;
+  pageClose: string;
+  pageSeeAll: string;
 }
 
 const STRINGS_EN: WidgetStrings = {
@@ -270,7 +274,8 @@ const STRINGS_EN: WidgetStrings = {
   preChatNameError: "Name is required",
   preChatEmailError: "Please enter a valid email",
   pageViewing: "You're viewing",
-  pageNowViewing: "You're now viewing",
+  pageClose: "Close",
+  pageSeeAll: "See all ({n})",
 };
 
 const STRINGS_ID: WidgetStrings = {
@@ -328,7 +333,8 @@ const STRINGS_ID: WidgetStrings = {
   preChatNameError: "Nama wajib diisi",
   preChatEmailError: "Email tidak valid",
   pageViewing: "Anda sedang melihat",
-  pageNowViewing: "Anda sekarang melihat",
+  pageClose: "Tutup",
+  pageSeeAll: "Lihat semua ({n})",
 };
 
 // Base pack selected by locale (default Indonesian - the product's tenants
@@ -355,9 +361,10 @@ interface StoredSession {
   // Ids of the no-answer replies whose "talk to an agent?" card the visitor
   // answered "No" to, so a reload doesn't bring them back.
   dismissed_agent_offers?: string[];
-  // Page detection: the product the chat last showed a card for, so a reload
-  // on the same page adds no card and moving to another product does.
-  last_page_article_id?: string;
+  // Page detection: which products the visitor wrote in on (their card shows
+  // compact, also on later visits) and which card questions they asked on
+  // the page they are on (forgotten when they leave it).
+  page_cards?: PageCardMemory;
 }
 
 interface WidgetAttachment {
@@ -899,9 +906,20 @@ function svgEl(svg: string, cls?: string): HTMLSpanElement {
     private pageContextCache = new Map<string, PageArticle | null>();
     private pageWatchTimer: number | null = null;
     private static readonly PAGE_WATCH_MS = 1000;
-    // Product cards shown in the chat after a move to another product.
-    // Display only: never sent, gone after a reload.
-    private chatPageCards: ChatPageCard[] = [];
+    // The product card: one, always the last thing in the chat (and the top of
+    // Home), for the page the visitor is on. ✕ hides it, and asked questions
+    // leave it, until the visitor leaves that page; "See all" likewise.
+    private pageCardMemory: PageCardMemory = readPageCardMemory(this.session?.page_cards);
+    private pageCardClosed = false;
+    // Scrolling: the chat keeps where the visitor is reading. It jumps to the
+    // end only when the chat comes into view (opening, a switch from Home, the
+    // first load of the thread); a typed message is brought into view only if
+    // it landed below the visible part. Sending, a tapped question and an
+    // incoming answer never move it.
+    private scrollToEndNext = true;
+    private revealMsg: WidgetMessage | null = null;
+    private renderedCount = 0;
+    private pageCardSeeAll = new Set<string>();
     private homeIntroEl!: HTMLDivElement;
 
     constructor() {
@@ -1203,6 +1221,21 @@ function svgEl(svg: string, cls?: string): HTMLSpanElement {
           margin-bottom: 14px; padding: 14px; border: 1px solid ${line}; border-radius: 14px;
           background: rgba(255,255,255,.94); box-shadow: 0 1px 2px rgba(15,23,42,.04);
         }
+        .pcard-h { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+        .pcard-lead { flex: 1 1 auto; min-width: 0; }
+        .pcard-tools { display: flex; align-items: center; gap: 6px; flex: 0 0 auto; margin: -4px -4px 0 0; }
+        .pcard-x-btn {
+          width: 26px; height: 26px; border: 0; border-radius: 50%; background: transparent; color: #94A3B8;
+          display: grid; place-items: center; cursor: pointer; transition: background .15s, color .15s;
+        }
+        .pcard-x-btn svg { width: 13px; height: 13px; }
+        .pcard-x-btn:hover { background: #F1F5F9; color: #334155; }
+        .pcard-more {
+          border: 0; background: transparent; color: ${brandDark}; font: inherit; font-size: 12px; font-weight: 700;
+          cursor: pointer; padding: 4px 6px; border-radius: 8px;
+        }
+        .pcard-more:hover { background: #F1F5F9; }
+        .pcard-x-btn:focus-visible, .pcard-more:focus-visible { outline: 2px solid ${brand}; outline-offset: 1px; }
         .pcard-k { font-size: 12px; font-weight: 600; color: #64748B; }
         .pcard-t { font-size: 17px; font-weight: 800; letter-spacing: -.01em; color: #0F172A; line-height: 1.25; margin: 2px 0 4px; }
         .pcard-x {
@@ -1210,7 +1243,11 @@ function svgEl(svg: string, cls?: string): HTMLSpanElement {
           display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
         }
         .pcard-qs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-        .pcard.chat { align-self: stretch; margin: 2px 0 2px 32px; background: #fff; }
+        .pcard.chat { align-self: stretch; margin: 6px 0 2px 32px; background: #fff; }
+        .pcard.mini { padding: 10px 12px; }
+        .pcard.mini .pcard-t { font-size: 14px; margin: 3px 0 2px; }
+        .pcard.mini .pcard-tools { margin-top: -2px; }
+        .pcard.mini .pcard-qs { margin-top: 8px; }
 
         .privacy { display: flex; align-items: center; gap: 6px; padding: 9px 16px; font-size: 11px; color: #94A3B8; border-top: 1px solid #F1F3F6; background: #fff; }
         .privacy svg { width: 13px; height: 13px; flex: 0 0 auto; }
@@ -1811,7 +1848,7 @@ function svgEl(svg: string, cls?: string): HTMLSpanElement {
     // quick actions, the handoff card and the composer stay as they are.
     private renderHomeIntro() {
       this.homeIntroEl.innerHTML = "";
-      if (this.pageArticle) {
+      if (this.pageArticle && !this.pageCardClosed) {
         this.homeIntroEl.appendChild(this.buildPageCard(this.pageArticle, "home"));
         return;
       }
@@ -1831,21 +1868,46 @@ function svgEl(svg: string, cls?: string): HTMLSpanElement {
       this.homeIntroEl.appendChild(sub);
     }
 
-    // "You're viewing" + product name + excerpt + its top questions. On Home
-    // it replaces the greeting; in the chat it marks a move to another product.
+    // The product card. Full (kicker, name, excerpt, questions) on Home and in
+    // the chat until the visitor writes in on this product's page; compact
+    // after that (no kicker, tighter; the product info stays). ✕ on both.
     private buildPageCard(article: PageArticle, place: "home" | "chat"): HTMLDivElement {
+      const compact = place === "chat" && isCompactPageCard(article, this.pageCardMemory);
       const card = document.createElement("div");
-      card.className = place === "chat" ? "pcard chat" : "pcard";
+      card.className = place === "chat" ? `pcard chat${compact ? " mini" : ""}` : "pcard";
 
-      const kicker = document.createElement("div");
-      kicker.className = "pcard-k";
-      kicker.textContent = place === "chat" ? this.strings.pageNowViewing : this.strings.pageViewing;
-      card.appendChild(kicker);
-
+      const head = document.createElement("div");
+      head.className = "pcard-h";
+      const lead = document.createElement("div");
+      lead.className = "pcard-lead";
+      if (!compact) {
+        const kicker = document.createElement("div");
+        kicker.className = "pcard-k";
+        kicker.textContent = this.strings.pageViewing;
+        lead.appendChild(kicker);
+      }
       const title = document.createElement("div");
       title.className = "pcard-t";
       title.textContent = article.title;
-      card.appendChild(title);
+      lead.appendChild(title);
+      head.appendChild(lead);
+
+      const tools = document.createElement("div");
+      tools.className = "pcard-tools";
+      const close = document.createElement("button");
+      close.type = "button";
+      close.className = "pcard-x-btn";
+      close.setAttribute("aria-label", this.strings.pageClose);
+      close.title = this.strings.pageClose;
+      close.innerHTML =
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+      close.onclick = () => {
+        this.pageCardClosed = true;
+        this.renderPageCards(true);
+      };
+      tools.appendChild(close);
+      head.appendChild(tools);
+      card.appendChild(head);
 
       if (article.excerpt) {
         const excerpt = document.createElement("div");
@@ -1854,10 +1916,12 @@ function svgEl(svg: string, cls?: string): HTMLSpanElement {
         card.appendChild(excerpt);
       }
 
-      if (article.questions.length) {
+      const remaining = remainingPageQuestions(article, this.pageCardMemory);
+      const { shown, hidden } = previewPageQuestions(remaining, this.pageCardSeeAll.has(article.id));
+      if (shown.length) {
         const chips = document.createElement("div");
         chips.className = "pcard-qs";
-        for (const q of article.questions) {
+        for (const q of shown) {
           const chip = document.createElement("button");
           chip.type = "button";
           chip.className = "suggest-chip";
@@ -1865,9 +1929,41 @@ function svgEl(svg: string, cls?: string): HTMLSpanElement {
           chip.onclick = () => this.onPageQuestion(article, q);
           chips.appendChild(chip);
         }
+        if (hidden > 0) {
+          const more = document.createElement("button");
+          more.type = "button";
+          more.className = "pcard-more";
+          more.textContent = this.strings.pageSeeAll.replace("{n}", String(remaining.length));
+          more.onclick = () => {
+            this.pageCardSeeAll.add(article.id);
+            this.renderPageCards(true);
+          };
+          chips.appendChild(more);
+        }
         card.appendChild(chips);
       }
       return card;
+    }
+
+    // Redraw wherever the product card shows (after ✕, See all, or a
+    // move to another page).
+    // `byVisitor`: their own click, so Home redraws even while they type.
+    private renderPageCards(byVisitor = false) {
+      if (byVisitor || this.view !== "home" || !this.messageInputEl?.value.trim()) this.renderHomeIntro();
+      if (this.view === "chat") this.renderMessages();
+    }
+
+    // Remember what the visitor's message means for the cards: this product
+    // was written in on (its card goes compact), and the question asked.
+    private notePageMessage(faq: { articleId: string; itemId: string } | null) {
+      this.pageCardMemory = rememberPageMessage(this.pageCardMemory, this.pageArticle?.id ?? null, faq);
+      this.savePageCardMemory();
+    }
+
+    private savePageCardMemory() {
+      if (!this.session) return;
+      this.session.page_cards = this.pageCardMemory;
+      setSession(this.session);
     }
 
     // A tapped question goes out as the visitor's message; the backend
@@ -1907,27 +2003,27 @@ function svgEl(svg: string, cls?: string): HTMLSpanElement {
       }
       // The visitor moved on while this was loading: the newer URL wins.
       if (seq !== this.pageContextSeq) return;
-      this.applyPageArticle(article);
+      // A new page: a card closed with ✕ on the last one shows again, and
+      // with every question again (asked ones are hidden only while the
+      // visitor stays on the page they asked them on).
+      const fresh = this.pageCardClosed || Object.keys(this.pageCardMemory.asked).length > 0;
+      this.pageCardClosed = false;
+      this.pageCardSeeAll.clear();
+      if (Object.keys(this.pageCardMemory.asked).length) {
+        this.pageCardMemory = { ...this.pageCardMemory, asked: {} };
+        this.savePageCardMemory();
+      }
+      this.applyPageArticle(article, fresh);
     }
 
-    private applyPageArticle(article: PageArticle | null) {
+    private applyPageArticle(article: PageArticle | null, reopened = false) {
       const changed = (article?.id ?? null) !== (this.pageArticle?.id ?? null);
       this.pageArticle = article;
-      if (!changed) return;
-      // Home on screen: swap its top only while the visitor hasn't started
-      // typing, so nothing jumps under their fingers. A hidden Home just
-      // updates for next time.
-      if (this.view !== "home" || !this.messageInputEl?.value.trim()) this.renderHomeIntro();
-      // In a chat: a card when the visitor moved to another product.
-      if (this.session) {
-        const card = nextChatPageCard(article, this.session.last_page_article_id, Date.now());
-        if (card) {
-          this.chatPageCards.push(card);
-          this.session.last_page_article_id = card.article.id;
-          setSession(this.session);
-          if (this.view === "chat") this.renderMessages();
-        }
-      }
+      if (!changed && !reopened) return;
+      // Home on screen: its top swaps only while the visitor hasn't started
+      // typing, so nothing jumps under their fingers. The chat's card swaps to
+      // this page's product (or goes, on a page without one).
+      this.renderPageCards();
     }
 
     // While the panel is open, notice a URL change (single-page sites).
@@ -2185,6 +2281,10 @@ function svgEl(svg: string, cls?: string): HTMLSpanElement {
         faq: extra.faq ?? null,
         contextArticleId: this.pageArticle?.id ?? null,
       };
+      this.notePageMessage(extra.faq ?? null);
+      // A typed message is brought into view; a tapped card question appears
+      // where the card was, so nothing moves.
+      this.revealMsg = extra.faq ? null : msg;
       this.messages.push(msg);
       if (this.view !== "chat") this.setView("chat");
       this.renderMessages();
@@ -2288,8 +2388,8 @@ function svgEl(svg: string, cls?: string): HTMLSpanElement {
             }),
           });
           this.session = { visitor_token: result.visitor_token, conversation_id: result.conversation_id };
-          // The product on screen is the one this chat starts on: no card for it.
-          if (this.pageArticle) this.session.last_page_article_id = this.pageArticle.id;
+          // What the cards remember so far (the first message already counted).
+          this.session.page_cards = this.pageCardMemory;
           setSession(this.session);
           this.refreshComposerState(); // a session now exists -> enable attach
           // A brand-new session must not inherit a prior "stop reconnecting"
@@ -2325,6 +2425,12 @@ function svgEl(svg: string, cls?: string): HTMLSpanElement {
           this.agentRequest = afterAgentOutcome(this.agentRequest, readAgentRequestOutcome(res), "typed");
           this.agentRequestedAt = readAgentRequestedAt(res) ?? this.agentRequestedAt;
           this.rememberAgentRequestTime();
+          // The bot's reply (a card question's stored answer, a KB/AI answer)
+          // is saved before this request returns, and normally arrives over the
+          // socket. A frame can be lost (a socket that died without closing), so
+          // read the thread once now: the reply shows either way, and the
+          // socket frame, if it comes, is deduped by id.
+          void this.resyncHistory();
         }
         msg.status = "sent";
         // Shown under the bubble until a resync brings the stored time.
@@ -2538,6 +2644,8 @@ function svgEl(svg: string, cls?: string): HTMLSpanElement {
     }
 
     private renderMessages() {
+      const prevTop = this.bodyEl.scrollTop;
+      let revealEl: HTMLElement | null = null;
       this.bodyEl.innerHTML = "";
       // Only while the visitor watches: a thread loaded behind a closed panel
       // just appears.
@@ -2601,23 +2709,11 @@ function svgEl(svg: string, cls?: string): HTMLSpanElement {
       // and text, the team's by id.
       let outIndex = 0;
       let inIndex = 0;
-      // Product cards (page detection) sit between the messages by time.
-      let pageCards: ChatPageCard[] = this.chatPageCards;
-      const appendPageCards = (cards: ChatPageCard[]) => {
-        for (const c of cards) {
-          this.bodyEl.appendChild(enter(this.buildPageCard(c.article, "chat"), `page:${c.article.id}:${c.at}`));
-        }
-      };
       for (const m of this.messages) {
         const key =
           m.direction === "outbound" ? `out:${outIndex++}:${m.content}` : `in:${inIndex++}:${m.id ?? m.content}`;
         const skip = enterSkip(key);
         const sentAt = parseMessageTime(m.sent_at);
-        if (pageCards.length) {
-          const split = takeCardsBefore(pageCards, m.status === "sending" || !sentAt ? null : sentAt.getTime());
-          appendPageCards(split.before);
-          pageCards = split.rest;
-        }
         if (sentAt && dayKey(sentAt) !== lastDay) {
           lastDay = dayKey(sentAt);
           const sep = document.createElement("div");
@@ -2664,6 +2760,7 @@ function svgEl(svg: string, cls?: string): HTMLSpanElement {
         }
 
         this.bodyEl.appendChild(el);
+        if (m === this.revealMsg) revealEl = el;
 
         // Time right under the bubble ("Mengirim…" while it goes out; a
         // failed one shows its retry link instead).
@@ -2695,8 +2792,6 @@ function svgEl(svg: string, cls?: string): HTMLSpanElement {
           if (card) this.bodyEl.appendChild(enter(card, `deflect:${this.deflection?.id}`));
         }
       }
-
-      appendPageCards(pageCards);
 
       // Older backend without message_id: the card at the bottom instead.
       if (cardPlacement === "bottom") {
@@ -2744,7 +2839,36 @@ function svgEl(svg: string, cls?: string): HTMLSpanElement {
         this.shownAt.delete("typing"); // animates again next time someone types
       }
 
-      this.bodyEl.scrollTop = this.bodyEl.scrollHeight;
+      // The product card of the page the visitor is on: always the very last
+      // thing, so every answer lands above it and the other questions stay
+      // in reach. Not part of the thread: it moves, it never piles up.
+      if (this.pageArticle && !this.pageCardClosed) {
+        const compact = isCompactPageCard(this.pageArticle, this.pageCardMemory);
+        this.bodyEl.appendChild(
+          enter(this.buildPageCard(this.pageArticle, "chat"), `page:${this.pageArticle.id}:${compact ? "mini" : "full"}`),
+        );
+      }
+
+      const firstFill = this.renderedCount === 0 && this.messages.length > 0;
+      this.renderedCount = this.messages.length;
+      if (this.scrollToEndNext || firstFill) {
+        this.bodyEl.scrollTop = this.bodyEl.scrollHeight;
+        this.scrollToEndNext = false;
+      } else {
+        this.bodyEl.scrollTop = prevTop;
+        if (revealEl) this.revealInChat(revealEl);
+      }
+      this.revealMsg = null;
+    }
+
+    // Scroll the chat just enough to show `el` (the visitor's new message).
+    // Only the chat body moves, never the host page.
+    private revealInChat(el: HTMLElement) {
+      const box = this.bodyEl.getBoundingClientRect();
+      const r = el.getBoundingClientRect();
+      const pad = 28; // room for the time under the bubble
+      if (r.bottom + pad > box.bottom) this.bodyEl.scrollTop += r.bottom + pad - box.bottom;
+      else if (r.top < box.top) this.bodyEl.scrollTop -= box.top - r.top + 8;
     }
 
     // Build the pending/failed upload row for the CURRENT this.upload state, or
@@ -3252,7 +3376,8 @@ function svgEl(svg: string, cls?: string): HTMLSpanElement {
       this.clearAgentTyping();
       this.upload = null;
       this.uploadErrorText = null;
-      this.chatPageCards = [];
+      // A new chat: no product written in yet, every question again.
+      this.pageCardMemory = readPageCardMemory(null);
       this.setChatEnded(false);
       this.refreshComposerState(); // session gone -> attach unusable again
       // Allow the next conversation to reconnect normally.
@@ -3484,6 +3609,7 @@ function svgEl(svg: string, cls?: string): HTMLSpanElement {
     }
 
     private setView(v: "prechat" | "home" | "chat") {
+      if (v === "chat" && this.view !== "chat") this.scrollToEndNext = true;
       this.view = v;
       this.preChatViewEl.style.display = v === "prechat" ? "flex" : "none";
       this.homeViewEl.style.display = v === "home" ? "flex" : "none";
@@ -3515,6 +3641,8 @@ function svgEl(svg: string, cls?: string): HTMLSpanElement {
       }
       if (this.isOpen) {
         this.clearUnread();
+        // Back to the newest part of the chat each time the panel opens.
+        if (this.view === "chat") this.bodyEl.scrollTop = this.bodyEl.scrollHeight;
         // a11y (item 2): move focus into the composer (or the pre-chat form's
         // name field) when the panel opens.
         const input =

@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { nextChatPageCard, readPageArticle, takeCardsBefore, type PageArticle } from "./widgetPageContext";
+import {
+  isCompactPageCard,
+  PAGE_CARD_PREVIEW,
+  previewPageQuestions,
+  readPageArticle,
+  readPageCardMemory,
+  remainingPageQuestions,
+  rememberPageMessage,
+  type PageArticle,
+  type PageCardMemory,
+} from "./widgetPageContext";
 
 const article: PageArticle = {
   id: "a1",
@@ -46,24 +56,71 @@ describe("readPageArticle", () => {
   });
 });
 
-describe("nextChatPageCard", () => {
-  it("adds a card only when the product changed", () => {
-    expect(nextChatPageCard(article, null, 5)).toEqual({ article, at: 5 });
-    expect(nextChatPageCard(article, "other", 5)?.article.id).toBe("a1");
-    expect(nextChatPageCard(article, "a1", 5)).toBeNull();
-    expect(nextChatPageCard(null, "a1", 5)).toBeNull();
+const empty: PageCardMemory = { engaged: [], asked: {} };
+
+describe("readPageCardMemory", () => {
+  it("reads what the session stored", () => {
+    const mem = { engaged: ["a1"], asked: { a1: ["q1"] } };
+    expect(readPageCardMemory(mem)).toEqual(mem);
+  });
+
+  it("reads missing or broken values as empty", () => {
+    expect(readPageCardMemory(undefined)).toEqual(empty);
+    expect(readPageCardMemory("x")).toEqual(empty);
+    expect(readPageCardMemory({ engaged: [1, "", "a1"], asked: { a1: "q1", a2: [null, "q2"], a3: [] } })).toEqual({
+      engaged: ["a1"],
+      asked: { a2: ["q2"] },
+    });
   });
 });
 
-describe("takeCardsBefore", () => {
-  const c1 = { article, at: 100 };
-  const c2 = { article: { ...article, id: "a2" }, at: 300 };
-
-  it("puts a card before the first message sent after it", () => {
-    expect(takeCardsBefore([c1, c2], 200)).toEqual({ before: [c1], rest: [c2] });
+describe("rememberPageMessage", () => {
+  it("marks the product as written in, and the question as asked", () => {
+    const mem = rememberPageMessage(empty, "a1", { articleId: "a1", itemId: "q1" });
+    expect(mem).toEqual({ engaged: ["a1"], asked: { a1: ["q1"] } });
+    expect(isCompactPageCard(article, mem)).toBe(true);
   });
 
-  it("puts every card before a message that is still sending", () => {
-    expect(takeCardsBefore([c1, c2], null)).toEqual({ before: [c1, c2], rest: [] });
+  it("a typed message only marks the product", () => {
+    expect(rememberPageMessage(empty, "a1", null)).toEqual({ engaged: ["a1"], asked: {} });
+  });
+
+  it("a page without an article changes nothing", () => {
+    expect(rememberPageMessage(empty, null, null)).toEqual(empty);
+  });
+
+  it("does not repeat an id", () => {
+    const once = rememberPageMessage(empty, "a1", { articleId: "a1", itemId: "q1" });
+    expect(rememberPageMessage(once, "a1", { articleId: "a1", itemId: "q1" })).toEqual(once);
+  });
+
+  it("does not change the memory it was given", () => {
+    const mem: PageCardMemory = { engaged: [], asked: {} };
+    rememberPageMessage(mem, "a1", { articleId: "a1", itemId: "q1" });
+    expect(mem).toEqual(empty);
+  });
+});
+
+describe("card questions", () => {
+  const many: PageArticle = {
+    ...article,
+    questions: Array.from({ length: 8 }, (_, i) => ({ id: `q${i + 1}`, question: `Q${i + 1}` })),
+  };
+
+  it("a new product shows full, with every question", () => {
+    expect(isCompactPageCard(many, empty)).toBe(false);
+    expect(remainingPageQuestions(many, empty)).toHaveLength(8);
+  });
+
+  it("drops the questions already asked, keeping the order", () => {
+    const mem = { engaged: ["a1"], asked: { a1: ["q2", "q5"] } };
+    expect(remainingPageQuestions(many, mem).map((q) => q.id)).toEqual(["q1", "q3", "q4", "q6", "q7", "q8"]);
+  });
+
+  it("lists the first few, then See all opens the rest", () => {
+    const qs = many.questions;
+    expect(previewPageQuestions(qs, false)).toEqual({ shown: qs.slice(0, PAGE_CARD_PREVIEW), hidden: 8 - PAGE_CARD_PREVIEW });
+    expect(previewPageQuestions(qs, true)).toEqual({ shown: qs, hidden: 0 });
+    expect(previewPageQuestions(qs.slice(0, PAGE_CARD_PREVIEW), false).hidden).toBe(0);
   });
 });

@@ -46,38 +46,72 @@ export function readPageArticle(reply: unknown): PageArticle | null {
   return { id, title, excerpt, questions };
 }
 
-/** A product card shown in the chat when the visitor moved to another product. Display only. */
-export interface ChatPageCard {
-  article: PageArticle;
-  /** When it appeared (ms), to place it between the messages. */
-  at: number;
+/** Questions a card lists before "See all (n)", so it stays short. */
+export const PAGE_CARD_PREVIEW = 5;
+
+/**
+ * What one chat remembers about its product cards, kept with the session so a
+ * move to another page of the site (a reload of the widget) keeps it.
+ */
+export interface PageCardMemory {
+  /** Articles the visitor wrote in while on their page: their card shows compact. */
+  engaged: string[];
+  /** Per article, the questions asked from its card on the page the visitor is on (the widget clears it on a new page). */
+  asked: Record<string, string[]>;
+}
+
+/** A guard on what the session stores: a visit never gets near it. */
+const MEMORY_MAX = 50;
+
+const ids = (v: unknown): string[] =>
+  Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && !!x).slice(-MEMORY_MAX) : [];
+
+/** The memory out of storage; anything unexpected reads as empty. */
+export function readPageCardMemory(raw: unknown): PageCardMemory {
+  const r = (raw && typeof raw === "object" ? raw : {}) as { engaged?: unknown; asked?: unknown };
+  const asked: Record<string, string[]> = {};
+  if (r.asked && typeof r.asked === "object" && !Array.isArray(r.asked)) {
+    for (const [id, list] of Object.entries(r.asked as Record<string, unknown>).slice(-MEMORY_MAX)) {
+      const got = ids(list);
+      if (got.length) asked[id] = got;
+    }
+  }
+  return { engaged: ids(r.engaged), asked };
 }
 
 /**
- * The card to add to the chat for a newly detected article, or null: only when
- * the product CHANGED from the last one the chat showed (`lastShownId`, kept
- * with the session), so reloading the same page adds nothing.
+ * The memory after the visitor sent a message while on `articleId`'s page
+ * (null: a page without an article), from that card's question `faq` if any.
  */
-export function nextChatPageCard(
-  article: PageArticle | null,
-  lastShownId: string | null | undefined,
-  now: number,
-): ChatPageCard | null {
-  if (!article || article.id === lastShownId) return null;
-  return { article, at: now };
+export function rememberPageMessage(
+  memory: PageCardMemory,
+  articleId: string | null,
+  faq: { articleId: string; itemId: string } | null,
+): PageCardMemory {
+  const engaged =
+    articleId && !memory.engaged.includes(articleId) ? [...memory.engaged, articleId].slice(-MEMORY_MAX) : memory.engaged;
+  if (!faq) return { ...memory, engaged };
+  const before = memory.asked[faq.articleId] ?? [];
+  if (before.includes(faq.itemId)) return { ...memory, engaged };
+  return { engaged, asked: { ...memory.asked, [faq.articleId]: [...before, faq.itemId].slice(-MEMORY_MAX) } };
 }
 
-/**
- * Splits off the cards that belong before a message sent at `sentAt` (ms).
- * A message without a time yet (still sending) comes after every card.
- */
-export function takeCardsBefore(
-  cards: readonly ChatPageCard[],
-  sentAt: number | null,
-): { before: ChatPageCard[]; rest: ChatPageCard[] } {
-  if (sentAt === null) return { before: [...cards], rest: [] };
-  return {
-    before: cards.filter((c) => c.at < sentAt),
-    rest: cards.filter((c) => c.at >= sentAt),
-  };
+/** The card is compact once the visitor wrote in on this product's page. */
+export function isCompactPageCard(article: PageArticle, memory: PageCardMemory): boolean {
+  return memory.engaged.includes(article.id);
+}
+
+/** The card's questions the visitor has not asked yet, in the article's order. */
+export function remainingPageQuestions(article: PageArticle, memory: PageCardMemory): PageQuestion[] {
+  const asked = memory.asked[article.id] ?? [];
+  return article.questions.filter((q) => !asked.includes(q.id));
+}
+
+/** The questions a card lists, and how many "See all" opens. */
+export function previewPageQuestions(
+  questions: readonly PageQuestion[],
+  expanded: boolean,
+): { shown: PageQuestion[]; hidden: number } {
+  if (expanded || questions.length <= PAGE_CARD_PREVIEW) return { shown: [...questions], hidden: 0 };
+  return { shown: questions.slice(0, PAGE_CARD_PREVIEW), hidden: questions.length - PAGE_CARD_PREVIEW };
 }

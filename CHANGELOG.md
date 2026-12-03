@@ -9,6 +9,54 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.160.0] - 2026-12-03
+
+### Detail Versi 1.160.0
+
+#### 🛍️ Web Widget: Kartu Produk Selalu di Bawah Chat
+
+- **Deskripsi:**
+  - **Masalah (temuan PO):** di halaman produk, begitu pengunjung klik salah satu pertanyaan di kartu produk, chat terbuka dan kartu beserta pertanyaan lainnya hilang. Pengunjung tidak bisa lanjut bertanya yang lain.
+  - **Sekarang:** hanya ada satu kartu, dan kartu itu selalu menjadi elemen paling bawah di chat. Kartu mengikuti halaman yang sedang dibuka pengunjung.
+    - Pesan pengunjung (klik pertanyaan atau ketik sendiri) dan balasan bot atau agen masuk di atas kartu. Kartu tidak pernah disembunyikan selama menunggu balasan.
+    - Kartu tidak lagi masuk ke riwayat chat sesuai waktu, jadi tidak menumpuk saat pengunjung berpindah produk.
+  - **Kartu penuh dan kartu ringkas:**
+    - **Penuh** ("Anda sedang melihat", nama, ringkasan, pertanyaan): di Home, dan di chat sampai pengunjung mengirim pesan di halaman produk itu.
+    - **Ringkas** (nama, ringkasan produk, pertanyaan; tanpa "Anda sedang melihat", jarak lebih rapat): setelah pengunjung mengirim pesan di halaman produk itu, supaya jawaban bot tetap mudah dibaca. Informasi produk tetap tampil, tidak disembunyikan di balik tombol.
+  - **Pertanyaan yang sudah diklik** hilang dari kartu selama pengunjung masih di halaman itu. Setelah pindah halaman lalu kembali (atau halaman dimuat ulang), semua pertanyaan muncul lagi.
+  - Kartu menampilkan 5 pertanyaan pertama, dan sisanya dibuka dengan tombol "Lihat semua (n)". Quick action di Home tetap terlihat di bawah kartu.
+  - **Tombol ✕ di kartu:**
+    - Kartu disembunyikan selama pengunjung masih di halaman itu. Di Home, sapaan biasa kembali.
+    - Kartu muncul lagi setelah pengunjung pindah halaman lalu kembali, atau setelah halaman dimuat ulang.
+    - Pindah ke produk lain selalu memunculkan kartu produk itu, walaupun kartu sebelumnya ditutup.
+  - **Berpindah halaman:** halaman tanpa penanda URL tidak menampilkan kartu; produk lain menampilkan kartunya; kembali ke produk pertama menampilkan kartunya lagi.
+  - **Diingat bersama sesi chat** (`page_cards` di localStorage): produk mana yang sudah ditanya, supaya kartunya tetap ringkas saat pengunjung kembali ke produk itu dari halaman lain. Direset saat chat baru dimulai.
+  - **Chat kosong tanpa Home** (Home dimatikan) sekarang juga menampilkan kartu penuh. Sebelumnya tidak ada kartu sama sekali.
+  - **Chat tidak lagi melompat ke bawah sendiri** (temuan user). Sebelumnya setiap perubahan di chat (pesan terkirim, waktu "Mengirim…" berganti jam, jawaban masuk) memaksa scroll ke paling bawah.
+    - Klik pertanyaan di kartu: tidak ada scroll. Pertanyaan muncul di tempat kartu tadi, kartu turun ke bawahnya.
+    - Status pesan berubah dan jawaban bot/agen masuk: posisi baca pengunjung tetap.
+    - Pesan yang diketik sendiri: chat digeser secukupnya hanya kalau pesan itu jatuh di luar layar.
+    - Tetap ke paling bawah saat panel dibuka, saat pindah dari Home ke chat, dan saat riwayat chat pertama kali dimuat.
+  - **Jawaban bot tidak muncul sampai halaman di-refresh** (temuan user di DEV). Jawaban sudah tersimpan dan terlihat di Inbox, tetapi frame WebSocket-nya tidak sampai ke widget.
+    - BE menyimpan jawaban bot (jawaban pertanyaan kartu, jawaban KB/AI) sebelum `POST /public/widget/messages` membalas.
+    - Sekarang widget membaca riwayat chat sekali (`GET /public/widget/conversation`) setelah setiap pesan lanjutan terkirim, jadi jawaban tetap muncul walaupun frame WebSocket hilang.
+    - Frame WebSocket yang datang belakangan tidak membuat jawaban dobel (disaring berdasarkan id).
+  - Hanya perubahan widget; tidak ada perubahan API.
+
+- **🧪 Testing:**
+  - `lib/utils/widgetPageContext.test.ts`: tes kartu lama (sisipan per waktu) diganti tes memori kartu, pertanyaan tersisa, dan "Lihat semua". 14 tes lulus.
+  - Cek browser dengan API tiruan (widget hasil build, halaman uji):
+    - Home: kartu penuh dengan 5 pertanyaan + "Lihat semua (7)", ✕ mengembalikan sapaan, quick action tetap ada;
+    - klik pertanyaan: kartu ringkas menjadi elemen terakhir, ringkasan produk tetap tampil, pertanyaan tadi hilang dari kartu;
+    - ketik pesan sendiri: kartu tetap terakhir, hanya satu kartu;
+    - ✕ di chat, pindah ke Produk B (kartu penuh B), halaman tanpa penanda (tanpa kartu), kembali ke A (kartu ringkas A);
+    - kembali ke A dan muat ulang halaman: kartu ringkas A dengan semua pertanyaan lagi;
+    - scroll: setelah pengunjung menggulir ke atas, pesan yang diketik digeser masuk layar sekali lalu diam saat statusnya berubah; klik pertanyaan tidak menggeser chat sama sekali;
+    - WebSocket tiruan: jawaban live tampil; saat frame jawaban kedua sengaja dihilangkan, jawaban tetap tampil dari riwayat; frame yang datang belakangan tidak membuat dobel.
+  - `tsc` bersih, ESLint bersih untuk file yang berubah, `npm run build:widget` berhasil.
+
+---
+
 ## [1.159.2] - 2026-12-02
 
 ### Detail Versi 1.159.2

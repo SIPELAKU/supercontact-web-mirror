@@ -147,14 +147,14 @@ const CTA = () => {
                     {/* Right Side - Form */}
                     <Grid item xs={12} md={7}>
                         <Box sx={{
-                            backgroundColor: 'white',
+                            backgroundColor: 'var(--dk-surface, white)',
                             p: { xs: 4, md: 6 },
                             borderRadius: '24px',
-                            border: '1px solid #eee',
+                            border: '1px solid var(--dk-line, #eee)',
                             boxShadow: '0 10px 40px rgba(0,0,0,0.05)',
                             height: '100%'
                         }}>
-                            <Typography variant="h5" sx={{ fontWeight: 700, mb: 4, color: '#333' }}>
+                            <Typography variant="h5" sx={{ fontWeight: 700, mb: 4, color: 'var(--dk-text, #333)' }}>
                                 {strings.share_ideas_title}
                             </Typography>
 
@@ -168,8 +168,8 @@ const CTA = () => {
                                         size="medium"
                                         value={formData.fullName}
                                         onChange={handleChange}
-                                        InputProps={{ sx: { borderRadius: '12px', bgcolor: '#F9FAFB' } }}
-                                        sx={{ '& .MuiOutlinedInput-root': { '& fieldset': { borderColor: '#eee' } } }}
+                                        InputProps={{ sx: { borderRadius: '12px', bgcolor: 'var(--dk-raised, #F9FAFB)' } }}
+                                        sx={{ '& .MuiOutlinedInput-root': { '& fieldset': { borderColor: 'var(--dk-line, #eee)' } } }}
                                     />
                                 </Grid>
                                 <Grid item xs={12} sm={6}>
@@ -181,8 +181,8 @@ const CTA = () => {
                                         size="medium"
                                         value={formData.email}
                                         onChange={handleChange}
-                                        InputProps={{ sx: { borderRadius: '12px', bgcolor: '#F9FAFB' } }}
-                                        sx={{ '& .MuiOutlinedInput-root': { '& fieldset': { borderColor: '#eee' } } }}
+                                        InputProps={{ sx: { borderRadius: '12px', bgcolor: 'var(--dk-raised, #F9FAFB)' } }}
+                                        sx={{ '& .MuiOutlinedInput-root': { '& fieldset': { borderColor: 'var(--dk-line, #eee)' } } }}
                                     />
                                 </Grid>
                                 <Grid item xs={12}>
@@ -195,8 +195,8 @@ const CTA = () => {
                                         rows={6}
                                         value={formData.message}
                                         onChange={handleChange}
-                                        InputProps={{ sx: { borderRadius: '12px', bgcolor: '#F9FAFB' } }}
-                                        sx={{ '& .MuiOutlinedInput-root': { '& fieldset': { borderColor: '#eee' } } }}
+                                        InputProps={{ sx: { borderRadius: '12px', bgcolor: 'var(--dk-raised, #F9FAFB)' } }}
+                                        sx={{ '& .MuiOutlinedInput-root': { '& fieldset': { borderColor: 'var(--dk-line, #eee)' } } }}
                                     />
                                 </Grid>
                                 <Grid item xs={12}>

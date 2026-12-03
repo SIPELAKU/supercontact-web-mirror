@@ -72,7 +72,7 @@ const FAQ = () => {
                 {/* Title Section with Star Element */}
                 <Box sx={{ textAlign: 'center', mb: 8, position: 'relative' }}>
                     <Box sx={{ display: 'inline-block', position: 'relative' }}>
-                        <Typography variant="h4" component="h2" sx={{ fontWeight: 700, mb: 2, color: 'rgba(38, 43, 67, 0.9)', fontSize: { xs: '1.75rem', md: '24px' } }}>
+                        <Typography variant="h4" component="h2" sx={{ fontWeight: 700, mb: 2, color: 'var(--dk-text, rgba(38, 43, 67, 0.9))', fontSize: { xs: '1.75rem', md: '24px' } }}>
                             {strings.faq_section_title}
                         </Typography>
                         {/* Star Element */}
@@ -95,7 +95,7 @@ const FAQ = () => {
                             }}
                         />
                     </Box>
-                    <Typography variant="body1" color="rgba(38, 43, 67, 0.9)" sx={{ fontSize: { xs: '1rem', md: '16px' } }}>
+                    <Typography variant="body1" color="var(--dk-text, rgba(38, 43, 67, 0.9))" sx={{ fontSize: { xs: '1rem', md: '16px' } }}>
                         {strings.faq_section_subtitle}
                     </Typography>
                 </Box>
@@ -138,13 +138,13 @@ const FAQ = () => {
                                         id={`faq-summary-${index}`}
                                         aria-controls={`faq-panel-${index}`}
                                     >
-                                        <Typography variant="h6" sx={{ fontWeight: 600, color: '#333' }}>{faq.question}</Typography>
+                                        <Typography variant="h6" sx={{ fontWeight: 600, color: 'var(--dk-text, #333)' }}>{faq.question}</Typography>
                                     </AccordionSummary>
                                     <AccordionDetails
                                         id={`faq-panel-${index}`}
                                         aria-labelledby={`faq-summary-${index}`}
                                     >
-                                        <Typography variant="body1" sx={{ color: '#666' }}>{faq.answer}</Typography>
+                                        <Typography variant="body1" sx={{ color: 'var(--dk-muted, #666)' }}>{faq.answer}</Typography>
                                     </AccordionDetails>
                                 </Accordion>
                             ))}

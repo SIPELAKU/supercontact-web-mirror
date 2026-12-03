@@ -10,6 +10,7 @@ import { notify } from "@/lib/notifications";
 import { fetchBillingPlans, fetchCurrentBilling, checkoutBillingPlan, BillingPlan, CurrentBilling } from "@/lib/api";
 import WhatsAppIcon from '@mui/icons-material/WhatsApp';
 import { waHref } from "@/lib/utils/wa-link";
+import { darkTint, themed } from "@/lib/constants/theme";
 import { trackWhatsAppClick } from "@/lib/analytics/events";
 
 export default function SubscriptionClient() {
@@ -87,11 +88,11 @@ export default function SubscriptionClient() {
                 <Grid container spacing={4}>
                     {/* Active Plan Overview */}
                     <Grid item xs={12} md={5}>
-                        <Paper elevation={0} sx={{ p: 4, borderRadius: 3, border: "1px solid #E5E7EB", height: '100%', bgcolor: '#ffffff' }}>
+                        <Paper elevation={0} sx={{ p: 4, borderRadius: 3, border: `1px solid ${themed("line", "#E5E7EB")}`, height: '100%', bgcolor: themed("surface", "#ffffff") }}>
                             <Stack spacing={3}>
                                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-                                    <Paper elevation={0} sx={{ p: 1.5, bgcolor: '#EEF2FF', borderRadius: 2 }}>
-                                        <LayoutDashboard color="#4F46E5" size={24} />
+                                    <Paper elevation={0} sx={{ p: 1.5, bgcolor: '#EEF2FF', borderRadius: 2, '.dark &': { bgcolor: darkTint('#4F46E5') } }}>
+                                        <LayoutDashboard size={24} className="text-[#4F46E5] dark:text-[var(--dk-accent)]" />
                                     </Paper>
                                     <Box>
                                         <Typography variant="body2" color="text.secondary" fontWeight={500}>
@@ -121,7 +122,7 @@ export default function SubscriptionClient() {
                                 </Box>
 
                                 {/* Future Midtrans Active Billing Info Box */}
-                                <Box sx={{ p: 2.5, bgcolor: '#F9FAFB', borderRadius: 2, border: '1px solid #F3F4F6' }}>
+                                <Box sx={{ p: 2.5, bgcolor: themed("raised", "#F9FAFB"), borderRadius: 2, border: `1px solid ${themed("line", "#F3F4F6")}` }}>
                                     <Typography variant="body2" color="text.secondary" gutterBottom>
                                         Cycle Ends At
                                     </Typography>
@@ -197,18 +198,18 @@ export default function SubscriptionClient() {
                                                     borderRadius: '12px',
                                                     textTransform: 'none',
                                                     fontWeight: 600,
-                                                    bgcolor: currentPlan === "Free Trial" ? "#F8FAFC" : "#25D366",
-                                                    border: currentPlan === "Free Trial" ? "1px solid #E2E8F0" : "none",
-                                                    color: currentPlan === "Free Trial" ? "#94A3B8" : "#FFFFFF",
+                                                    bgcolor: currentPlan === "Free Trial" ? themed("raised", "#F8FAFC") : "#25D366",
+                                                    border: currentPlan === "Free Trial" ? `1px solid ${themed("line", "#E2E8F0")}` : "none",
+                                                    color: currentPlan === "Free Trial" ? themed("muted", "#94A3B8") : "#FFFFFF",
                                                     py: 1.5,
                                                     boxShadow: 'none',
                                                     '&.Mui-disabled': {
-                                                        bgcolor: '#F8FAFC',
-                                                        color: '#94A3B8',
-                                                        borderColor: '#E2E8F0',
+                                                        bgcolor: themed("raised", "#F8FAFC"),
+                                                        color: themed("muted", "#94A3B8"),
+                                                        borderColor: themed("line", "#E2E8F0"),
                                                     },
                                                     '&:hover': {
-                                                        bgcolor: currentPlan === "Free Trial" ? "#F8FAFC" : "#128C7E",
+                                                        bgcolor: currentPlan === "Free Trial" ? themed("raised", "#F8FAFC") : "#128C7E",
                                                         boxShadow: 'none'
                                                     }
                                                 }}

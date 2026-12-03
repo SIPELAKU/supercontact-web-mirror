@@ -93,7 +93,7 @@ const Productivity = () => {
                             fontWeight: 700,
                             mb: 2,
                             fontSize: { xs: '2rem', md: '24px' },
-                            color: 'rgba(38, 43, 67, 0.9)'
+                            color: 'var(--dk-text, rgba(38, 43, 67, 0.9))'
                         }}
                     >
                         {strings.productivity_title}

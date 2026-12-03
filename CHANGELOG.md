@@ -9,6 +9,144 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.159.2] - 2026-12-02
+
+### Detail Versi 1.159.2
+
+#### 🌙 Dark Mode Website Publik, Tahap 3: Empat Halaman Produk
+
+- **Deskripsi:**
+  - **Masuk daftar siap gelap:** `/produk` (CRM Sales, CRM Services, Omnichannel, Ticket).
+  - **Warna tetap di `sx` diganti** dengan cara yang sama seperti tahap 2 (`var(--dk-…, warnaAsli)`; mode terang tidak berubah):
+    - kartu fitur, tabel perbandingan, FAQ, visual kolaborasi dan integrasi di `crm-sales`, `crm-services`, `public-omnichannel`, `ticket-public`;
+    - tombol putih di panel CTA biru (`*Cta.tsx`) sengaja dibiarkan putih.
+  - **Kolom unggulan tabel perbandingan** (`#F5F7FF`, tint biru sangat muda) jadi tint biru gelap. Sebelumnya kolom "SmartSales CRM Services" putih dengan teks terang, tidak terbaca.
+  - **Blok "Pelajari lebih lanjut / Panduan …"** (`components/layout/RelatedReading.tsx`, dipakai di beberapa halaman) ikut gelap.
+  - **Kotak ikon di kartu fitur** (temuan user: tiga kotak masih pastel terang). Warnanya datang dari data (`iconBg: '#ECFDF5'` dst.), jadi tidak tertangkap skrip.
+    - Helper baru `pastelTileSx()` di `lib/constants/theme.ts`: pastel tetap di mode terang; di mode gelap warna permukaan gelap dengan sedikit rona pastelnya, satu tingkat lebih gelap dari kartu, sehingga semua kotak seragam dan ikon tetap berwarna.
+    - Dipakai di `CrmSalesFeatures`, `CrmServicesFeatures`, `OmniIntegration`, `TicketFeatures`. Pola yang sama (`iconBg`, `bgTint`) ada di 14 halaman Solusi untuk tahap 4.
+  - **Hotfix lint:** tanda kutip di contoh pesan pelanggan pada visual tiket (`TicketHero.tsx`) diganti `&quot;` (`react/no-unescaped-entities`, error lama). Tampilan sama.
+
+- **🧪 Testing:**
+  - `lib/utils/theme.test.ts`: `/produk/*` ikut pilihan. 9 tes lulus; 1 tes flag lama gagal seperti sebelumnya.
+  - `lib/constants/theme.test.ts`: +1 tes `pastelTileSx`.
+  - Screenshot satu halaman penuh keempat halaman Produk di mode gelap: tabel, FAQ, kartu, visual, dan blok Panduan terbaca.
+  - `tsc` bersih, ESLint bersih untuk semua file publik yang berubah.
+
+---
+
+## [1.159.1] - 2026-12-02
+
+### Detail Versi 1.159.1
+
+#### 🌙 Dark Mode Website Publik, Tahap 2: Navbar, Beranda, Price, Company
+
+- **Deskripsi:**
+  - **Masuk daftar siap gelap:** `/` (Beranda), `/price`, `/company`.
+    - Beranda dicocokkan **persis** lewat daftar baru `DARK_READY_PUBLIC_EXACT`, karena prefix `/` akan mencakup semua halaman.
+    - `isDarkReadyPath()` dan skrip anti-kedip ikut.
+  - **Navbar:**
+    - tombol tema (ikon matahari/bulan) di samping tombol bahasa;
+    - latar Navbar dan drawer mobile memakai `background.paper` dari tema MUI, bukan `#ffffff` tetap.
+  - **Warna tetap di `sx` diganti otomatis.** Teks gelap (`#333`, `#1F2937`, `rgba(38, 43, 67, 0.9)`…), teks abu (`#666`, `#64748B`…), kartu putih, isian abu muda, dan garis tipis menjadi `var(--dk-…, warnaAsli)`.
+    - Di mode terang warna asli dipakai (sama persis); di mode gelap token gelap yang sudah ada.
+    - File: `Productivity`, `HomeClient` (bar CTA mobile), `Hero` (kartu "$13.4k" dan "Selamat…"), `FAQ`, `CTA` (form "Bagikan ide Anda"), `ClientLogos`, `PricingCards`, `PricingTabs`.
+    - Tombol putih di atas panel biru (hero, Company hero/CTA) dan Footer (sudah gelap) sengaja tidak diubah.
+  - **Logo klien:** kotaknya tetap terang (abu sangat muda) di mode gelap, karena file logo dibuat untuk latar putih dan tenggelam di kotak gelap.
+  - **Visual di slider hero Beranda** (19 slide: Beranda, 4 Produk, 14 Solusi). Slider memakai visual dari halaman Produk dan Solusi, jadi visual itu ikut digelapkan sekarang:
+    - **Sebelumnya:** kartu putih dengan isian yang ikut gelap jadi "kotak hitam di kartu putih" (contoh: kartu tiket).
+    - **Sekarang:** kartu, isian, teks, dan garis ikut gelap di semua 18 visual (`*HeroVisual` di `crm-sales`, `crm-services`, `public-omnichannel`, `ticket-public`, `solution-*`, `solusi/*`).
+    - Kartu kolom pastel (Negosiasi, Berhasil) tetap pastel dengan teks gelap, masih terbaca.
+    - Gelembung balasan agen di visual Omnichannel memakai tint biru gelap dengan teks terang.
+    - Isi lain halaman Produk/Solusi tetap untuk tahap berikutnya.
+
+- **🧪 Testing:**
+  - `lib/utils/theme.test.ts`: daftar halaman diperbarui (`/`, `/price`, `/company` ikut pilihan; `/blog`, `/solusi`, `/produk`, `/help` tetap terang; `/` tidak mencakup `/blog/x` di skrip boot). 9 tes lulus; 1 tes flag lama gagal seperti sebelumnya (`themeSwitch` `false` di dev).
+  - Screenshot satu halaman penuh: Beranda, Price, Company di mode gelap (judul, FAQ, form, kartu harga, logo terbaca) dan Beranda di mode terang (tidak berubah).
+  - Screenshot slide hero mode gelap: Beranda, CRM Sales, CRM Services, Omnichannel, Ticket, Keuangan sudah dilihat. 13 visual Solusi lain diproses dengan pola yang sama tetapi belum dilihat satu per satu.
+  - `tsc` bersih, ESLint bersih.
+
+---
+
+## [1.159.0] - 2026-12-02
+
+### Detail Versi 1.159.0
+
+#### 🌙 Dark Mode Website Publik, Tahap 1: Login, Register, Lupa Password, Akun
+
+- **Deskripsi:**
+  - **Kebutuhan:** tema gelap juga untuk website publik, bertahap per kelompok halaman. Keputusan user:
+    - tombol tema di Navbar, dengan satu pilihan yang sama untuk website dan aplikasi;
+    - pengunjung baru selalu terang;
+    - semua halaman publik ikut, termasuk Help Center, Quotation, CSAT, dan lead magnet;
+    - urutan: Login dulu, lalu Beranda.
+  - **Cara bertahapnya:** daftar baru `DARK_READY_PUBLIC_PREFIXES` + `isDarkReadyPath()` di `lib/config/appRoutes.ts`.
+    - Tema gelap dan tombolnya hanya aktif di halaman aplikasi dan halaman publik yang sudah ada di daftar ini.
+    - Halaman publik lain tetap terang dan tidak menampilkan tombol, sampai gilirannya.
+    - `effectiveTheme()` dan skrip anti-kedip (`themeBootScript`) memakai aturan yang sama.
+  - **Tahap 1 (masuk daftar):** `/login`, `/register`, `/forgot-password` (termasuk Verify OTP), `/new-password`, `/email-verification`.
+    - Halaman-halaman ini tidak punya Navbar, jadi tombol tema ditaruh di pojok kanan atas lewat layout `(auth)` dan `(account)`.
+    - `ThemeSwitch` sekarang tersembunyi di halaman yang belum siap gelap.
+    - Latar halaman `bg-[#F5F6FA]` / `bg-[#F5F5FA]` jadi latar gelap lewat aturan global. Sisanya (kartu putih, input, teks) sudah tertangani aturan global yang ada.
+  - **Navbar dan Footer pindah ke tahap 2.** Keduanya hanya tampil di halaman yang belum siap gelap, jadi warnanya baru bisa dilihat bersama Beranda.
+
+- **🧪 Testing:**
+  - `lib/utils/theme.test.ts`: tes aturan halaman diperbarui:
+    - login/register/forgot/new-password/email-verification ikut pilihan;
+    - `/`, `/price`, `/blog`, `/solusi` tetap terang;
+    - skrip boot sama.
+  - 13 tes lulus. 1 tes yang gagal adalah tes lama "the switch is hidden for now", karena `themeSwitch` sedang `false` di dev, sesuai keputusan sebelumnya.
+  - Tes browser (pilihan Dark tersimpan):
+    - login, register, dan lupa password gelap dengan tombol tema;
+    - beranda tetap terang tanpa tombol;
+    - klik tombol di login → kembali terang dan tersimpan.
+  - `tsc` bersih, ESLint bersih.
+
+---
+
+## [1.158.3] - 2026-12-02
+
+### Detail Versi 1.158.3
+
+#### 🐛 Logout: "Kembali ke Beranda" Tidak Lagi Berkedip ke Dashboard
+
+- **Deskripsi:**
+  - **Masalah:** setelah logout dari menu profil, klik **Kembali ke Beranda** di halaman login hanya berkedip: URL sempat pindah ke `/dashboard` lalu kembali ke `/login`.
+  - **Root Cause (dugaan kuat, belum direproduksi di browser):** logout hanya mengosongkan state lalu pindah ke `/login` lewat navigasi client-side. Router cache Next.js masih menyimpan jawaban server dari saat masih login, yaitu `/` → `/dashboard` (middleware mengalihkan user yang login). Klik `/` memakai jawaban lama itu, lalu halaman dashboard melihat user sudah logout dan mengembalikannya ke `/login`. Cookie sendiri sudah terhapus dengan benar.
+  - **Perbaikan:** `logout()` di `lib/context/AuthContext.tsx` sekarang memuat ulang halaman penuh ke `/login` (`window.location.replace`), sehingga cache rute dari sesi lama ikut hilang. Ini cara yang sama dengan logout setelah deactivate akun di halaman Profile.
+    - Hanya dari halaman aplikasi (`isAppPath`). Cookie kedaluwarsa yang ketahuan di halaman publik (mis. blog) tetap membiarkan pengunjung di halamannya.
+  - **Impact:** logout terasa sebagai satu kali muat ulang halaman, bukan perpindahan halus.
+
+- **🧪 Testing:**
+  - `tsc` bersih, ESLint bersih.
+  - **Cek manual:** login, buka beberapa halaman, logout dari menu profil, lalu di halaman login klik **Kembali ke Beranda** → halaman beranda publik terbuka tanpa berkedip ke dashboard.
+
+---
+
+## [1.158.2] - 2026-12-02
+
+### Detail Versi 1.158.2
+
+#### 🌙 Dark Mode: Data Intelligence (Companies, People), Settings › Roles, Settings › Billing
+
+- **Deskripsi:**
+  - **Masalah:** di mode gelap, beberapa bagian keempat halaman ini masih memakai warna terang yang ditulis langsung di kode, sehingga tampil seperti tempelan putih/pastel di atas latar gelap.
+  - **Perbaikan:**
+    - **Chip pastel** (Industry, Status, confidence di tabel Companies; seniority "C-Suite" dll. di People; peran Administrator/Manager/Support di Roles dan dialog Add Permissions): helper baru `pastelChipSx()` di `lib/constants/theme.ts`. Di mode terang chip tetap pastel yang sama; di mode gelap jadi tile tipis dengan teks lebih terang (`darkChip()`), sama seperti chip di halaman lain. Daftar status khusus di `CompanyTable` juga dirapikan jadi satu tabel warna.
+    - **Tab Discover / Saved / Lists** (Companies): latar abu-abu muda dan tab terpilih putih → warna permukaan gelap, teks terang.
+    - **Kotak Min / Max di filter Employee Count** (Companies): sejak awal (Feb 2026) berwarna `bg-gray-800` (hitam) di tema **terang** juga, tidak serasi dengan filter lain. Sekarang biru muda dengan angka biru (`bg-[#EEF2FD] text-[#3E63D8]`) mengikuti slider; di tema gelap otomatis jadi tint biru gelap lewat aturan global yang sudah ada. Ini satu-satunya perubahan yang juga terlihat di tema terang.
+    - **Chip permission** di tabel Roles: latar, teks, dan garis memakai token gelap.
+    - **Billing:** kartu Current Plan, kotak "Cycle Ends At", ikon plan, dan tombol "Current Plan" di kartu Free Trial memakai token gelap. Kartu Exclusive (biru) tidak berubah.
+    - **Global (`app/globals.css`):** `text-[#262B43]/90` (12 tempat, mis. dialog Add/Edit Role) ikut jadi teks terang, dan garis pemisah `bg-[#E2E8F0]` jadi garis gelap.
+  - **Mode terang tidak berubah**, kecuali kotak Min / Max di atas (warna terang lain tetap sebagai nilai cadangan).
+
+- **🧪 Testing:**
+  - `lib/constants/theme.test.ts`: +1 tes `pastelChipSx` (8 tes lulus bersama tes palet gelap).
+  - Screenshot mode gelap dengan API tiruan: Billing (kartu gelap), tab Companies (gelap), Roles (tabel + header); filter Employee Count di tema terang dan gelap. Chip berwarna belum terlihat di screenshot karena data tiruannya kosong; perlu dicek manual dengan data DEV.
+  - `tsc` bersih, ESLint tanpa error (1 peringatan lama `react-hooks/exhaustive-deps` di `CompaniesWorkspaceClient.tsx` baris 337, bukan dari perubahan ini).
+
+---
+
 ## [1.158.1] - 2026-12-02
 
 ### Detail Versi 1.158.1

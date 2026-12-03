@@ -157,13 +157,13 @@ export default function TicketFAQ() {
                         sx={{
                             fontWeight: 800,
                             fontSize: { xs: '2rem', md: '2.5rem' },
-                            color: '#0F172A',
+                            color: 'var(--dk-text, #0F172A)',
                             mb: 2,
                         }}
                     >
                         {t.title}
                     </Typography>
-                    <Typography variant="body1" sx={{ color: '#64748B', maxWidth: '600px', mx: 'auto' }}>
+                    <Typography variant="body1" sx={{ color: 'var(--dk-muted, #64748B)', maxWidth: '600px', mx: 'auto' }}>
                         {t.subtitle}
                     </Typography>
                 </Box>
@@ -178,7 +178,7 @@ export default function TicketFAQ() {
                             sx={{
                                 mb: 2,
                                 borderRadius: '16px !important',
-                                border: '1px solid #E2E8F0',
+                                border: '1px solid var(--dk-line, #E2E8F0)',
                                 overflow: 'hidden',
                                 '&:before': { display: 'none' },
                                 '&.Mui-expanded': {
@@ -192,7 +192,7 @@ export default function TicketFAQ() {
                                 aria-controls={`faq-panel-${index}`}
                                 sx={{ px: 3, py: 1 }}
                             >
-                                <Typography sx={{ fontWeight: 700, color: '#0F172A', fontSize: '1rem' }}>
+                                <Typography sx={{ fontWeight: 700, color: 'var(--dk-text, #0F172A)', fontSize: '1rem' }}>
                                     {faq.q}
                                 </Typography>
                             </AccordionSummary>
@@ -201,7 +201,7 @@ export default function TicketFAQ() {
                                 aria-labelledby={`faq-summary-${index}`}
                                 sx={{ px: 3, pb: 3 }}
                             >
-                                <Typography variant="body2" sx={{ color: '#64748B', lineHeight: 1.7 }}>
+                                <Typography variant="body2" sx={{ color: 'var(--dk-muted, #64748B)', lineHeight: 1.7 }}>
                                     {faq.a}
                                 </Typography>
                             </AccordionDetails>

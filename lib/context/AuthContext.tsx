@@ -2,6 +2,7 @@
 
 import { cookieUtils } from '@/lib/utils/cookies';
 import { clearListMemory } from '@/lib/utils/listMemory';
+import { isAppPath } from '@/lib/config/appRoutes';
 import { fetchProfile, ProfileData } from '@/lib/api';
 import React, { createContext, useContext, useEffect, useState, useCallback, useMemo } from 'react';
 
@@ -194,6 +195,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUserPlanExpiresAt(null);
     setUserProfile(null);
     setIsAuthenticated(false);
+    // A full page load, not a client-side move: the router cache still holds
+    // what the server answered while signed in (e.g. "/" -> /dashboard), so
+    // after a soft move "Kembali ke Beranda" bounced to /dashboard and back
+    // to /login. Reloading drops that cache along with the session. Only from
+    // the app's pages: an expired cookie noticed on a public page (the blog)
+    // leaves the visitor where they are.
+    if (typeof window !== 'undefined' && isAppPath(window.location.pathname)) {
+      window.location.replace('/login');
+    }
   };
 
   return (

@@ -6,6 +6,7 @@ import WhatsAppIcon from '@mui/icons-material/WhatsApp';
 import ConfirmationNumberOutlinedIcon from '@mui/icons-material/ConfirmationNumberOutlined';
 import { useLanguage } from "@/lib/context/LanguageContext";
 import { strings } from "@/lib/utils/strings";
+import { pastelTileSx } from '@/lib/constants/theme';
 
 export default function OmniIntegration() {
     useLanguage();
@@ -84,7 +85,7 @@ export default function OmniIntegration() {
                                     p: 4,
                                     height: '100%',
                                     borderRadius: '24px',
-                                    bgcolor: '#FAFAFA',
+                                    bgcolor: 'var(--dk-raised, #FAFAFA)',
                                     border: '1px solid',
                                     borderColor: 'divider',
                                     transition: 'all 0.3s ease',
@@ -102,7 +103,7 @@ export default function OmniIntegration() {
                                         width: 56,
                                         height: 56,
                                         borderRadius: '16px',
-                                        bgcolor: feature.iconBg,
+                                        ...pastelTileSx(feature.iconBg),
                                         display: 'flex',
                                         alignItems: 'center',
                                         justifyContent: 'center',
@@ -116,7 +117,7 @@ export default function OmniIntegration() {
                                     sx={{
                                         fontWeight: 700,
                                         mb: 2,
-                                        color: '#111827',
+                                        color: 'var(--dk-text, #111827)',
                                         fontSize: '1.25rem',
                                         lineHeight: 1.4
                                     }}
@@ -126,7 +127,7 @@ export default function OmniIntegration() {
                                 <Typography
                                     variant="body2"
                                     sx={{
-                                        color: '#4B5563',
+                                        color: 'var(--dk-muted, #4B5563)',
                                         lineHeight: 1.7,
                                         fontSize: '0.95rem',
                                         flex: 1

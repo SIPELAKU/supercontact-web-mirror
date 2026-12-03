@@ -179,7 +179,7 @@ export default function CrmSalesComparison() {
                                 <TableRow
                                     key={index}
                                     sx={{
-                                        '&:nth-of-type(odd)': { bgcolor: '#FAFAFA' },
+                                        '&:nth-of-type(odd)': { bgcolor: 'var(--dk-raised, #FAFAFA)' },
                                         '&:last-child td': { border: 0 },
                                     }}
                                 >

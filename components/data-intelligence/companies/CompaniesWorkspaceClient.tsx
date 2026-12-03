@@ -12,6 +12,7 @@ import { useReactToPrint } from "react-to-print";
 import { PrintableTable } from "@/components/ui/printable-table";
 import { CompanyStats } from "@/components/omnichannel";
 import CompanyTable from "@/components/data-intelligence/company-table/CompanyTable";
+import { themed } from "@/lib/constants/theme";
 import CompanyFilterRail from "./CompanyFilterRail";
 import ActiveFilterChips from "./ActiveFilterChips";
 import CreateListModal from "@/components/data-intelligence/lists/CreateListModal";
@@ -421,7 +422,7 @@ export default function CompaniesWorkspaceClient() {
                 sx={{
                     minHeight: "unset",
                     padding: "4px",
-                    backgroundColor: "#f0f2f5",
+                    backgroundColor: themed("field", "#f0f2f5"),
                     borderRadius: "8px",
                     display: "inline-flex",
                     "& .MuiTabs-indicator": { display: "none" },
@@ -441,11 +442,11 @@ export default function CompaniesWorkspaceClient() {
                             padding: "6px 16px",
                             borderRadius: "6px",
                             fontSize: "14px",
-                            color: "#64748B",
+                            color: themed("muted", "#64748B"),
                             transition: "all 0.2s",
                             "&.Mui-selected": {
-                                color: "#0F172A",
-                                backgroundColor: "#FFFFFF",
+                                color: themed("text", "#0F172A"),
+                                backgroundColor: themed("raised", "#FFFFFF"),
                                 boxShadow: "0px 1px 2px rgba(0, 0, 0, 0.06)",
                             },
                         }}

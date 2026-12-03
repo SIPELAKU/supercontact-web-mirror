@@ -43,8 +43,8 @@ export function HRHeroVisual() {
             sx={{
                 p: 3,
                 borderRadius: '24px',
-                bgcolor: 'white',
-                color: '#1E293B',
+                bgcolor: 'var(--dk-surface, white)',
+                color: 'var(--dk-text, #1E293B)',
                 boxShadow: '0 50px 100px -20px rgba(0,0,0,0.25)',
                 transform: { lg: 'perspective(1000px) rotateY(-5deg) rotateX(2deg)' },
                 transition: 'all 0.4s ease',
@@ -55,10 +55,10 @@ export function HRHeroVisual() {
         >
             <Box sx={{ mb: 3, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                 <Box>
-                    <Typography sx={{ fontWeight: 800, fontSize: '1.1rem', color: '#0F172A' }}>
+                    <Typography sx={{ fontWeight: 800, fontSize: '1.1rem', color: 'var(--dk-text, #0F172A)' }}>
                         {strings.sol_hr_hero_mock_title}
                     </Typography>
-                    <Typography variant="caption" sx={{ color: '#64748B', fontWeight: 600 }}>
+                    <Typography variant="caption" sx={{ color: 'var(--dk-muted, #64748B)', fontWeight: 600 }}>
                         {strings.sol_hr_hero_mock_subtitle}
                     </Typography>
                 </Box>
@@ -68,7 +68,7 @@ export function HRHeroVisual() {
             </Box>
 
             <Box sx={{ mb: 4 }}>
-                <Typography variant="caption" sx={{ color: '#94A3B8', fontWeight: 800, letterSpacing: 1, mb: 2, display: 'block' }}>
+                <Typography variant="caption" sx={{ color: 'var(--dk-muted, #94A3B8)', fontWeight: 800, letterSpacing: 1, mb: 2, display: 'block' }}>
                     {strings.sol_hr_hero_mock_cat_title}
                 </Typography>
                 <Stack spacing={2.5}>
@@ -77,9 +77,9 @@ export function HRHeroVisual() {
                             <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 1, alignItems: 'center' }}>
                                 <Stack direction="row" spacing={1} alignItems="center">
                                     {cat.icon}
-                                    <Typography variant="caption" sx={{ fontWeight: 700, color: '#334155' }}>{cat.label}</Typography>
+                                    <Typography variant="caption" sx={{ fontWeight: 700, color: 'var(--dk-text, #334155)' }}>{cat.label}</Typography>
                                 </Stack>
-                                <Typography variant="caption" sx={{ fontWeight: 800, color: '#1E293B' }}>{cat.value}%</Typography>
+                                <Typography variant="caption" sx={{ fontWeight: 800, color: 'var(--dk-text, #1E293B)' }}>{cat.value}%</Typography>
                             </Box>
                             <LinearProgress
                                 variant="determinate"
@@ -87,7 +87,7 @@ export function HRHeroVisual() {
                                 sx={{
                                     height: 8,
                                     borderRadius: 4,
-                                    bgcolor: '#F1F5F9',
+                                    bgcolor: 'var(--dk-raised, #F1F5F9)',
                                     '& .MuiLinearProgress-bar': {
                                         bgcolor: cat.color,
                                         borderRadius: 4
@@ -105,7 +105,7 @@ export function HRHeroVisual() {
                         <Typography variant="caption" sx={{ fontWeight: 700, color: '#E11D48', display: 'block', mb: 0.5 }}>
                             {strings.sol_hr_hero_mock_ticket_label}
                         </Typography>
-                        <Typography sx={{ fontWeight: 800, fontSize: '1.25rem', color: '#0F172A' }}>
+                        <Typography sx={{ fontWeight: 800, fontSize: '1.25rem', color: 'var(--dk-text, #0F172A)' }}>
                             {strings.sol_hr_hero_mock_ticket_val}
                         </Typography>
                     </Box>
@@ -115,7 +115,7 @@ export function HRHeroVisual() {
                         <Typography variant="caption" sx={{ fontWeight: 700, color: '#0284C7', display: 'block', mb: 0.5 }}>
                             {strings.sol_hr_hero_mock_rec_label}
                         </Typography>
-                        <Typography sx={{ fontWeight: 800, fontSize: '1.25rem', color: '#0F172A' }}>
+                        <Typography sx={{ fontWeight: 800, fontSize: '1.25rem', color: 'var(--dk-text, #0F172A)' }}>
                             {strings.sol_hr_hero_mock_rec_val}
                         </Typography>
                     </Box>

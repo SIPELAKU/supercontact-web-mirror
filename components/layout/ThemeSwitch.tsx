@@ -1,17 +1,21 @@
 "use client";
 
-// Light/Dark switch in the app Topbar. Hidden while HIDDEN_FEATURES.themeSwitch
-// is true (pages are moved to dark colours one module at a time).
+// Light/Dark switch: in the app Topbar, and on the public pages that already
+// have their dark colours (isDarkReadyPath). Hidden while
+// HIDDEN_FEATURES.themeSwitch is true, and on a page that would stay light.
 
 import { Tooltip } from "@mui/material";
 import { Moon, Sun } from "lucide-react";
 import { AppButton } from "@/components/ui/app-button";
 import { isFeatureHidden } from "@/lib/config/featureFlags";
 import { useThemeMode } from "@/lib/context/ThemeModeContext";
+import { usePathname } from "next/navigation";
+import { isDarkReadyPath } from "@/lib/config/appRoutes";
 
 export default function ThemeSwitch() {
   const { mode, setTheme } = useThemeMode();
-  if (isFeatureHidden("themeSwitch")) return null;
+  const pathname = usePathname();
+  if (isFeatureHidden("themeSwitch") || !isDarkReadyPath(pathname)) return null;
 
   const dark = mode === "dark";
   const label = dark ? "Switch to light mode" : "Switch to dark mode";

@@ -1,6 +1,7 @@
 import { AppInput } from "@/components/ui/app-input";
 import { AppButton } from "@/components/ui/app-button";
 import { Chip } from "@mui/material";
+import { pastelChipSx } from "@/lib/constants/theme";
 import { AppAutocomplete } from "@/components/ui/app-autocomplete";
 import Dialog from "@mui/material/Dialog";
 import DialogActions from "@mui/material/DialogActions";
@@ -34,7 +35,7 @@ const ROLE_COLOR_STYLE: Record<
 
 const getChipStyle = (role: string) => ({
   ...BASE_CHIP_STYLE,
-  ...(ROLE_COLOR_STYLE[role] || ROLE_COLOR_STYLE.Default),
+  ...pastelChipSx(ROLE_COLOR_STYLE[role] || ROLE_COLOR_STYLE.Default),
 });
 
 export default function AddPermissionsDialog({

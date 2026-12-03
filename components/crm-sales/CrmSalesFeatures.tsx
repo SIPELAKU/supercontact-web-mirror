@@ -9,6 +9,7 @@ import ViewKanbanOutlinedIcon from '@mui/icons-material/ViewKanbanOutlined';
 import PeopleOutlineIcon from '@mui/icons-material/PeopleOutline';
 import EventAvailableOutlinedIcon from '@mui/icons-material/EventAvailableOutlined';
 import BarChartOutlinedIcon from '@mui/icons-material/BarChartOutlined';
+import { pastelTileSx } from '@/lib/constants/theme';
 
 export default function CrmSalesFeatures() {
     useLanguage();
@@ -92,7 +93,7 @@ export default function CrmSalesFeatures() {
                                     p: 4,
                                     height: '100%',
                                     borderRadius: '24px',
-                                    bgcolor: '#FAFAFA',
+                                    bgcolor: 'var(--dk-raised, #FAFAFA)',
                                     border: '1px solid',
                                     borderColor: 'divider',
                                     transition: 'all 0.3s ease',
@@ -108,7 +109,7 @@ export default function CrmSalesFeatures() {
                                         width: 64,
                                         height: 64,
                                         borderRadius: '16px',
-                                        bgcolor: feature.iconBg,
+                                        ...pastelTileSx(feature.iconBg),
                                         display: 'flex',
                                         alignItems: 'center',
                                         justifyContent: 'center',

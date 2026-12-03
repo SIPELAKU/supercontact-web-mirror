@@ -25,6 +25,7 @@ import ProductMenu from '../home/ProductMenu';
 import SolutionMenu from '../home/SolutionMenu';
 import { AppButton } from '../ui/app-button';
 import { MenuIcon } from 'lucide-react';
+import ThemeSwitch from './ThemeSwitch';
 
 const Navbar = () => {
   const [scrolled, setScrolled] = useState(false);
@@ -94,7 +95,7 @@ const Navbar = () => {
       position="fixed"
       elevation={0}
       sx={{
-        bgcolor: scrolled ? alpha('#ffffff', 0.8) : '#ffffff',
+        bgcolor: scrolled ? alpha(theme.palette.background.paper, 0.8) : 'background.paper',
         backdropFilter: scrolled ? 'blur(20px)' : 'none',
         borderBottom: scrolled ? '1px solid' : 'none',
         borderColor: 'divider',
@@ -147,7 +148,7 @@ const Navbar = () => {
                 sx: {
                   width: '100vw',
                   height: '100vh',
-                  bgcolor: '#ffffff',
+                  bgcolor: 'background.paper',
                   p: 2,
                   display: 'flex',
                   flexDirection: 'column'
@@ -402,6 +403,7 @@ const Navbar = () => {
         </Box>
 
         <Box sx={{ flexGrow: 0, display: 'flex', alignItems: 'center', gap: 1 }}>
+          <ThemeSwitch />
           <Button
             onClick={handleToggleLanguage}
             startIcon={<LanguageIcon />}

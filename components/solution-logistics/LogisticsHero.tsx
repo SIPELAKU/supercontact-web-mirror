@@ -42,7 +42,7 @@ export function LogisticsHeroVisual() {
                     borderRadius: '16px',
                     width: '100%',
                     p: 3,
-                    bgcolor: 'white',
+                    bgcolor: 'var(--dk-surface, white)',
                     transform: { lg: 'perspective(1000px) rotateY(-5deg) rotateX(2deg)' },
                     transition: 'all 0.4s ease',
                     '&:hover': {
@@ -52,10 +52,10 @@ export function LogisticsHeroVisual() {
             >
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
                     <Box>
-                        <Typography sx={{ fontWeight: 800, fontSize: '1.1rem', color: '#1E293B' }}>
+                        <Typography sx={{ fontWeight: 800, fontSize: '1.1rem', color: 'var(--dk-text, #1E293B)' }}>
                             {strings.logistics_hero_mockup_title}
                         </Typography>
-                        <Typography sx={{ fontSize: '0.85rem', color: '#64748B' }}>
+                        <Typography sx={{ fontSize: '0.85rem', color: 'var(--dk-muted, #64748B)' }}>
                             {strings.logistics_hero_mockup_period}
                         </Typography>
                     </Box>
@@ -72,17 +72,17 @@ export function LogisticsHeroVisual() {
 
                     {/* Column 1: Tanya Tarif */}
                     <Box sx={{ flex: 1, minWidth: '160px' }}>
-                        <Typography sx={{ fontSize: '0.7rem', fontWeight: 700, color: '#94A3B8', mb: 1, textTransform: 'uppercase' }}>
+                        <Typography sx={{ fontSize: '0.7rem', fontWeight: 700, color: 'var(--dk-muted, #94A3B8)', mb: 1, textTransform: 'uppercase' }}>
                             {strings.logistics_hero_mockup_col1}
                         </Typography>
                         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                            <Paper variant="outlined" sx={{ p: 1.5, borderRadius: '8px', borderLeft: '4px solid #E2E8F0' }}>
-                                <Typography sx={{ fontWeight: 700, fontSize: '0.85rem', color: '#334155' }}>CV. Makmur Jaya</Typography>
-                                <Typography sx={{ fontSize: '0.7rem', color: '#64748B' }}>Kargo 50kg - Tujuan Bali</Typography>
+                            <Paper variant="outlined" sx={{ p: 1.5, borderRadius: '8px', borderLeft: '4px solid var(--dk-line, #E2E8F0)' }}>
+                                <Typography sx={{ fontWeight: 700, fontSize: '0.85rem', color: 'var(--dk-text, #334155)' }}>CV. Makmur Jaya</Typography>
+                                <Typography sx={{ fontSize: '0.7rem', color: 'var(--dk-muted, #64748B)' }}>Kargo 50kg - Tujuan Bali</Typography>
                             </Paper>
                             <Paper variant="outlined" sx={{ p: 1.5, borderRadius: '8px', borderLeft: '4px solid #FCD34D' }}>
-                                <Typography sx={{ fontWeight: 700, fontSize: '0.85rem', color: '#334155' }}>Bpk. Rendi</Typography>
-                                <Typography sx={{ fontSize: '0.7rem', color: '#64748B' }}>Pindahan Rumah</Typography>
+                                <Typography sx={{ fontWeight: 700, fontSize: '0.85rem', color: 'var(--dk-text, #334155)' }}>Bpk. Rendi</Typography>
+                                <Typography sx={{ fontSize: '0.7rem', color: 'var(--dk-muted, #64748B)' }}>Pindahan Rumah</Typography>
                             </Paper>
                         </Box>
                     </Box>
@@ -94,8 +94,8 @@ export function LogisticsHeroVisual() {
                         </Typography>
                         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Paper variant="outlined" sx={{ p: 1.5, borderRadius: '8px', borderLeft: '4px solid #F59E0B' }}>
-                                <Typography sx={{ fontWeight: 700, fontSize: '0.85rem', color: '#334155' }}>Toko Laris Manis</Typography>
-                                <Typography sx={{ fontSize: '0.7rem', color: '#64748B' }}>Pickup Jam 13:00 - Kurir: Budi</Typography>
+                                <Typography sx={{ fontWeight: 700, fontSize: '0.85rem', color: 'var(--dk-text, #334155)' }}>Toko Laris Manis</Typography>
+                                <Typography sx={{ fontSize: '0.7rem', color: 'var(--dk-muted, #64748B)' }}>Pickup Jam 13:00 - Kurir: Budi</Typography>
                             </Paper>
                         </Box>
                     </Box>
@@ -107,7 +107,7 @@ export function LogisticsHeroVisual() {
                         </Typography>
                         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                             <Paper variant="outlined" sx={{ p: 1.5, borderRadius: '8px', borderLeft: '4px solid #10B981' }}>
-                                <Typography sx={{ fontWeight: 700, fontSize: '0.85rem', color: '#334155' }}>PT. Abadi</Typography>
+                                <Typography sx={{ fontWeight: 700, fontSize: '0.85rem', color: 'var(--dk-text, #334155)' }}>PT. Abadi</Typography>
                                 <Typography sx={{ fontSize: '0.7rem', color: '#10B981', fontWeight: 600 }}>Menuju Hub Jakarta</Typography>
                             </Paper>
                         </Box>

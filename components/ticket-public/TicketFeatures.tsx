@@ -6,6 +6,7 @@ import ShareIcon from '@mui/icons-material/Share';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import { useLanguage } from "@/lib/context/LanguageContext";
 import { strings } from "@/lib/utils/strings";
+import { pastelTileSx } from '@/lib/constants/theme';
 
 export default function TicketFeatures() {
     useLanguage();
@@ -84,7 +85,7 @@ export default function TicketFeatures() {
                                     p: 4,
                                     height: '100%',
                                     borderRadius: '24px',
-                                    bgcolor: '#FAFAFA',
+                                    bgcolor: 'var(--dk-raised, #FAFAFA)',
                                     border: '1px solid',
                                     borderColor: 'divider',
                                     transition: 'all 0.3s ease',
@@ -102,7 +103,7 @@ export default function TicketFeatures() {
                                         width: 56,
                                         height: 56,
                                         borderRadius: '16px',
-                                        bgcolor: feature.iconBg,
+                                        ...pastelTileSx(feature.iconBg),
                                         display: 'flex',
                                         alignItems: 'center',
                                         justifyContent: 'center',
@@ -116,7 +117,7 @@ export default function TicketFeatures() {
                                     sx={{
                                         fontWeight: 700,
                                         mb: 2,
-                                        color: '#111827',
+                                        color: 'var(--dk-text, #111827)',
                                         fontSize: '1.25rem',
                                         lineHeight: 1.4
                                     }}
@@ -126,7 +127,7 @@ export default function TicketFeatures() {
                                 <Typography
                                     variant="body2"
                                     sx={{
-                                        color: '#4B5563',
+                                        color: 'var(--dk-muted, #4B5563)',
                                         lineHeight: 1.7,
                                         fontSize: '0.95rem',
                                         flex: 1

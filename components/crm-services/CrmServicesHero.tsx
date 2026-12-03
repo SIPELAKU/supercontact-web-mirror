@@ -58,7 +58,7 @@ export function CrmServicesHeroVisual() {
                 className="main-card"
                 elevation={24}
                 sx={{
-                    bgcolor: '#FFFFFF',
+                    bgcolor: 'var(--dk-surface, #FFFFFF)',
                     borderRadius: '16px',
                     p: { xs: 3, md: 4 },
                     transform: 'rotate(2deg) translateY(0)', // Initially rotated & slightly unaligned
@@ -70,7 +70,7 @@ export function CrmServicesHeroVisual() {
                 {/* Header */}
                 <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 2 }}>
                     <Box>
-                        <Typography variant="h6" sx={{ fontWeight: 800, color: '#1A1D20', mb: 0.5 }}>
+                        <Typography variant="h6" sx={{ fontWeight: 800, color: 'var(--dk-text, #1A1D20)', mb: 0.5 }}>
                             {strings.crm_services_dashboard}
                         </Typography>
                         <Typography variant="body2" sx={{ color: '#059669', fontWeight: 500, fontSize: '0.8rem' }}>
@@ -110,14 +110,14 @@ export function CrmServicesHeroVisual() {
                                 </Typography>
                             </Box>
 
-                            <Paper elevation={0} sx={{ border: '1px solid #E5E7EB', borderLeft: '3px solid #EF4444', borderRadius: '8px', p: 1.5, mb: 1.5, bgcolor: '#FFFFFF' }}>
-                                <Typography variant="body2" sx={{ fontWeight: 700, color: '#111827', mb: 0.5, fontSize: '0.8rem' }}>Paket Belum Sampai</Typography>
+                            <Paper elevation={0} sx={{ border: '1px solid var(--dk-line, #E5E7EB)', borderLeft: '3px solid #EF4444', borderRadius: '8px', p: 1.5, mb: 1.5, bgcolor: 'var(--dk-surface, #FFFFFF)' }}>
+                                <Typography variant="body2" sx={{ fontWeight: 700, color: 'var(--dk-text, #111827)', mb: 0.5, fontSize: '0.8rem' }}>Paket Belum Sampai</Typography>
                                 <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', fontSize: '0.7rem' }}>Siska A. •</Typography>
                                 <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', fontSize: '0.7rem' }}>Menunggu balasan</Typography>
                             </Paper>
 
-                            <Paper elevation={0} sx={{ border: '1px solid #E5E7EB', borderLeft: '3px solid #F59E0B', borderRadius: '8px', p: 1.5, bgcolor: '#FFFFFF' }}>
-                                <Typography variant="body2" sx={{ fontWeight: 700, color: '#111827', mb: 0.5, fontSize: '0.8rem' }}>Tanya Info Produk</Typography>
+                            <Paper elevation={0} sx={{ border: '1px solid var(--dk-line, #E5E7EB)', borderLeft: '3px solid #F59E0B', borderRadius: '8px', p: 1.5, bgcolor: 'var(--dk-surface, #FFFFFF)' }}>
+                                <Typography variant="body2" sx={{ fontWeight: 700, color: 'var(--dk-text, #111827)', mb: 0.5, fontSize: '0.8rem' }}>Tanya Info Produk</Typography>
                                 <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block', fontSize: '0.7rem' }}>Budi P. • 2 menit lalu</Typography>
                             </Paper>
                         </Box>
@@ -135,9 +135,9 @@ export function CrmServicesHeroVisual() {
                                 </Typography>
                             </Box>
 
-                            <Paper elevation={0} sx={{ border: '1px solid #E5E7EB', borderLeft: '3px solid #3B82F6', borderRadius: '8px', p: 1.5, bgcolor: '#FFFFFF' }}>
-                                <Typography variant="body2" sx={{ fontWeight: 700, color: '#111827', mb: 1, fontSize: '0.8rem' }}>Refund Transaksi</Typography>
-                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, color: '#6B7280' }}>
+                            <Paper elevation={0} sx={{ border: '1px solid var(--dk-line, #E5E7EB)', borderLeft: '3px solid #3B82F6', borderRadius: '8px', p: 1.5, bgcolor: 'var(--dk-surface, #FFFFFF)' }}>
+                                <Typography variant="body2" sx={{ fontWeight: 700, color: 'var(--dk-text, #111827)', mb: 1, fontSize: '0.8rem' }}>Refund Transaksi</Typography>
+                                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, color: 'var(--dk-muted, #6B7280)' }}>
                                     <PersonOutlineIcon sx={{ fontSize: 14 }} />
                                     <Typography variant="caption" sx={{ fontSize: '0.7rem' }}>Ditangani: Rina</Typography>
                                 </Box>
@@ -157,8 +157,8 @@ export function CrmServicesHeroVisual() {
                                 </Typography>
                             </Box>
 
-                            <Paper elevation={0} sx={{ border: '1px solid #E5E7EB', borderLeft: '3px solid #10B981', borderRadius: '8px', p: 1.5, bgcolor: '#FFFFFF' }}>
-                                <Typography variant="body2" sx={{ fontWeight: 700, color: '#111827', mb: 1, fontSize: '0.8rem' }}>Ganti Alamat Kirim</Typography>
+                            <Paper elevation={0} sx={{ border: '1px solid var(--dk-line, #E5E7EB)', borderLeft: '3px solid #10B981', borderRadius: '8px', p: 1.5, bgcolor: 'var(--dk-surface, #FFFFFF)' }}>
+                                <Typography variant="body2" sx={{ fontWeight: 700, color: 'var(--dk-text, #111827)', mb: 1, fontSize: '0.8rem' }}>Ganti Alamat Kirim</Typography>
                                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, color: '#10B981' }}>
                                     <CheckCircleOutlineIcon sx={{ fontSize: 14 }} />
                                     <Typography variant="caption" sx={{ fontWeight: 600, fontSize: '0.7rem' }}>Resolved (5m)</Typography>

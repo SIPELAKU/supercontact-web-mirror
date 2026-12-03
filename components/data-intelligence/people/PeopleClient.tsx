@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Chip } from "@mui/material";
 import { Save as SaveIcon, ShieldCheck, Users, Mail, Phone, Linkedin } from "lucide-react";
 import PageHeader from "@/components/ui/page-header";
+import { pastelChipSx } from "@/lib/constants/theme";
 import { AppButton } from "@/components/ui/app-button";
 import { AppAutocomplete } from "@/components/ui/app-autocomplete";
 import { AppInput } from "@/components/ui/app-input";
@@ -267,7 +268,9 @@ export default function PeopleClient() {
                                     fontSize: "11px",
                                     height: "20px",
                                     fontWeight: 500,
-                                    ...(SENIORITY_COLORS[row.original.seniority] || {}),
+                                    ...(SENIORITY_COLORS[row.original.seniority]
+                                        ? pastelChipSx(SENIORITY_COLORS[row.original.seniority])
+                                        : {}),
                                 }}
                             />
                         )}

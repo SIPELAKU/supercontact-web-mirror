@@ -143,13 +143,13 @@ export default function CrmServicesFAQ() {
                         sx={{
                             fontWeight: 800,
                             fontSize: { xs: '2rem', md: '2.5rem' },
-                            color: '#0F172A',
+                            color: 'var(--dk-text, #0F172A)',
                             mb: 2
                         }}
                     >
                         {t.title}
                     </Typography>
-                    <Typography variant="body1" sx={{ color: '#64748B', maxWidth: '620px', mx: 'auto' }}>
+                    <Typography variant="body1" sx={{ color: 'var(--dk-muted, #64748B)', maxWidth: '620px', mx: 'auto' }}>
                         {t.desc}
                     </Typography>
                 </Box>
@@ -163,8 +163,8 @@ export default function CrmServicesFAQ() {
                             sx={{
                                 mb: 2,
                                 borderRadius: '16px !important',
-                                border: '1px solid #E2E8F0',
-                                bgcolor: 'white',
+                                border: '1px solid var(--dk-line, #E2E8F0)',
+                                bgcolor: 'var(--dk-surface, white)',
                                 '&:before': { display: 'none' },
                                 overflow: 'hidden'
                             }}
@@ -179,12 +179,12 @@ export default function CrmServicesFAQ() {
                                     '& .MuiAccordionSummary-content': { my: 1.5 }
                                 }}
                             >
-                                <Typography sx={{ fontWeight: 700, color: '#0F172A', fontSize: '1rem' }}>
+                                <Typography sx={{ fontWeight: 700, color: 'var(--dk-text, #0F172A)', fontSize: '1rem' }}>
                                     {item.q}
                                 </Typography>
                             </AccordionSummary>
                             <AccordionDetails id={`faq-panel-${index}`} aria-labelledby={`faq-summary-${index}`} sx={{ px: 3, pb: 3, pt: 0 }}>
-                                <Typography variant="body2" sx={{ color: '#64748B', lineHeight: 1.7 }}>
+                                <Typography variant="body2" sx={{ color: 'var(--dk-muted, #64748B)', lineHeight: 1.7 }}>
                                     {item.a}
                                 </Typography>
                             </AccordionDetails>

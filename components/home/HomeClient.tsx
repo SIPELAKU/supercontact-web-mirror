@@ -17,9 +17,13 @@ import { ClientLogos } from "../ui/ClientLogos";
 import PricingTrial from "../price/PricingTrial";
 import { AppButton } from "../ui/app-button";
 import { strings } from "@/lib/utils/strings";
+import { useLanguage } from "@/lib/context/LanguageContext";
 import { trackCtaClick } from "@/lib/analytics/events";
 
 export default function HomeClient() {
+  // `strings` is read during render: listening to the language makes this
+  // page (and ClientLogos/PricingTrial inside it) re-render when it changes.
+  useLanguage();
   const { isAuthenticated, loading } = useAuth();
   const router = useRouter();
 

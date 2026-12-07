@@ -192,8 +192,8 @@ export default function Sidebar() {
                           <Icon className="w-5 h-5 shrink-0" />
                           <span
                             className={cn(
-                              "overflow-hidden whitespace-nowrap transition-all duration-300",
-                              isCollapsed ? "opacity-0 max-w-0" : "opacity-100 max-w-[180px]",
+                              "min-w-0 truncate transition-all duration-300",
+                              isCollapsed ? "opacity-0 max-w-0" : "opacity-100 max-w-full",
                             )}
                           >
                             {nav(item.name)}
@@ -225,10 +225,13 @@ export default function Sidebar() {
                         )}
                       >
                         <Icon className="w-5 h-5 shrink-0" />
+                        {/* Takes the room left by the icon and the chevron (a fixed
+                            140px cap cut "WhatsApp Marketing" to "Marketin");
+                            a name that still does not fit ends in "…". */}
                         <span
                           className={cn(
-                            "flex-1 text-left overflow-hidden whitespace-nowrap transition-all duration-300",
-                            isCollapsed ? "opacity-0 max-w-0" : "opacity-100 max-w-[140px]",
+                            "flex-1 min-w-0 text-left truncate transition-all duration-300",
+                            isCollapsed ? "opacity-0 max-w-0" : "opacity-100 max-w-full",
                           )}
                         >
                           {nav(item.name)}

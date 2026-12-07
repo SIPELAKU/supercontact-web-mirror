@@ -21,7 +21,7 @@ export const HIDDEN_FEATURES: Partial<Record<HideableFeature, boolean>> = {
   // ID/EN switch in the app Topbar. The app is still being translated, so
   // while hidden it stays in English whatever was picked on the public site,
   // and the public site behaves as before (its choice is not remembered).
-  languageSwitch: true,
+  languageSwitch: false,
   // Light/Dark switch in the app Topbar. Pages are moved to dark colours one
   // module at a time, so while hidden every page stays light, whatever was
   // picked before.

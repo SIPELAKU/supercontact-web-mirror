@@ -6,11 +6,13 @@ import { DICTIONARIES, LANGUAGE_STORAGE_KEY } from "@/lib/constants/i18n";
 import {
   appLanguage,
   formatText,
+  lookup,
   navLabel,
   parseLanguage,
   readStoredLanguage,
   siteLanguage,
   writeStoredLanguage,
+  type TextKey,
 } from "./language";
 
 function memoryStore(initial: Record<string, string> = {}) {
@@ -73,12 +75,41 @@ describe("language choice", () => {
     expect(siteLanguage("en")).toBe("en");
   });
 
-  it("the app is English until someone picks, and always while the switch is hidden", () => {
-    expect(appLanguage(null, false)).toBe("en");
+  it("the app is Indonesian until someone picks, once the switch shows", () => {
+    expect(appLanguage(null, false)).toBe("id");
     expect(appLanguage("id", false)).toBe("id");
     expect(appLanguage("en", false)).toBe("en");
-    expect(appLanguage("id", true)).toBe("en");
+  });
+
+  it("the app stays English (today's text) while the switch is hidden, whatever was picked", () => {
     expect(appLanguage(null, true)).toBe("en");
+    expect(appLanguage("id", true)).toBe("en");
+    expect(appLanguage("en", true)).toBe("en");
+  });
+});
+
+describe("lookup (texts for <T k> in server components)", () => {
+  it("finds a text by its dotted key in each language", () => {
+    expect(lookup(DICTIONARIES.en, "topbar.notifications")).toBe("Notifications");
+    expect(lookup(DICTIONARIES.id, "topbar.notifications")).toBe("Notifikasi");
+    expect(lookup(DICTIONARIES.id, "profileMenu.logout")).toBe("Keluar");
+  });
+
+  it("returns the key itself for a key that is not there", () => {
+    // TextKey rules this out at compile time; the cast stands in for stale data.
+    expect(lookup(DICTIONARIES.en, "topbar.missing" as TextKey)).toBe("topbar.missing");
+    expect(lookup(DICTIONARIES.en, "topbar" as TextKey)).toBe("topbar");
+    expect(lookup(DICTIONARIES.en, "toString.x" as TextKey)).toBe("toString.x");
+  });
+
+  it("keys are type-checked", () => {
+    // @ts-expect-error a typo is a compile error
+    lookup(DICTIONARIES.en, "topbar.notifikations");
+    // @ts-expect-error a group is not a text
+    lookup(DICTIONARIES.en, "topbar");
+    // @ts-expect-error menu names go through navLabel()
+    lookup(DICTIONARIES.en, "navLabels.Contacts");
+    expect(true).toBe(true);
   });
 });
 

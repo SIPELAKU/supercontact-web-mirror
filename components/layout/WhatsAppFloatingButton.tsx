@@ -5,10 +5,14 @@ import { usePathname } from 'next/navigation';
 import { Box, Typography } from '@mui/material';
 import WhatsAppIcon from '@mui/icons-material/WhatsApp';
 import { strings } from '@/lib/utils/strings';
+import { useLanguage } from '@/lib/context/LanguageContext';
 import { trackWhatsAppClick } from '@/lib/analytics/events';
 import { getWhatsAppLink } from '@/lib/utils/wa-link';
 
 const WhatsAppFloatingButton = () => {
+    // Re-render with `strings` when the language changes (its parent,
+    // AuthenticatedLayout, does not listen to it).
+    useLanguage();
     const pathname = usePathname();
 
     const handleWhatsAppClick = () => {

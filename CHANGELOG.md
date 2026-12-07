@@ -9,6 +9,54 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.161.0] - 2026-12-07
+
+### Detail Versi 1.161.0
+
+#### ✨ Fondasi Terjemahan Aplikasi: Teks di Server Component dan Bahasa Bawaan Indonesia
+
+- **Deskripsi:**
+  - **Latar belakang:** aplikasi diterjemahkan ke bahasa Indonesia sedikit demi sedikit, per modul. Sebelum mulai per modul, diperlukan cara menerjemahkan teks yang ditulis di server component tanpa mengubahnya menjadi client component dan tanpa membuat halaman statis menjadi dinamis.
+  - **Perubahan (tahap 2 dari penerjemahan bertahap):**
+    - Komponen kecil `<T k="..." />` untuk teks di dalam server component. Server hanya menulis kunci teks; komponen kecil ini menampilkan teksnya dalam bahasa yang dipilih dan langsung berganti saat bahasa diubah, tanpa reload dan tanpa request ke server. Halaman tetap server component dan tetap statis.
+    - Kunci teks diperiksa TypeScript: salah ketik kunci menjadi error saat build, bukan teks kosong di layar.
+    - Bahasa bawaan aplikasi untuk user yang belum pernah memilih menjadi **Indonesia**, sama dengan website publik. Ini baru berlaku setelah tombol bahasa aplikasi ditampilkan; selama tombol disembunyikan aplikasi tetap bahasa Inggris seperti sekarang.
+  - **Disembunyikan:** tombol bahasa aplikasi masih disembunyikan oleh `HIDDEN_FEATURES.languageSwitch` di `lib/config/featureFlags.ts`. Tidak ada yang berubah di layar aplikasi.
+  - **Technical Notes:**
+    - `components/i18n/T.tsx` (client) memakai `useT()` dan `lookup()`; hanya untuk halaman aplikasi. Website publik tetap memakai `lib/utils/strings.ts`, supaya HTML yang dibaca Google tetap bahasa Indonesia
+    - `lib/utils/language.ts`: tipe `TextKey` (semua kunci teks kamus kecuali nama menu) dan `lookup(dictionary, key)`; `appLanguage` mengembalikan `APP_LANGUAGE_WHILE_HIDDEN` selama tombol disembunyikan, selain itu pilihan user atau `DEFAULT_APP_LANGUAGE`
+    - `lib/constants/i18n/index.ts`: `DEFAULT_APP_LANGUAGE` = `id`, konstanta baru `APP_LANGUAGE_WHILE_HIDDEN` = `en`
+  - **Rilis:** aman naik ke mana pun selama flag masih `true`. Saat tombol nanti ditampilkan, user lama yang belum pernah memilih bahasa akan melihat aplikasi dalam bahasa Indonesia.
+
+#### 🐛 Halaman Home Tidak Ikut Berganti Bahasa
+
+- **Deskripsi:**
+  - **Masalah:** di halaman Home website publik, setelah tombol ID/EN di Navbar ditekan, Navbar dan Footer berganti bahasa tetapi tombol "Coba Gratis" di hero, teks tombol sticky, bagian "Masih ragu? Mulai dengan paket Gratis Sekarang!", dan "Dipercaya Oleh 1000+ Bisnis di Indonesia" tetap bahasa Indonesia. Halaman Price, Company, Produk, dan Solusi sudah benar.
+  - **Root Cause:** teks website publik dibaca dari objek `strings` saat render. `HomeClient` membaca objek itu tetapi tidak mendengarkan perubahan bahasa, dan induknya adalah server page, sehingga Home beserta `ClientLogos` dan `PricingTrial` di dalamnya tidak dirender ulang. Hal yang sama ada di tombol WhatsApp melayang (induknya `AuthenticatedLayout` juga tidak mendengarkan), walaupun teksnya kebetulan sama di kedua bahasa.
+  - **Perbaikan:** `HomeClient` dan `WhatsAppFloatingButton` kini memanggil `useLanguage()`, pola yang sudah dipakai `CTA` dan `FAQ`. Komponen lain yang membaca `strings` sudah ikut berganti lewat induknya (dicek satu per satu), jadi tidak diubah.
+  - **Impact:** semua teks Home berganti bersamaan dan tetap dalam bahasa yang dipilih saat pindah ke halaman lain. HTML yang dikirim server tidak berubah: tetap `lang="id"`, judul dan teks bahasa Indonesia, jadi SEO tidak terpengaruh.
+
+#### 💄 Nama Menu Sidebar dan Settings
+
+- **Deskripsi:**
+  - **Nama Inggris yang berubah (terlihat oleh semua user, karena aplikasi sekarang bahasa Inggris):**
+    - Sidebar › Sales: "Persetujuan Quotation" menjadi **Quotation Acceptance**.
+    - Menu Settings: "Setup Cepat" menjadi **Quick Setup**.
+  - **Nama Indonesia (hanya terlihat setelah tombol bahasa ditampilkan):** Leads = **Calon Klien**, Quotations = **Penawaran**, Quotation Acceptance = **Persetujuan Penawaran**, Data Intelligence = **Inteligen Data**, Support = **Bantuan**, Key People = **Tokoh Kunci**, Quick Setup = **Setup Cepat**. WhatsApp Marketing dan Email Marketing tetap sama di kedua bahasa.
+  - **Technical Notes:** nama Inggris di `lib/config/sidebarNav.ts` dan `lib/config/settingsNav.ts`; terjemahan di `navLabels` pada `lib/constants/i18n/id.ts` (kuncinya ikut diganti untuk dua nama Inggris yang berubah). Judul halaman Persetujuan Quotation dan Setup Cepat belum ikut berubah.
+
+#### 🐛 Nama Menu Sidebar Terpotong
+
+- **Deskripsi:**
+  - **Masalah:** menu induk di Sidebar tampil terpotong, misalnya "WhatsApp Marketing" terbaca "WhatsApp Marketin", tanpa tanda apa pun.
+  - **Root Cause:** teks menu induk (yang punya panah) dibatasi lebar tetap 140px untuk animasi buka/ciut Sidebar, padahal ruang yang tersedia di samping ikon dan panah sekitar 164px.
+  - **Perbaikan:** teks menu mengambil seluruh ruang yang tersedia; nama yang masih terlalu panjang diakhiri "…". Menu tanpa panah (sebelumnya dibatasi 180px) memakai aturan yang sama. Animasi buka/ciut Sidebar tetap.
+  - **Impact:** nama menu tampil utuh di kedua bahasa. Bug ini juga ada di mode Inggris sebelum terjemahan.
+
+- **🧪 Testing:** Vitest 4 tes baru (17 tes bahasa lulus; seluruhnya 1289 dari 1290 lulus, satu yang gagal adalah tes lama `themeSwitch` yang memang gagal selama flag itu `false` di dev). 1 dari 1 mutasi tertangkap (aplikasi tidak lagi Inggris selama tombol disembunyikan), dan 3 `@ts-expect-error` membuktikan kunci yang salah ketik, kunci grup, dan nama menu ditolak TypeScript. tsc bersih, lint bersih (memakai `next/core-web-vitals` saja). Chrome headless di dev server: sebelum perbaikan, setelah tombol EN ditekan, 5 dari 5 teks Home tetap Indonesia; sesudah perbaikan, 5 dari 5 teks Home berganti ke Inggris dan tetap Inggris setelah pindah ke `/price` lewat link. HTML server `/`, `/price`, `/company` identik dengan sebelum perubahan (`lang="id"`, judul dan seluruh teks sama). `<T>` belum dipakai di halaman mana pun; pengecekan di browser dilakukan saat halaman pertama memakainya. Tes manual: semua nama menu Sidebar dan Settings di kedua bahasa sudah dicek (lolos); tes Home, perpindahan halaman, dan HTML untuk Google belum.
+
+---
+
 ## [1.160.0] - 2026-12-03
 
 ### Detail Versi 1.160.0

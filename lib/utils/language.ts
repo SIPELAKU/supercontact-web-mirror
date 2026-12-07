@@ -4,6 +4,7 @@
 // saving it, and turning it into the language each side shows.
 
 import {
+  APP_LANGUAGE_WHILE_HIDDEN,
   DEFAULT_APP_LANGUAGE,
   DEFAULT_SITE_LANGUAGE,
   LANGUAGE_STORAGE_KEY,
@@ -40,10 +41,33 @@ export function siteLanguage(choice: Language | null): Language {
   return choice ?? DEFAULT_SITE_LANGUAGE;
 }
 
-/** The app: English while the switch is hidden, else the choice or English. */
+/** The app: English while the switch is hidden, else the choice or Indonesian. */
 export function appLanguage(choice: Language | null, switchHidden: boolean): Language {
-  if (switchHidden) return DEFAULT_APP_LANGUAGE;
+  if (switchHidden) return APP_LANGUAGE_WHILE_HIDDEN;
   return choice ?? DEFAULT_APP_LANGUAGE;
+}
+
+// Every text of the dictionary as a dotted path: "topbar.notifications",
+// "profileMenu.logout", ... Menu names are left out: they go through navLabel().
+type TextPaths<T, Prefix extends string = ""> = {
+  [K in keyof T & string]: T[K] extends string
+    ? `${Prefix}${K}`
+    : T[K] extends Record<string, unknown>
+      ? TextPaths<T[K], `${Prefix}${K}.`>
+      : never;
+}[keyof T & string];
+
+/** A key for <T k="..." />; a typo is a TypeScript error, not a blank on screen. */
+export type TextKey = TextPaths<Omit<Dictionary, "navLabels">>;
+
+/** The text under a dotted key, e.g. lookup(en, "topbar.notifications").
+ *  Falls back to the key itself, which TextKey should make impossible. */
+export function lookup(dictionary: Dictionary, key: TextKey): string {
+  let node: unknown = dictionary;
+  for (const part of key.split(".")) {
+    node = node && typeof node === "object" ? (node as Record<string, unknown>)[part] : undefined;
+  }
+  return typeof node === "string" ? node : key;
 }
 
 /** "Notifications, {count} unread" + { count: 3 } -> "Notifications, 3 unread".

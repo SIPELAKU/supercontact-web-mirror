@@ -68,7 +68,7 @@ export const sidebarNav: MenuSection[] = [
           // `quotations:approve` mirrors the gate on GET /quotations/approvals
           // exactly, so a Staff seller never sees the queue exists.
           {
-            name: "Persetujuan Quotation",
+            name: "Quotation Acceptance",
             path: "/sales/quotation/approvals",
             permission: "quotations:approve",
           },

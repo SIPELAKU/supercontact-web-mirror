@@ -40,7 +40,7 @@ export const settingsNav: SettingsRegistry = [
     // tenant needs and the place they return to after installing a blueprint,
     // to work through what was deliberately left switched off.
     id: "onboarding",
-    title: "Setup Cepat",
+    title: "Quick Setup",
     icon: Sparkles,
     path: "/settings/onboarding",
     permission: ["omnichannel:setup", "conversations:config:manage"],

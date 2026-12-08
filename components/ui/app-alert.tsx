@@ -10,6 +10,7 @@ import {
   X,
 } from "lucide-react";
 import React from "react";
+import { useT } from "@/lib/hooks/useT";
 
 export type AlertVariant = "success" | "failed" | "warning" | "info";
 
@@ -31,25 +32,21 @@ const variantConfig = {
     icon: CheckCircle2,
     bgClass: "bg-[#7BDD3E]", // Vibrant Green
     colorClass: "text-[#7BDD3E]",
-    defaultTitle: "Success",
   },
   failed: {
     icon: AlertCircle,
     bgClass: "bg-[#F34E4E]", // Vibrant Red
     colorClass: "text-[#F34E4E]",
-    defaultTitle: "Failed",
   },
   warning: {
     icon: AlertTriangle,
     bgClass: "bg-[#FFB02E]", // Vibrant Orange/Yellow
     colorClass: "text-[#FFB02E]",
-    defaultTitle: "Warning",
   },
   info: {
     icon: Info,
     bgClass: "bg-[#3AC7FF]", // Vibrant Blue
     colorClass: "text-[#3AC7FF]",
-    defaultTitle: "Info",
   },
 };
 
@@ -61,6 +58,7 @@ export function AppAlert({
   className,
   action,
 }: AppAlertProps) {
+  const { t } = useT();
   const config = variantConfig[variant];
   const Icon = config.icon;
 
@@ -80,7 +78,7 @@ export function AppAlert({
 
       <div className="flex flex-1 flex-col justify-center py-1">
         <h3 className="text-xl font-bold text-white leading-tight">
-          {title || config.defaultTitle}
+          {title || t.common.alert[variant]}
         </h3>
         {description && (
           <p className="mt-0.5 whitespace-pre-line text-base font-medium text-white/90">
@@ -107,7 +105,9 @@ export function AppAlert({
 
       {onClose && (
         <button
+          type="button"
           onClick={onClose}
+          aria-label={t.common.alert.close}
           className="ml-auto flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-white/80 hover:bg-white/20 hover:text-white transition-colors"
         >
           <X className="h-4 w-4" />

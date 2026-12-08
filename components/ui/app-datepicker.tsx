@@ -15,6 +15,8 @@ import { format, isSameDay, isWithinInterval, startOfDay } from "date-fns";
 import { Calendar as CalendarIcon, ChevronDown, X } from "lucide-react";
 import React, { useMemo, useState } from "react";
 import { themed } from "@/lib/constants/theme";
+import { useT } from "@/lib/hooks/useT";
+import { dateFnsLocale } from "@/lib/utils/dateFnsLocale";
 
 // --- Design Tokens ---
 // themed(): the light colour as is, a dark one in dark mode.
@@ -117,7 +119,7 @@ const CustomPickersDay = styled(PickersDay, {
 
 export const AppDatePicker: React.FC<AppDatePickerProps> = ({
   label,
-  placeholder = "Select date",
+  placeholder: placeholderProp,
   value,
   onChange,
   mode = "single",
@@ -129,6 +131,9 @@ export const AppDatePicker: React.FC<AppDatePickerProps> = ({
   minDate,
   maxDate,
 }) => {
+  const { t, language } = useT();
+  const text = t.common.datePicker;
+  const placeholder = placeholderProp ?? text.placeholder;
   const [anchorEl, setAnchorEl] = useState<HTMLDivElement | null>(null);
 
   const handleClick = (event: React.MouseEvent<HTMLDivElement>) => {
@@ -197,20 +202,23 @@ export const AppDatePicker: React.FC<AppDatePickerProps> = ({
   };
 
   const displayText = useMemo(() => {
+    // "07 Des 2026" in Indonesian, "07 Dec 2026" in English.
+    const locale = dateFnsLocale(language);
+    const show = (date: Date, pattern: string) => format(date, pattern, { locale });
     if (!value) return placeholder;
 
     if (mode === "single") {
       if (value instanceof Date) {
-        return format(value, "dd MMM yyyy");
+        return show(value, "dd MMM yyyy");
       }
       return placeholder;
     } else {
       const [start, end] = Array.isArray(value) ? value : [null, null];
       if (!start) return placeholder;
-      if (!end) return `${format(start, "dd MMM yyyy")} - ...`;
-      return `${format(start, "dd MMM")} - ${format(end, "dd MMM yyyy")}`;
+      if (!end) return `${show(start, "dd MMM yyyy")} - ...`;
+      return `${show(start, "dd MMM")} - ${show(end, "dd MMM yyyy")}`;
     }
-  }, [value, mode, placeholder]);
+  }, [value, mode, placeholder, language]);
 
   const hasValue = useMemo(() => {
     if (!value) return false;
@@ -259,6 +267,7 @@ export const AppDatePicker: React.FC<AppDatePickerProps> = ({
             <IconButton
               size="small"
               onClick={handleClear}
+              aria-label={text.clear}
               sx={{ p: 0.5, "&:hover": { color: "#EF4444" } }}
             >
               <X size={14} />
@@ -331,14 +340,14 @@ export const AppDatePicker: React.FC<AppDatePickerProps> = ({
           {mode === "range" && (
             <Box className="px-4 pb-3 flex justify-between items-center border-t border-gray-100 pt-3">
               <Typography variant="caption" color="textSecondary">
-                Select start and end date
+                {text.rangeHint}
               </Typography>
               <MuiButton
                 size="small"
                 onClick={handleClose}
                 sx={{ textTransform: "none", fontWeight: 600 }}
               >
-                Done
+                {text.done}
               </MuiButton>
             </Box>
           )}

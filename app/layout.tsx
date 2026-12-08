@@ -100,15 +100,17 @@ export default function RootLayout({
         className={`${poppins.className} antialiased min-h-screen bg-white`}
       >
         <GoogleAnalytics />
-        <Toaster
-          position="top-right"
-          containerStyle={{
-            zIndex: 100000,
-          }}
-        />
         <ThemeModeProvider>
           <AppThemeProvider>
             <LanguageProvider>
+              {/* Inside LanguageProvider: notify() toasts render AppAlert, whose
+                  default titles ("Failed"...) follow the chosen language. */}
+              <Toaster
+                position="top-right"
+                containerStyle={{
+                  zIndex: 100000,
+                }}
+              />
               <AuthProvider>
                 {children}
               </AuthProvider>

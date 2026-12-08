@@ -3,6 +3,7 @@
 import React from "react";
 import ReactDOM from "react-dom";
 import { AppButton } from "./app-button";
+import { useT } from "@/lib/hooks/useT";
 
 export interface ConfirmationOptions {
     title: string;
@@ -91,7 +92,7 @@ export const ConfirmationPopup: React.FC<ConfirmationPopupProps> = ({
     title,
     description,
     confirmText,
-    cancelText = "Cancel",
+    cancelText,
     variant = "danger",
     isLoading = false,
     children,
@@ -101,9 +102,15 @@ export const ConfirmationPopup: React.FC<ConfirmationPopupProps> = ({
         e.stopPropagation();
     };
 
+    const { t } = useT();
+    const resolvedCancelText = cancelText ?? t.common.confirm.cancel;
     const resolvedConfirmText =
         confirmText ??
-        (variant === "danger" ? "Delete" : variant === "discard" ? "Discard" : "Confirm");
+        (variant === "danger"
+            ? t.common.confirm.delete
+            : variant === "discard"
+                ? t.common.confirm.discard
+                : t.common.confirm.confirm);
 
     const getTitleColor = () => {
         switch (variant) {
@@ -185,7 +192,7 @@ export const ConfirmationPopup: React.FC<ConfirmationPopupProps> = ({
                                 disabled={isLoading}
                                 className="min-w-[100px]"
                             >
-                                {cancelText}
+                                {resolvedCancelText}
                             </AppButton>
                             <AppButton
                                 variantStyle={getButtonVariant()}

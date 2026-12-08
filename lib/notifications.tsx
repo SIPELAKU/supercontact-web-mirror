@@ -41,7 +41,8 @@ export const notify = {
   success: (title?: string, options?: ToastOptions) =>
     showNotification("success", title, options),
   error: (title?: string, options?: ToastOptions) =>
-    showNotification("failed", title || "Failed", options),
+    // No title: AppAlert shows "Failed" in the chosen language.
+    showNotification("failed", title, options),
   warning: (title?: string, options?: ToastOptions) =>
     showNotification("warning", title, options),
   info: (title?: string, options?: ToastOptions) =>

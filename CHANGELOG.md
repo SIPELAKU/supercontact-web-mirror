@@ -9,6 +9,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.163.0] - 2026-12-08
+
+### Detail Versi 1.163.0
+
+#### ✨ Komponen Bersama dalam Bahasa Indonesia dan Inggris (L2b)
+
+- **Deskripsi:**
+  - **Latar belakang:** potongan kecil yang dipakai banyak halaman sekaligus (kalender, pop-up konfirmasi, tombol tutup dialog, tombol kembali, dan sebagainya). Diterjemahkan sekali, semua halaman yang memakainya ikut berganti bahasa. Tabel (SuperTable) sengaja belum disentuh; dikerjakan di branch terpisah.
+  - **Perubahan (hanya teks bawaan; teks yang dikirim halaman sendiri tetap sampai modulnya diterjemahkan):**
+    - **Kalender (semua date picker MUI di aplikasi):** nama bulan dan hari, tombol bulan sebelumnya/berikutnya, dan tombol bawaan (Batal, Hapus, Hari ini) mengikuti bahasa.
+    - **AppDatePicker:** tanggal terpilih "07 Des 2026" / "07 Dec 2026", teks bawaan "Pilih tanggal", "Pilih tanggal mulai dan akhir", tombol "Selesai"; tombol hapus tanggal kini punya label untuk pembaca layar.
+    - **Pop-up konfirmasi:** tombol bawaan Batal / Hapus / Buang / Konfirmasi.
+    - **AppDialog:** tooltip Perbesar / Pulihkan / Tutup.
+    - **Notifikasi (AppAlert):** judul bawaan Berhasil / Gagal / Peringatan / Info; tombol tutup kini punya label untuk pembaca layar dan `type="button"` (sebelumnya bisa ikut mengirim form bila notifikasi berada di dalam form).
+    - **Tombol kembali:** tooltip "Kembali".
+    - **Ikon aksi tabel lama:** tooltip Ubah / Hapus / Lihat / Duplikat / Kirim Ulang / Hentikan.
+    - **Kotak pilihan dengan pencarian (AppAutocomplete):** "Tidak ada pilihan", "Memuat…", Hapus / Buka / Tutup.
+    - **Daftar error validasi API:** "Lihat Semua {n} Error", "Detail Error Validasi", "Ditemukan {n} masalah validasi…".
+  - **Yang terlihat berubah selama tombol bahasa disembunyikan:** tidak ada. Teks Inggris sama persis dengan sebelumnya; kalender bahasa Inggris memakai teks bawaan MUI seperti sebelumnya.
+  - **Technical Notes:**
+    - Grup `common` di `lib/constants/i18n/en.ts` dan `id.ts`
+    - `components/providers/MuiLocalizationProvider.tsx`: `adapterLocale` dari `dateFnsLocale(language)`; `localeText` Indonesia dibuat dari kamus (MUI X 6 tidak punya paket bahasa Indonesia), bahasa Inggris tanpa `localeText`
+    - `lib/utils/dateFnsLocale.ts` (baru): `id` / `enUS` dari `date-fns/locale`, terpisah dari `language.ts` supaya situs publik tidak memuat locale date-fns
+    - `app/layout.tsx`: `<Toaster>` dipindah ke dalam `LanguageProvider`, karena toast `notify()` merender `AppAlert` yang kini membaca bahasa (di luar provider `useLanguage()` melempar error). `notify.error` tanpa judul tidak lagi mengirim "Failed"; judulnya diisi `AppAlert`
+    - `DraftNotice` tidak dipakai di halaman mana pun, jadi tidak diterjemahkan
+    - Tidak diubah: date picker yang memasang `LocalizationProvider` sendiri (AddTaskModal, AddNote, EditNote dengan `enGB`; CompanyProfileClient), ikut modulnya masing-masing
+  - **Rilis:** aman naik ke mana pun.
+
+- **🧪 Testing:** Vitest 3 tes baru (`lib/utils/dateFnsLocale.test.ts`: "07 Des 2026" / "07 Dec 2026", bahasa Inggris sama dengan bawaan date-fns sebelumnya, nama bulan/hari kalender); seluruhnya 1292 dari 1294 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch` yang memang gagal selama kedua flag `false` di dev. tsc bersih, lint bersih (`next/core-web-vitals`). HTML server `/`, `/price`, `/company` identik dengan sebelum perubahan (`lang="id"`, teks sama) setelah `<Toaster>` dipindah. Tes browser halaman aplikasi butuh login, jadi belum dilakukan otomatis; tes manual belum.
+
+---
+
 ## [1.162.0] - 2026-12-08
 
 ### Detail Versi 1.162.0

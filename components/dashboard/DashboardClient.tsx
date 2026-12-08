@@ -16,13 +16,16 @@ import {
   type TopDealItem
 } from "@/lib/api/sales-dashboard";
 import { formatRupiah } from "@/lib/helper/currency";
+import { useT } from "@/lib/hooks/useT";
+import { dateLocale, formatText } from "@/lib/utils/language";
+import type { Language } from "@/lib/constants/i18n";
 import { darkChip, darkTint, themed } from "@/lib/constants/theme";
 import ProductPerformanceDetailModal from "@/components/dashboard/ProductPerformanceDetailModal";
 import { AppButton } from "@/components/ui/app-button";
 import {
   DEFAULT_PRODUCT_RANGE,
-  PRODUCT_RANGE_OPTIONS,
   productChartRows,
+  productRangeOptions,
   productRangeParams,
   type ProductChartRow,
   type ProductRange,
@@ -68,8 +71,8 @@ function toDateStr(d: Date): string {
   return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 }
 
-function formatDisplayDate(dateStr: string): string {
-  return new Date(dateStr).toLocaleDateString("id-ID", {
+function formatDisplayDate(dateStr: string, language: Language): string {
+  return new Date(dateStr).toLocaleDateString(dateLocale(language), {
     day: "numeric",
     month: "long",
     year: "numeric",
@@ -87,14 +90,17 @@ function getStatusStyle(status: string): { color: string; bg: string } {
 
 // Product Performance bar tooltip: the units sold and the Won deals.
 function ProductTooltip({ active, payload }: { active?: boolean; payload?: Array<{ payload: ProductChartRow }> }) {
+  const { t } = useT();
   const row = active ? payload?.[0]?.payload : undefined;
   if (!row) return null;
   const units = new Intl.NumberFormat("id-ID").format(row.quantity);
   return (
     <Box sx={{ bgcolor: themed("surface", "white"), border: `1px solid ${themed("line", "#e5e7eb")}`, borderRadius: "8px", px: 1.5, py: 1, fontSize: 12 }}>
       <Typography fontSize={12} fontWeight={600} mb={0.5}>{row.fullName}</Typography>
-      <Typography fontSize={12}>Sold: {units} {row.quantity === 1 ? "unit" : "units"}</Typography>
-      <Typography fontSize={12} color="text.secondary">Won deals: {row.deals}</Typography>
+      <Typography fontSize={12}>
+        {formatText(row.quantity === 1 ? t.dashboard.soldOne : t.dashboard.soldMany, { count: units })}
+      </Typography>
+      <Typography fontSize={12} color="text.secondary">{formatText(t.dashboard.wonDeals, { count: row.deals })}</Typography>
     </Box>
   );
 }
@@ -102,6 +108,7 @@ function ProductTooltip({ active, payload }: { active?: boolean; payload?: Array
 // ── Component ───────────────────────────────────────────────────────────
 
 export default function DashboardClient() {
+  const { t, language } = useT();
   // ─── Filter state ─────────────────────────────────────────────────
   const [dateFrom, setDateFrom] = useState<Date | null>(null);
   const [dateTo, setDateTo] = useState<Date | null>(null);
@@ -116,6 +123,8 @@ export default function DashboardClient() {
 
   // ─── UI state ─────────────────────────────────────────────────────
   const [loading, setLoading] = useState(true);
+  // The API's message; "" when it gave none (shown as t.dashboard.loadFailed,
+  // so it follows a language change). null = no error.
   const [error, setError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
   // Funnel independent filter
@@ -189,7 +198,7 @@ export default function DashboardClient() {
       // Handle errors if any
       const errs = [summaryRes, funnelRes, ...(productsRes ? [productsRes] : []), topDealsRes]
         .filter((r) => !r.success)
-        .map((r) => r.error?.message || "Unknown error");
+        .map((r) => r.error?.message || "");
 
       if (errs.length > 0) {
         console.warn("Some dashboard parts failed:", errs);
@@ -197,11 +206,7 @@ export default function DashboardClient() {
       }
     } catch (err: any) {
       console.error("Dashboard fetch error:", err);
-      setError(
-        err?.response?.data?.error?.message ||
-        err?.message ||
-        "Gagal memuat data dashboard"
-      );
+      setError(err?.response?.data?.error?.message || err?.message || "");
     } finally {
       setLoading(false);
       setProductsLoading(false);
@@ -341,13 +346,14 @@ export default function DashboardClient() {
     { prospect: 0, qualified: 0, negotiation: 0, proposal: 0, closed_won: 0, closed_lost: 0 }
   );
 
+  const stages = t.dashboard.stages;
   const funnelChartData = [
-    { stage: "Prospect", count: funnelAgg.prospect },
-    { stage: "Qualified", count: funnelAgg.qualified },
-    { stage: "Negotiation", count: funnelAgg.negotiation },
-    { stage: "Proposal", count: funnelAgg.proposal },
-    { stage: "Closed - Won", count: funnelAgg.closed_won },
-    { stage: "Closed - Lost", count: funnelAgg.closed_lost },
+    { stage: stages.prospect, count: funnelAgg.prospect },
+    { stage: stages.qualified, count: funnelAgg.qualified },
+    { stage: stages.negotiation, count: funnelAgg.negotiation },
+    { stage: stages.proposal, count: funnelAgg.proposal },
+    { stage: stages.closedWon, count: funnelAgg.closed_won },
+    { stage: stages.closedLost, count: funnelAgg.closed_lost },
   ];
 
   const productChartData = productChartRows(products);
@@ -356,7 +362,7 @@ export default function DashboardClient() {
   const statCards: UserStatType[] = summary
     ? [
       {
-        title: "Total Sales Value",
+        title: t.dashboard.totalSalesValue,
         stats: (() => {
           const val = formatRupiah(summary.total_sales_value);
           return val.length > 18 ? (
@@ -372,20 +378,20 @@ export default function DashboardClient() {
         avatarBgColor: "#e6e7ff",
         trend: summary.total_sales_growth.trend === "down" ? "negative" : "positive",
         trendNumber: `${Math.abs(summary.total_sales_growth.percent).toFixed(0)}%`,
-        subtitle: "vs Last period",
+        subtitle: t.dashboard.vsLastPeriod,
       },
       {
-        title: "Top Deals Value",
-        stats: `${summary.top_deals_count} Deals`,
+        title: t.dashboard.topDealsValue,
+        stats: formatText(t.dashboard.dealsCount, { count: summary.top_deals_count }),
         avatarIcon: UserRoundCheck,
         avatarColor: "#72e128",
         avatarBgColor: "#e8fadc",
         trend: summary.top_deals_growth.trend === "down" ? "negative" : "positive",
-        trendNumber: `${Math.abs(summary.top_deals_growth.percent).toFixed(0)} Deals`,
-        subtitle: "vs Last period",
+        trendNumber: formatText(t.dashboard.dealsCount, { count: Math.abs(summary.top_deals_growth.percent).toFixed(0) }),
+        subtitle: t.dashboard.vsLastPeriod,
       },
       {
-        title: "Average Deal Size",
+        title: t.dashboard.averageDealSize,
         stats: (() => {
           const val = formatRupiah(summary.average_deal_size);
           return val.length > 18 ? (
@@ -401,18 +407,10 @@ export default function DashboardClient() {
         avatarBgColor: "#fef3dc",
         trend: summary.average_deal_growth.trend === "down" ? "negative" : "positive",
         trendNumber: `${Math.abs(summary.average_deal_growth.percent).toFixed(0)}%`,
-        subtitle: "vs Last period",
+        subtitle: t.dashboard.vsLastPeriod,
       },
     ]
     : [];
-
-  // Period label for display
-  const periodLabel =
-    dateFrom && dateTo
-      ? `${toDateStr(dateFrom)} - ${toDateStr(dateTo)}`
-      : quickFilter === "last30"
-        ? "Last 30 days"
-        : "This Month";
 
   // ═════════════════════════════ RENDER ═════════════════════════════
 
@@ -422,7 +420,7 @@ export default function DashboardClient() {
       <Card sx={{ borderRadius: "16px", mb: 3, boxShadow: "0 4px 20px rgba(0,0,0,0.05)" }}>
         <CardContent sx={{ p: 3, "&:last-child": { pb: 3 } }}>
           <Typography variant="h6" fontWeight="bold" sx={{ mb: 2 }}>
-            Filters
+            {t.dashboard.filters}
           </Typography>
 
           <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
@@ -434,7 +432,7 @@ export default function DashboardClient() {
                   value={[dateFrom, dateTo]}
                   isBgWhite
                   onChange={handleDateChange}
-                  placeholder="Select By Date Range"
+                  placeholder={t.dashboard.selectDateRange}
                   label=""
                   maxDate={new Date()}
                 // AppDatePicker height is managed via minHeight: 48px in its style
@@ -444,7 +442,7 @@ export default function DashboardClient() {
                 <AppSelect
                   value={exportFormat}
                   onChange={(e: any) => setExportFormat(e.target.value as string)}
-                  placeholder="Select Format"
+                  placeholder={t.dashboard.selectFormat}
                   isBgWhite
                   options={[
                     { label: "CSV", value: "csv" },
@@ -478,7 +476,7 @@ export default function DashboardClient() {
                   "&:hover": { borderColor: themed("muted", "#9CA3AF"), bgcolor: themed("raised", "#f9fafb") },
                 }}
               >
-                Export
+                {t.dashboard.export}
               </Button>
 
               <Tabs
@@ -497,8 +495,8 @@ export default function DashboardClient() {
                 }}
               >
                 {[
-                  { label: "Last 30 days", value: "last30" },
-                  { label: "This Month", value: "thisMonth" },
+                  { label: t.dashboard.last30Days, value: "last30" },
+                  { label: t.dashboard.thisMonth, value: "thisMonth" },
                 ].map((tab) => (
                   <Tab
                     key={tab.value}
@@ -534,10 +532,10 @@ export default function DashboardClient() {
         <Card sx={{ mb: 3, borderRadius: "16px", border: "1px solid #fecaca", bgcolor: "#fef2f2", ".dark &": { borderColor: darkTint("#EF4444", 40), bgcolor: darkTint("#EF4444", 12) } }}>
           <CardContent sx={{ p: 2, "&:last-child": { pb: 2 } }}>
             <Typography color="error" variant="body2">
-              ⚠️ {error}
+              ⚠️ {error || t.dashboard.loadFailed}
             </Typography>
             <Button size="small" onClick={() => fetchAll()} sx={{ mt: 1, textTransform: "none" }}>
-              Coba lagi
+              {t.dashboard.tryAgain}
             </Button>
           </CardContent>
         </Card>
@@ -567,9 +565,11 @@ export default function DashboardClient() {
         <CardContent sx={{ p: 3 }}>
           <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
             <Box>
-              <Typography variant="h6" fontWeight="bold">Sales Funnel</Typography>
+              <Typography variant="h6" fontWeight="bold">{t.dashboard.salesFunnel}</Typography>
               <Typography variant="body2" color="text.secondary">
-                Daily sales performance ({funnelView === "weekly" ? "Weekly" : "Monthly"})
+                {formatText(t.dashboard.funnelSubtitle, {
+                  view: funnelView === "weekly" ? t.dashboard.weekly : t.dashboard.monthly,
+                })}
               </Typography>
             </Box>
             <Tabs
@@ -584,8 +584,8 @@ export default function DashboardClient() {
               }}
             >
               {[
-                { label: "Weekly", value: "weekly" },
-                { label: "Monthly", value: "monthly" },
+                { label: t.dashboard.weekly, value: "weekly" },
+                { label: t.dashboard.monthly, value: "monthly" },
               ].map((tab) => (
                 <Tab
                   key={tab.value}
@@ -618,7 +618,7 @@ export default function DashboardClient() {
               </Box>
             ) : safeFunnelPeriods.length === 0 ? (
               <Box display="flex" justifyContent="center" alignItems="center" height="100%">
-                <Typography color="text.secondary">No funnel data available</Typography>
+                <Typography color="text.secondary">{t.dashboard.noFunnelData}</Typography>
               </Box>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
@@ -626,7 +626,7 @@ export default function DashboardClient() {
                   <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
                   <XAxis dataKey="stage" axisLine={false} tickLine={false} tick={{ fontSize: 11, fill: "#666" }} angle={-20} textAnchor="end" height={60} />
                   <YAxis axisLine={false} tickLine={false} tick={{ fontSize: 12, fill: "#666" }} allowDecimals={false} />
-                  <RechartsTooltip formatter={(value: number) => [value, "Count"]} contentStyle={{ borderRadius: 8, border: "1px solid #e5e7eb" }} />
+                  <RechartsTooltip formatter={(value: number) => [value, t.dashboard.count]} contentStyle={{ borderRadius: 8, border: "1px solid #e5e7eb" }} />
                   <Bar dataKey="count" fill="#4fd1c5" radius={[4, 4, 0, 0]} maxBarSize={60} />
                 </BarChart>
               </ResponsiveContainer>
@@ -640,8 +640,8 @@ export default function DashboardClient() {
         <CardContent sx={{ p: 3 }}>
           <Box display="flex" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={2} mb={3}>
             <Box>
-              <Typography variant="h6" fontWeight="bold">Product Performance</Typography>
-              <Typography variant="body2" color="text.secondary">Units sold in Won deals</Typography>
+              <Typography variant="h6" fontWeight="bold">{t.dashboard.productPerformance}</Typography>
+              <Typography variant="body2" color="text.secondary">{t.dashboard.productSubtitle}</Typography>
             </Box>
             <Box display="flex" alignItems="center" flexWrap="wrap" gap={1.5}>
               <Box width={180}>
@@ -649,7 +649,7 @@ export default function DashboardClient() {
                   value={productRange}
                   onChange={(e: any) => setProductRange(e.target.value as ProductRange)}
                   isBgWhite
-                  options={PRODUCT_RANGE_OPTIONS}
+                  options={productRangeOptions(t.dashboard.productRanges)}
                   // Same height as the date picker beside it
                   height="48px"
                 />
@@ -658,7 +658,7 @@ export default function DashboardClient() {
                 <Box width={250}>
                   <AppDatePicker
                     mode="range"
-                    placeholder="Select date range"
+                    placeholder={t.dashboard.selectProductDateRange}
                     isBgWhite
                     value={[productDateFrom, productDateTo]}
                     maxDate={new Date()}
@@ -678,7 +678,7 @@ export default function DashboardClient() {
                   setProductDetailOpen(true);
                 }}
               >
-                Detail
+                {t.dashboard.detail}
               </AppButton>
             </Box>
           </Box>
@@ -696,7 +696,7 @@ export default function DashboardClient() {
             </Box>
           ) : productChartData.length === 0 ? (
             <Box display="flex" justifyContent="center" alignItems="center" height={200}>
-              <Typography color="text.secondary">No product data available</Typography>
+              <Typography color="text.secondary">{t.dashboard.noProductData}</Typography>
             </Box>
           ) : (
             <Box sx={{ height: Math.max(productChartData.length * 45, 200) }}>
@@ -724,8 +724,8 @@ export default function DashboardClient() {
       <Card sx={{ borderRadius: "16px", mb: 3, boxShadow: "0 4px 20px rgba(0,0,0,0.05)" }}>
         <CardContent sx={{ p: 3 }}>
           <Box mb={2}>
-            <Typography variant="h6" fontWeight="bold">Top Deal</Typography>
-            <Typography variant="body2" color="text.secondary">Top 5 by Value</Typography>
+            <Typography variant="h6" fontWeight="bold">{t.dashboard.topDeal}</Typography>
+            <Typography variant="body2" color="text.secondary">{t.dashboard.topDealSubtitle}</Typography>
           </Box>
 
           {loading ? (
@@ -734,14 +734,20 @@ export default function DashboardClient() {
             </Box>
           ) : topDeals.length === 0 ? (
             <Box display="flex" justifyContent="center" alignItems="center" height={200}>
-              <Typography color="text.secondary">No deals data available</Typography>
+              <Typography color="text.secondary">{t.dashboard.noDealsData}</Typography>
             </Box>
           ) : (
             <TableContainer>
               <Table>
                 <TableHead>
                   <TableRow sx={{ bgcolor: themed("tint", "#EEF2FD") }}>
-                    {["Date", "Salesperson", "Customer", "Deal Value", "Status"].map((h) => (
+                    {[
+                      t.dashboard.columns.date,
+                      t.dashboard.columns.salesperson,
+                      t.dashboard.columns.customer,
+                      t.dashboard.columns.dealValue,
+                      t.dashboard.columns.status,
+                    ].map((h) => (
                       <TableCell key={h} sx={{ fontWeight: 600, color: themed("text", "#374151"), fontSize: "13px" }}>
                         {h}
                       </TableCell>
@@ -753,7 +759,7 @@ export default function DashboardClient() {
                     const st = getStatusStyle(deal.status);
                     return (
                       <TableRow key={i} sx={{ "&:hover": { bgcolor: themed("raised", "#f8f9fa") } }}>
-                        <TableCell><Typography variant="body2" fontSize="13px">{formatDisplayDate(deal.date)}</Typography></TableCell>
+                        <TableCell><Typography variant="body2" fontSize="13px">{formatDisplayDate(deal.date, language)}</Typography></TableCell>
                         <TableCell><Typography variant="body2" fontSize="13px">{deal.salesperson}</Typography></TableCell>
                         <TableCell><Typography variant="body2" fontSize="13px">{deal.customer || "-"}</Typography></TableCell>
                         <TableCell><Typography variant="body2" fontSize="13px" fontWeight={500}>{formatRupiah(deal.deal_value)}</Typography></TableCell>

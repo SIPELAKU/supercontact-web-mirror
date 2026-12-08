@@ -99,7 +99,8 @@ export interface FilterBarProps {
 }
 
 export interface BreadcrumbItem {
-  label: string;
+  /** Text, or <T k="..." /> from a server page. */
+  label: React.ReactNode;
   href?: string;
 }
 

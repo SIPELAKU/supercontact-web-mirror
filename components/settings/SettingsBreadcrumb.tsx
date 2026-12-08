@@ -31,7 +31,7 @@ function useResolvedHref(href?: string) {
   return resolved;
 }
 
-function BreadcrumbLink({ href, label }: { href: string; label: string }) {
+function BreadcrumbLink({ href, label }: { href: string; label: React.ReactNode }) {
   const resolved = useResolvedHref(href);
   return (
     <Link href={resolved ?? href} className="hover:text-gray-700 hover:underline">

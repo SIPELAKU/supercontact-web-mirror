@@ -78,6 +78,12 @@ export function formatText(text: string, values: Record<string, string | number>
   );
 }
 
+/** The locale dates are written in for a language: "7 Desember 2026" in
+ *  Indonesian, "December 7, 2026" in English. Amounts and Rupiah keep id-ID. */
+export function dateLocale(language: Language): string {
+  return language === "id" ? "id-ID" : "en-US";
+}
+
 /** A Sidebar or Settings menu name in the dictionary's language; the English
  *  name itself when there is no entry. */
 export function navLabel(dictionary: Dictionary, name: string): string {

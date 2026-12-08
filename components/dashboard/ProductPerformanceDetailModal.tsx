@@ -11,8 +11,9 @@ import { SuperTable } from "@/components/ui/super-table";
 import type { MRT_ColumnDef } from "@/components/ui/super-table/types";
 import type { ProductItem } from "@/lib/api/sales-dashboard";
 import { useProductPerformancePage } from "@/lib/hooks/useSalesDashboard";
+import { useT } from "@/lib/hooks/useT";
 import {
-  PRODUCT_RANGE_OPTIONS,
+  productRangeOptions,
   productRangeParams,
   productTableTotal,
   type ProductRange,
@@ -39,6 +40,8 @@ export default function ProductPerformanceDetailModal({
   initialRange,
   initialCustom,
 }: ProductPerformanceDetailModalProps) {
+  const { t } = useT();
+  const text = t.dashboard.detailModal;
   const [range, setRange] = useState<ProductRange>(initialRange);
   const [custom, setCustom] = useState<[Date | null, Date | null]>(initialCustom);
   const [page, setPage] = useState(1);
@@ -51,29 +54,29 @@ export default function ProductPerformanceDetailModal({
   // Per product: units sold and Won deals only.
   const columns = useMemo<MRT_ColumnDef<ProductItem>[]>(
     () => [
-      { accessorKey: "product_name", header: "Product" },
+      { accessorKey: "product_name", header: text.product },
       {
         accessorKey: "quantity_sold",
-        header: "Units Sold",
+        header: text.unitsSold,
         Cell: ({ cell }) => formatCount(cell.getValue<number>()),
       },
       {
         accessorKey: "total_deals",
-        header: "Won Deals",
+        header: text.wonDeals,
         Cell: ({ cell }) => formatCount(cell.getValue<number>()),
       },
     ],
-    []
+    [text]
   );
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth PaperProps={{ sx: { borderRadius: "12px" } }}>
       <DialogTitle sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 2, p: 3 }}>
         <Box>
-          <Typography variant="h6" fontWeight="bold">Product Performance</Typography>
-          <Typography variant="body2" color="text.secondary">Units sold in Won deals</Typography>
+          <Typography variant="h6" fontWeight="bold">{t.dashboard.productPerformance}</Typography>
+          <Typography variant="body2" color="text.secondary">{t.dashboard.productSubtitle}</Typography>
         </Box>
-        <IconButton onClick={onClose} size="small" aria-label="Close">
+        <IconButton onClick={onClose} size="small" aria-label={text.close}>
           <X className="w-5 h-5" />
         </IconButton>
       </DialogTitle>
@@ -88,7 +91,7 @@ export default function ProductPerformanceDetailModal({
                 setPage(1);
               }}
               isBgWhite
-              options={PRODUCT_RANGE_OPTIONS}
+              options={productRangeOptions(t.dashboard.productRanges)}
               // Same height as the date picker beside it
               height="48px"
             />
@@ -97,7 +100,7 @@ export default function ProductPerformanceDetailModal({
             <Box width={250}>
               <AppDatePicker
                 mode="range"
-                placeholder="Select date range"
+                placeholder={t.dashboard.selectProductDateRange}
                 isBgWhite
                 value={custom}
                 maxDate={new Date()}
@@ -140,8 +143,8 @@ export default function ProductPerformanceDetailModal({
           renderEmptyState={() => (
             <EmptyState
               icon={Package}
-              title="No products sold"
-              description="No product was sold in Won deals in this period."
+              title={text.emptyTitle}
+              description={text.emptyDescription}
             />
           )}
           features={{

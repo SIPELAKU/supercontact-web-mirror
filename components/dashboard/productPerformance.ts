@@ -10,14 +10,21 @@ export const PRODUCT_CHART_TOP = 4;
 
 export type ProductRange = "all" | "this_month" | "last_3_months" | "last_6_months" | "last_1_year" | "custom";
 
-export const PRODUCT_RANGE_OPTIONS: { value: ProductRange; label: string }[] = [
-  { value: "all", label: "All time" },
-  { value: "this_month", label: "This month" },
-  { value: "last_3_months", label: "Last 3 months" },
-  { value: "last_6_months", label: "Last 6 months" },
-  { value: "last_1_year", label: "Last 1 year" },
-  { value: "custom", label: "Custom range" },
+/** The period choices in the order they are offered. */
+export const PRODUCT_RANGES: ProductRange[] = [
+  "all",
+  "this_month",
+  "last_3_months",
+  "last_6_months",
+  "last_1_year",
+  "custom",
 ];
+
+/** The period choices with their names in the chosen language
+ *  (t.dashboard.productRanges); a missing name is a TypeScript error. */
+export function productRangeOptions(labels: Record<ProductRange, string>): { value: ProductRange; label: string }[] {
+  return PRODUCT_RANGES.map((value) => ({ value, label: labels[value] }));
+}
 
 export const DEFAULT_PRODUCT_RANGE: ProductRange = "this_month";
 

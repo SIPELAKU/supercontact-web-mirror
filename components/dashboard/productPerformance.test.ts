@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { ProductItem } from '@/lib/api/sales-dashboard';
+import { DICTIONARIES } from '@/lib/constants/i18n';
 import {
   PRODUCT_CHART_TOP,
-  PRODUCT_RANGE_OPTIONS,
+  PRODUCT_RANGES,
   productChartRows,
+  productRangeOptions,
   productRangeParams,
   productTableTotal,
 } from './productPerformance';
@@ -12,10 +14,14 @@ import {
 const now = new Date(2026, 9, 28, 15, 0, 0);
 
 describe('productRangeParams (Product Performance filter)', () => {
-  it('offers All time, the presets and Custom range', () => {
-    expect(PRODUCT_RANGE_OPTIONS.map((o) => o.label)).toEqual([
+  it('offers All time, the presets and Custom range, named in each language', () => {
+    expect(productRangeOptions(DICTIONARIES.en.dashboard.productRanges).map((o) => o.label)).toEqual([
       'All time', 'This month', 'Last 3 months', 'Last 6 months', 'Last 1 year', 'Custom range',
     ]);
+    expect(productRangeOptions(DICTIONARIES.id.dashboard.productRanges).map((o) => o.label)).toEqual([
+      'Semua Waktu', 'Bulan Ini', '3 Bulan Terakhir', '6 Bulan Terakhir', '1 Tahun Terakhir', 'Rentang Khusus',
+    ]);
+    expect(productRangeOptions(DICTIONARIES.id.dashboard.productRanges).map((o) => o.value)).toEqual(PRODUCT_RANGES);
   });
 
   it('sends no dates for All time', () => {

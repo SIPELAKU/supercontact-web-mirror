@@ -6,7 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 // The breadcrumb links resolve through the list cursor (see useResolvedHref).
-function BreadcrumbLink({ href, label }: { href: string; label: string }) {
+function BreadcrumbLink({ href, label }: { href: string; label: React.ReactNode }) {
   const resolved = useResolvedHref(href);
   return (
     <Link

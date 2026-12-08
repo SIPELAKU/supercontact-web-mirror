@@ -9,6 +9,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.162.0] - 2026-12-08
+
+### Detail Versi 1.162.0
+
+#### ✨ Halaman Dashboard dalam Bahasa Indonesia dan Inggris
+
+- **Deskripsi:**
+  - **Latar belakang:** halaman pertama yang isinya ikut berganti bahasa (langkah M1 dari penerjemahan bertahap). Sebelumnya hanya Sidebar, menu Settings, dan Topbar yang berganti.
+  - **Perubahan:**
+    - Semua teks Dashboard berganti bahasa: judul dan breadcrumb, kartu Filters, tombol Export, pilihan periode, tiga kartu statistik, Sales Funnel (judul, tab, nama tahap, tooltip), Product Performance (judul, pilihan periode, tooltip, tombol Detail), tabel Top Deal, pesan kosong, dan pesan gagal memuat.
+    - Modal Detail Product Performance: judul, pilihan periode, kolom tabel, pesan kosong, tombol tutup.
+    - Istilah Indonesia: Dasbor (judul halaman; bentuk baku KBBI), Filter, Ekspor, 30 Hari Terakhir, Bulan Ini, Total Nilai Penjualan, Nilai Deal Teratas, Rata-rata Nilai Deal, vs periode sebelumnya, Funnel Penjualan, Mingguan/Bulanan, Prospek, Terkualifikasi, Negosiasi, Proposal, Performa Produk, Deal Teratas, Tanggal, Sales, Pelanggan, Nilai Deal, Unit Terjual. "Deal", "Won/Lost", dan "Closed - Won/Lost" tetap, sama dengan istilah Pipeline.
+    - Judul halaman memakai `<T>` untuk pertama kali: halaman tetap server component dan tetap statis.
+  - **Yang terlihat berubah selama tombol bahasa disembunyikan (aplikasi bahasa Inggris):**
+    - Tanggal di tabel Top Deal sekarang mengikuti bahasa: "December 7, 2026" di bahasa Inggris (sebelumnya selalu "7 Desember 2026"). Angka dan Rupiah tetap format Indonesia.
+    - Pesan gagal memuat yang sebelumnya bahasa Indonesia ("Gagal memuat data dashboard", "Coba lagi") kini bahasa Inggris di mode Inggris; pesan "Unknown error" diganti "Failed to load dashboard data".
+    - Teks lain sama persis dengan sebelumnya.
+  - **Belum ikut (langkah L2, komponen umum):** isi kalender date picker (nama bulan dan hari) dan teks bawaan tabel di modal Detail (pager, jumlah baris). Nilai dari API (status deal, nama sales, nama pelanggan, nama produk) tidak diterjemahkan karena itu data.
+  - **Technical Notes:**
+    - Grup `dashboard` di `lib/constants/i18n/en.ts` dan `id.ts`
+    - `app/(app)/dashboard/page.tsx` tetap server component; judul dan breadcrumb lewat `<T k="dashboard.title" />`. `BreadcrumbItem.label` kini `React.ReactNode` (`lib/types/Pipeline.ts`, `page-header.tsx`, `SettingsBreadcrumb.tsx`) supaya breadcrumb bisa memakai `<T>`
+    - `components/dashboard/productPerformance.ts`: `PRODUCT_RANGE_OPTIONS` diganti `PRODUCT_RANGES` + `productRangeOptions(labels)`; nama periode yang hilang menjadi error TypeScript
+    - `lib/utils/language.ts`: `dateLocale(language)` (`id-ID` / `en-US`) untuk format tanggal, siap dipakai modul berikutnya
+    - Pesan error Dashboard menyimpan pesan dari API saja; pesan bawaan diambil dari kamus saat tampil, jadi ikut berganti bahasa
+  - **Rilis:** aman naik ke mana pun; selama `languageSwitch` `true`, yang berubah di layar hanya dua hal di atas.
+
+- **🧪 Testing:** Vitest 2 tes baru (pilihan periode dalam dua bahasa, format tanggal id/en); seluruhnya 1289 dari 1291 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch` yang memang gagal selama kedua flag itu `false` di dev (sudah gagal di `origin/dev` sebelum perubahan ini). 1 dari 1 mutasi tertangkap (satu teks Indonesia dihapus, tsc gagal). tsc bersih, lint bersih (`next/core-web-vitals`). Tes browser Dashboard butuh login, jadi tidak dilakukan otomatis. Tes manual (user, 8 Des): semua bagian Dashboard dan modal Detail berganti bahasa tanpa reload (lolos); judul ID diubah dari "Dashboard" ke "Dasbor" atas permintaan user.
+
+---
+
 ## [1.161.0] - 2026-12-07
 
 ### Detail Versi 1.161.0

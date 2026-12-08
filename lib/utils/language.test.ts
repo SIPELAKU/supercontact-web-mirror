@@ -5,6 +5,7 @@ import { sidebarNav } from "@/lib/config/sidebarNav";
 import { DICTIONARIES, LANGUAGE_STORAGE_KEY } from "@/lib/constants/i18n";
 import {
   appLanguage,
+  dateLocale,
   formatText,
   lookup,
   navLabel,
@@ -110,6 +111,15 @@ describe("lookup (texts for <T k> in server components)", () => {
     // @ts-expect-error menu names go through navLabel()
     lookup(DICTIONARIES.en, "navLabels.Contacts");
     expect(true).toBe(true);
+  });
+});
+
+describe("dateLocale", () => {
+  it("writes dates in the chosen language", () => {
+    const day = new Date(2026, 11, 7);
+    const long = { day: "numeric", month: "long", year: "numeric" } as const;
+    expect(day.toLocaleDateString(dateLocale("id"), long)).toBe("7 Desember 2026");
+    expect(day.toLocaleDateString(dateLocale("en"), long)).toBe("December 7, 2026");
   });
 });
 

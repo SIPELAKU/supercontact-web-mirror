@@ -2,6 +2,16 @@ import { Task } from "@/lib/models/types";
 import { AppButton } from "@/components/ui/app-button";
 import { Divider } from "@mui/material";
 import { CheckCircle2, Circle, MoreHorizontal } from "lucide-react";
+import { useT } from "@/lib/hooks/useT";
+import { dateLocale } from "@/lib/utils/language";
+import type { Dictionary } from "@/lib/constants/i18n";
+
+/** A task's priority in the current language; an unknown value as stored, capitalised. */
+function priorityLabel(priority: string, labels: Dictionary["contactDetail"]["priorities"]): string {
+    const key = priority.toLowerCase();
+    if (Object.prototype.hasOwnProperty.call(labels, key)) return labels[key as keyof typeof labels];
+    return priority.charAt(0).toUpperCase() + priority.slice(1).toLowerCase();
+}
 
 interface ContactTasksProps {
     tasks: Task[];
@@ -9,20 +19,22 @@ interface ContactTasksProps {
 }
 
 export const ContactTasks = ({ tasks, onAddTask }: ContactTasksProps) => {
+    const { t, language } = useT();
+    const text = t.contactDetail.tasks;
     return (
         // md and up: as tall as the column; the task list takes the rest.
         <div className="p-6 wrap-break-word md:flex md:h-full md:min-h-0 md:flex-col">
             <div className="flex justify-between items-center mb-4">
-                <h3 className="text-lg font-semibold">Task</h3>
+                <h3 className="text-lg font-semibold">{text.title}</h3>
                 <AppButton onClick={onAddTask} variantStyle="primary">
-                    Add Task
+                    {text.add}
                 </AppButton>
             </div>
             <Divider />
 
             <div className="flex flex-col relative mt-5 max-h-[150px] overflow-y-auto w-full overflow-x-hidden md:max-h-none md:min-h-0 md:flex-1">
                 {tasks.length === 0 && (
-                    <p className="text-sm text-gray-400">No tasks yet.</p>
+                    <p className="text-sm text-gray-400">{text.empty}</p>
                 )}
                 {tasks.map((task, index) => (
                     <div key={task.id} className="relative flex gap-4 pb-10 last:pb-0">
@@ -71,7 +83,7 @@ export const ContactTasks = ({ tasks, onAddTask }: ContactTasksProps) => {
                                             task.priority.toLowerCase() === 'medium' ? 'bg-[#FFF4E5] text-[#FFB020] dark:bg-[#FFB020]/15' :
                                                 'bg-[#EAF9E6] text-[#71D860] dark:bg-[#71D860]/15'
                                             }`}>
-                                            {task.priority.charAt(0).toUpperCase() + task.priority.slice(1).toLowerCase()}
+                                            {priorityLabel(task.priority, t.contactDetail.priorities)}
                                         </span>
                                     </div>
                                 )}
@@ -81,7 +93,7 @@ export const ContactTasks = ({ tasks, onAddTask }: ContactTasksProps) => {
                             <div className="flex flex-col items-end shrink-0 gap-1">
                                 {task.due_date && (
                                     <span className="text-sm font-medium text-[#4C669A]/60 dark:text-[var(--dk-muted)]">
-                                        {new Date(task.due_date).toLocaleDateString(undefined, {
+                                        {new Date(task.due_date).toLocaleDateString(dateLocale(language), {
                                             month: "short",
                                             day: "numeric",
                                             year: "numeric",
@@ -89,7 +101,7 @@ export const ContactTasks = ({ tasks, onAddTask }: ContactTasksProps) => {
                                     </span>
                                 )}
                                 <span className="text-sm font-medium text-[#4C669A]/60 dark:text-[var(--dk-muted)]">
-                                    {new Date(task.created_at).toLocaleDateString(undefined, {
+                                    {new Date(task.created_at).toLocaleDateString(dateLocale(language), {
                                         month: "short",
                                         day: "numeric",
                                         year: "numeric",

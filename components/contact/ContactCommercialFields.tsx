@@ -31,6 +31,7 @@ import { usePermission } from "@/lib/hooks/usePermission";
 import { getMyTargetCompanies } from "@/lib/api/company-intelligence";
 import { useActiveCustomerTypes, useRegionTree } from "@/lib/hooks/useCommercialContext";
 import { flattenTree } from "@/lib/utils/categoryTree";
+import { useT } from "@/lib/hooks/useT";
 
 export interface ContactCommercialValues {
     customer_type_id: string;
@@ -62,6 +63,8 @@ export default function ContactCommercialFields({
     enabled = true,
     initialCrmCompanyName,
 }: ContactCommercialFieldsProps) {
+    const { t } = useT();
+    const text = t.contacts.commercial;
     const { can } = usePermission();
     const { getToken } = useAuth();
     const canReadCompanies = can("companies");
@@ -79,18 +82,18 @@ export default function ContactCommercialFields({
 
     const typeOptions = useMemo(
         () => [
-            { value: "", label: "Tanpa tipe pelanggan" },
+            { value: "", label: text.noCustomerType },
             ...(customerTypes?.items ?? []).map((type) => ({ value: type.id, label: type.name })),
         ],
-        [customerTypes]
+        [customerTypes, text]
     );
 
     const regionOptions = useMemo(
         () => [
-            { value: "", label: "Tanpa wilayah" },
+            { value: "", label: text.noRegion },
             ...flattenTree(regionTree ?? []).map((node) => ({ value: node.id, label: node.label })),
         ],
-        [regionTree]
+        [regionTree, text]
     );
 
     const companyOptions: CompanyOption[] = useMemo(() => {
@@ -104,20 +107,20 @@ export default function ContactCommercialFields({
         if (values.crm_company_id && !rows.some((row) => row.id === values.crm_company_id)) {
             rows.unshift({
                 id: values.crm_company_id,
-                label: initialCrmCompanyName || "Perusahaan tertaut",
+                label: initialCrmCompanyName || text.linkedCompany,
             });
         }
         return rows;
-    }, [companyPage, values.crm_company_id, initialCrmCompanyName]);
+    }, [companyPage, values.crm_company_id, initialCrmCompanyName, text]);
 
     const selectedCompany = companyOptions.find((row) => row.id === values.crm_company_id) ?? null;
 
     return (
         <div className="mt-6">
-            <h3 className="mb-3 font-semibold text-gray-700">Data Komersial</h3>
+            <h3 className="mb-3 font-semibold text-gray-700">{text.title}</h3>
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div>
-                    <label className="mb-1 block text-sm font-medium text-gray-700">Tipe Pelanggan</label>
+                    <label className="mb-1 block text-sm font-medium text-gray-700">{text.customerType}</label>
                     <AppSelect
                         isBgWhite
                         fullWidth
@@ -126,11 +129,11 @@ export default function ContactCommercialFields({
                         disabled={disabled}
                         onChange={(e) => onChange({ customer_type_id: String(e.target.value) })}
                         error={!!errors?.customer_type_id}
-                        helperText={errors?.customer_type_id ?? "Dipakai untuk menentukan daftar harga dan segmen"}
+                        helperText={errors?.customer_type_id ?? text.customerTypeHelp}
                     />
                 </div>
                 <div>
-                    <label className="mb-1 block text-sm font-medium text-gray-700">Wilayah</label>
+                    <label className="mb-1 block text-sm font-medium text-gray-700">{text.region}</label>
                     <AppSelect
                         isBgWhite
                         fullWidth
@@ -142,15 +145,15 @@ export default function ContactCommercialFields({
                         helperText={
                             errors?.region_id ??
                             (regionOptions.length <= 1
-                                ? "Belum ada wilayah - impor dulu di Settings › Sales › Wilayah"
-                                : "Wilayah induk ikut cocok saat harga dan segmen dihitung")
+                                ? text.noRegionsYet
+                                : text.regionHelp)
                         }
                     />
                 </div>
                 {canReadCompanies && (
                     <div className="md:col-span-2">
                         <label className="mb-1 block text-sm font-medium text-gray-700">
-                            Perusahaan CRM
+                            {text.crmCompany}
                         </label>
                         <AppAutocomplete<CompanyOption, false, false, false>
                             isBgWhite
@@ -170,11 +173,11 @@ export default function ContactCommercialFields({
                             onChange={(_event, option) =>
                                 onChange({ crm_company_id: option ? option.id : "" })
                             }
-                            placeholder="Cari perusahaan tersimpan"
+                            placeholder={text.searchCompany}
                             error={!!errors?.crm_company_id}
                             helperText={
                                 errors?.crm_company_id ??
-                                "NPWP dan alamat yang tercetak di PDF quotation diambil dari perusahaan ini"
+                                text.crmCompanyHelp
                             }
                         />
                     </div>

@@ -18,6 +18,8 @@ import ContactCommercialFields, {
 } from "@/components/contact/ContactCommercialFields";
 import { useCustomFieldDefinitionsFor } from "@/lib/hooks/useCustomFieldDefinitions";
 import { customFieldErrorsByKey, validateCustomFieldValues } from "@/lib/utils/customFieldValues";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 /** A free-form (undefined) value as the text input shows it. */
 function freeFormText(value: unknown): string {
@@ -76,6 +78,8 @@ const EditContactModal: React.FC<EditContactModalProps> = ({
   onSuccess,
   initialData,
 }) => {
+  const { t } = useT();
+  const text = t.contacts.form;
   const router = useRouter();
   const { getToken } = useAuth();
   const [local, setLocal] = useState<ContactReq>({
@@ -145,12 +149,13 @@ const EditContactModal: React.FC<EditContactModalProps> = ({
 
   const validateFields = (data: ContactReq) => {
     const newErrors: Record<string, string> = {};
+    const errorText = text.errors;
 
     // Name validation
     if (!data.name) {
-      newErrors.name = "is required";
+      newErrors.name = errorText.required;
     } else if (data.name.length < 3) {
-      newErrors.name = "must be at least 3 characters";
+      newErrors.name = errorText.min3;
     }
 
     // Optional fields validation
@@ -158,20 +163,20 @@ const EditContactModal: React.FC<EditContactModalProps> = ({
       // Allow numbers and symbols, but not letters
       const phoneRegex = /^[^a-zA-Z]+$/;
       if (!phoneRegex.test(data.phone_number)) {
-        newErrors.phone_number = "cannot contain letters";
+        newErrors.phone_number = errorText.noLetters;
       }
     }
 
     if (data.position && data.position.length < 3) {
-      newErrors.position = "must be at least 3 characters";
+      newErrors.position = errorText.min3;
     }
 
     if (data.company && data.company.length < 3) {
-      newErrors.company = "must be at least 3 characters";
+      newErrors.company = errorText.min3;
     }
 
     if (data.address && data.address.length < 6) {
-      newErrors.address = "must be at least 6 characters";
+      newErrors.address = errorText.min6;
     }
 
     return newErrors;
@@ -181,8 +186,8 @@ const EditContactModal: React.FC<EditContactModalProps> = ({
     setErrors({});
     const token = await getToken();
     if (!token) {
-      notify.error("Token not found", {
-        description: "Please login again",
+      notify.error(text.tokenMissing, {
+        description: text.loginAgain,
       });
       router.push("/login");
       return;
@@ -242,16 +247,16 @@ const EditContactModal: React.FC<EditContactModalProps> = ({
         body: JSON.stringify(payload),
       });
 
-      const text = await res.text();
+      const body = await res.text();
       let result: any = {};
       try {
-        result = JSON.parse(text);
+        result = JSON.parse(body);
       } catch {
         result = {};
       }
 
       if (!res.ok) {
-        const message = result?.error?.message ?? "Failed to update contact";
+        const message = result?.error?.message ?? text.updateFailed;
         const entries: any[] = Array.isArray(result?.error?.details?.errors) ? result.error.details.errors : [];
         // Phase 1 custom-field refusals are `{ field, message }` and belong
         // under their control; pydantic entries are `{ loc, msg }`.
@@ -279,7 +284,7 @@ const EditContactModal: React.FC<EditContactModalProps> = ({
           setErrors((prev) => ({ ...prev, ...referenceMessages }));
         if (Object.keys(fieldMessages).length > 0) setCustomFieldErrors(fieldMessages);
 
-        notify.error("Error", {
+        notify.error(text.error, {
           description: others.length > 0 ? others.join("<br/>") : message,
         });
         return;
@@ -288,10 +293,10 @@ const EditContactModal: React.FC<EditContactModalProps> = ({
       onSuccess();
       onClose();
 
-      notify.success("Contact updated!");
+      notify.success(text.updated);
     } catch (error) {
       const message = handleError(error, "Updating contact");
-      notify.error("Error", {
+      notify.error(text.error, {
         description: message,
       });
     } finally {
@@ -316,47 +321,47 @@ const EditContactModal: React.FC<EditContactModalProps> = ({
           onClick={(e) => e.stopPropagation()}
         >
           <div className="p-6">
-            <h2 className="text-2xl font-bold text-primary">Edit Contact</h2>
+            <h2 className="text-2xl font-bold text-primary">{text.editTitle}</h2>
             <p className="text-gray-600 text-md mt-1">
-              Update contact information
+              {text.editSubtitle}
             </p>
 
             <div className="mt-6 flex flex-col md:flex-row gap-4">
               <div className="w-full md:w-1/2 flex flex-col gap-4">
                 <InputField
                   isRequired
-                  label="Name"
+                  label={text.name}
                   value={local.name}
                   onChange={(e) =>
                     setLocal((s) => ({ ...s, name: e.target.value }))
                   }
-                  placeholder="Enter name"
+                  placeholder={text.namePlaceholder}
                   error={errors.name}
                 />
                 <InputField
-                  label="Email"
+                  label={text.email}
                   isRequired={false}
                   value={local.email}
                   onChange={(e) =>
                     setLocal((s) => ({ ...s, email: e.target.value }))
                   }
-                  placeholder="Enter email"
+                  placeholder={text.emailPlaceholder}
                   error={errors.email}
                 />
                 <InputField
-                  label="Company"
+                  label={text.company}
                   value={local.company}
                   onChange={(e) =>
                     setLocal((s) => ({ ...s, company: e.target.value }))
                   }
-                  placeholder="Enter company"
+                  placeholder={text.companyPlaceholder}
                   error={errors.company}
                 />
               </div>
 
               <div className="w-full md:w-1/2 flex flex-col gap-4">
                 <InputField
-                  label="Phone Number"
+                  label={text.phone}
                   isRequired={false}
                   value={local.phone_number}
                   onChange={(e) => {
@@ -367,26 +372,26 @@ const EditContactModal: React.FC<EditContactModalProps> = ({
                       setErrors((prev) => ({ ...prev, phone_number: "" }));
                     }
                   }}
-                  placeholder="Enter phone number"
+                  placeholder={text.phonePlaceholder}
                   error={errors.phone_number}
                 />
                 <InputField
-                  label="Position"
+                  label={text.position}
                   isRequired={false}
                   value={local.position}
                   onChange={(e) =>
                     setLocal((s) => ({ ...s, position: e.target.value }))
                   }
-                  placeholder="Enter position"
+                  placeholder={text.positionPlaceholder}
                   error={errors.position}
                 />
                 <InputField
-                  label="Address"
+                  label={text.address}
                   value={local.address}
                   onChange={(e) =>
                     setLocal((s) => ({ ...s, address: e.target.value }))
                   }
-                  placeholder="Enter address"
+                  placeholder={text.addressPlaceholder}
                   error={errors.address}
                 />
               </div>
@@ -418,14 +423,14 @@ const EditContactModal: React.FC<EditContactModalProps> = ({
               }}
               showRequiredMarkers
               errors={customFieldErrors}
-              title="Defined Fields"
+              title={text.definedFields}
               className="mt-6 space-y-3"
             />
 
             {/* Custom Fields (free-form, undefined keys - the permissive contract) */}
             {freeFormEntries.length > 0 && (
               <div className="mt-6">
-                <h3 className="font-semibold text-gray-700 mb-3">Custom Fields</h3>
+                <h3 className="font-semibold text-gray-700 mb-3">{text.customFields}</h3>
                 <div className="flex flex-col gap-3">
                   {freeFormEntries.map(([key, value]) => (
                     <div key={key} className="flex items-end gap-3">
@@ -435,7 +440,7 @@ const EditContactModal: React.FC<EditContactModalProps> = ({
                           type="text"
                           value={freeFormText(value)}
                           onChange={(e) => setCustomFields(prev => ({ ...prev, [key]: e.target.value }))}
-                          placeholder={`Enter ${key.replace(/_/g, " ")}`}
+                          placeholder={formatText(text.customFieldValuePlaceholder, { field: key.replace(/_/g, " ") })}
                           isBgWhite
                         />
                       </div>
@@ -459,12 +464,12 @@ const EditContactModal: React.FC<EditContactModalProps> = ({
             {/* Add Custom Field */}
             <div className="mt-4 flex items-end gap-3">
               <div className="flex-1">
-                <label className="font-medium text-gray-700 text-sm">Add Custom Field</label>
+                <label className="font-medium text-gray-700 text-sm">{text.addCustomField}</label>
                 <AppInput
                   type="text"
                   value={newFieldKey}
                   onChange={(e) => setNewFieldKey(e.target.value)}
-                  placeholder="Field name (e.g. occupation)"
+                  placeholder={text.customFieldPlaceholder}
                   isBgWhite
                 />
               </div>
@@ -482,7 +487,7 @@ const EditContactModal: React.FC<EditContactModalProps> = ({
                 }}
                 disabled={!newFieldKey.trim()}
               >
-                <Plus size={16} className="mr-1" /> Add
+                <Plus size={16} className="mr-1" /> {text.add}
               </AppButton>
             </div>
 
@@ -493,7 +498,7 @@ const EditContactModal: React.FC<EditContactModalProps> = ({
                 color="primary"
                 disabled={isSubmitting}
               >
-                Cancel
+                {text.cancel}
               </AppButton>
               <AppButton
                 onClick={handleSubmit}
@@ -502,7 +507,7 @@ const EditContactModal: React.FC<EditContactModalProps> = ({
                 disabled={isSubmitting}
                 isLoading={isSubmitting}
               >
-                Update Contact
+                {text.update}
               </AppButton>
             </div>
           </div>
@@ -516,10 +521,10 @@ const EditContactModal: React.FC<EditContactModalProps> = ({
           setShowCloseConfirmation(false);
           handleClose();
         }}
-        title="Are you sure?"
-        description="This will discard your current record."
-        confirmText="Discard record"
-        cancelText="Cancel"
+        title={text.discardTitle}
+        description={text.discardEditDescription}
+        confirmText={text.discardRecord}
+        cancelText={text.cancel}
         variant="discard"
       />
     </>,

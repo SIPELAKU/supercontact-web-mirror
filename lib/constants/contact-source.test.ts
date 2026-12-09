@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import {
-  CONTACT_SOURCE_OPTIONS,
+  CONTACT_SOURCES,
   contactSourceLabel,
+  contactSourceOptions,
   contactSourceQuery,
 } from "./contact-source";
+import { id } from "./i18n/id";
 
 describe("contactSourceLabel", () => {
   it("labels every API value", () => {
@@ -20,14 +22,29 @@ describe("contactSourceLabel", () => {
 
   it("shows a value this build does not know yet as-is", () => {
     expect(contactSourceLabel("tiktok")).toBe("tiktok");
+    expect(contactSourceLabel("tiktok", id.contacts.sources)).toBe("tiktok");
+  });
+
+  it("labels in Indonesian with t.contacts.sources", () => {
+    expect(contactSourceLabel("ticket", id.contacts.sources)).toBe("Tiket");
+    expect(contactSourceLabel("crm_company", id.contacts.sources)).toBe("Perusahaan");
+    expect(contactSourceLabel(null, id.contacts.sources)).toBe("Tidak diketahui");
   });
 });
 
-describe("CONTACT_SOURCE_OPTIONS", () => {
+describe("contactSourceOptions", () => {
   it("offers the 14 API sources plus Unknown, last", () => {
-    expect(CONTACT_SOURCE_OPTIONS).toHaveLength(15);
-    expect(CONTACT_SOURCE_OPTIONS[0]).toEqual({ value: "manual", label: "Manual" });
-    expect(CONTACT_SOURCE_OPTIONS.at(-1)).toEqual({ value: "unknown", label: "Unknown" });
+    const options = contactSourceOptions();
+    expect(CONTACT_SOURCES).toHaveLength(14);
+    expect(options).toHaveLength(15);
+    expect(options[0]).toEqual({ value: "manual", label: "Manual" });
+    expect(options.at(-1)).toEqual({ value: "unknown", label: "Unknown" });
+  });
+
+  it("keeps the API values in Indonesian, only the labels change", () => {
+    const options = contactSourceOptions(id.contacts.sources);
+    expect(options.map((o) => o.value)).toEqual(contactSourceOptions().map((o) => o.value));
+    expect(options.at(-1)).toEqual({ value: "unknown", label: "Tidak diketahui" });
   });
 });
 

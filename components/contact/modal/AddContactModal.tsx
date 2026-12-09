@@ -15,6 +15,7 @@ import ContactCommercialFields, {
 } from "@/components/contact/ContactCommercialFields";
 import { useCreateContact, contactSavedToast } from "@/lib/hooks/useCreateContact";
 import { DuplicateContactDialog } from "@/components/contact/modal/DuplicateContactDialog";
+import { useT } from "@/lib/hooks/useT";
 
 interface InputProps {
   label: string;
@@ -54,15 +55,6 @@ interface AddContactModalProps {
   onSuccess: () => void;
 }
 
-const fieldLabels: Record<string, string> = {
-  name: "Name",
-  phone_number: "Phone Number",
-  email: "Email",
-  company: "Company",
-  position: "Position",
-  address: "Address",
-};
-
 const EMPTY_COMMERCIAL: ContactCommercialValues = {
   customer_type_id: "",
   region_id: "",
@@ -74,6 +66,8 @@ const AddContactModal: React.FC<AddContactModalProps> = ({
   onClose,
   onSuccess,
 }) => {
+  const { t } = useT();
+  const text = t.contacts.form;
   const [isLoading, setIsLoading] = useState(false);
   const { getToken } = useAuth();
   const [local, setLocal] = useState<ContactReq>({
@@ -97,7 +91,7 @@ const AddContactModal: React.FC<AddContactModalProps> = ({
   const createFlow = useCreateContact((result) => {
     onSuccess();
     onClose();
-    const toast = contactSavedToast(result.kind);
+    const toast = contactSavedToast(result.kind, t.contacts.duplicate);
     notify.success(toast.title, { description: toast.description });
   });
 
@@ -145,12 +139,13 @@ const AddContactModal: React.FC<AddContactModalProps> = ({
 
   const validateFields = (data: ContactReq) => {
     const newErrors: Record<string, string> = {};
+    const errorText = text.errors;
 
     // Name validation
     if (!data.name) {
-      newErrors.name = "is required";
+      newErrors.name = errorText.required;
     } else if (data.name.length < 3) {
-      newErrors.name = "must be at least 3 characters";
+      newErrors.name = errorText.min3;
     }
 
     // Optional fields validation
@@ -158,20 +153,20 @@ const AddContactModal: React.FC<AddContactModalProps> = ({
       // Allow numbers and symbols, but not letters
       const phoneRegex = /^[^a-zA-Z]+$/;
       if (!phoneRegex.test(data.phone_number)) {
-        newErrors.phone_number = "cannot contain letters";
+        newErrors.phone_number = errorText.noLetters;
       }
     }
 
     if (data.position && data.position.length < 3) {
-      newErrors.position = "must be at least 3 characters";
+      newErrors.position = errorText.min3;
     }
 
     if (data.company && data.company.length < 3) {
-      newErrors.company = "must be at least 3 characters";
+      newErrors.company = errorText.min3;
     }
 
     if (data.address && data.address.length < 6) {
-      newErrors.address = "must be at least 6 characters";
+      newErrors.address = errorText.min6;
     }
 
     return newErrors;
@@ -182,8 +177,8 @@ const AddContactModal: React.FC<AddContactModalProps> = ({
     setErrors({});
     const token = await getToken();
     if (!token) {
-      notify.error("Token not found", {
-        description: "Please log in again",
+      notify.error(text.tokenMissing, {
+        description: text.loginAgain,
       });
       router.push("/login");
       return;
@@ -218,19 +213,20 @@ const AddContactModal: React.FC<AddContactModalProps> = ({
         const details = Array.isArray(result.details)
           ? result.details
               .map((e: any) => {
-                const label = fieldLabels[e.field] || e.field;
+                const labels: Record<string, string> = t.contacts.fieldLabels;
+                const label = Object.prototype.hasOwnProperty.call(labels, e.field) ? labels[e.field] : e.field;
                 return `• ${label}: ${e.message}`;
               })
               .join("\n")
           : "";
 
-        notify.error("Error", {
+        notify.error(text.error, {
           description: details || result.message,
         });
       }
     } catch (err) {
       const message = handleError(err, "Adding contact")
-      notify.error("Error", {
+      notify.error(text.error, {
         description: message,
       });
     }
@@ -251,43 +247,43 @@ const AddContactModal: React.FC<AddContactModalProps> = ({
           onClick={(e) => e.stopPropagation()}
         >
           <div className="p-6">
-            <h2 className="text-2xl font-bold text-[#5479EE]">Add Contact</h2>
+            <h2 className="text-2xl font-bold text-[#5479EE]">{text.addTitle}</h2>
             <p className="text-gray-600 text-md mt-1">
-              Fill in the details below to add a new contact to your CRM.
+              {text.addSubtitle}
             </p>
 
             <div className="mt-6 flex flex-col md:flex-row gap-4">
               <div className="w-full md:w-1/2 flex flex-col gap-4">
                 <InputField
                   isRequired
-                  label="Name"
+                  label={text.name}
                   value={local.name}
                   onChange={(e) =>
                     setLocal((s) => ({ ...s, name: e.target.value }))
                   }
-                  placeholder="Enter name"
+                  placeholder={text.namePlaceholder}
                   error={errors.name}
                 />
 
                 <InputField
-                  label="Email"
+                  label={text.email}
                   isRequired={false}
                   value={local.email}
                   onChange={(e) =>
                     setLocal((s) => ({ ...s, email: e.target.value }))
                   }
-                  placeholder="Enter email"
+                  placeholder={text.emailPlaceholder}
                   error={errors.email}
                 />
 
                 <InputField
                   isRequired={false}
-                  label="Company"
+                  label={text.company}
                   value={local.company}
                   onChange={(e) =>
                     setLocal((s) => ({ ...s, company: e.target.value }))
                   }
-                  placeholder="Enter company"
+                  placeholder={text.companyPlaceholder}
                   error={errors.company}
                 />
               </div>
@@ -295,7 +291,7 @@ const AddContactModal: React.FC<AddContactModalProps> = ({
               <div className="w-full md:w-1/2 flex flex-col gap-4">
                 <InputField
                   isRequired={false}
-                  label="Phone Number"
+                  label={text.phone}
                   value={local.phone_number}
                   onChange={(e) => {
                     const val = e.target.value;
@@ -305,28 +301,28 @@ const AddContactModal: React.FC<AddContactModalProps> = ({
                       setErrors((prev) => ({ ...prev, phone_number: "" }));
                     }
                   }}
-                  placeholder="Enter phone number"
+                  placeholder={text.phonePlaceholder}
                   error={errors.phone_number}
                 />
 
                 <InputField
                   isRequired={false}
-                  label="Position"
+                  label={text.position}
                   value={local.position}
                   onChange={(e) =>
                     setLocal((s) => ({ ...s, position: e.target.value }))
                   }
-                  placeholder="Enter position"
+                  placeholder={text.positionPlaceholder}
                   error={errors.position}
                 />
                 <InputField
                   isRequired={false}
-                  label="Address"
+                  label={text.address}
                   value={local.address}
                   onChange={(e) =>
                     setLocal((s) => ({ ...s, address: e.target.value }))
                   }
-                  placeholder="Enter address"
+                  placeholder={text.addressPlaceholder}
                   error={errors.address}
                 />
               </div>
@@ -342,11 +338,11 @@ const AddContactModal: React.FC<AddContactModalProps> = ({
 
             <div className="flex justify-end gap-3 mt-8 font-medium">
               <AppButton onClick={handleClose} variantStyle="outline" color="primary">
-                Cancel
+                {text.cancel}
               </AppButton>
 
               <AppButton onClick={handleSubmit} disabled={isLoading} isLoading={isLoading}>
-                Save Contact
+                {text.save}
               </AppButton>
             </div>
           </div>
@@ -360,10 +356,10 @@ const AddContactModal: React.FC<AddContactModalProps> = ({
           setShowCloseConfirmation(false);
           handleClose();
         }}
-        title="Are you sure?"
-        description="This will discard your current filled data."
-        confirmText="Discard"
-        cancelText="Cancel"
+        title={text.discardTitle}
+        description={text.discardAddDescription}
+        confirmText={text.discard}
+        cancelText={text.cancel}
         variant="discard"
       />
 

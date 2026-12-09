@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
+import { en } from "@/lib/constants/i18n/en";
+import { id } from "@/lib/constants/i18n/id";
 import {
   CONTACT_CONVERSATION_CHANNEL_OPTIONS,
   INITIAL_CONTACT_CONVERSATION_QUERY,
+  conversationStatusLabel,
   nextContactConversationQuery,
 } from "./contactConversations";
 
@@ -72,5 +75,16 @@ describe("CONTACT_CONVERSATION_CHANNEL_OPTIONS", () => {
   it("offers every channel with the workspace label", () => {
     expect(CONTACT_CONVERSATION_CHANNEL_OPTIONS).toContainEqual({ value: "web_widget", label: "Web widget" });
     expect(CONTACT_CONVERSATION_CHANNEL_OPTIONS).toHaveLength(6);
+  });
+});
+
+describe("conversationStatusLabel", () => {
+  it("is the Support label in English and Indonesian with t.contactDetail", () => {
+    expect(conversationStatusLabel("solved", en.contactDetail.conversations.statuses)).toBe("Solved");
+    expect(conversationStatusLabel("solved", id.contactDetail.conversations.statuses)).toBe("Selesai");
+  });
+
+  it("shows a status it does not know as the API sent it", () => {
+    expect(conversationStatusLabel("escalated", id.contactDetail.conversations.statuses)).toBe("escalated");
   });
 });

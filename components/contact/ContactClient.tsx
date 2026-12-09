@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useCallback, useRef, useEffect } from "react";
+import { useState, useCallback, useRef, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import AddContactModal from "@/components/contact/modal/AddContactModal";
 import EditContactModal from "@/components/contact/modal/EditContactModal";
@@ -19,6 +19,8 @@ import { ConfirmationPopup } from "@/components/ui/confirmation-popup";
 import { notify } from "@/lib/notifications";
 import type { SuperTableState } from "@/components/ui/super-table";
 import { contactSourceQuery } from "@/lib/constants/contact-source";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 /**
  * The server-backed contact filters: the three Phase 3 added (spec A0.1 / E8)
@@ -32,17 +34,21 @@ interface ContactFilters {
     source?: string;
 }
 
-// Printable columns for PDF print
-const printableColumns = [
-    { header: "Name", accessorKey: "name" },
-    { header: "Phone", accessorKey: "phone_number" },
-    { header: "Email", accessorKey: "email" },
-    { header: "Position", accessorKey: "position" },
-    { header: "Company", accessorKey: "company" },
-    { header: "Address", accessorKey: "address" },
-];
-
 export const ContactClient = () => {
+    const { t } = useT();
+    const text = t.contacts;
+    // Printable columns for PDF print
+    const printableColumns = useMemo(
+        () => [
+            { header: text.columns.name, accessorKey: "name" },
+            { header: text.columns.phone, accessorKey: "phone_number" },
+            { header: text.columns.email, accessorKey: "email" },
+            { header: text.columns.position, accessorKey: "position" },
+            { header: text.columns.company, accessorKey: "company" },
+            { header: text.columns.address, accessorKey: "address" },
+        ],
+        [text],
+    );
     const router = useRouter();
     const { getToken } = useAuth();
     const deleteMutation = useDeleteContact();
@@ -67,6 +73,8 @@ export const ContactClient = () => {
     const [dataContact, setDataContact] = useState<Contact[]>([]);
     const [totalCount, setTotalCount] = useState<number>(0);
     const [loading, setLoading] = useState(false);
+    // The API's message, or "" when it gave none (the table then shows
+    // text.loadFailed in the current language); null = no error.
     const [error, setError] = useState<string | null>(null);
 
     // --- Current table state from SuperTable ---
@@ -156,7 +164,7 @@ export const ContactClient = () => {
             setDataContact(contacts);
         } catch (err: any) {
             if (!isLatest()) return;
-            setError(err.message || "Failed to load contacts");
+            setError(err.message || "");
             setDataContact([]);
         } finally {
             if (isLatest()) setLoading(false);
@@ -321,9 +329,9 @@ export const ContactClient = () => {
             await deleteMutation.mutateAsync(selectedItem.id);
             restartList();
             setOpenDelete(false);
-            notify.success("Contact deleted!");
+            notify.success(text.delete.success);
         } catch (err: any) {
-            notify.error(err.message || "Failed to delete contact");
+            notify.error(err.message || text.delete.failed);
         }
     };
 
@@ -331,7 +339,7 @@ export const ContactClient = () => {
     // per-contact deletes with success/fail counting).
     const handleConfirmBulkDelete = async () => {
         if (!bulkDeleteContacts.length) {
-            notify.error("Please select at least one contact");
+            notify.error(text.bulkDelete.selectFirst);
             return;
         }
 
@@ -347,7 +355,7 @@ export const ContactClient = () => {
                 await deleteContact(token, contact.id);
                 successCount++;
             } catch (err: any) {
-                const message = err?.message || "Gagal menghapus contact";
+                const message = err?.message || text.bulkDelete.failedOne;
                 failMessages.push(message);
                 failCount++;
             }
@@ -358,11 +366,11 @@ export const ContactClient = () => {
         bulkClearSelection?.();
 
         if (successCount > 0) {
-            notify.success(`${successCount} contact(s) deleted successfully`);
+            notify.success(formatText(text.bulkDelete.deleted, { count: successCount }));
         }
         if (failCount > 0) {
             notify.error(
-                `${failCount} contact(s) failed to delete` +
+                formatText(text.bulkDelete.failed, { count: failCount }) +
                 (failMessages[0] ? `: ${failMessages[0]}` : "")
             );
         }
@@ -384,32 +392,32 @@ export const ContactClient = () => {
         try {
             const ids = contacts.map(c => c.id);
             await duplicateMutation.mutateAsync(ids);
-            notify.success(`${contacts.length} contact(s) duplicated successfully.`);
+            notify.success(formatText(text.duplicated, { count: contacts.length }));
             clearSelection?.();
             restartList();
         } catch (err: any) {
-            notify.error(err.message || "Failed to duplicate contact(s).");
+            notify.error(err.message || text.duplicateFailed);
         }
     };
 
     const handlePrint = useReactToPrint({
         contentRef: componentRef,
-        documentTitle: "Contacts",
+        documentTitle: text.title,
     });
 
     return (
         <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 space-y-6">
             <PageHeader
-                title="Contacts"
-                breadcrumbs={[{ label: "Dashboard" }, { label: "Contacts" }]}
+                title={text.title}
+                breadcrumbs={[{ label: text.breadcrumbHome }, { label: text.title }]}
             />
 
             <div className="bg-white rounded-2xl shadow-sm border border-gray-200">
                 <ContactTable
                     data={dataContact}
                     isLoading={loading}
-                    isError={!!error}
-                    errorMessage={error || undefined}
+                    isError={error !== null}
+                    errorMessage={error === null ? undefined : error || text.loadFailed}
                     onRetry={() =>
                         loadData(
                             currentPageRef.current,
@@ -459,9 +467,9 @@ export const ContactClient = () => {
                 isOpen={openDelete}
                 onClose={() => setOpenDelete(false)}
                 onConfirm={handleConfirmDelete}
-                title="Delete Contact"
-                description={`Are you sure you want to delete contact ${selectedItem?.name ?? ""}?`}
-                confirmText="Delete Contact"
+                title={text.delete.title}
+                description={formatText(text.delete.description, { name: selectedItem?.name ?? "" })}
+                confirmText={text.delete.confirm}
                 variant="danger"
                 isLoading={deleteMutation.isPending}
             />
@@ -472,9 +480,12 @@ export const ContactClient = () => {
                     bulkClearSelection?.();
                 }}
                 onConfirm={handleConfirmBulkDelete}
-                title="Are you sure you want to delete all selected list?"
-                description="This action is permanent and cannot be undone"
-                confirmText={`Delete ${bulkDeleteContacts.length} Contact${bulkDeleteContacts.length > 1 ? "s" : ""}`}
+                title={text.bulkDelete.title}
+                description={text.bulkDelete.description}
+                confirmText={formatText(
+                    bulkDeleteContacts.length > 1 ? text.bulkDelete.confirmMany : text.bulkDelete.confirmOne,
+                    { count: bulkDeleteContacts.length },
+                )}
                 variant="danger"
                 isLoading={isBulkDeleting}
             />
@@ -499,9 +510,9 @@ export const ContactClient = () => {
                 isOpen={confirmAllOpen}
                 onClose={() => setConfirmAllOpen(false)}
                 onConfirm={handleConfirmDeleteAll}
-                title="Delete All Contacts"
-                description={<>Are you sure you want to delete <strong>all contacts</strong>? This action cannot be undone.</>}
-                confirmText="Delete All"
+                title={text.deleteAll.title}
+                description={<>{text.deleteAll.before}<strong>{text.deleteAll.strong}</strong>{text.deleteAll.after}</>}
+                confirmText={text.deleteAll.confirm}
                 variant="danger"
                 isLoading={deleteAllMutation.isPending}
             />
@@ -510,7 +521,7 @@ export const ContactClient = () => {
             <div style={{ display: "none" }}>
                 <PrintableTable
                     ref={componentRef}
-                    title="Contacts"
+                    title={text.title}
                     data={dataContact}
                     columns={printableColumns}
                 />

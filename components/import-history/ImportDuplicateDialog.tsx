@@ -196,7 +196,7 @@ export const ImportDuplicateDialog = ({ module, job, onClose, onAnswered }: Impo
         {changedFields.length > 0 && (
           <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-red-700">
             The contact changed while the import waited:{" "}
-            {changedFields.map(duplicateFieldLabel).join(", ")} now differ too. Use Replace or Skip.
+            {changedFields.map((field) => duplicateFieldLabel(field)).join(", ")} now differ too. Use Replace or Skip.
           </p>
         )}
       </div>

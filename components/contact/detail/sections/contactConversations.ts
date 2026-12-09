@@ -7,7 +7,8 @@ import type {
   ContactConversationQuery,
   ContactConversationSort,
 } from "@/lib/types/omnichannel";
-import { CHANNEL_META } from "@/components/support/workspace/workspaceHelpers";
+import { CHANNEL_META, STATUS_META } from "@/components/support/workspace/workspaceHelpers";
+import type { Dictionary } from "@/lib/constants/i18n";
 
 export const CONTACT_CONVERSATION_PAGE_SIZES = [10, 25, 50];
 
@@ -23,6 +24,19 @@ export const CONTACT_CONVERSATION_SORT_COLUMN = "created_at";
 export const CONTACT_CONVERSATION_CHANNEL_OPTIONS = (
   Object.entries(CHANNEL_META) as [ChannelType, { label: string }][]
 ).map(([value, meta]) => ({ value, label: meta.label }));
+
+/**
+ * A conversation status in the current language (`labels` is
+ * t.contactDetail.conversations.statuses). A status this list does not know
+ * falls back to the Support label, then to the value itself.
+ */
+export function conversationStatusLabel(
+  status: string,
+  labels: Dictionary["contactDetail"]["conversations"]["statuses"],
+): string {
+  if (Object.prototype.hasOwnProperty.call(labels, status)) return labels[status as keyof typeof labels];
+  return STATUS_META[status as keyof typeof STATUS_META]?.label ?? status;
+}
 
 type TableState = Pick<SuperTableState, "pagination" | "sorting" | "filters">;
 

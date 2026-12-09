@@ -12,6 +12,10 @@ import { useConversation } from "@/lib/hooks/useOmnichannel";
 import { useOmnichannelRealtime } from "@/lib/hooks/useOmnichannelRealtime";
 import { contactConversationsKey } from "@/lib/hooks/useContacts";
 import type { ContactConversationItem } from "@/lib/types/omnichannel";
+import { useT } from "@/lib/hooks/useT";
+import { dateFnsLocale } from "@/lib/utils/dateFnsLocale";
+import { formatText } from "@/lib/utils/language";
+import { conversationStatusLabel } from "./contactConversations";
 
 interface ContactConversationDrawerProps {
     contactId: string;
@@ -24,6 +28,8 @@ interface ContactConversationDrawerProps {
 // the full history plus a reply box, so the agent never leaves the contact.
 // Same data and hooks as the Workspace, so a reply here shows there at once.
 export const ContactConversationDrawer = ({ contactId, item, onClose }: ContactConversationDrawerProps) => {
+    const { t, language } = useT();
+    const text = t.contactDetail.conversations;
     const queryClient = useQueryClient();
     const conversationId = item?.id ?? "";
     const { data: conversation, isLoading, isError } = useConversation(conversationId);
@@ -45,19 +51,25 @@ export const ContactConversationDrawer = ({ contactId, item, onClose }: ContactC
                     <header className="flex items-start gap-3 border-b border-gray-200 px-4 py-3">
                         <div className="min-w-0 flex-1">
                             <h2 className="truncate text-[15px] font-bold text-gray-900">
-                                {channelType ? CHANNEL_META[channelType]?.label ?? channelType : "Conversation"}
+                                {channelType ? CHANNEL_META[channelType]?.label ?? channelType : text.conversation}
                                 {item.account_name ? ` · ${item.account_name}` : ""}
                             </h2>
                             <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-gray-500">
                                 {statusMeta && (
                                     <span className={`rounded-full px-2 py-0.5 font-semibold ${statusMeta.pill}`}>
-                                        {statusMeta.label}
+                                        {conversationStatusLabel(status ?? "", text.statuses)}
                                     </span>
                                 )}
-                                <span>Started {format(new Date(item.created_at), "dd MMM yyyy, HH:mm")}</span>
+                                <span>
+                                    {formatText(text.started, {
+                                        date: format(new Date(item.created_at), "dd MMM yyyy, HH:mm", {
+                                            locale: dateFnsLocale(language),
+                                        }),
+                                    })}
+                                </span>
                             </div>
                         </div>
-                        <IconButton onClick={onClose} size="small" aria-label="Close">
+                        <IconButton onClick={onClose} size="small" aria-label={text.close}>
                             <X className="h-5 w-5" />
                         </IconButton>
                     </header>
@@ -68,7 +80,7 @@ export const ContactConversationDrawer = ({ contactId, item, onClose }: ContactC
                         </div>
                     ) : isError || !conversation ? (
                         <div className="flex flex-1 items-center justify-center px-6 text-center text-sm text-gray-500">
-                            This conversation could not be loaded.
+                            {text.loadFailed}
                         </div>
                     ) : (
                         <>

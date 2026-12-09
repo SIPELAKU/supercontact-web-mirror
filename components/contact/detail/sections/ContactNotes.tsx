@@ -3,6 +3,8 @@ import { Note } from "@/lib/models/types";
 import { AppButton } from "@/components/ui/app-button";
 import { Box, Tab, Tabs } from "@mui/material";
 import { Loader2 } from "lucide-react";
+import { useT } from "@/lib/hooks/useT";
+import { dateLocale, formatText } from "@/lib/utils/language";
 
 interface TabPanelProps {
     children?: React.ReactNode;
@@ -48,6 +50,8 @@ interface ContactNotesProps {
 }
 
 export const ContactNotes = ({ contactName, notes, onSaveNote, isSaving }: ContactNotesProps) => {
+    const { t, language } = useT();
+    const text = t.contactDetail.notes;
     const [value, setValue] = useState(0);
     const [newNote, setNewNote] = useState("");
 
@@ -70,16 +74,16 @@ export const ContactNotes = ({ contactName, notes, onSaveNote, isSaving }: Conta
                     <Tabs
                         value={value}
                         onChange={handleChange}
-                        aria-label="basic tabs example"
+                        aria-label={text.tab}
                     >
-                        <Tab label="Notes" {...a11yProps(0)} />
+                        <Tab label={text.tab} {...a11yProps(0)} />
                     </Tabs>
                 </Box>
                 <CustomTabPanel value={value} index={0}>
                     <textarea
                         value={newNote}
                         onChange={(e) => setNewNote(e.target.value)}
-                        placeholder={`Add a note about ${contactName}...`}
+                        placeholder={formatText(text.placeholder, { name: contactName })}
                         className="w-full min-h-[100px] bg-[#F6F6F8] dark:bg-[var(--dk-field)] p-3 rounded-lg border border-gray-200 focus:border-primary resize-none placeholder-gray-400 focus:outline-none"
                     />
                     <div className="flex justify-end mt-2">
@@ -91,7 +95,7 @@ export const ContactNotes = ({ contactName, notes, onSaveNote, isSaving }: Conta
                             {isSaving ? (
                                 <Loader2 className="animate-spin" />
                             ) : (
-                                "Save Note"
+                                text.save
                             )}
                         </AppButton>
                     </div>
@@ -100,11 +104,11 @@ export const ContactNotes = ({ contactName, notes, onSaveNote, isSaving }: Conta
 
             {/* Activity Timeline */}
             <div className="flex flex-col gap-4 md:min-h-0 md:flex-1">
-                <h3 className="text-lg font-semibold">Activity</h3>
+                <h3 className="text-lg font-semibold">{text.activity}</h3>
 
                 <div className="relative space-y-8 max-h-[200px] overflow-y-auto md:max-h-none md:min-h-0 md:flex-1">
                     {notes.length === 0 && (
-                        <p className="text-sm text-gray-400">No activity history.</p>
+                        <p className="text-sm text-gray-400">{text.empty}</p>
                     )}
 
                     {notes.map((note, index) => (
@@ -126,7 +130,7 @@ export const ContactNotes = ({ contactName, notes, onSaveNote, isSaving }: Conta
                                         {note.user_fullname}
                                     </span>
                                     <span className="text-xs text-gray-500">
-                                        {new Date(note.created_at).toLocaleDateString("en-US", {
+                                        {new Date(note.created_at).toLocaleDateString(dateLocale(language), {
                                             month: "short",
                                             day: "2-digit",
                                             year: "numeric",

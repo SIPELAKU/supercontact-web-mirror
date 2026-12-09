@@ -2,6 +2,7 @@
 
 import { useId } from "react";
 import { duplicateFieldLabel } from "@/lib/utils/contactDuplicate";
+import { useT } from "@/lib/hooks/useT";
 
 export interface ChoiceSource {
   key: string;
@@ -19,6 +20,7 @@ interface ConflictChoiceTableProps {
   chosen: Record<string, string>;
   onChoose: (field: string, sourceKey: string) => void;
   disabled?: boolean;
+  // Defaults to the contact field's name in the current language.
   fieldLabel?: (field: string) => string;
 }
 
@@ -31,8 +33,10 @@ export const ConflictChoiceTable = ({
   chosen,
   onChoose,
   disabled = false,
-  fieldLabel = duplicateFieldLabel,
+  fieldLabel: fieldLabelProp,
 }: ConflictChoiceTableProps) => {
+  const { t } = useT();
+  const fieldLabel = fieldLabelProp ?? ((field: string) => duplicateFieldLabel(field, t.contacts.fieldLabels));
   // Radio group names must be unique on the page, also with two tables open.
   const groupId = useId();
 
@@ -41,7 +45,7 @@ export const ConflictChoiceTable = ({
       <table className="w-full text-left">
         <thead className="bg-[#EEF2FD] text-xs text-gray-600">
           <tr>
-            <th className="px-3 py-2 font-semibold">Field</th>
+            <th className="px-3 py-2 font-semibold">{t.contacts.duplicate.field}</th>
             {sources.map((source) => (
               <th key={source.key} className="px-3 py-2 font-semibold">
                 {source.label}

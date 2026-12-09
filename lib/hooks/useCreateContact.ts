@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useAuth } from "@/lib/context/AuthContext";
 import { createContact } from "@/lib/api/contacts";
 import { notify } from "@/lib/notifications";
+import { en, type Dictionary } from "@/lib/constants/i18n/en";
 import type {
   CreateContactResult,
   DuplicateContactDetails,
@@ -78,9 +79,13 @@ export function useCreateContact(onSaved: (result: SavedResult) => void) {
   };
 }
 
-/** The toast for a saved contact: a merge is not a new contact. */
-export function contactSavedToast(kind: SavedResult["kind"]) {
-  return kind === "merged"
-    ? { title: "Contact already exists", description: "Empty fields of the existing contact were filled in." }
-    : { title: "Contact added!", description: "Contact has been added successfully" };
+/**
+ * The toast for a saved contact: a merge is not a new contact. `text` is
+ * t.contacts.duplicate; English without it.
+ */
+export function contactSavedToast(
+  kind: SavedResult["kind"],
+  text: Dictionary["contacts"]["duplicate"] = en.contacts.duplicate,
+) {
+  return kind === "merged" ? text.savedMerged : text.savedCreated;
 }

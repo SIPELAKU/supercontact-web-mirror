@@ -9,6 +9,78 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.165.0] - 2026-12-09
+
+### Detail Versi 1.165.0
+
+#### ✨ Halaman Detail Contact dalam Bahasa Indonesia dan Inggris (M2b)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M2b, lanjutan M2a: halaman detail kontak (`/contact/detail/[id]`). Dengan ini modul Contact selesai, kecuali modal Import/Riwayat Impor/Simpan Sebagai (L2c) dan isi tabel (L2a).
+  - **Perubahan:**
+    - **Halaman:** breadcrumb, tombol kembali, tab (Ringkasan, Aktivitas, Email, WhatsApp, Percakapan), "{jabatan} di {perusahaan}", tombol Ubah, pesan kontak tidak ditemukan, pop-up hapus.
+    - **Ringkasan:** kartu Detail Kontak (label, "diperbarui {tanggal}", nama sumber) dan kartu Tag (seluruh teks, notifikasi, dan pesan izin).
+    - **Aktivitas:** catatan (tab, placeholder, Simpan Catatan, riwayat kosong, tanggal), tugas (judul, Tambah Tugas, kosong, prioritas Rendah/Sedang/Tinggi, tanggal).
+    - **Modal Tambah Tugas:** judul, label, placeholder, prioritas, tombol, notifikasi, pop-up buang; jam ikut bahasa (tetap format 24 jam), kalender ikut L2b.
+    - **Tab Email dan WhatsApp:** status subscriber/penerima, mailing list/grup broadcast, tampilan kosong, tambah/keluarkan beserta pop-up dan notifikasinya, panel mulai percakapan.
+    - **Tab Percakapan:** judul kolom, status (Terbuka, Ditunda, Selesai, Ditutup, Diarsipkan), "Email belum diverifikasi", tanggal dibuat, filter Kanal, tampilan kosong, dialog Mulai percakapan, drawer percakapan ("Dimulai {tanggal}", gagal dimuat).
+    - Istilah Indonesia: Ringkasan, Aktivitas, Percakapan, Detail Kontak, Jabatan, Catatan, Tugas, Tenggat, Prioritas, Tugaskan ke, Berlangganan, Penerima aktif, Grup broadcast, Kanal, Agen, Keluarkan.
+  - **Teks yang di PROD sudah bahasa Indonesia** (kartu Tag, Tipe Pelanggan, Wilayah): versi Inggrisnya tetap teks Indonesia yang sama (keputusan A), ditandai `// PROD: Indonesian` di `en.ts`.
+  - **Yang terlihat berubah selama tombol bahasa disembunyikan (aplikasi bahasa Inggris):**
+    - Tanggal di daftar tugas sebelumnya mengikuti bahasa browser; sekarang mengikuti bahasa aplikasi ("Dec 9, 2026" di mode Inggris). Browser berbahasa Inggris tidak melihat perubahan.
+    - Teks lain sama persis dengan sebelumnya.
+  - **Technical Notes:**
+    - Grup `contactDetail` di `lib/constants/i18n/en.ts` dan `id.ts`; pop-up hapus memakai `t.contacts.delete` dari M2a
+    - `contactConversations.ts`: `conversationStatusLabel(status, labels)`; label status Support (`workspaceHelpers.ts`) tidak diubah, ikut modul Support (M4)
+    - `AddTaskModal`: `LocalizationProvider` sendiri (jam 24 jam) kini `adapterLocale` `id` atau `enGB`; teks kalender tetap digabung dari `MuiLocalizationProvider` (MUI X menggabungkan `localeText` induk)
+    - `ContactNotes`: `aria-label` tab "basic tabs example" diganti nama tab
+    - Belum diterjemahkan: daftar pesan dan kotak balas (`MessageList`, `MessageInput`, milik Omnichannel), waktu relatif "5m"/"now" (milik Support)
+  - **Rilis:** aman naik ke mana pun; dibangun di atas 1.164.0 (M2a) dan 1.163.0 (L2b).
+
+- **🧪 Testing:** Vitest 2 tes baru (`conversationStatusLabel`: bahasa Inggris sama dengan label Support, bahasa Indonesia, status tak dikenal tampil apa adanya); seluruhnya 1299 dari 1301 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa error (peringatan lama di `ContactDetailClient`, `ContactHeader`, `OmnichannelClient`, bukan dari baris yang diubah). Tes manual lolos 9 Des (user).
+
+---
+
+## [1.164.0] - 2026-12-09
+
+### Detail Versi 1.164.0
+
+#### ✨ Halaman Contact (daftar) dalam Bahasa Indonesia dan Inggris (M2a)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M2a dari penerjemahan bertahap: halaman daftar Contact (`/contact`) beserta modal-modalnya. Halaman detail Contact menyusul di M2b; modal Import (dipakai juga oleh WA Recipients, Email Subscribers, dan Mailing List) jadi langkah sendiri; isi tabel (search, sort, footer) menunggu L2a.
+  - **Perubahan:**
+    - **Halaman:** judul dan breadcrumb, judul kolom, nama filter (Tipe Pelanggan, Wilayah, Tag, Sumber) dan pilihan Sumber, placeholder pencarian, tampilan kosong, tombol Import History / Import / Add Contact (juga versi ikon di HP), menu baris (Ubah / Duplikat / Hapus), tombol aksi massal (Tag, Simpan Sebagai, Duplikat, Hapus, Hapus Semua Data), judul cetak.
+    - **Pop-up:** hapus satu kontak, hapus kontak terpilih, hapus semua kontak.
+    - **Dialog tag massal** dan notifikasinya.
+    - **Modal Add Contact dan Edit Contact:** judul, label, placeholder, pesan validasi di bawah field, Field Terdefinisi / Field Kustom, tombol, pop-up buang perubahan, notifikasi.
+    - **Data Komersial** (bagian dari kedua modal): label, pilihan kosong, teks bantuan.
+    - **Dialog "Kontak sudah ada"** (duplikat saat Add Contact dan saat membuat kontak di Omnichannel), tabel pilihan nilai, ringkasan kontak lama (tanggal ikut bahasa), dan notifikasi setelah simpan.
+    - Notifikasi: hapus, duplikat, gagal memuat.
+    - Istilah Indonesia: Kontak, Nama, Telepon / Nomor Telepon, Jabatan, Perusahaan, Alamat, Sumber, Riwayat Impor, Impor, Tambah Kontak, Simpan Sebagai, Kontak lama / Baru, Gabungkan ke kontak lama, Field Kustom; nama sumber: Impor, Perusahaan, Tiket, Tidak diketahui (lainnya nama kanal, tetap).
+  - **Teks yang di PROD sudah bahasa Indonesia** (Tipe Pelanggan, Wilayah, Data Komersial, dialog tag massal, placeholder pencarian, "Gagal menghapus contact"): versi Inggrisnya untuk sekarang tetap teks Indonesia yang sama (keputusan A, tidak ada perubahan di PROD) dan ditandai `// PROD: Indonesian` di `en.ts`. Kalau tim memilih B, cukup ganti nilainya di `en.ts`.
+  - **Yang terlihat berubah selama tombol bahasa disembunyikan (aplikasi bahasa Inggris):**
+    - Notifikasi token hilang di Edit Contact: "Please login again" menjadi "Please log in again" (sama dengan Add Contact).
+    - Daftar error dari API di Add Contact: field `customer_type_id`, `region_id`, `crm_company_id` kini tampil sebagai "Tipe Pelanggan", "Wilayah", "CRM Company" (sebelumnya nama key mentah).
+    - Teks lain sama persis dengan sebelumnya.
+  - **Ikut terpengaruh di luar halaman Contact (hanya di mode Indonesia):**
+    - Omnichannel: dialog kontak duplikat dan notifikasi "Kontak ditambahkan!" saat membuat kontak baru.
+    - Dialog duplikat di Import Contact: kepala tabel "Field", nama field, dan ringkasan "Kontak lama" sudah Indonesia, sisa dialognya masih Inggris sampai langkah modal Import.
+  - **Technical Notes:**
+    - Grup `contacts` di `lib/constants/i18n/en.ts` dan `id.ts`
+    - `components/contact/columns.tsx`: `contactColumns` kini fungsi `contactColumns(t.contacts)`, dipanggil dengan `useMemo` di `ContactTable`
+    - `lib/constants/contact-source.ts`: `CONTACT_SOURCE_LABELS`, `UNKNOWN_CONTACT_SOURCE_LABEL`, dan `CONTACT_SOURCE_OPTIONS` diganti `CONTACT_SOURCES` (daftar key) + `contactSourceOptions(text)`; `contactSourceLabel(source, text)` dengan default bahasa Inggris (halaman detail Contact masih memanggil tanpa `text` sampai M2b)
+    - `lib/utils/contactDuplicate.ts`: `duplicateReasonText`, `duplicateFieldLabel`, dan `duplicateSources()` menerima teks kamus dengan default bahasa Inggris; `DUPLICATE_SOURCES` tetap (bahasa Inggris) untuk dialog Import
+    - `lib/hooks/useCreateContact.ts`: `contactSavedToast(kind, text)`
+    - `ContactClient`: state error menyimpan pesan API atau "" dan tabel menampilkan `text.loadFailed` dalam bahasa saat ini, supaya ganti bahasa tidak memicu muat ulang data
+    - `EditContactModal`: variabel lokal `text` (isi respons) diganti nama `body` karena bentrok dengan teks kamus
+    - Belum diterjemahkan: `SaveAsModal` (dipakai juga oleh WA, Email, dan Smart Capture), modal Import dan Import History, isi SuperTable
+  - **Rilis:** aman naik ke mana pun; butuh 1.163.0 (L2b) karena dibangun di atas branch itu.
+
+- **🧪 Testing:** Vitest 5 tes baru (label sumber dan pilihan filter dalam bahasa Indonesia, nilai API tidak berubah; nama field, alasan duplikat, dan kolom Lama/Baru dalam bahasa Indonesia; key objek seperti `toString` tidak dianggap nama field); seluruhnya 1297 dari 1299 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch` yang memang gagal selama kedua flag `false` di dev. tsc bersih, lint bersih (3 peringatan lama di `OmnichannelClient.tsx`, bukan dari baris yang diubah). Tes manual lolos 9 Des (user).
+
+---
+
 ## [1.163.0] - 2026-12-08
 
 ### Detail Versi 1.163.0

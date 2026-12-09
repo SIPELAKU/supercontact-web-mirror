@@ -6,7 +6,7 @@ import { AppButton } from "@/components/ui/app-button";
 import { DateCalendar, StaticTimePicker } from "@mui/x-date-pickers";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDateFns } from "@mui/x-date-pickers/AdapterDateFnsV3";
-import { enGB } from "date-fns/locale";
+import { enGB, id as idLocale } from "date-fns/locale";
 import { Input } from "@/components/ui/input";
 import { notify } from "@/lib/notifications";
 import { Modal, Box } from "@mui/material";
@@ -15,6 +15,7 @@ import { useAuth } from "@/lib/context/AuthContext";
 import { ConfirmationPopup } from "@/components/ui/confirmation-popup";
 import { handleError } from "@/lib/utils/errorHandler";
 import { themed } from "@/lib/constants/theme";
+import { useT } from "@/lib/hooks/useT";
 
 interface AddTaskModalProps {
   open: boolean;
@@ -34,6 +35,8 @@ export default function AddTaskModal({
   onSuccess,
   contactId,
 }: AddTaskModalProps) {
+  const { t, language } = useT();
+  const text = t.contactDetail.addTask;
   const router = useRouter();
   const [taskName, setTaskName] = useState("");
   const [description, setDescription] = useState("");
@@ -112,17 +115,17 @@ export default function AddTaskModal({
 
   const handleSubmit = async () => {
     if (!token) {
-      notify.error("Token not found. Please log in again.");
+      notify.error(t.contactDetail.tokenMissing);
       router.push("/login");
       return;
     }
     if (!taskName.trim()) {
-      notify.error("Task name is required");
+      notify.error(text.nameRequired);
       return;
     }
 
     if (!date) {
-      notify.error("Date is required");
+      notify.error(text.dateRequired);
       return;
     }
 
@@ -154,7 +157,7 @@ export default function AddTaskModal({
       );
 
       if (res.ok) {
-        notify.success("Task created!");
+        notify.success(text.created);
         onSuccess();
         onClose();
         // Reset form
@@ -168,13 +171,13 @@ export default function AddTaskModal({
       } else {
         const errorData = await res.json();
         const message = handleError(errorData, "Adding task")
-        notify.error("Error", {
+        notify.error(t.contactDetail.error, {
           description: message,
         });
       }
     } catch (error) {
       const message = handleError(error, "Adding task")
-      notify.error("Error", {
+      notify.error(t.contactDetail.error, {
         description: message,
       });
     } finally {
@@ -212,23 +215,23 @@ export default function AddTaskModal({
               id="add-task-modal-title"
               className="text-xl font-bold text-[#5479EE]"
             >
-              Add Task
+              {text.title}
             </h2>
             <p
               id="add-task-modal-description"
               className="text-sm text-gray-500 mt-1"
             >
-              Fill in the details below to create a new task for your team.
+              {text.subtitle}
             </p>
           </div>
 
           {/* Task Name */}
           <div className="space-y-2">
             <label className="text-sm font-semibold text-gray-700">
-              Task Name
+              {text.name}
             </label>
             <Input
-              placeholder="Follow up on the quarterly report"
+              placeholder={text.namePlaceholder}
               value={taskName}
               onChange={(e) => setTaskName(e.target.value)}
               className="w-full"
@@ -238,10 +241,10 @@ export default function AddTaskModal({
           {/* Description */}
           <div className="space-y-2">
             <label className="text-sm font-semibold text-gray-700">
-              Description
+              {text.description}
             </label>
             <textarea
-              placeholder="Add description..."
+              placeholder={text.descriptionPlaceholder}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               rows={4}
@@ -252,14 +255,16 @@ export default function AddTaskModal({
           {/* Due Date */}
           <div className="space-y-2">
             <label className="text-sm font-semibold text-gray-700">
-              Due Date
+              {text.dueDate}
             </label>
 
             {/* Time Picker */}
             <div className="border border-gray-200 rounded-lg p-1 flex justify-center bg-[#fafafa] dark:bg-[var(--dk-field)] mb-4">
               <LocalizationProvider
                 dateAdapter={AdapterDateFns}
-                adapterLocale={enGB}
+                // Its own provider for the 24-hour clock (en-GB); the
+                // calendar texts still come from MuiLocalizationProvider.
+                adapterLocale={language === "id" ? idLocale : enGB}
               >
                 <StaticTimePicker
                   orientation="portrait"
@@ -305,7 +310,7 @@ export default function AddTaskModal({
           {/* Priority */}
           <div className="space-y-2">
             <label className="text-sm font-semibold text-gray-700">
-              Priority
+              {text.priority}
             </label>
             <div className="flex gap-2">
               {(["Low", "Medium", "High"] as const).map((p) => (
@@ -317,7 +322,7 @@ export default function AddTaskModal({
                     : "bg-white text-gray-500 border-gray-200 hover:bg-gray-50"
                     }`}
                 >
-                  {p}
+                  {t.contactDetail.priorities[p.toLowerCase() as "low" | "medium" | "high"]}
                 </button>
               ))}
             </div>
@@ -326,12 +331,12 @@ export default function AddTaskModal({
           {/* Assign To */}
           <div className="space-y-2">
             <label className="text-sm font-semibold text-gray-700">
-              Assign to
+              {text.assignTo}
             </label>
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
               <Input
-                placeholder="Start typing to search"
+                placeholder={text.assignPlaceholder}
                 value={searchTerm}
                 onChange={handleSearchChange}
                 className="pl-9"
@@ -361,7 +366,7 @@ export default function AddTaskModal({
               onClick={onClose}
               className="text-[#5479EE] border-blue-200 hover:bg-blue-50"
             >
-              Cancel
+              {text.cancel}
             </AppButton>
             <AppButton
               variantStyle="primary"
@@ -369,7 +374,7 @@ export default function AddTaskModal({
               isLoading={loading}
               className="bg-[#5479EE] hover:bg-[#3F66E0] text-white"
             >
-              {loading ? "Saving..." : "Save Task"}
+              {loading ? text.saving : text.save}
             </AppButton>
           </div>
         </Box>
@@ -382,10 +387,10 @@ export default function AddTaskModal({
           setShowCloseConfirmation(false);
           handleClose();
         }}
-        title="Are you sure?"
-        description="This will discard your current record."
-        confirmText="Discard record"
-        cancelText="Cancel"
+        title={text.discardTitle}
+        description={text.discardDescription}
+        confirmText={text.discardRecord}
+        cancelText={text.cancel}
         variant="discard"
       />
     </>

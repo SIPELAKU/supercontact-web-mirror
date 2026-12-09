@@ -7,39 +7,58 @@
 // origin: from IMP-9 a web-widget chat matched to an existing contact by email
 // sets it to `web_widget` and stamps `source_updated_at`.
 
-export const CONTACT_SOURCE_LABELS = {
-  manual: "Manual",
-  omnichannel: "Omnichannel",
-  import: "Import",
-  whatsapp: "WhatsApp",
-  sms: "SMS",
-  email: "Email",
-  messenger: "Messenger",
-  instagram: "Instagram",
-  web_widget: "Web Widget",
-  smart_capture: "Smart Capture",
-  email_marketing: "Email Marketing",
-  wa_marketing: "WA Marketing",
-  crm_company: "Company",
-  ticket: "Ticket",
-} as const;
+import { en, type Dictionary } from "@/lib/constants/i18n/en";
 
-export type ContactSource = keyof typeof CONTACT_SOURCE_LABELS;
+/** The labels in one language: t.contacts.sources. */
+export type ContactSourceText = Dictionary["contacts"]["sources"];
+
+// Every `source` the API sends, in its order. The label of each, per language,
+// is in t.contacts.sources.
+export const CONTACT_SOURCES = [
+  "manual",
+  "omnichannel",
+  "import",
+  "whatsapp",
+  "sms",
+  "email",
+  "messenger",
+  "instagram",
+  "web_widget",
+  "smart_capture",
+  "email_marketing",
+  "wa_marketing",
+  "crm_company",
+  "ticket",
+] as const;
+
+export type ContactSource = (typeof CONTACT_SOURCES)[number];
 
 // Filter value the API reads as "contact without a source".
 export const UNKNOWN_CONTACT_SOURCE = "unknown";
-export const UNKNOWN_CONTACT_SOURCE_LABEL = "Unknown";
 
-/** Filter options in API order, Unknown last. */
-export const CONTACT_SOURCE_OPTIONS: { value: string; label: string }[] = [
-  ...Object.entries(CONTACT_SOURCE_LABELS).map(([value, label]) => ({ value, label })),
-  { value: UNKNOWN_CONTACT_SOURCE, label: UNKNOWN_CONTACT_SOURCE_LABEL },
-];
+/** Filter options in API order, Unknown last, in the given language. */
+export function contactSourceOptions(
+  text: ContactSourceText = en.contacts.sources,
+): { value: string; label: string }[] {
+  return [
+    ...CONTACT_SOURCES.map((value) => ({
+      value,
+      label: text[value],
+    })),
+    { value: UNKNOWN_CONTACT_SOURCE, label: text.unknown },
+  ];
+}
 
-/** Label for a contact's source; null (older contacts) reads "Unknown". */
-export function contactSourceLabel(source?: string | null): string {
-  if (!source) return UNKNOWN_CONTACT_SOURCE_LABEL;
-  return CONTACT_SOURCE_LABELS[source as ContactSource] ?? source;
+/**
+ * Label for a contact's source; null (older contacts) reads "Unknown". A
+ * source this list does not know yet is shown as the API sent it.
+ */
+export function contactSourceLabel(
+  source?: string | null,
+  text: ContactSourceText = en.contacts.sources,
+): string {
+  if (!source) return text.unknown;
+  return (CONTACT_SOURCES as readonly string[]).includes(source) ? text[source as ContactSource] : source;
 }
 
 /**

@@ -14,6 +14,8 @@ import { handleError } from "@/lib/utils/errorHandler";
 import PageHeader from "@/components/ui/page-header";
 import { AppTabs } from "@/components/ui/app-tabs";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 import { ContactHeader } from "./sections/ContactHeader";
 import { ContactInfo } from "./sections/ContactInfo";
@@ -45,6 +47,8 @@ function withTab(pathname: string, current: URLSearchParams, tab: string) {
 }
 
 export const ContactDetailClient = () => {
+    const { t } = useT();
+    const text = t.contactDetail;
     const params = useParams();
     const router = useRouter();
     const searchParams = useSearchParams();
@@ -69,7 +73,7 @@ export const ContactDetailClient = () => {
     const fetchContact = async () => {
         try {
             if (!token) {
-                notify.error("Token not found. Please log in again.");
+                notify.error(text.tokenMissing);
                 router.push("/login");
                 return;
             }
@@ -103,9 +107,9 @@ export const ContactDetailClient = () => {
             await deleteMutation.mutateAsync(contact.id);
             reloadData();
             setOpenDelete(false);
-            notify.success("Contact deleted!");
+            notify.success(t.contacts.delete.success);
         } catch (err: any) {
-            notify.error(err.message || "Failed to delete contact");
+            notify.error(err.message || t.contacts.delete.failed);
         }
     };
 
@@ -132,7 +136,7 @@ export const ContactDetailClient = () => {
         }
 
         if (!token) {
-            notify.error("Token not found. Please log in again.");
+            notify.error(text.tokenMissing);
             router.push("/login");
             return;
         }
@@ -153,17 +157,17 @@ export const ContactDetailClient = () => {
             if (res.ok) {
                 reloadData();
                 setisloadingCreateNote(false);
-                notify.success("Note added!");
+                notify.success(text.noteAdded);
             } else {
                 const errorData = await res.json();
                 const message = handleError(errorData, "Adding note")
-                notify.error("Error", {
+                notify.error(text.error, {
                     description: message,
                 });
             }
         } catch (error) {
             const message = handleError(error, "Adding note")
-            notify.error("Error", {
+            notify.error(text.error, {
                 description: message,
             });
             setisloadingCreateNote(false);
@@ -185,8 +189,8 @@ export const ContactDetailClient = () => {
     if (!contact) {
         return (
             <div className="flex flex-col items-center justify-center h-screen border border-dashed border-gray-200 rounded-xl bg-gray-50">
-                <p className="text-gray-500 font-medium">No contact found.</p>
-                <p className="text-sm text-gray-400 mt-1">Try again with valid ID.</p>
+                <p className="text-gray-500 font-medium">{text.notFound}</p>
+                <p className="text-sm text-gray-400 mt-1">{text.notFoundHint}</p>
             </div>
         );
     }
@@ -195,9 +199,9 @@ export const ContactDetailClient = () => {
         <div className={cn("w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 pb-8 space-y-6", activeTab === "activity" && FILL_SCREEN)}>
             <PageHeader
                 title={contact.name}
-                breadcrumbs={[{ label: "Contacts", href: "/contact" }, { label: contact.name }]}
+                breadcrumbs={[{ label: text.breadcrumbContacts, href: "/contact" }, { label: contact.name }]}
                 backHref="/contact"
-                backLabel="Back to Contacts"
+                backLabel={text.backToContacts}
             />
 
             <ContactHeader contact={contact} onEdit={() => setOpenEdit(true)} />
@@ -206,11 +210,11 @@ export const ContactDetailClient = () => {
                 value={activeTab}
                 onChange={handleTabChange}
                 tabs={[
-                    { value: "overview", label: "Overview" },
-                    { value: "activity", label: "Activity" },
-                    { value: "email", label: "Email" },
-                    { value: "whatsapp", label: "WhatsApp" },
-                    { value: "conversations", label: "Conversations" },
+                    { value: "overview", label: text.tabs.overview },
+                    { value: "activity", label: text.tabs.activity },
+                    { value: "email", label: text.tabs.email },
+                    { value: "whatsapp", label: text.tabs.whatsapp },
+                    { value: "conversations", label: text.tabs.conversations },
                 ]}
             />
 
@@ -280,9 +284,9 @@ export const ContactDetailClient = () => {
                 isOpen={openDelete}
                 onClose={() => setOpenDelete(false)}
                 onConfirm={handleConfirmDelete}
-                title="Delete Contact"
-                description={`Are you sure you want to delete contact ${contact?.name ?? ""}?`}
-                confirmText="Delete Contact"
+                title={t.contacts.delete.title}
+                description={formatText(t.contacts.delete.description, { name: contact?.name ?? "" })}
+                confirmText={t.contacts.delete.confirm}
                 variant="danger"
                 isLoading={deleteMutation.isPending}
             />

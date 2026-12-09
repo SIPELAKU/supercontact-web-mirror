@@ -7,6 +7,14 @@
 //                                contact's empty fields were filled in
 //   409 DUPLICATE_CONTACT     -> the user must choose; nothing was saved
 // The answer to a 409 is the SAME body re-sent with `duplicate_resolution`.
+//
+// The texts take t.contacts.duplicate / t.contacts.fieldLabels; without them
+// they are English (the Import dialogs, not translated yet).
+
+import { en, type Dictionary } from "@/lib/constants/i18n/en";
+
+type DuplicateText = Dictionary["contacts"]["duplicate"];
+type FieldLabelText = Dictionary["contacts"]["fieldLabels"];
 
 export type DuplicateReason = "same_name_email" | "same_email_different_name" | "same_phone";
 
@@ -100,38 +108,37 @@ export function missingDuplicateChoices(
 }
 
 /** The two columns of a database duplicate, keyed as the API's `keep` values. */
-export const DUPLICATE_SOURCES: { key: DuplicateChoice; label: string }[] = [
-  { key: "existing", label: "Existing" },
-  { key: "incoming", label: "New" },
-];
+export function duplicateSources(
+  text: DuplicateText = en.contacts.duplicate,
+): { key: DuplicateChoice; label: string }[] {
+  return [
+    { key: "existing", label: text.existing },
+    { key: "incoming", label: text.incoming },
+  ];
+}
 
-export function duplicateReasonText(reason: DuplicateReason): string {
+/** The two columns in English. */
+export const DUPLICATE_SOURCES = duplicateSources();
+
+export function duplicateReasonText(
+  reason: DuplicateReason,
+  text: DuplicateText = en.contacts.duplicate,
+): string {
   switch (reason) {
     case "same_name_email":
-      return "A contact with the same name and email already exists, with different details.";
     case "same_email_different_name":
-      return "A contact with this email already exists under another name.";
     case "same_phone":
-      return "A contact with this phone number already exists.";
+      return text.reasons[reason];
     default:
-      return "A matching contact already exists.";
+      return text.reasons.other;
   }
 }
 
-const FIELD_LABELS: Record<string, string> = {
-  name: "Name",
-  email: "Email",
-  phone_number: "Phone Number",
-  company: "Company",
-  position: "Position",
-  address: "Address",
-  customer_type_id: "Tipe Pelanggan",
-  region_id: "Wilayah",
-  crm_company_id: "CRM Company",
-};
-
-export function duplicateFieldLabel(field: string): string {
-  if (FIELD_LABELS[field]) return FIELD_LABELS[field];
+export function duplicateFieldLabel(
+  field: string,
+  labels: FieldLabelText = en.contacts.fieldLabels,
+): string {
+  if (Object.prototype.hasOwnProperty.call(labels, field)) return labels[field as keyof FieldLabelText];
   const key = field.startsWith("custom_fields.") ? field.slice("custom_fields.".length) : field;
   const words = key.replace(/_/g, " ").trim();
   return words ? words.charAt(0).toUpperCase() + words.slice(1) : field;

@@ -3,6 +3,7 @@
 import { Eye, Pencil, Trash2, Copy, RotateCw, CircleStop } from "lucide-react";
 import { AppButtonIconProps } from "./app-button-icon";
 import { Spinner } from "./spinner";
+import { useT } from "@/lib/hooks/useT";
 
 interface ActionButtonProps extends Omit<AppButtonIconProps, "icon"> {
     onClick?: (e: React.MouseEvent<HTMLButtonElement>) => void;
@@ -18,8 +19,9 @@ interface ActionButtonProps extends Omit<AppButtonIconProps, "icon"> {
 import { IconButton, Tooltip } from "@mui/material";
 
 export const EditButton: React.FC<ActionButtonProps> = ({ onClick, variantStyle, color, isLoading, customTitle, ...props }) => {
+    const { t } = useT();
     return (
-        <Tooltip title={customTitle || "Edit"}>
+        <Tooltip title={customTitle || t.common.actions.edit}>
             <span>
                 <IconButton size="small" onClick={onClick} {...props} disabled={props.disabled ?? isLoading}>
                     {isLoading ? <Spinner /> : <Pencil className="w-4 h-4" />}
@@ -30,8 +32,9 @@ export const EditButton: React.FC<ActionButtonProps> = ({ onClick, variantStyle,
 };
 
 export const DeleteButton: React.FC<ActionButtonProps> = ({ onClick, color, variantStyle, isLoading, customTitle, ...props }) => {
+    const { t } = useT();
     return (
-        <Tooltip title={customTitle || "Delete"}>
+        <Tooltip title={customTitle || t.common.actions.delete}>
             <span>
                 <IconButton size="small" color="error" onClick={onClick} {...props} disabled={props.disabled ?? isLoading}>
                     {isLoading ? <Spinner /> : <Trash2 className="w-4 h-4" />}
@@ -42,8 +45,9 @@ export const DeleteButton: React.FC<ActionButtonProps> = ({ onClick, color, vari
 };
 
 export const ViewButton: React.FC<ActionButtonProps> = ({ onClick, color, variantStyle, isLoading, customTitle, ...props }) => {
+    const { t } = useT();
     return (
-        <Tooltip title={customTitle || "View"}>
+        <Tooltip title={customTitle || t.common.actions.view}>
             <span>
                 <IconButton size="small" onClick={onClick} {...props} disabled={props.disabled ?? isLoading}>
                     {isLoading ? <Spinner /> : <Eye className="w-4 h-4" />}
@@ -54,8 +58,9 @@ export const ViewButton: React.FC<ActionButtonProps> = ({ onClick, color, varian
 };
 
 export const DuplicateButton: React.FC<ActionButtonProps> = ({ onClick, color, variantStyle, isLoading, customTitle, ...props }) => {
+    const { t } = useT();
     return (
-        <Tooltip title={customTitle || "Duplicate"}>
+        <Tooltip title={customTitle || t.common.actions.duplicate}>
             <span>
                 <IconButton size="small" onClick={onClick} {...props} disabled={props.disabled ?? isLoading}>
                     {isLoading ? <Spinner /> : <Copy className="w-4 h-4" />}
@@ -66,8 +71,9 @@ export const DuplicateButton: React.FC<ActionButtonProps> = ({ onClick, color, v
 };
 
 export const ResendButton: React.FC<ActionButtonProps> = ({ onClick, color, variantStyle, isLoading, customTitle, ...props }) => {
+    const { t } = useT();
     return (
-        <Tooltip title={customTitle || "Resend"}>
+        <Tooltip title={customTitle || t.common.actions.resend}>
             <span>
                 <IconButton size="small" color="primary" onClick={onClick} {...props} disabled={props.disabled ?? isLoading}>
                     {isLoading ? <Spinner /> : <RotateCw className="w-4 h-4" />}
@@ -78,8 +84,9 @@ export const ResendButton: React.FC<ActionButtonProps> = ({ onClick, color, vari
 };
 
 export const StopButton: React.FC<ActionButtonProps> = ({ onClick, color, variantStyle, isLoading, customTitle, ...props }) => {
+    const { t } = useT();
     return (
-        <Tooltip title={customTitle || "Stop"}>
+        <Tooltip title={customTitle || t.common.actions.stop}>
             <span>
                 <IconButton size="small" color="warning" onClick={onClick} {...props} disabled={props.disabled ?? isLoading}>
                     {isLoading ? <Spinner /> : <CircleStop className="w-4 h-4" />}

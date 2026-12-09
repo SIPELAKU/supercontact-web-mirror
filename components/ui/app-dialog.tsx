@@ -27,6 +27,7 @@ import {
   Typography,
 } from "@mui/material";
 import { Maximize2, Minimize2, X } from "lucide-react";
+import { useT } from "@/lib/hooks/useT";
 
 export interface AppDialogProps {
   open: boolean;
@@ -69,6 +70,7 @@ export function AppDialog({
   dividers = true,
   contentPadding = true,
 }: AppDialogProps) {
+  const { t } = useT();
   const [maximised, setMaximised] = React.useState(fullScreen);
 
   // Reopening a dialog should not inherit the previous session's maximised
@@ -117,10 +119,10 @@ export function AppDialog({
           <Stack direction="row" spacing={0.5} sx={{ flexShrink: 0 }}>
             {titleActions}
             {allowFullScreen && (
-              <Tooltip title={maximised ? "Restore" : "Maximise"}>
+              <Tooltip title={maximised ? t.common.dialog.restore : t.common.dialog.maximise}>
                 <IconButton
                   size="small"
-                  aria-label={maximised ? "Restore dialog" : "Maximise dialog"}
+                  aria-label={maximised ? t.common.dialog.restoreDialog : t.common.dialog.maximiseDialog}
                   onClick={() => setMaximised((v) => !v)}
                   sx={{ color: "text.secondary" }}
                 >
@@ -128,10 +130,10 @@ export function AppDialog({
                 </IconButton>
               </Tooltip>
             )}
-            <Tooltip title="Close">
+            <Tooltip title={t.common.dialog.close}>
               <IconButton
                 size="small"
-                aria-label="Close dialog"
+                aria-label={t.common.dialog.closeDialog}
                 onClick={onClose}
                 sx={{ color: "text.secondary" }}
               >

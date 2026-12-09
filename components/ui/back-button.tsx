@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { resolveListHref } from "@/components/ui/super-table";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/hooks/useT";
 
 /**
  * A breadcrumb href is a bare path, so pressing "Contacts" from a contact
@@ -44,7 +45,9 @@ type BackButtonProps = {
  * Used by PageHeader and SettingsPageHeader so every detail/sub page goes back
  * the same way.
  */
-export function BackButton({ href, onClick, label = "Back", className }: BackButtonProps) {
+export function BackButton({ href, onClick, label: labelProp, className }: BackButtonProps) {
+  const { t } = useT();
+  const label = labelProp ?? t.common.back;
   const resolved = useResolvedHref(href);
 
   if (onClick) {

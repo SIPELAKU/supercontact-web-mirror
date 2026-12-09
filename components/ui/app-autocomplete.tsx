@@ -5,6 +5,7 @@ import { Autocomplete, AutocompleteProps, Box, TextField, Typography } from "@mu
 import { ChevronDown } from "lucide-react";
 import { styled } from "@mui/material/styles";
 import { themed } from "@/lib/constants/theme";
+import { useT } from "@/lib/hooks/useT";
 
 // --- Design Tokens (copied from app-input.tsx for consistency) ---
 // themed(): the light colour as is, a dark one in dark mode.
@@ -112,6 +113,8 @@ export function AppAutocomplete<
         fullWidth = true,
         ...autocompleteProps
     } = props;
+    const { t } = useT();
+    const text = t.common.autocomplete;
 
     return (
         <Box
@@ -128,6 +131,13 @@ export function AppAutocomplete<
             )}
             <Autocomplete
                 popupIcon={<ChevronDown size={18} className="text-gray-500" />}
+                // MUI's built-in texts in the chosen language; a page's own
+                // noOptionsText etc. (spread below) still wins.
+                noOptionsText={text.noOptions}
+                loadingText={text.loading}
+                clearText={text.clear}
+                openText={text.open}
+                closeText={text.close}
                 {...autocompleteProps}
                 renderInput={(params) => (
                     <StyledTextField

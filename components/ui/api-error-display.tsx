@@ -1,6 +1,8 @@
 import React, { useState } from "react";
 import { Maximize2, X } from "lucide-react";
 import { darkTint, themed } from "@/lib/constants/theme";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 import {
   Dialog,
   DialogTitle,
@@ -28,6 +30,7 @@ export const ApiErrorDisplay: React.FC<ApiErrorDisplayProps> = ({
   errors,
   maxHeight = "200px"
 }) => {
+  const { t } = useT();
   const [isFullScreen, setIsFullScreen] = useState(false);
 
   if (!errors || errors.length === 0) return null;
@@ -91,7 +94,7 @@ export const ApiErrorDisplay: React.FC<ApiErrorDisplayProps> = ({
           className="mt-3 flex items-center gap-1.5 px-2 py-1 rounded bg-white/10 hover:bg-white/20 text-[11px] font-bold uppercase tracking-wider text-white transition-all border border-white/10"
         >
           <Maximize2 className="w-3.5 h-3.5" />
-          View All {errors.length} Errors
+          {formatText(t.common.apiErrors.viewAll, { count: errors.length })}
         </button>
       )}
 
@@ -110,11 +113,11 @@ export const ApiErrorDisplay: React.FC<ApiErrorDisplayProps> = ({
               <X className="w-5 h-5 text-white" />
             </Box>
             <Typography variant="h6" sx={{ fontWeight: 800, color: '#991B1B', '.dark &': { color: '#FCA5A5' }, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-              Validation Errors Detail
+              {t.common.apiErrors.title}
             </Typography>
           </Box>
           <IconButton
-            aria-label="close"
+            aria-label={t.common.apiErrors.close}
             onClick={() => setIsFullScreen(false)}
             sx={{ color: '#991B1B', '.dark &': { color: '#FCA5A5' } }}
           >
@@ -123,7 +126,7 @@ export const ApiErrorDisplay: React.FC<ApiErrorDisplayProps> = ({
         </DialogTitle>
         <DialogContent dividers sx={{ p: 3 }}>
           <Typography variant="body2" sx={{ mb: 3, color: themed('muted', '#6B7280'), fontWeight: 500 }}>
-            Found {errors.length} validation issues that need to be fixed before proceeding.
+            {formatText(t.common.apiErrors.found, { count: errors.length })}
           </Typography>
           <Box sx={{ maxHeight: '60vh', overflowY: 'auto', pr: 1 }}>
             <ErrorList isModal />

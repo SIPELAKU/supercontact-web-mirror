@@ -18,12 +18,15 @@ import {
 import { useContactConversations, contactConversationsKey } from "@/lib/hooks/useContacts";
 import type { ContactConversationItem, ContactConversationQuery } from "@/lib/types/omnichannel";
 import { ContactConversationDrawer } from "./ContactConversationDrawer";
+import { useT } from "@/lib/hooks/useT";
+import { dateFnsLocale } from "@/lib/utils/dateFnsLocale";
 import { StartConversationPanel } from "./ContactChannelChat";
 import {
     CONTACT_CONVERSATION_CHANNEL_OPTIONS,
     CONTACT_CONVERSATION_PAGE_SIZES,
     CONTACT_CONVERSATION_SORT_COLUMN,
     INITIAL_CONTACT_CONVERSATION_QUERY,
+    conversationStatusLabel,
     nextContactConversationQuery,
 } from "./contactConversations";
 
@@ -37,6 +40,9 @@ interface ContactConversationsTabProps {
 // reply box in a drawer; "Start conversation" opens a new WhatsApp/SMS/Email
 // thread. The WhatsApp tab keeps the single-thread ContactChannelChat.
 export const ContactConversationsTab = ({ contactId, contactName }: ContactConversationsTabProps) => {
+    const { t, language } = useT();
+    const text = t.contactDetail.conversations;
+    const start = t.contactDetail.startConversation;
     const queryClient = useQueryClient();
     const [query, setQuery] = useState<ContactConversationQuery>(INITIAL_CONTACT_CONVERSATION_QUERY);
     const [openItem, setOpenItem] = useState<ContactConversationItem | null>(null);
@@ -50,7 +56,7 @@ export const ContactConversationsTab = ({ contactId, contactName }: ContactConve
         () => [
             {
                 id: "channel_type",
-                header: "Channel",
+                header: text.columns.channel,
                 size: 170,
                 enableSorting: false,
                 accessorFn: (row) => CHANNEL_META[row.channel_type]?.label ?? row.channel_type,
@@ -60,9 +66,9 @@ export const ContactConversationsTab = ({ contactId, contactName }: ContactConve
                             {CHANNEL_META[row.original.channel_type]?.label ?? row.original.channel_type}
                         </span>
                         {!row.original.identity_verified && (
-                            <Tooltip title="Matched to this contact by the email the visitor typed" arrow>
+                            <Tooltip title={text.emailNotVerifiedHint} arrow>
                                 <span className="rounded-md bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-700">
-                                    Email not verified
+                                    {text.emailNotVerified}
                                 </span>
                             </Tooltip>
                         )}
@@ -71,7 +77,7 @@ export const ContactConversationsTab = ({ contactId, contactName }: ContactConve
             },
             {
                 id: "account_name",
-                header: "Account",
+                header: text.columns.account,
                 size: 150,
                 enableSorting: false,
                 accessorFn: (row) => row.account_name ?? "",
@@ -79,15 +85,15 @@ export const ContactConversationsTab = ({ contactId, contactName }: ContactConve
             },
             {
                 id: "status",
-                header: "Status",
+                header: text.columns.status,
                 size: 110,
                 enableSorting: false,
-                accessorFn: (row) => STATUS_META[row.status]?.label ?? row.status,
+                accessorFn: (row) => conversationStatusLabel(row.status, text.statuses),
                 Cell: ({ row }) => {
                     const meta = STATUS_META[row.original.status];
                     return meta ? (
                         <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${meta.pill}`}>
-                            {meta.label}
+                            {conversationStatusLabel(row.original.status, text.statuses)}
                         </span>
                     ) : (
                         <span className="text-gray-500">{row.original.status}</span>
@@ -96,7 +102,7 @@ export const ContactConversationsTab = ({ contactId, contactName }: ContactConve
             },
             {
                 id: "first_message_preview",
-                header: "First message",
+                header: text.columns.firstMessage,
                 size: 240,
                 enableSorting: false,
                 accessorFn: (row) => row.first_message_preview ?? "",
@@ -108,14 +114,14 @@ export const ContactConversationsTab = ({ contactId, contactName }: ContactConve
             },
             {
                 id: "message_count",
-                header: "Messages",
+                header: text.columns.messages,
                 size: 100,
                 enableSorting: false,
                 accessorFn: (row) => row.message_count,
             },
             {
                 id: "assigned_user_fullname",
-                header: "Agent",
+                header: text.columns.agent,
                 size: 150,
                 enableSorting: false,
                 accessorFn: (row) => row.assigned_user_fullname ?? "",
@@ -123,14 +129,17 @@ export const ContactConversationsTab = ({ contactId, contactName }: ContactConve
             },
             {
                 id: CONTACT_CONVERSATION_SORT_COLUMN,
-                header: "Created",
+                header: text.columns.created,
                 size: 160,
                 accessorFn: (row) => row.created_at,
-                Cell: ({ row }) => format(new Date(row.original.created_at), "dd MMM yyyy, HH:mm"),
+                Cell: ({ row }) =>
+                    format(new Date(row.original.created_at), "dd MMM yyyy, HH:mm", {
+                        locale: dateFnsLocale(language),
+                    }),
             },
             {
                 id: "last_message_at",
-                header: "Last message",
+                header: text.columns.lastMessage,
                 size: 130,
                 enableSorting: false,
                 accessorFn: (row) => row.last_message_at ?? "",
@@ -144,12 +153,12 @@ export const ContactConversationsTab = ({ contactId, contactName }: ContactConve
                     ),
             },
         ],
-        []
+        [text, language]
     );
 
     const startButton = (
         <AppButton variantStyle="outline" startIcon={<Plus size={16} />} onClick={() => setIsStartOpen(true)}>
-            Start conversation
+            {start.title}
         </AppButton>
     );
 
@@ -158,7 +167,7 @@ export const ContactConversationsTab = ({ contactId, contactName }: ContactConve
             {data && !canOpen && (
                 <div className="flex items-center gap-2 border-b border-gray-100 bg-gray-50 px-4 py-2 text-xs text-gray-600">
                     <Lock size={14} />
-                    You don&apos;t have access to open conversations.
+                    {text.noAccess}
                 </div>
             )}
 
@@ -183,7 +192,7 @@ export const ContactConversationsTab = ({ contactId, contactName }: ContactConve
                 filters={[
                     {
                         id: "channel_type",
-                        label: "Channel",
+                        label: text.columns.channel,
                         type: "select" as const,
                         options: CONTACT_CONVERSATION_CHANNEL_OPTIONS,
                     },
@@ -193,9 +202,9 @@ export const ContactConversationsTab = ({ contactId, contactName }: ContactConve
                 renderEmptyState={() => (
                     <EmptyState
                         icon={MessagesSquare}
-                        title="No conversations yet"
-                        description="Start a conversation with this contact from a connected WhatsApp or email account."
-                        action={{ label: "Start conversation", onClick: () => setIsStartOpen(true), icon: <Plus size={16} /> }}
+                        title={start.emptyTitle}
+                        description={start.emptyDescription}
+                        action={{ label: start.title, onClick: () => setIsStartOpen(true), icon: <Plus size={16} /> }}
                     />
                 )}
                 features={{
@@ -216,7 +225,7 @@ export const ContactConversationsTab = ({ contactId, contactName }: ContactConve
             <AppDialog
                 open={isStartOpen}
                 onClose={() => setIsStartOpen(false)}
-                title="Start conversation"
+                title={start.title}
                 maxWidth="sm"
                 contentPadding={false}
             >

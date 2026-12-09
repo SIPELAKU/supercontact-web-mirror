@@ -29,8 +29,10 @@ import ConversationPanel from "./ConversationPanel";
 import ConversationDetailSidebar from "./ConversationDetailSidebar";
 import { DuplicateContactDialog } from "@/components/contact/modal/DuplicateContactDialog";
 import { useCreateContact, contactSavedToast } from "@/lib/hooks/useCreateContact";
+import { useT } from "@/lib/hooks/useT";
 
 export default function OmnichannelClient() {
+    const { t } = useT();
     const router = useRouter();
     const searchParams = useSearchParams();
     const { getToken } = useAuth();
@@ -259,7 +261,7 @@ export default function OmnichannelClient() {
     }, [filteredContacts, pendingDeepLinkConversationId, searchTerm]);
 
     const createContactFlow = useCreateContact((result) => {
-        const toast = contactSavedToast(result.kind);
+        const toast = contactSavedToast(result.kind, t.contacts.duplicate);
         notify.success(toast.title, { description: toast.description });
         setIsNewContactOpen(false);
         setNewContact({

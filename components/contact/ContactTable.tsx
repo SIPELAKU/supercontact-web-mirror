@@ -17,7 +17,9 @@ import { Eye, X, Mail, Phone, Building2, MapPin, Briefcase, Calendar, Plus, Down
 import { EmptyState } from "@/components/ui/empty-state";
 import { Dialog, DialogContent, DialogTitle, IconButton, Typography, Chip, Divider, Stack } from "@mui/material";
 import { SaveAsModal } from "@/components/modal/SaveAsModal";
-import { CONTACT_SOURCE_OPTIONS } from "@/lib/constants/contact-source";
+import { contactSourceOptions } from "@/lib/constants/contact-source";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 interface ContactTableProps {
   data: Contact[];
@@ -69,6 +71,10 @@ export const ContactTable = ({
   isDuplicating,
   onSuccess,
 }: ContactTableProps) => {
+  const { t } = useT();
+  const text = t.contacts;
+  const columns = useMemo(() => contactColumns(text), [text]);
+
   // Phase 3 filter sources. All three are single-page reads whose grants a
   // contacts user already holds (spec A27: types and regions read on
   // `contacts` | `companies` | `quotations` | `sales:config:manage`; tags read
@@ -97,21 +103,21 @@ export const ContactTable = ({
     }));
     return [
       ...(typeOptions.length > 0
-        ? [{ id: "customer_type_id", label: "Tipe Pelanggan", type: "select" as const, options: typeOptions }]
+        ? [{ id: "customer_type_id", label: text.filters.customerType, type: "select" as const, options: typeOptions }]
         : []),
       ...(regionOptions.length > 0
-        ? [{ id: "region_id", label: "Wilayah", type: "select" as const, options: regionOptions }]
+        ? [{ id: "region_id", label: text.filters.region, type: "select" as const, options: regionOptions }]
         : []),
       // AND across ids, matching the platform's token-search AND semantics
       // (spec A0.1): picking VIP and Reseller returns the contacts that carry
       // BOTH, not either.
       ...(tagOptions.length > 0
-        ? [{ id: "tag_ids", label: "Tag", type: "multiselect" as const, options: tagOptions }]
+        ? [{ id: "tag_ids", label: text.filters.tag, type: "multiselect" as const, options: tagOptions }]
         : []),
       // BE-1.1: a fixed vocabulary, so always offered. OR across picks.
-      { id: "source", label: "Source", type: "multiselect" as const, options: CONTACT_SOURCE_OPTIONS },
+      { id: "source", label: text.filters.source, type: "multiselect" as const, options: contactSourceOptions(text.sources) },
     ];
-  }, [customerTypes, regionTree, tagPage]);
+  }, [customerTypes, regionTree, tagPage, text]);
 
   const [isSaveAsModalOpen, setIsSaveAsModalOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
@@ -136,27 +142,28 @@ export const ContactTable = ({
         tag_id: tagId,
         action,
       });
-      const skipped = result.skipped
-        ? `, ${result.skipped} sudah sesuai`
-        : "";
       notify.success(
-        action === "add" ? "Tag dipasang" : "Tag dilepas",
-        { description: `${result.affected} kontak diperbarui${skipped}.` }
+        action === "add" ? text.bulkTag.added : text.bulkTag.removed,
+        {
+          description: result.skipped
+            ? formatText(text.bulkTag.updatedSkipped, { count: result.affected, skipped: result.skipped })
+            : formatText(text.bulkTag.updated, { count: result.affected }),
+        }
       );
       // `not_found` is how the endpoint reports ids that are not this
       // tenant's contacts - or that this user cannot see under
       // `contacts_cross_user_visibility` - instead of 404-ing the batch.
       // Without this the user is told the whole batch succeeded.
       if (result.not_found.length > 0) {
-        notify.warning("Sebagian kontak dilewati", {
-          description: `${result.not_found.length} kontak tidak ditemukan atau di luar akses Anda.`,
+        notify.warning(text.bulkTag.notFoundTitle, {
+          description: formatText(text.bulkTag.notFoundDescription, { count: result.not_found.length }),
         });
       }
       tagDialog.clearSelection();
       setTagDialog(null);
       onSuccess?.();
     } catch (error: any) {
-      notify.error("Gagal memperbarui tag", { description: error?.message });
+      notify.error(text.bulkTag.failed, { description: error?.message });
     }
   };
 
@@ -178,7 +185,7 @@ export const ContactTable = ({
         tableId="contacts-table"
         urlKey=""
         data={data}
-        columns={contactColumns}
+        columns={columns}
         isLoading={isLoading}
         isError={isError}
         errorMessage={errorMessage}
@@ -188,9 +195,9 @@ export const ContactTable = ({
         renderEmptyState={() => (
           <EmptyState
             icon={Users}
-            title="No contacts found"
-            description="Add your first contact or import an existing list to get started."
-            action={{ label: "Add Contact", onClick: onOpenAdd, icon: <Plus size={16} /> }}
+            title={text.empty.title}
+            description={text.empty.description}
+            action={{ label: text.toolbar.addContact, onClick: onOpenAdd, icon: <Plus size={16} /> }}
           />
         )}
         manualPagination={true}
@@ -203,7 +210,7 @@ export const ContactTable = ({
         // The API splits this into words and requires each to match somewhere
         // in the record, so "budi jakarta" finds Budi in Jakarta. Naming the
         // fields here is what tells someone that is worth trying.
-        searchPlaceholder="Cari nama, email, telepon, perusahaan, atau alamat"
+        searchPlaceholder={text.searchPlaceholder}
         // The in-code rationale that used to sit here - "GET /contacts takes
         // exactly page, limit, search, include_all, sort_by and sort_order, so
         // a filter control here would silently do nothing" - is SATISFIED as
@@ -233,19 +240,19 @@ export const ContactTable = ({
         rowActions={[
           {
             id: "edit",
-            label: "Edit",
+            label: t.common.actions.edit,
             icon: <Pencil size={16} />,
             onClick: (row) => onEdit(row),
           },
           {
             id: "duplicate",
-            label: "Duplicate",
+            label: t.common.actions.duplicate,
             icon: <Copy size={16} />,
             onClick: (row) => onDuplicate?.([row]),
           },
           {
             id: "delete",
-            label: "Delete",
+            label: t.common.actions.delete,
             icon: <Trash2 size={16} />,
             destructive: true,
             onClick: (row) => onDelete(row),
@@ -261,7 +268,7 @@ export const ContactTable = ({
                 color="primary"
                 startIcon={<History size={16} />}
               >
-                Import History
+                {text.toolbar.importHistory}
               </AppButton>
               <AppButton
                 onClick={onOpenImport}
@@ -269,14 +276,14 @@ export const ContactTable = ({
                 color="primary"
                 startIcon={<Download size={16} />}
               >
-                Import
+                {text.toolbar.import}
               </AppButton>
               <AppButton
                 onClick={onOpenAdd}
                 variantStyle="primary"
                 startIcon={<Plus size={16} />}
               >
-                Add Contact
+                {text.toolbar.addContact}
               </AppButton>
             </div>
 
@@ -285,21 +292,21 @@ export const ContactTable = ({
               <button
                 onClick={onOpenImportHistory}
                 className="flex items-center justify-center w-9 h-9 rounded-md border border-[#5479EE] text-[#5479EE] hover:bg-blue-50 transition-colors"
-                title="Import History"
+                title={text.toolbar.importHistory}
               >
                 <History size={16} />
               </button>
               <button
                 onClick={onOpenImport}
                 className="flex items-center justify-center w-9 h-9 rounded-md border border-[#5479EE] text-[#5479EE] hover:bg-blue-50 transition-colors"
-                title="Import"
+                title={text.toolbar.import}
               >
                 <Download size={16} />
               </button>
               <button
                 onClick={onOpenAdd}
                 className="flex items-center justify-center w-9 h-9 rounded-md bg-[#5479EE] text-white hover:bg-[#3F66E0] transition-colors"
-                title="Add Contact"
+                title={text.toolbar.addContact}
               >
                 <Plus size={16} />
               </button>
@@ -319,7 +326,7 @@ export const ContactTable = ({
                   })
                 }
               >
-                {`Tag (${selectedRows.length})`}
+                {formatText(text.bulk.tag, { count: selectedRows.length })}
               </AppButton>
             )}
             <AppButton
@@ -332,21 +339,21 @@ export const ContactTable = ({
                 setIsSaveAsModalOpen(true);
               }}
             >
-              Save As
+              {text.bulk.saveAs}
             </AppButton>
             <AppButton
               variantStyle="primary"
               disabled={isDuplicating}
               onClick={() => onDuplicate?.(selectedRows, clearSelection)}
             >
-              {isDuplicating ? "Duplicating..." : `Duplicate (${selectedRows.length})`}
+              {isDuplicating ? text.bulk.duplicating : formatText(text.bulk.duplicate, { count: selectedRows.length })}
             </AppButton>
             <AppButton
               variantStyle="danger"
               startIcon={<Trash2 size={16} />}
               onClick={() => onBulkDelete?.(selectedRows, clearSelection)}
             >
-              {`Delete (${selectedRows.length})`}
+              {formatText(text.bulk.delete, { count: selectedRows.length })}
             </AppButton>
             {onDeleteAll && (
               <AppButton
@@ -355,7 +362,7 @@ export const ContactTable = ({
                 startIcon={<Trash2 size={16} />}
                 onClick={onDeleteAll}
               >
-                Delete All Data
+                {text.bulk.deleteAll}
               </AppButton>
             )}
           </div>
@@ -366,12 +373,12 @@ export const ContactTable = ({
       <AppDialog
         open={tagDialog !== null}
         onClose={() => setTagDialog(null)}
-        title="Tag kontak terpilih"
-        description={`${tagDialog?.ids.length ?? 0} kontak. Memasang tag yang sudah menempel tidak menggandakannya.`}
+        title={text.bulkTag.title}
+        description={formatText(text.bulkTag.description, { count: tagDialog?.ids.length ?? 0 })}
         maxWidth="sm"
         actions={
           <AppButton variantStyle="outline" onClick={() => setTagDialog(null)}>
-            Tutup
+            {text.bulkTag.close}
           </AppButton>
         }
       >
@@ -390,7 +397,7 @@ export const ContactTable = ({
                   disabled={bulkTagMutation.isPending}
                   onClick={() => runBulkTag(tag.id, "add")}
                 >
-                  Pasang
+                  {text.bulkTag.add}
                 </AppButton>
                 <AppButton
                   variantStyle="outline"
@@ -398,7 +405,7 @@ export const ContactTable = ({
                   disabled={bulkTagMutation.isPending}
                   onClick={() => runBulkTag(tag.id, "remove")}
                 >
-                  Lepas
+                  {text.bulkTag.remove}
                 </AppButton>
               </div>
             </div>

@@ -23,6 +23,8 @@ import {
 } from "@/lib/types/omnichannel";
 import { notify } from "@/lib/notifications";
 import { handleError } from "@/lib/utils/errorHandler";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 type ChatChannel = ChannelType;
 
@@ -227,6 +229,8 @@ export const StartConversationPanel = ({
     startOpen = false,
     onCancel,
 }: StartConversationPanelProps) => {
+    const { t } = useT();
+    const text = t.contactDetail.startConversation;
     const { data: accounts } = useAccounts(channelType);
     const createConversation = useCreateConversation();
 
@@ -251,14 +255,14 @@ export const StartConversationPanel = ({
 
     const handleStart = async () => {
         if (!effectiveAccountId) {
-            notify.warning("Select an account", {
-                description: "Choose which connected account to send from.",
+            notify.warning(text.noAccountTitle, {
+                description: text.noAccountDescription,
             });
             return;
         }
         if (!message.trim()) {
-            notify.warning("Empty message", {
-                description: "Write an opening message to start the conversation.",
+            notify.warning(text.emptyMessageTitle, {
+                description: text.emptyMessageDescription,
             });
             return;
         }
@@ -269,7 +273,7 @@ export const StartConversationPanel = ({
                 name: contactName || "",
                 message: message.trim(),
             });
-            notify.success("Conversation started");
+            notify.success(text.started);
             setMessage("");
             setIsComposerOpen(false);
             onStarted();
@@ -277,7 +281,7 @@ export const StartConversationPanel = ({
             // handleError only logs and returns the message; without the toast
             // a refusal (e.g. "Selected contact has no WhatsApp phone number")
             // looked like nothing happened.
-            notify.error("Failed to start the conversation", {
+            notify.error(text.failed, {
                 description: handleError(error, "Start conversation"),
             });
         }
@@ -288,14 +292,14 @@ export const StartConversationPanel = ({
             <div className="p-6">
                 <EmptyState
                     icon={MessagesSquare}
-                    title="No conversations yet"
+                    title={text.emptyTitle}
                     description={
                         channelType
-                            ? `Start a ${CHANNEL_LABELS[channelType]} conversation with this contact from a connected account.`
-                            : "Start a conversation with this contact from a connected WhatsApp or email account."
+                            ? formatText(text.emptyDescriptionChannel, { channel: CHANNEL_LABELS[channelType] })
+                            : text.emptyDescription
                     }
                     action={{
-                        label: "Start conversation",
+                        label: text.title,
                         onClick: () => setIsComposerOpen(true),
                         icon: <Send size={16} />,
                     }}
@@ -308,14 +312,14 @@ export const StartConversationPanel = ({
         <div className="flex flex-col gap-3 p-6">
             <div>
                 <label className="mb-1 block text-xs font-medium text-gray-600">
-                    Send from
+                    {text.sendFrom}
                 </label>
                 <select
                     value={effectiveAccountId}
                     onChange={(e) => setAccountId(e.target.value)}
                     className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-[#5479EE] focus:outline-none"
                 >
-                    <option value="">Select a connected account...</option>
+                    <option value="">{text.selectAccount}</option>
                     {eligibleAccounts.map((account) => (
                         <option key={account.id} value={account.id}>
                             {account.display_name || account.channel_identifier} (
@@ -326,13 +330,13 @@ export const StartConversationPanel = ({
             </div>
             <div>
                 <label className="mb-1 block text-xs font-medium text-gray-600">
-                    Message
+                    {text.message}
                 </label>
                 <textarea
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     rows={3}
-                    placeholder="Write an opening message..."
+                    placeholder={text.messagePlaceholder}
                     className="w-full resize-none rounded-lg border border-gray-200 px-3 py-2 text-sm focus:border-[#5479EE] focus:outline-none"
                 />
             </div>
@@ -343,14 +347,14 @@ export const StartConversationPanel = ({
                     onClick={() => (onCancel ? onCancel() : setIsComposerOpen(false))}
                     disabled={createConversation.isPending}
                 >
-                    Cancel
+                    {text.cancel}
                 </AppButton>
                 <AppButton
                     onClick={handleStart}
                     isLoading={createConversation.isPending}
                     startIcon={<Send size={16} />}
                 >
-                    Send
+                    {text.send}
                 </AppButton>
             </div>
         </div>

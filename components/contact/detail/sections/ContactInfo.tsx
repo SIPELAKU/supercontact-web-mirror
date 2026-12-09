@@ -6,12 +6,17 @@ import { useCustomFieldDefinitionsFor } from "@/lib/hooks/useCustomFieldDefiniti
 import { formatCustomFieldValue } from "@/lib/utils/customFieldValues";
 import { contactSourceLabel } from "@/lib/constants/contact-source";
 import { format } from "date-fns";
+import { useT } from "@/lib/hooks/useT";
+import { dateFnsLocale } from "@/lib/utils/dateFnsLocale";
+import { formatText } from "@/lib/utils/language";
 
 interface ContactInfoProps {
     contact: Contact;
 }
 
 export const ContactInfo = ({ contact }: ContactInfoProps) => {
+    const { t, language } = useT();
+    const text = t.contactDetail.info;
     // Defined contact fields print their label (and format by type); legacy
     // free-form keys keep the humanised key.
     const { definitions } = useCustomFieldDefinitionsFor("contact");
@@ -19,39 +24,39 @@ export const ContactInfo = ({ contact }: ContactInfoProps) => {
 
     return (
         <div className="p-6">
-            <h3 className="text-lg font-semibold mb-4">Contact Details</h3>
+            <h3 className="text-lg font-semibold mb-4">{text.title}</h3>
             <Divider />
             <div className="flex flex-col gap-4 mt-4">
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-sm">
-                    <span className="text-gray-500 col-span-1">Email</span>
+                    <span className="text-gray-500 col-span-1">{text.email}</span>
                     <span className="col-span-1 md:col-span-3 font-medium text-start break-all">
                         {contact.email || "-"}
                     </span>
                 </div>
                 <Divider />
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-sm">
-                    <span className="text-gray-500 col-span-1">Phone Number</span>
+                    <span className="text-gray-500 col-span-1">{text.phone}</span>
                     <span className="col-span-1 md:col-span-3 font-medium text-start break-all">
                         {contact.phone_number || "-"}
                     </span>
                 </div>
                 <Divider />
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-sm">
-                    <span className="text-gray-500 col-span-1">Company</span>
+                    <span className="text-gray-500 col-span-1">{text.company}</span>
                     <span className="col-span-1 md:col-span-3 font-medium text-start break-all">
                         {contact.company || "-"}
                     </span>
                 </div>
                 <Divider />
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-sm">
-                    <span className="text-gray-500 col-span-1">Job Title</span>
+                    <span className="text-gray-500 col-span-1">{text.jobTitle}</span>
                     <span className="col-span-1 md:col-span-3 font-medium text-start break-all">
                         {contact.position || "-"}
                     </span>
                 </div>
                 <Divider />
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-sm">
-                    <span className="text-gray-500 col-span-1">Address</span>
+                    <span className="text-gray-500 col-span-1">{text.address}</span>
                     <span className="col-span-1 md:col-span-3 font-medium text-start break-all">
                         {contact.address || "-"}
                     </span>
@@ -62,14 +67,14 @@ export const ContactInfo = ({ contact }: ContactInfoProps) => {
                     built-in typed fields first, tenant-defined ones after -
                     the ordering the edit modal establishes. */}
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-sm">
-                    <span className="text-gray-500 col-span-1">Tipe Pelanggan</span>
+                    <span className="text-gray-500 col-span-1">{text.customerType}</span>
                     <span className="col-span-1 md:col-span-3 font-medium text-start break-all">
                         {contact.customer_type?.name || "-"}
                     </span>
                 </div>
                 <Divider />
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-sm">
-                    <span className="text-gray-500 col-span-1">Wilayah</span>
+                    <span className="text-gray-500 col-span-1">{text.region}</span>
                     <span className="col-span-1 md:col-span-3 font-medium text-start break-all">
                         {contact.region?.name || "-"}
                     </span>
@@ -78,14 +83,19 @@ export const ContactInfo = ({ contact }: ContactInfoProps) => {
                 {/* BE-1.1. The latest channel, not the first one: IMP-9 stamps
                     source_updated_at when a later channel replaced it. */}
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-sm">
-                    <span className="text-gray-500 col-span-1">Source</span>
+                    <span className="text-gray-500 col-span-1">{text.source}</span>
                     <span className="col-span-1 md:col-span-3 font-medium text-start break-all">
                         <span className={contact.source ? undefined : "text-gray-400"}>
-                            {contactSourceLabel(contact.source)}
+                            {contactSourceLabel(contact.source, t.contacts.sources)}
                         </span>
                         {contact.source_updated_at && (
                             <span className="ml-1 font-normal text-gray-500">
-                                · updated {format(new Date(contact.source_updated_at), "dd MMM yyyy")}
+                                ·{" "}
+                                {formatText(text.sourceUpdated, {
+                                    date: format(new Date(contact.source_updated_at), "dd MMM yyyy", {
+                                        locale: dateFnsLocale(language),
+                                    }),
+                                })}
                             </span>
                         )}
                     </span>

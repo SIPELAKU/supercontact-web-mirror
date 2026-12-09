@@ -1,5 +1,7 @@
 import { Contact } from "@/lib/models/types";
 import { AppButton } from "@/components/ui/app-button";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 interface ContactHeaderProps {
     contact: Contact;
@@ -7,6 +9,8 @@ interface ContactHeaderProps {
 }
 
 export const ContactHeader = ({ contact, onEdit }: ContactHeaderProps) => {
+    const { t } = useT();
+    const text = t.contactDetail.header;
     return (
         <div className="flex flex-col md:flex-row items-center justify-between gap-4 p-6">
             <div className="flex items-center gap-4">
@@ -20,13 +24,16 @@ export const ContactHeader = ({ contact, onEdit }: ContactHeaderProps) => {
                 <div>
                     <h1 className="text-2xl font-bold text-gray-900">{contact.name}</h1>
                     <p className="text-gray-500">
-                        {contact.position} at {contact.company}
+                        {formatText(text.positionAtCompany, {
+                            position: contact.position ?? "",
+                            company: contact.company ?? "",
+                        })}
                     </p>
                 </div>
             </div>
             <div className="flex gap-3">
                 <AppButton onClick={onEdit} variantStyle="primary">
-                    Edit
+                    {text.edit}
                 </AppButton>
             </div>
         </div>

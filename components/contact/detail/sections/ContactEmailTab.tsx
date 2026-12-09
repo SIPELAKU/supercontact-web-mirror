@@ -10,6 +10,8 @@ import { createSubscriber } from "@/lib/api/email-marketing/subscribers";
 import { deleteMailingListSubscriber } from "@/lib/api/email-marketing/mailing-lists";
 import type { MailingList } from "@/lib/types/email-marketing";
 import { ConfirmationPopup } from "@/components/ui/confirmation-popup";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 interface ContactEmailTabProps {
     contactId: string;
@@ -26,6 +28,9 @@ export const ContactEmailTab = ({
     token,
     onChanged,
 }: ContactEmailTabProps) => {
+    const { t } = useT();
+    const text = t.contactDetail.email;
+    const m = t.contactDetail.membership;
     const [options, setOptions] = useState<MailingList[]>([]);
     const [loadingOptions, setLoadingOptions] = useState(false);
     const [selected, setSelected] = useState<MailingList | null>(null);
@@ -42,7 +47,7 @@ export const ContactEmailTab = ({
             const res = await fetchMailingLists(token, 1, 50);
             setOptions(res.data.mailing_lists);
         } catch (err) {
-            notify.error("Error", { description: handleError(err, "Load Mailing Lists") });
+            notify.error(t.contactDetail.error, { description: handleError(err, "Load Mailing Lists") });
         } finally {
             setLoadingOptions(false);
         }
@@ -58,11 +63,11 @@ export const ContactEmailTab = ({
                 contact_ids: [contactId],
                 mailing_list_ids: [selected.id],
             });
-            notify.success("Added", { description: `Added to "${selected.name}".` });
+            notify.success(m.added, { description: formatText(m.addedDescription, { name: selected.name }) });
             setSelected(null);
             onChanged();
         } catch (err) {
-            notify.error("Error", { description: handleError(err, "Add to Mailing List") });
+            notify.error(t.contactDetail.error, { description: handleError(err, "Add to Mailing List") });
         } finally {
             setIsAdding(false);
         }
@@ -74,11 +79,11 @@ export const ContactEmailTab = ({
         setRemovingId(list.id);
         try {
             await deleteMailingListSubscriber(token, list.id, contactId);
-            notify.success("Removed", { description: `Removed from "${list.name}".` });
+            notify.success(m.removed, { description: formatText(m.removedDescription, { name: list.name }) });
             setRemoveTarget(null);
             onChanged();
         } catch (err) {
-            notify.error("Error", { description: handleError(err, "Remove from Mailing List") });
+            notify.error(t.contactDetail.error, { description: handleError(err, "Remove from Mailing List") });
         } finally {
             setRemovingId(null);
         }
@@ -87,23 +92,23 @@ export const ContactEmailTab = ({
     return (
         <div className="flex flex-col gap-6 p-6">
             <div className="flex items-center gap-3">
-                <span className="text-sm font-medium text-gray-500">Subscriber status</span>
+                <span className="text-sm font-medium text-gray-500">{text.subscriberStatus}</span>
                 <span
                     className={`rounded-full px-3 py-1 text-xs font-semibold ${
                         isSubscriber ? "bg-emerald-50 text-emerald-700" : "bg-gray-100 text-gray-500"
                     }`}
                 >
-                    {isSubscriber ? "Subscribed" : "Not a subscriber"}
+                    {isSubscriber ? text.subscribed : text.notSubscriber}
                 </span>
             </div>
 
             <div className="flex flex-col gap-3">
-                <h3 className="text-sm font-semibold text-gray-700">Mailing lists</h3>
+                <h3 className="text-sm font-semibold text-gray-700">{text.mailingLists}</h3>
                 {mailingLists.length === 0 ? (
                     <EmptyState
                         icon={Mail}
-                        title="Not on any mailing list"
-                        description="Add this contact to a mailing list to start including them in email campaigns."
+                        title={text.emptyTitle}
+                        description={text.emptyDescription}
                     />
                 ) : (
                     <div className="flex flex-wrap gap-2">
@@ -139,7 +144,7 @@ export const ContactEmailTab = ({
                         if (options.length === 0) loadOptions();
                     }}
                     renderInput={(params) => (
-                        <TextField {...params} placeholder="Add to a mailing list" />
+                        <TextField {...params} placeholder={text.addPlaceholder} />
                     )}
                 />
                 <AppButton
@@ -147,7 +152,7 @@ export const ContactEmailTab = ({
                     disabled={!selected || isAdding}
                     onClick={handleAdd}
                 >
-                    {isAdding ? "Adding..." : "Add"}
+                    {isAdding ? m.adding : m.add}
                 </AppButton>
             </div>
 
@@ -155,10 +160,10 @@ export const ContactEmailTab = ({
                 isOpen={!!removeTarget}
                 onClose={() => setRemoveTarget(null)}
                 onConfirm={handleConfirmRemove}
-                title="Remove from Mailing List"
-                description={`Remove this contact from "${removeTarget?.name ?? ""}"? They will no longer receive campaigns sent to this list.`}
-                confirmText="Remove"
-                cancelText="Cancel"
+                title={text.removeTitle}
+                description={formatText(text.removeDescription, { name: removeTarget?.name ?? "" })}
+                confirmText={m.remove}
+                cancelText={m.cancel}
                 variant="danger"
                 isLoading={removingId === removeTarget?.id}
             />

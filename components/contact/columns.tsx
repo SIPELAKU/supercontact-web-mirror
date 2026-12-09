@@ -4,11 +4,13 @@ import { Contact } from "@/lib/models/types";
 import { MRT_ColumnDef } from "@/components/ui/super-table";
 import { tagChipStyle } from "@/lib/utils/contactTags";
 import { contactSourceLabel } from "@/lib/constants/contact-source";
+import type { Dictionary } from "@/lib/constants/i18n";
 
-export const contactColumns: MRT_ColumnDef<Contact>[] = [
+/** The table's columns in one language; `text` is t.contacts. */
+export const contactColumns = (text: Dictionary["contacts"]): MRT_ColumnDef<Contact>[] => [
   {
     accessorKey: "name",
-    header: "Name",
+    header: text.columns.name,
     size: 240,
     enableColumnFilter: true,
     filterVariant: "text",
@@ -23,7 +25,7 @@ export const contactColumns: MRT_ColumnDef<Contact>[] = [
   },
   {
     accessorKey: "email",
-    header: "Email",
+    header: text.columns.email,
     size: 240,
     enableColumnFilter: true,
     filterVariant: "text",
@@ -33,7 +35,7 @@ export const contactColumns: MRT_ColumnDef<Contact>[] = [
   },
   {
     accessorKey: "phone_number",
-    header: "Phone",
+    header: text.columns.phone,
     size: 160,
     enableColumnFilter: true,
     filterVariant: "text",
@@ -43,7 +45,7 @@ export const contactColumns: MRT_ColumnDef<Contact>[] = [
   },
   {
     accessorKey: "position",
-    header: "Position",
+    header: text.columns.position,
     size: 170,
     filterVariant: "select",
     enableColumnFilter: true,
@@ -53,7 +55,7 @@ export const contactColumns: MRT_ColumnDef<Contact>[] = [
   },
   {
     accessorKey: "company",
-    header: "Company",
+    header: text.columns.company,
     size: 200,
     filterVariant: "select",
     enableColumnFilter: true,
@@ -63,7 +65,7 @@ export const contactColumns: MRT_ColumnDef<Contact>[] = [
   },
   {
     accessorKey: "address",
-    header: "Address",
+    header: text.columns.address,
     enableColumnFilter: false,
     size: 200,
     Cell: ({ cell }) => (
@@ -82,7 +84,7 @@ export const contactColumns: MRT_ColumnDef<Contact>[] = [
   {
     id: "customer_type",
     accessorFn: (row) => row.customer_type?.name ?? "",
-    header: "Tipe Pelanggan",
+    header: text.columns.customerType,
     size: 170,
     enableColumnFilter: false,
     enableSorting: false,
@@ -93,7 +95,7 @@ export const contactColumns: MRT_ColumnDef<Contact>[] = [
   {
     id: "region",
     accessorFn: (row) => row.region?.name ?? "",
-    header: "Wilayah",
+    header: text.columns.region,
     size: 170,
     enableColumnFilter: false,
     enableSorting: false,
@@ -102,7 +104,7 @@ export const contactColumns: MRT_ColumnDef<Contact>[] = [
   {
     id: "tags",
     accessorFn: (row) => (row.tags ?? []).map((tag) => tag.name).join(", "),
-    header: "Tags",
+    header: text.columns.tags,
     size: 220,
     enableColumnFilter: false,
     enableSorting: false,
@@ -127,14 +129,14 @@ export const contactColumns: MRT_ColumnDef<Contact>[] = [
   // BE-1.1. Filtered from the toolbar; GET /contacts cannot sort by it.
   {
     id: "source",
-    accessorFn: (row) => contactSourceLabel(row.source),
-    header: "Source",
+    accessorFn: (row) => contactSourceLabel(row.source, text.sources),
+    header: text.columns.source,
     size: 150,
     enableColumnFilter: false,
     enableSorting: false,
     Cell: ({ row }) => (
       <span className={row.original.source ? "text-gray-900" : "text-gray-400"}>
-        {contactSourceLabel(row.original.source)}
+        {contactSourceLabel(row.original.source, text.sources)}
       </span>
     ),
   },

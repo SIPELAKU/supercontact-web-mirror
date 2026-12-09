@@ -6,8 +6,10 @@ import { AppButton } from "@/components/ui/app-button";
 import { ConflictChoiceTable } from "@/components/contact/duplicates/ConflictChoiceTable";
 import { ExistingContactSummary } from "@/components/contact/duplicates/ExistingContactSummary";
 import { useDuplicateChoices } from "@/lib/hooks/useDuplicateChoices";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 import {
-  DUPLICATE_SOURCES,
+  duplicateSources,
   duplicateReasonText,
   duplicateValueText,
   type DuplicateChoice,
@@ -33,6 +35,9 @@ export const DuplicateContactDialog = ({
   onCancel,
   onResolve,
 }: DuplicateContactDialogProps) => {
+  const { t } = useT();
+  const text = t.contacts.duplicate;
+  const sources = useMemo(() => duplicateSources(text), [text]);
   const conflicts = useMemo(() => duplicate?.conflicts ?? [], [duplicate]);
   const fields = useMemo(() => conflicts.map((c) => c.field), [conflicts]);
   // No choice is preselected (user decision): Merge stays disabled until every
@@ -50,20 +55,20 @@ export const DuplicateContactDialog = ({
     <AppDialog
       open
       onClose={() => !isResolving && onCancel()}
-      title="Contact already exists"
-      description={duplicateReasonText(reason)}
+      title={text.title}
+      description={duplicateReasonText(reason, text)}
       maxWidth="md"
       actions={
         <div className="flex w-full flex-wrap justify-end gap-2">
           <AppButton variantStyle="outline" color="gray" onClick={onCancel} disabled={isResolving}>
-            Cancel
+            {text.cancel}
           </AppButton>
           <AppButton
             onClick={() => onResolve({ contact_id: existing.id, keep })}
             disabled={isResolving || missing.length > 0}
             isLoading={isResolving}
           >
-            Merge into existing
+            {text.merge}
           </AppButton>
         </div>
       }
@@ -73,13 +78,10 @@ export const DuplicateContactDialog = ({
 
         {conflicts.length > 0 ? (
           <div>
-            <p className="mb-2 text-gray-700">
-              Choose which value to keep for each field. Empty fields of the existing contact are filled in
-              automatically.
-            </p>
+            <p className="mb-2 text-gray-700">{text.chooseValues}</p>
             <ConflictChoiceTable
               fields={fields}
-              sources={DUPLICATE_SOURCES}
+              sources={sources}
               valueOf={valueOf}
               chosen={keep}
               onChoose={(field, side) => choose(field, side as DuplicateChoice)}
@@ -87,14 +89,12 @@ export const DuplicateContactDialog = ({
             />
             {missing.length > 0 && (
               <p className="mt-2 text-xs text-gray-500">
-                Choose a value for every field to merge ({missing.length} left).
+                {formatText(text.missing, { count: missing.length })}
               </p>
             )}
           </div>
         ) : (
-          <p className="text-gray-700">
-            No field conflicts. Merging fills the empty fields of the existing contact with what you entered.
-          </p>
+          <p className="text-gray-700">{text.noConflicts}</p>
         )}
       </div>
     </AppDialog>

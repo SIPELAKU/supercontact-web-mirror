@@ -48,6 +48,8 @@ import {
     tagIdsFor,
 } from "@/lib/utils/contactTags";
 import type { ContactTagBrief } from "@/lib/types/ContactTag";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 interface ContactTagsProps {
     contactId: string;
@@ -58,6 +60,8 @@ interface ContactTagsProps {
 }
 
 export const ContactTags = ({ contactId, tags, onChanged }: ContactTagsProps) => {
+    const { t } = useT();
+    const text = t.contactDetail.tags;
     const { can } = usePermission();
     const canTag = can("contacts");
     const canCreate = can("sales:config:manage");
@@ -105,7 +109,7 @@ export const ContactTags = ({ contactId, tags, onChanged }: ContactTagsProps) =>
             // refused it is a lie the next page load silently corrects.
             setSelected(previous);
             const fe = extractFieldErrors(err);
-            notify.error("Gagal menyimpan tag", { description: fe._ ?? fe.tag_ids ?? err?.message });
+            notify.error(text.saveFailed, { description: fe._ ?? fe.tag_ids ?? err?.message });
         }
     };
 
@@ -123,7 +127,7 @@ export const ContactTags = ({ contactId, tags, onChanged }: ContactTagsProps) =>
         const name = cleanTagName(query);
         if (!name) return;
         if (name.length > CONTACT_TAG_NAME_MAX_LENGTH) {
-            setError(`Maksimal ${CONTACT_TAG_NAME_MAX_LENGTH} karakter`);
+            setError(formatText(text.maxLength, { count: CONTACT_TAG_NAME_MAX_LENGTH }));
             return;
         }
         // Re-check against the catalogue at submit time, not only at keystroke
@@ -136,19 +140,19 @@ export const ContactTags = ({ contactId, tags, onChanged }: ContactTagsProps) =>
         try {
             const created = await createMutation.mutateAsync({ name, color });
             await handleAttach({ id: created.id, name: created.name, color: created.color });
-            notify.success("Tag dibuat", {
-                description: `"${created.name}" kini tersedia untuk seluruh kontak.`,
+            notify.success(text.created, {
+                description: formatText(text.createdDescription, { name: created.name }),
             });
         } catch (err: any) {
             const fe = extractFieldErrors(err);
-            setError(fe.name ?? fe._ ?? err?.message ?? "Gagal membuat tag");
+            setError(fe.name ?? fe._ ?? err?.message ?? text.createFailed);
         }
     };
 
     return (
         <div className="p-6">
             <div className="mb-4 flex items-center justify-between gap-3">
-                <h3 className="text-lg font-semibold">Tags</h3>
+                <h3 className="text-lg font-semibold">{text.title}</h3>
                 {canTag && !picking && (
                     <AppButton
                         variantStyle="outline"
@@ -160,17 +164,14 @@ export const ContactTags = ({ contactId, tags, onChanged }: ContactTagsProps) =>
                         disabled={busy}
                     >
                         <Plus className="mr-1.5 h-4 w-4" />
-                        Tambah tag
+                        {text.add}
                     </AppButton>
                 )}
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
                 {selected.length === 0 && !picking && (
-                    <p className="text-sm text-gray-500">
-                        Belum ada tag. Tag dipakai untuk menyaring daftar kontak dan sebagai syarat
-                        segmen pelanggan.
-                    </p>
+                    <p className="text-sm text-gray-500">{text.empty}</p>
                 )}
                 {selected.map((tag) => {
                     const style = tagChipStyle(tag.color);
@@ -184,7 +185,7 @@ export const ContactTags = ({ contactId, tags, onChanged }: ContactTagsProps) =>
                             {canTag && (
                                 <button
                                     type="button"
-                                    aria-label={`Lepas tag ${tag.name}`}
+                                    aria-label={formatText(text.remove, { name: tag.name })}
                                     className="opacity-70 hover:opacity-100 disabled:opacity-40"
                                     disabled={busy}
                                     onClick={() => handleRemove(tag.id)}
@@ -216,7 +217,7 @@ export const ContactTags = ({ contactId, tags, onChanged }: ContactTagsProps) =>
                             }
                             if (e.key === "Escape") setPicking(false);
                         }}
-                        placeholder="Cari tag, atau ketik nama baru"
+                        placeholder={text.searchPlaceholder}
                         inputProps={{ maxLength: CONTACT_TAG_NAME_MAX_LENGTH }}
                         error={!!error}
                         helperText={error ?? undefined}
@@ -242,17 +243,17 @@ export const ContactTags = ({ contactId, tags, onChanged }: ContactTagsProps) =>
                         {!isLoading && suggestions.length === 0 && !canOfferCreate && (
                             <p className="text-xs text-gray-500">
                                 {exact
-                                    ? "Tag ini sudah menempel di kontak ini."
+                                    ? text.alreadyAttached
                                     : catalogue.length === 0
-                                      ? "Belum ada tag di workspace ini."
-                                      : "Tidak ada tag yang cocok."}
+                                      ? text.noneInWorkspace
+                                      : text.noMatch}
                             </p>
                         )}
                     </div>
 
                     {canOfferCreate && (
                         <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-gray-200 pt-3">
-                            <span className="text-xs text-gray-600">Buat tag baru:</span>
+                            <span className="text-xs text-gray-600">{text.createNew}</span>
                             <span
                                 className="rounded-[8px] px-3 py-1 text-xs font-medium"
                                 style={tagChipStyle(color)}
@@ -264,7 +265,7 @@ export const ContactTags = ({ contactId, tags, onChanged }: ContactTagsProps) =>
                                     <button
                                         key={option}
                                         type="button"
-                                        aria-label={`Warna ${option}`}
+                                        aria-label={formatText(text.color, { color: option })}
                                         onClick={() => setColor(option)}
                                         className="flex h-5 w-5 items-center justify-center rounded-full border border-black/10"
                                         style={{ backgroundColor: option }}
@@ -275,7 +276,7 @@ export const ContactTags = ({ contactId, tags, onChanged }: ContactTagsProps) =>
                             </div>
                             <AppButton onClick={handleCreate} disabled={busy} isLoading={createMutation.isPending}>
                                 <Tags className="mr-1.5 h-4 w-4" />
-                                Buat &amp; pasang
+                                {text.createAndAttach}
                             </AppButton>
                         </div>
                     )}
@@ -285,15 +286,15 @@ export const ContactTags = ({ contactId, tags, onChanged }: ContactTagsProps) =>
                         // present-and-refused: creating a tag makes it exist
                         // for the whole tenant, which is a config act.
                         <p className="mt-3 border-t border-gray-200 pt-3 text-xs text-gray-500">
-                            Tag baru hanya bisa dibuat oleh pengguna dengan izin pengaturan penjualan
-                            (<span className="font-mono">sales:config:manage</span>). Minta admin
-                            menambahkannya di Settings › Sales › Tag Kontak.
+                            {text.noPermissionBefore}
+                            <span className="font-mono">sales:config:manage</span>
+                            {text.noPermissionAfter}
                         </p>
                     )}
 
                     <div className="mt-3 flex justify-end">
                         <AppButton variantStyle="outline" onClick={() => setPicking(false)}>
-                            Selesai
+                            {text.done}
                         </AppButton>
                     </div>
                 </div>

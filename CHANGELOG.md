@@ -9,6 +9,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.166.0] - 2026-12-09
+
+### Detail Versi 1.166.0
+
+#### ✨ Papan Pipeline dalam Bahasa Indonesia dan Inggris (M3a)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M3a, bagian pertama modul Sales. Pipeline dipecah tiga karena besar: M3a papan (ini), M3b dialog Add Deal / Update Deal, M3c editor tahapan (gear, menu kolom, Settings › Tahapan Penjualan).
+  - **Perubahan:**
+    - **Header:** judul dan breadcrumb (Penjualan › Pipeline Peluang).
+    - **Kartu statistik:** Total Nilai Pipeline, Rata-rata Nilai Deal, Rasio Menang.
+    - **Filter:** judul, placeholder keempat filter, pilihan Semua / Hari Ini / Minggu Ini / Minggu Lalu / Bulan Ini / Bulan Lalu dan Semua / Aktif / Kedaluwarsa, termasuk "Semua" di daftar penanggung jawab.
+    - **Papan:** placeholder pencarian, tooltip Kelola Tahapan, tombol Tambah Deal, "Tarik deal ke sini", Muat Lagi, tooltip jumlah deal, notifikasi pindah tahap, pop-up pindah ke Won/Lost, pesan gagal muat.
+    - **Kartu deal:** Kedaluwarsa, "Dihapus dalam {n} hari / besok / hari ini", "Tanpa Nama", "Tutup: {tanggal}", tooltip probabilitas. "Won:" / "Lost:" tetap.
+  - **Tidak ikut berganti:** nama tahapan (data milik perusahaan, diatur di Settings), nama produk/klien, tanggal di kartu (tetap format bulan/tanggal/tahun dari `transformPipeline`).
+  - **Yang terlihat berubah selama tombol bahasa disembunyikan:** tidak ada; teks Inggris sama persis dengan sebelumnya.
+  - **Technical Notes:**
+    - Grup `pipeline` di `lib/constants/i18n/en.ts` dan `id.ts`
+    - `lib/store/pipeline`: `Metric.label` diganti `Metric.id` (`totalValue` / `averageDealSize` / `winRate`); `PipelineStats` mengambil labelnya dari kamus. Opsi "All" di daftar penanggung jawab tetap di store, labelnya diganti saat dirender
+    - `SelectDealStage` (dipakai juga di Leads) belum diubah: placeholder bawaan "Select Data" dan "Search..." ikut modul Leads
+  - **Rilis:** aman naik ke mana pun.
+
+- **🧪 Testing:** tes store diperbarui (urutan kartu statistik kini dicek lewat `id`); seluruhnya 1299 dari 1301 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc dan lint bersih. Tes manual belum.
+
+---
+
 ## [1.165.0] - 2026-12-09
 
 ### Detail Versi 1.165.0

@@ -6,6 +6,9 @@ import { stageColor as solidStageColor, stageTint } from "@/components/pipeline/
 import { DealCardProps } from "@/lib/types/Pipeline"
 import { Calendar, Clock, Loader2 } from "lucide-react"
 import React from "react"
+import { useT } from "@/lib/hooks/useT"
+import { formatText } from "@/lib/utils/language"
+import type { Dictionary } from "@/lib/constants/i18n"
 
 // Colour of the probability badge, so the likely wins stand out at a glance.
 const probabilityColor = (probability: number) =>
@@ -17,12 +20,12 @@ const probabilityColor = (probability: number) =>
 
 // Countdown on an expired deal's tag. The API never sends a negative number:
 // 0 covers a deal already due that its delete job has not reached yet.
-const deletionLabel = (days: number) =>
+const deletionLabel = (days: number, text: Dictionary["pipeline"]["card"]) =>
   days > 1
-    ? `Deleted in ${days} days`
+    ? formatText(text.deletedInDays, { count: days })
     : days === 1
-      ? "Deleted tomorrow"
-      : "Deleted today"
+      ? text.deletedTomorrow
+      : text.deletedToday
 
 // A week or less left reads as urgent; no countdown at all is not.
 const deletionTagColor = (days: number | undefined) =>
@@ -34,6 +37,8 @@ function DealCardComponent({ id, deal_name, company, amount, expected_close_date
   const isExpired = Boolean(is_expired)
   const daysLeft = days_until_deletion
   const { setEditId, setIsModalOpen, setStage } = useGetPipelineStore();
+  const { t } = useT();
+  const text = t.pipeline.card;
   // The badge takes the stage's colour from the API; grey without one.
   const badgeStyle = stageColor
     ? { backgroundColor: stageTint(stageColor, 0.16), color: solidStageColor(stageColor) }
@@ -50,7 +55,7 @@ function DealCardComponent({ id, deal_name, company, amount, expected_close_date
       }}>
       {isSaving && (
         <div className="absolute inset-0 z-10 flex items-center justify-center bg-white/50" aria-busy="true">
-          <Loader2 className="h-5 w-5 animate-spin text-primary" aria-label="Saving" />
+          <Loader2 className="h-5 w-5 animate-spin text-primary" aria-label={text.saving} />
         </div>
       )}
 
@@ -58,15 +63,15 @@ function DealCardComponent({ id, deal_name, company, amount, expected_close_date
           corners), square below. It stays fully opaque; only the details fade. */}
       {isExpired && (
         <div
-          title="Expired deals are permanently deleted 30 days after they expire"
+          title={text.expiredHint}
           className={`flex items-center gap-1.5 border-b px-4 py-1.5 text-[11px] font-medium ${deletionTagColor(daysLeft)}`}
         >
           <Clock className="h-3.5 w-3.5 shrink-0" />
-          <span className="font-semibold">Expired</span>
+          <span className="font-semibold">{text.expired}</span>
           {daysLeft !== undefined && (
             <>
               <span aria-hidden="true">·</span>
-              <span className="truncate">{deletionLabel(daysLeft)}</span>
+              <span className="truncate">{deletionLabel(daysLeft, text)}</span>
             </>
           )}
         </div>
@@ -76,7 +81,7 @@ function DealCardComponent({ id, deal_name, company, amount, expected_close_date
         <div className={`space-y-4 transition-opacity ${isExpired ? "opacity-60 group-hover:opacity-100" : ""}`}>
           <div className="space-y-1.5">
             <div className={`inline-flex items-center px-2 py-1 rounded-md text-xs font-semibold ${badgeStyle ? "" : "bg-gray-100 text-gray-700"}`} style={badgeStyle}>
-              {deal_name || 'No Name'}
+              {deal_name || text.noName}
             </div>
             <div>
               <p className="text-xs text-gray-500 line-clamp-1">{company.name}</p>
@@ -86,7 +91,7 @@ function DealCardComponent({ id, deal_name, company, amount, expected_close_date
           <div className="flex items-center justify-between gap-2">
             <p className="text-xl font-bold text-gray-900">{formatRupiah(amount)}</p>
             <span
-              title="Probability of Close Won"
+              title={text.probability}
               className={`shrink-0 px-2 py-0.5 rounded-full text-xs font-semibold ${probabilityColor(probability_of_close ?? 0)}`}
             >
               {probability_of_close ?? 0}%
@@ -99,10 +104,10 @@ function DealCardComponent({ id, deal_name, company, amount, expected_close_date
                 <Calendar className="h-3.5 w-3.5 text-gray-400" />
                 <span>
                   {wonDate
-                    ? `Won: ${wonDate}`
+                    ? formatText(text.won, { date: wonDate })
                     : lostDate
-                      ? `Lost: ${lostDate}`
-                      : `Close: ${expected_close_date}`}
+                      ? formatText(text.lost, { date: lostDate })
+                      : formatText(text.close, { date: expected_close_date ?? "" })}
                 </span>
               </div>
             )}

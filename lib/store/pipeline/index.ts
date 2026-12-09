@@ -27,7 +27,8 @@ export interface PipelineValidationResponse {
 }
 
 export interface Metric {
-  label: string;
+  // Which card: its label is t.pipeline.stats[id].
+  id: "totalValue" | "averageDealSize" | "winRate";
   value: string;
   change: string;
   isPositive: boolean;
@@ -136,19 +137,19 @@ interface GetState {
 
 const toMetrics = (stats: pipelineAPI.PipelineStatsResponse): Metric[] => [
   {
-    label: "Total Pipeline Value",
+    id: "totalValue",
     value: formatRupiah(stats.total_pipeline.value),
     change: `${stats.total_pipeline.percent}%`,
     isPositive: Boolean(stats.total_pipeline.trend),
   },
   {
-    label: "Average Deal Size",
+    id: "averageDealSize",
     value: formatRupiah(stats.avg_pipeline.value),
     change: `${stats.avg_pipeline.percent}%`,
     isPositive: Boolean(stats.avg_pipeline.trend),
   },
   {
-    label: "Win Rate",
+    id: "winRate",
     value: `${stats.winrate_pipeline.value}%`,
     change: `${stats.winrate_pipeline.percent}%`,
     isPositive: Boolean(stats.winrate_pipeline.trend),

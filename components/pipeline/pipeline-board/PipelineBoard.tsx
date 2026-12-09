@@ -23,6 +23,8 @@ import { ColumnDropZone } from "@/components/pipeline/pipeline-board/DroppableCo
 import SortableDeal from "@/components/pipeline/pipeline-board/SortableDeal"
 import CustomSelectStage from "@/components/pipeline/SelectDealStage"
 import MultiSelectDealStage from "@/components/pipeline/MultiSelectDealStage"
+import { useT } from "@/lib/hooks/useT"
+import { formatText } from "@/lib/utils/language"
 import { filterStagesBySelection } from "@/components/pipeline/pipeline-board/stageFilter"
 import { columnCollision, dropIndex, moveDealToColumn, stageNameAt } from "@/components/pipeline/pipeline-board/boardMoves"
 import {
@@ -93,6 +95,8 @@ export default function PipelineBoard() {
     // The deal a card opened; empty = "Add Deal".
     id: editDealId
   } = useGetPipelineStore();
+  const { t } = useT()
+  const text = t.pipeline
   // Only an Admin sets up and manages stages (gear, column menu, setup +).
   const { userProfile, userRole } = useAuth()
   const canManage = canManageStages(userProfile?.role ?? userRole)
@@ -105,10 +109,15 @@ export default function PipelineBoard() {
   const { data: stagesData } = usePipelineStages(false)
   const stageOptions = useMemo(
     () => [
-      { value: "all", label: "All" },
+      { value: "all", label: text.filters.all },
       ...(stagesData?.data?.data ?? []).map((stage) => ({ value: stage.name, label: stage.name, color: stage.color })),
     ],
-    [stagesData]
+    [stagesData, text]
+  )
+  // The store's "All" entry, in the current language.
+  const assigneeOptions = useMemo(
+    () => listActiveUser.map((user) => (user.value === "all" ? { ...user, label: text.filters.all } : user)),
+    [listActiveUser, text]
   )
   const reloadBoard = () => fetchPipeline({ isSilent: true })
   // What is typed. The API searches, so the board reloads once typing pauses.
@@ -215,14 +224,14 @@ export default function PipelineBoard() {
     } catch (error) {
       run.cancel();
       console.error("Failed to update stage:", error);
-      notify.error("Failed to update stage. Reverting...");
+      notify.error(text.move.failed);
       await fetchPipeline();
       return;
     }
 
     // A newer move took over; it shows the board when it is done.
     if (!run.isCurrent()) {
-      notify.success(`Moved to ${toStage}`);
+      notify.success(formatText(text.move.movedTo, { stage: toStage }));
       return;
     }
 
@@ -231,7 +240,7 @@ export default function PipelineBoard() {
     if (!reloaded) {
       run.cancel();
       if (heldBoardRef.current) showLatestBoard();
-      notify.success(`Moved to ${toStage}`);
+      notify.success(formatText(text.move.movedTo, { stage: toStage }));
       return;
     }
 
@@ -239,9 +248,9 @@ export default function PipelineBoard() {
     const landed = useGetPipelineStore.getState().listPipeline.find((s) => s.name === toStage)?.deals ?? [];
     const direction = moveDirection(dropped, landed, dealId);
     notify.success(
-      `Moved to ${toStage}`,
+      formatText(text.move.movedTo, { stage: toStage }),
       direction === "gone"
-        ? { description: "Sorted further down by probability. Use Load More to see it." }
+        ? { description: text.move.sortedDown }
         : undefined
     );
     run.finish(direction, showLatestBoard);
@@ -302,7 +311,7 @@ export default function PipelineBoard() {
       await loadMoreDeals(stageName);
     } catch (error) {
       console.error("Failed to load more deals:", error);
-      notify.error("Failed to load more deals");
+      notify.error(text.column.loadMoreFailed);
     }
   }
 
@@ -384,14 +393,14 @@ export default function PipelineBoard() {
           setPendingClose(null);
           if (move) moveDealToStage(move.dealId, move.toStage);
         }}
-        title={`Move this deal to ${pendingClose?.toStage ?? "a closed stage"}?`}
-        description="A Won or Lost deal is final: it can't be moved back to another stage or edited afterwards."
-        confirmText="Yes, move it"
-        cancelText="Cancel"
+        title={formatText(text.move.closeTitle, { stage: pendingClose?.toStage ?? text.move.closedStage })}
+        description={text.move.closeDescription}
+        confirmText={text.move.closeConfirm}
+        cancelText={text.move.cancel}
         variant="warning"
       />
       <div className="px-6 pt-5">
-        <h2 className="font-medium pb-2">Filters</h2>
+        <h2 className="font-medium pb-2">{text.filters.title}</h2>
         <FilterBar
           width="100%"
           filters={[
@@ -399,7 +408,7 @@ export default function PipelineBoard() {
               type: "custom",
               component: (
                 <MultiSelectDealStage
-                  placeholder="Select All"
+                  placeholder={text.filters.stages}
                   value={stageFilter}
                   onChange={setStageFilter}
                   data={stageOptions}
@@ -412,10 +421,10 @@ export default function PipelineBoard() {
               type: "custom" as const,
               component: (
                 <CustomSelectStage
-                  placeholder="Select Assigned To"
+                  placeholder={text.filters.assignedTo}
                   value={salespersonFilter}
                   onChange={setSalespersonFilter}
-                  data={listActiveUser}
+                  data={assigneeOptions}
                   className="bg-white rounded-lg font-normal"
                 />
               )
@@ -424,16 +433,16 @@ export default function PipelineBoard() {
               type: "custom",
               component: (
                 <CustomSelectStage
-                  placeholder="Select By Date Range"
+                  placeholder={text.filters.dateRange}
                   value={dateRangeFilter}
                   onChange={setDateRangeFilter}
                   data={[
-                    { label: "All", value: "all" },
-                    { label: "Today", value: "today" },
-                    { label: "This Week", value: "this_week" },
-                    { label: "Last Week", value: "last_week" },
-                    { label: "This Month", value: "this_month" },
-                    { label: "Last Month", value: "last_month" }
+                    { label: text.filters.all, value: "all" },
+                    { label: text.filters.today, value: "today" },
+                    { label: text.filters.thisWeek, value: "this_week" },
+                    { label: text.filters.lastWeek, value: "last_week" },
+                    { label: text.filters.thisMonth, value: "this_month" },
+                    { label: text.filters.lastMonth, value: "last_month" }
                   ]}
                   className="bg-white rounded-lg font-normal"
                 />
@@ -445,13 +454,13 @@ export default function PipelineBoard() {
               type: "custom",
               component: (
                 <CustomSelectStage
-                  placeholder="Select Status"
+                  placeholder={text.filters.status}
                   value={dealStatusFilter}
                   onChange={setDealStatusFilter}
                   data={[
-                    { label: "All", value: "all" },
-                    { label: "Active", value: "active" },
-                    { label: "Expired", value: "expired" }
+                    { label: text.filters.all, value: "all" },
+                    { label: text.filters.active, value: "active" },
+                    { label: text.filters.expired, value: "expired" }
                   ]}
                   className="bg-white rounded-lg font-normal"
                 />
@@ -470,7 +479,7 @@ export default function PipelineBoard() {
           <div className="absolute inset-x-6 -bottom-4 h-0.5 overflow-hidden rounded-full bg-primary/15">
             <div
               role="progressbar"
-              aria-label="Updating board"
+              aria-label={text.updatingBoard}
               className="h-full w-1/3 rounded-full bg-primary animate-board-progress motion-reduce:animate-none"
             />
           </div>
@@ -479,7 +488,7 @@ export default function PipelineBoard() {
           <AppInput
             isBgWhite
             rounded="8px"
-            placeholder="Search by name or company"
+            placeholder={text.searchPlaceholder}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             startIcon={<Search />}
@@ -488,10 +497,10 @@ export default function PipelineBoard() {
 
         <div className="flex items-center gap-2 self-end sm:self-auto">
           {canManage && !needsSetup && (
-            <Tooltip title="Manage Stages">
+            <Tooltip title={text.manageStages}>
               <button
                 type="button"
-                aria-label="Manage Stages"
+                aria-label={text.manageStages}
                 onClick={() => setManage({ mode: "manage" })}
                 className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-gray-300 text-gray-600 transition hover:border-brand hover:text-brand focus-visible:outline-2 focus-visible:outline-brand"
               >
@@ -507,7 +516,7 @@ export default function PipelineBoard() {
             startIcon={<Plus />}
             disabled={needsSetup}
           >
-            <span className="hidden sm:inline">Add Deal</span>
+            <span className="hidden sm:inline">{text.addDeal}</span>
           </AppButton>
         </div>
 
@@ -567,7 +576,7 @@ export default function PipelineBoard() {
                         </div>
                         <div className="flex items-center gap-2">
                           <span
-                            title="Deals in this stage"
+                            title={text.column.dealsInStage}
                             className="shrink-0 rounded-full bg-white/80 px-2 py-0.5 text-xs font-medium text-gray-600"
                           >
                             {stage.count}
@@ -587,7 +596,7 @@ export default function PipelineBoard() {
                         <div data-stage-cards={stage.name} className="flex flex-col gap-3 flex-grow min-h-25 overflow-y-auto scrollbar-hide pr-2 -mr-2">
                           {stage.deals.length === 0 && (
                             <div className="h-24 flex shrink-0 items-center justify-center text-gray-400 text-sm rounded-xl border border-gray-200 bg-white shadow-inner">
-                              Drag deals here
+                              {text.column.dropHere}
                             </div>
                           )}
 
@@ -618,8 +627,10 @@ export default function PipelineBoard() {
                                 onClick={() => handleLoadMore(stage.name)}
                               >
                                 {isLoadingMore
-                                  ? "Loading..."
-                                  : remaining > 0 ? `Load More (${remaining} remaining)` : "Load More"}
+                                  ? text.column.loading
+                                  : remaining > 0
+                                    ? formatText(text.column.loadMoreRemaining, { count: remaining })
+                                    : text.column.loadMore}
                               </AppButton>
                             </div>
                           )}

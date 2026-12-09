@@ -247,7 +247,7 @@ describe('pipeline store: loading the board', () => {
     expect(store().listPipeline.map((s) => s.name)).toEqual(['Prospect', 'Qualified']);
     expect(prospect()).toMatchObject({ count: 134, value: 5000.5, nextCursor: 'c1' });
     expect(prospect().deals.map((d) => d.id)).toEqual(['p1']);
-    expect(store().stats.map((m) => m.label)).toEqual(['Total Pipeline Value', 'Average Deal Size', 'Win Rate']);
+    expect(store().stats.map((m) => m.id)).toEqual(['totalValue', 'averageDealSize', 'winRate']);
   });
 
   it('drops an older response that arrives after a newer one', async () => {

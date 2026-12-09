@@ -2,6 +2,7 @@
 
 import { AlertTriangle, RotateCw } from "lucide-react";
 import { AppButton } from "@/components/ui/app-button";
+import { useT } from "@/lib/hooks/useT";
 
 /**
  * The board could not be loaded. With no board on screen it takes the board's
@@ -9,6 +10,8 @@ import { AppButton } from "@/components/ui/app-button";
  * says that board may be out of date.
  */
 export default function BoardLoadError({ hasBoard, onRetry }: { hasBoard: boolean; onRetry: () => void }) {
+  const { t } = useT();
+  const text = t.pipeline.loadError;
   if (hasBoard) {
     return (
       <div
@@ -17,10 +20,10 @@ export default function BoardLoadError({ hasBoard, onRetry }: { hasBoard: boolea
       >
         <span className="flex items-center gap-2">
           <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden />
-          Couldn&apos;t update the board. What you see may be out of date.
+          {text.outOfDate}
         </span>
         <button type="button" onClick={onRetry} className="cursor-pointer font-semibold underline underline-offset-2">
-          Try again
+          {text.tryAgain}
         </button>
       </div>
     );
@@ -30,11 +33,11 @@ export default function BoardLoadError({ hasBoard, onRetry }: { hasBoard: boolea
     <div role="alert" className="mx-6 mb-6 flex flex-col items-center gap-3 rounded-xl border border-red-200 bg-red-50 px-6 py-12 text-center">
       <AlertTriangle className="h-8 w-8 text-red-500" aria-hidden />
       <div>
-        <p className="font-semibold text-gray-900">Couldn&apos;t load the pipeline</p>
-        <p className="mt-1 text-sm text-gray-600">Check your connection, then try again.</p>
+        <p className="font-semibold text-gray-900">{text.title}</p>
+        <p className="mt-1 text-sm text-gray-600">{text.hint}</p>
       </div>
       <AppButton variantStyle="primary" startIcon={<RotateCw className="h-4 w-4" />} onClick={onRetry}>
-        Try again
+        {text.tryAgain}
       </AppButton>
     </div>
   );

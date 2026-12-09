@@ -1,8 +1,10 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { useGetPipelineStore } from "@/lib/store/pipeline";
+import { useT } from "@/lib/hooks/useT";
 
 export default function MetricsCards() {
   const { stats, loading } = useGetPipelineStore();
+  const { t } = useT();
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-6">
@@ -23,12 +25,12 @@ export default function MetricsCards() {
         :
         stats.map((metric) => (
           <Card
-            key={metric.label}
+            key={metric.id}
             className="bg-white border border-gray-200 rounded-2xl shadow-sm"
           >
             <CardContent className="p-6">
               <p className="text-base font-medium text-gray-600 mb-3">
-                {metric.label}
+                {t.pipeline.stats[metric.id]}
               </p>
 
               <h3 className="text-4xl font-semibold text-gray-900 mb-2">

@@ -1,5 +1,7 @@
 # Development Guide
 
+> **Text on screen:** the app is shown in English and Indonesian. Every text a user can see goes through the dictionary in `lib/constants/i18n/`. Read [TRANSLATION_GUIDE.md](TRANSLATION_GUIDE.md) before adding or changing any text.
+
 ## Path Resolution Setup
 
 This project uses TypeScript path mapping for cleaner imports. All imports should use the `@` symbol instead of relative paths.

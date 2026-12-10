@@ -12,6 +12,7 @@ import { useDebounce } from "@/lib/hooks/useDebounce";
 import { useUsers } from "@/lib/hooks/useUsers";
 import * as pipelineAPI from "@/lib/api/pipelines";
 import { toLeadOption, type LeadOption } from "../dealLeadOptions";
+import { useT } from "@/lib/hooks/useT";
 
 export type PickerOption = { value: string; label: string };
 
@@ -76,6 +77,7 @@ export function DealLeadPicker({
   enabled: boolean;
   error?: string;
 }) {
+  const { t } = useT();
   const [search, setSearch] = useState("");
   // Searches only once the user has stopped typing for a second.
   const debounced = useDebounce(search, 1000);
@@ -86,11 +88,11 @@ export function DealLeadPicker({
   });
 
   const options = useMemo(() => {
-    const list = leads.map(toLeadOption);
+    const list = leads.map((lead) => toLeadOption(lead, t.dealForm));
     // Keep the picked lead selectable when a new search no longer returns it.
     if (value && !list.find((o) => o.value === value.value)) return [value, ...list];
     return list;
-  }, [leads, value]);
+  }, [leads, value, t]);
 
   return (
     <AppAutocomplete
@@ -125,8 +127,8 @@ export function DealLeadPicker({
         else if (reason === "clear") setSearch("");
       }}
       isOptionEqualToValue={sameOption}
-      noOptionsText="No Contacted or Qualified leads found"
-      placeholder="Select Client"
+      noOptionsText={t.dealForm.noLeads}
+      placeholder={t.dealForm.placeholders.client}
       error={Boolean(error)}
       helperText={error}
     />
@@ -148,6 +150,7 @@ export function DealAssigneePicker({
   onChange: (option: PickerOption | null) => void;
   error?: string;
 }) {
+  const { t } = useT();
   const [search, setSearch] = useState("");
   const debounced = useDebounce(search);
   const { data: usersResponse, isLoading } = useUsers(1, 20, debounced || undefined);
@@ -180,7 +183,7 @@ export function DealAssigneePicker({
         else if (reason === "clear") setSearch("");
       }}
       isOptionEqualToValue={sameOption}
-      placeholder="Select User"
+      placeholder={t.dealForm.placeholders.user}
       error={Boolean(error)}
       helperText={error}
     />

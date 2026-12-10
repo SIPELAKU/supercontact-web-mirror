@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DealLead } from '@/lib/api/pipelines';
 import { toLeadOption } from './dealLeadOptions';
+import { id } from '@/lib/constants/i18n/id';
 
 const lead = (patch: Partial<DealLead> = {}): DealLead => ({
   id: 'lead-1',
@@ -43,5 +44,12 @@ describe('toLeadOption', () => {
     const option = toLeadOption(lead({ assigned_to: '', user: null }));
     expect(option.assignedTo).toBe('');
     expect(option.detail).toBe('Qualified');
+  });
+});
+
+describe('toLeadOption in Indonesian', () => {
+  it('writes the assignee line and the unnamed client with t.dealForm', () => {
+    expect(toLeadOption(lead(), id.dealForm).detail).toBe('Qualified · Ditugaskan ke Sari');
+    expect(toLeadOption(lead({ contact: null }), id.dealForm).label).toBe('Klien tanpa nama');
   });
 });

@@ -9,6 +9,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.167.0] - 2026-12-10
+
+### Detail Versi 1.167.0
+
+#### ✨ Dialog Deal Pipeline dalam Bahasa Indonesia dan Inggris (M3b)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M3b, lanjutan papan Pipeline (M3a): dialog yang terbuka dari tombol Tambah Deal dan dari klik kartu deal.
+  - **Perubahan:**
+    - **Perbarui Pipeline** (klik kartu): judul, semua label dan placeholder, pesan validasi, catatan deal tertutup, tombol, pop-up buang dan pop-up simpan sebagai Won/Lost, notifikasi berhasil/gagal/deal tidak ditemukan.
+    - **Tambah Deal:** langkah Klien (label, petunjuk, Lanjut, indikator langkah), langkah Produk (Ganti, Tambah Produk, daftar produk, "Lengkapi data: …", "Jml 2 · Tutup 10 Des 2026", Kembali, Simpan deal), form produk (label, placeholder, "Sudah ditambahkan", Tambahkan ke deal / Simpan produk), notifikasi dan pop-up.
+    - **Pilih klien:** "Klien tanpa nama", baris kedua "Qualified · Ditugaskan ke {nama}", "Tidak ada lead berstatus Contacted atau Qualified".
+    - **Rekomendasi Produk AI:** tombol, langkah "AI sedang…", jumlah rekomendasi, pesan gagal/kosong, label sumber urutan, Tambah/Ditambahkan, Muat Ulang.
+    - Istilah Indonesia: Klien/Akun, Tugaskan ke, Tahap Deal, Perkiraan Tanggal Tutup, Jumlah, Probabilitas Close Won, Tambah Deal, Perbarui Pipeline. "Deal", "Won/Lost", "lead", status lead (Contacted, Qualified) tetap.
+  - **Tidak ikut berganti:** nama tahap, produk, klien, dan alasan rekomendasi (teks dari AI/API).
+  - **Yang terlihat berubah selama tombol bahasa disembunyikan:** tidak ada; teks Inggris sama persis dengan sebelumnya.
+  - **Technical Notes:**
+    - Grup `dealForm` di `lib/constants/i18n/en.ts` dan `id.ts`
+    - `validateItem(item, now, text)` dan `toLeadOption(lead, text)` menerima teks kamus dengan default bahasa Inggris; `ITEM_FIELD_LABELS` kini sama dengan `en.dealForm.itemFields`; `PAST_CLOSE_DATE_MESSAGE` dihapus (tidak dipakai lagi)
+    - `AddDealModal`: teks gagal muat dibaca lewat ref, supaya ganti bahasa tidak memuat ulang deal
+    - `AiRecommendationButton`: langkah "AI sedang…" dari kamus; state gagal menyimpan jenis pesan, bukan teksnya, supaya ikut bahasa
+    - Belum diterjemahkan: pesan cadangan dari store (`Failed to create pipeline`, `Unexpected response`) yang muncul hanya bila API tidak memberi pesan
+  - **Rilis:** aman naik ke mana pun.
+
+- **🧪 Testing:** Vitest 3 tes baru (`validateItem` dalam bahasa Indonesia termasuk tanggal lampau, `toLeadOption` dalam bahasa Indonesia); seluruhnya 1302 dari 1304 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc dan lint bersih. Tes manual belum.
+
+---
+
 ## [1.166.0] - 2026-12-09
 
 ### Detail Versi 1.166.0

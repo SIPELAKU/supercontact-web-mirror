@@ -27,6 +27,8 @@ import { AiRecommendationButton } from "./AiRecommendationButton";
 import { DealAssigneePicker, DealLeadPicker, FieldLabel, LockedField, type PickerOption } from "./DealFormParts";
 import { DealItemForm } from "./DealItemForm";
 import { DealItemList } from "./DealItemList";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 import {
   buildBulkBody,
   emptyItem,
@@ -43,6 +45,8 @@ type Step = "client" | "items" | "item";
 type Props = { open: boolean; onOpenChange: (open: boolean) => void };
 
 export function AddDealsDialog({ open, onOpenChange }: Props) {
+  const { t } = useT();
+  const text = t.dealForm;
   const { postBulkPipelines, listPipeline } = useGetPipelineStore();
   const { userProfile, userRole } = useAuth();
   // Managers pick the assignee; the sales team is locked to the lead's.
@@ -79,7 +83,7 @@ export function AddDealsDialog({ open, onOpenChange }: Props) {
   const [confirmClosed, setConfirmClosed] = useState(false);
 
   const atLimit = items.length >= MAX_DEAL_ITEMS;
-  const limitReason = `A deal can hold up to ${MAX_DEAL_ITEMS} products.`;
+  const limitReason = formatText(text.add.limitReason, { count: MAX_DEAL_ITEMS });
   const incomplete = items.filter((i) => !isItemComplete(i) || serverErrors[i.key]);
 
   const reset = () => {
@@ -118,8 +122,8 @@ export function AddDealsDialog({ open, onOpenChange }: Props) {
 
   const nextStep = () => {
     const errs: typeof clientErrors = {};
-    if (!lead) errs.client = "Client is required";
-    if (!assignee?.value) errs.assignee = "Assign To is required";
+    if (!lead) errs.client = text.errors.client;
+    if (!assignee?.value) errs.assignee = text.errors.assignTo;
     setClientErrors(errs);
     if (Object.keys(errs).length === 0) setStep("items");
   };
@@ -156,12 +160,12 @@ export function AddDealsDialog({ open, onOpenChange }: Props) {
     setTriedSave(true);
     setGeneralError(null);
     if (items.length === 0) {
-      setGeneralError("Add at least one product.");
+      setGeneralError(text.add.addAtLeastOne);
       return;
     }
     if (incomplete.length > 0) {
-      notify.error("Complete the marked products first", {
-        description: `${incomplete.length} of ${items.length} product(s) still need data.`,
+      notify.error(text.add.incompleteTitle, {
+        description: formatText(text.add.incompleteDescription, { count: incomplete.length, total: items.length }),
       });
       return;
     }
@@ -183,7 +187,7 @@ export function AddDealsDialog({ open, onOpenChange }: Props) {
 
     if (result.success) {
       const total = result.total ?? items.length;
-      notify.success(total === 1 ? "1 deal created" : `${total} deals created`);
+      notify.success(total === 1 ? text.add.createdOne : formatText(text.add.createdMany, { count: total }));
       close();
       return;
     }
@@ -197,8 +201,8 @@ export function AddDealsDialog({ open, onOpenChange }: Props) {
     });
     setServerErrors(byKey);
     setGeneralError(general ?? null);
-    notify.error("Failed to create deals", {
-      description: general ?? "Fix the marked products and save again. No deal was saved.",
+    notify.error(text.add.failed, {
+      description: general ?? text.add.failedDescription,
     });
   };
 
@@ -213,7 +217,7 @@ export function AddDealsDialog({ open, onOpenChange }: Props) {
         <DialogContent className="max-w-205 w-full px-5 py-6 sm:px-10 sm:py-8 rounded-3xl bg-white border border-gray-200">
           <div className="sm:mt-2">
             <h2 className="text-xl font-semibold text-[#5479EE] sm:text-2xl">
-              {step === "item" ? (editing?.isNew ? "Add Product" : "Edit Product") : "Add Deal"}
+              {step === "item" ? (editing?.isNew ? text.add.addProduct : text.add.editProduct) : text.add.title}
             </h2>
             {step !== "item" && <StepIndicator step={step === "client" ? 1 : 2} />}
           </div>
@@ -223,7 +227,7 @@ export function AddDealsDialog({ open, onOpenChange }: Props) {
               <div className="space-y-8">
                 <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
                   <div>
-                    <FieldLabel required>Client/Account</FieldLabel>
+                    <FieldLabel required>{text.fields.client}</FieldLabel>
                     <DealLeadPicker
                       value={lead}
                       onChange={pickLead}
@@ -233,15 +237,15 @@ export function AddDealsDialog({ open, onOpenChange }: Props) {
                     />
                   </div>
                   <div>
-                    <FieldLabel required>Assign To</FieldLabel>
+                    <FieldLabel required>{text.fields.assignTo}</FieldLabel>
                     {/* Locked (by role, or no client yet): the same read-only
                         field as elsewhere, not a greyed-out dropdown. */}
                     {!canAssign || !lead ? (
                       <LockedField
                         value={assignee?.label ?? ""}
-                        placeholder={!lead ? "Select a client/account first" : ""}
+                        placeholder={!lead ? text.placeholders.clientFirst : ""}
                         error={Boolean(clientErrors.assignee)}
-                        helperText={clientErrors.assignee || (!canAssign ? "Only an Admin or Manager can change the assignee" : undefined)}
+                        helperText={clientErrors.assignee || (!canAssign ? text.onlyAdminAssigns : undefined)}
                       />
                     ) : (
                       <DealAssigneePicker
@@ -256,16 +260,13 @@ export function AddDealsDialog({ open, onOpenChange }: Props) {
                     )}
                   </div>
                 </div>
-                <p className="text-xs text-gray-500">
-                  The client and assignee are shared by every product you add next. Each product becomes its own card on
-                  the pipeline.
-                </p>
+                <p className="text-xs text-gray-500">{text.add.sharedNote}</p>
                 <div className="flex gap-3 pt-2 sm:justify-end">
                   <AppButton type="button" variantStyle="outline" color="gray" onClick={requestClose} className="flex-1 sm:flex-none">
-                    Cancel
+                    {text.cancel}
                   </AppButton>
                   <AppButton type="button" variantStyle="primary" onClick={nextStep} className="flex-1 sm:flex-none">
-                    Next step
+                    {text.add.nextStep}
                   </AppButton>
                 </div>
               </div>
@@ -278,14 +279,14 @@ export function AddDealsDialog({ open, onOpenChange }: Props) {
                 <div className="flex items-start justify-between gap-3 rounded-xl bg-gray-50 px-4 py-3 text-sm">
                   <div className="min-w-0">
                     <p className="truncate font-semibold text-gray-900">{lead.label}</p>
-                    <p className="truncate text-xs text-gray-500">Assigned to {assignee?.label || "-"}</p>
+                    <p className="truncate text-xs text-gray-500">{formatText(text.add.assignedTo, { name: assignee?.label || "-" })}</p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setStep("client")}
                     className="shrink-0 text-xs font-semibold text-[#5479EE] hover:underline"
                   >
-                    Change
+                    {text.add.change}
                   </button>
                 </div>
 
@@ -293,7 +294,7 @@ export function AddDealsDialog({ open, onOpenChange }: Props) {
                     sm+: title left, actions right on one row. */}
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <h3 className="text-sm font-semibold text-gray-900">
-                    Products <span className="font-normal text-gray-500">({items.length})</span>
+                    {text.add.products} <span className="font-normal text-gray-500">({items.length})</span>
                   </h3>
                   <div className="grid grid-cols-1 gap-2 sm:flex sm:items-center">
                     <AiRecommendationButton
@@ -314,7 +315,7 @@ export function AddDealsDialog({ open, onOpenChange }: Props) {
                         setStep("item");
                       }}
                     >
-                      Add Product
+                      {text.add.addProduct}
                     </AppButton>
                   </div>
                 </div>
@@ -334,17 +335,17 @@ export function AddDealsDialog({ open, onOpenChange }: Props) {
                 <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:items-center sm:justify-between">
                   <p className="text-xs text-gray-500">
                     {incomplete.length > 0
-                      ? `${incomplete.length} product(s) still need data before saving.`
+                      ? formatText(text.add.needData, { count: incomplete.length })
                       : items.length > 0
-                        ? `${items.length} card(s) will be created.`
+                        ? formatText(text.add.willCreate, { count: items.length })
                         : ""}
                   </p>
                   <div className="flex gap-3">
                     <AppButton type="button" variantStyle="outline" color="gray" onClick={() => setStep("client")} disabled={saving} className="flex-1 sm:flex-none">
-                      Back
+                      {text.add.back}
                     </AppButton>
                     <AppButton type="button" variantStyle="primary" onClick={trySave} isLoading={saving} disabled={saving} className="flex-1 whitespace-nowrap sm:flex-none">
-                      Save deals
+                      {text.add.save}
                     </AppButton>
                   </div>
                 </div>
@@ -377,10 +378,10 @@ export function AddDealsDialog({ open, onOpenChange }: Props) {
           setConfirmDiscard(false);
           close();
         }}
-        title="Are you sure?"
-        description="This will discard the client and products you have entered."
-        confirmText="Discard"
-        cancelText="Cancel"
+        title={text.discardTitle}
+        description={text.add.discardDescription}
+        confirmText={text.discard}
+        cancelText={text.cancel}
         variant="discard"
       />
 
@@ -393,12 +394,15 @@ export function AddDealsDialog({ open, onOpenChange }: Props) {
         }}
         title={
           closedItems.length === 1
-            ? `Save ${closedItems[0].product_name || "this product"} as ${closedItems[0].deal_stage}?`
-            : `Save ${closedItems.length} products as Won/Lost?`
+            ? formatText(text.add.closedOneTitle, {
+                product: closedItems[0].product_name || text.add.thisProduct,
+                stage: closedItems[0].deal_stage,
+              })
+            : formatText(text.add.closedManyTitle, { count: closedItems.length })
         }
-        description="A Won or Lost deal is final: it can't be moved back to another stage or edited afterwards."
-        confirmText="Yes, save them"
-        cancelText="Cancel"
+        description={text.closedDescription}
+        confirmText={text.add.closedConfirm}
+        cancelText={text.cancel}
         variant="warning"
       />
     </>
@@ -406,6 +410,8 @@ export function AddDealsDialog({ open, onOpenChange }: Props) {
 }
 
 function StepIndicator({ step }: { step: 1 | 2 }) {
+  const { t } = useT();
+  const text = t.dealForm.add;
   const dot = (n: 1 | 2, label: string) => (
     <span className={`inline-flex items-center gap-2 ${step === n ? "text-[#3E63D8]" : "text-gray-400"}`}>
       <span
@@ -419,10 +425,10 @@ function StepIndicator({ step }: { step: 1 | 2 }) {
     </span>
   );
   return (
-    <div className="mt-3 flex items-center gap-3" aria-label={`Step ${step} of 2`}>
-      {dot(1, "Client")}
+    <div className="mt-3 flex items-center gap-3" aria-label={formatText(text.stepOf, { step })}>
+      {dot(1, text.stepClient)}
       <span className="h-px w-8 bg-gray-200" />
-      {dot(2, "Products")}
+      {dot(2, text.stepProducts)}
     </div>
   );
 }

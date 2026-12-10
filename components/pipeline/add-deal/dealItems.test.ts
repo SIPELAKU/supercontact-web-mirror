@@ -11,6 +11,7 @@ import {
   validateItem,
   type DealItemDraft,
 } from "./dealItems";
+import { id } from "@/lib/constants/i18n/id";
 
 const NOW = new Date(2026, 10, 27, 10, 0); // 27 Nov 2026, 10:00 local
 
@@ -123,5 +124,19 @@ describe("mapBulkErrors", () => {
     const r = mapBulkErrors({ success: false, error: "Lead must be Contacted or Qualified" });
     expect(r.byIndex).toEqual({});
     expect(r.general).toBe("Lead must be Contacted or Qualified");
+  });
+});
+
+describe("validateItem in Indonesian", () => {
+  it("gives the same fields with t.dealForm.errors texts", () => {
+    const errs = validateItem(emptyItem(), NOW, id.dealForm.errors);
+    expect(errs.product_id).toBe("Produk wajib diisi");
+    expect(errs.deal_stage).toBe("Tahap deal wajib diisi");
+    expect(Object.keys(errs)).toEqual(Object.keys(validateItem(emptyItem(), NOW)));
+  });
+
+  it("refuses a past close date in Indonesian", () => {
+    const errs = validateItem(complete({ expected_close_date: new Date(2026, 10, 1) }), NOW, id.dealForm.errors);
+    expect(errs.expected_close_date).toBe("Pilih tanggal tutup mulai hari ini");
   });
 });

@@ -1,4 +1,6 @@
 import type { DealLead } from "@/lib/api/pipelines";
+import { en, type Dictionary } from "@/lib/constants/i18n/en";
+import { formatText } from "@/lib/utils/language";
 
 /** One lead in the deal form's Client/Account picker. */
 export interface LeadOption {
@@ -13,12 +15,13 @@ export interface LeadOption {
   assigneeName: string;
 }
 
-export function toLeadOption(lead: DealLead): LeadOption {
+/** `text` is t.dealForm; English without it. */
+export function toLeadOption(lead: DealLead, text: Dictionary["dealForm"] = en.dealForm): LeadOption {
   const assigneeName = lead.user?.fullname ?? "";
   return {
     value: lead.id,
-    label: lead.contact?.name || lead.contact?.company || "Unnamed client",
-    detail: [lead.lead_status, assigneeName && `Assigned to ${assigneeName}`]
+    label: lead.contact?.name || lead.contact?.company || text.unnamedClient,
+    detail: [lead.lead_status, assigneeName && formatText(text.leadAssignedTo, { name: assigneeName })]
       .filter(Boolean)
       .join(" · "),
     contactId: lead.contact_id,

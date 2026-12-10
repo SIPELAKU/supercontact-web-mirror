@@ -9,6 +9,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.171.0] - 2026-12-10
+
+### Detail Versi 1.171.0
+
+#### 🌐 Tabel (SuperTable) dalam Bahasa Indonesia dan Inggris (L2a)
+
+- **Deskripsi:**
+  - **Latar belakang:** teks bawaan tabel dipakai di hampir semua halaman (±87 file) dan sebelumnya campur: sebagian bahasa Indonesia ("Urutkan", "Semua tipe", footer "Menampilkan … dari …"), sebagian bahasa Inggris ("Filters", "Actions", menu tampilan, dialog ekspor). Ditunda dari L2b ke branch sendiri, lalu dikerjakan setelah keputusan B.
+  - **Perubahan (semua tabel sekaligus):**
+    - **Toolbar:** pencarian (placeholder bawaan, hapus pencarian), tombol urutkan dan menunya, tombol dan panel Filter, chip filter aktif, "Semua {filter}" / "Any {filter}", Hapus semua filter, Ekspor data, Opsi tampilan (Kerapatan: Rapat / Nyaman / Longgar, Layar penuh, Kolom).
+    - **Baris:** tooltip dan menu Aksi, bilah "{n} dipilih" + Hapus pilihan, tooltip Ubah pada edit baris.
+    - **Footer:** "Menampilkan {n} dari {total} {kontak}" / "Showing {n} of {total} rows", Muat lebih banyak, "Semua {kontak} sudah dimuat" / "All rows loaded", Baris per muatan.
+    - **Dialog dan notifikasi ekspor:** judul, pilihan baris, format, kolom, progres, hasil, gagal.
+    - **Pesan gagal memuat** dan tombol Coba Lagi.
+    - **Teks bawaan MRT** (menu kolom, header Aksi, tabel kosong, dll.) memakai paket bahasa Indonesia `material-react-table/locales/id` di mode Indonesia.
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris, keputusan B):** teks tabel yang dulu bahasa Indonesia kini bahasa Inggris: "Urutkan" → "Sort", "Semua tipe" → "Any type", footer "Menampilkan 240 dari 12.431 kontak" → "Showing 240 of 12.431 rows", "Semua kontak sudah dimuat" → "All rows loaded", "Hapus pencarian" → "Clear search", "Baris:" → "Rows:", pilihan ekspor "Baris yang sudah dimuat" → "Rows loaded so far". Footer bahasa Inggris memakai "rows" karena `entityLabel` dari halaman bahasa Indonesia.
+  - **Belum ikut:** teks yang dikirim halaman sendiri ke tabel (judul kolom, placeholder pencarian, label filter, `entityLabel`) berganti saat modulnya diterjemahkan.
+  - **Technical Notes:**
+    - Grup `table` di `lib/constants/i18n/en.ts` dan `id.ts`; `{entity}` diisi `entityLabel` halaman di mode Indonesia dan `rows` di mode Inggris
+    - `useTableConfig`: `localization: MRT_Localization_ID` saat bahasa Indonesia
+    - `ExportDialog`: prop `pageScopeLabel` (teks) diganti `pageScope: "page" | "loaded"`
+    - `TableToolbarActions`: `DENSITIES` kini daftar nilai; labelnya dari kamus
+    - `SearchField`, `ErrorState`: teks bawaan dari kamus bila halaman tidak mengirim teksnya sendiri
+    - Isi berkas ekspor (Yes/No, format tanggal) tidak diubah
+  - **Rilis:** aman, dengan perubahan teks bahasa Inggris di atas.
+
+- **🧪 Testing:** tes kamus yang ada (key dan tanda tempat EN/ID sama, tidak ada teks kosong) mencakup grup baru; seluruhnya 1308 dari 1310 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa error (2 peringatan lama di `SuperTable.tsx`, bukan dari baris yang diubah). Tes manual belum.
+
+---
+
 ## [1.170.0] - 2026-12-10
 
 ### Detail Versi 1.170.0

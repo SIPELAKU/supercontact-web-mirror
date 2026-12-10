@@ -513,7 +513,7 @@ export function SuperTable<TData extends object>(
           // "Rows on this page" means something different once there are no
           // pages: it is everything scrolled into the table so far.
           pageCount={table.getRowModel().rows.length}
-          pageScopeLabel={isLazy ? 'Baris yang sudah dimuat' : undefined}
+          pageScope={isLazy ? 'loaded' : 'page'}
           totalCount={
             props.manualPagination
               ? (lazyRows.knownTotal ?? props.rowCount ?? props.data?.length ?? 0)

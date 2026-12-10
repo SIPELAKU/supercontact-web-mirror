@@ -35,6 +35,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { usePermission } from "@/lib/hooks/usePermission";
 import type { MRT_TableInstance } from "material-react-table";
 import type { SuperTableRowAction } from "../types";
+import { useT } from "@/lib/hooks/useT";
 
 interface RowActionsCellProps<TData extends object> {
   row: TData;
@@ -55,6 +56,7 @@ export function RowActionsCell<TData extends object>({
   table,
   actions,
 }: RowActionsCellProps<TData>) {
+  const { t } = useT();
   const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null);
   const [drawerOpen, setDrawerOpen] = React.useState(false);
   const theme = useTheme();
@@ -161,10 +163,10 @@ export function RowActionsCell<TData extends object>({
       ))}
 
       {inMenu.length > 0 && (
-        <Tooltip title="Actions">
+        <Tooltip title={t.table.actions}>
           <IconButton
             size="small"
-            aria-label="Row actions"
+            aria-label={t.table.rowActions}
             aria-haspopup="menu"
             aria-expanded={Boolean(anchorEl) || drawerOpen}
             onClick={(e) =>
@@ -202,7 +204,7 @@ export function RowActionsCell<TData extends object>({
           variant="subtitle2"
           sx={{ px: 2, pt: 2, pb: 1, color: theme.palette.text.secondary }}
         >
-          Actions
+          {t.table.actions}
         </Typography>
         {items(true)}
       </Drawer>

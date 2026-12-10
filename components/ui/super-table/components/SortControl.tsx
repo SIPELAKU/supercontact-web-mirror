@@ -27,6 +27,8 @@ import { ArrowDownAZ, ArrowDownWideNarrow, ArrowUpNarrowWide, Check } from "luci
 
 import { AppButton } from "@/components/ui/app-button";
 import type { MRT_SortingState, MRT_TableInstance } from "material-react-table";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 interface SortControlProps<TData extends object> {
   table: MRT_TableInstance<TData>;
@@ -39,6 +41,8 @@ export function SortControl<TData extends object>({
   sorting,
   onChange,
 }: SortControlProps<TData>) {
+  const { t } = useT();
+  const text = t.table;
   const [anchorEl, setAnchorEl] = React.useState<HTMLElement | null>(null);
 
   const sortable = table
@@ -62,7 +66,7 @@ export function SortControl<TData extends object>({
 
   const label = currentCol
     ? `${headerOf(currentCol)} ${current.desc ? "↓" : "↑"}`
-    : "Urutkan";
+    : text.sort;
 
   // Single sort only: every endpoint in this app takes one sort_by/sort_order
   // pair, so a second sort key would be dropped silently by the server.
@@ -73,7 +77,7 @@ export function SortControl<TData extends object>({
 
   return (
     <>
-      <Tooltip arrow title="Urutkan baris">
+      <Tooltip arrow title={text.sortRows}>
         <AppButton
           variantStyle="text"
           color="gray"
@@ -93,10 +97,10 @@ export function SortControl<TData extends object>({
           aria-expanded={Boolean(anchorEl)}
           aria-label={
             currentCol
-              ? `Urutkan. Sekarang: ${headerOf(currentCol)} ${
+              ? `${formatText(text.sortNow, { column: headerOf(currentCol) })} ${
                   current!.desc ? "menurun" : "menaik"
                 }`
-              : "Urutkan"
+              : text.sort
           }
           sx={{
             flexShrink: 0,
@@ -129,7 +133,7 @@ export function SortControl<TData extends object>({
               </ListItemIcon>
               <ListItemText
                 primary={headerOf(col)}
-                secondary="A → Z / terkecil dulu"
+                secondary={text.sortAsc}
                 secondaryTypographyProps={{ fontSize: "0.72rem" }}
               />
             </MenuItem>,
@@ -144,7 +148,7 @@ export function SortControl<TData extends object>({
               </ListItemIcon>
               <ListItemText
                 primary={headerOf(col)}
-                secondary="Z → A / terbesar dulu"
+                secondary={text.sortDesc}
                 secondaryTypographyProps={{ fontSize: "0.72rem" }}
               />
             </MenuItem>,
@@ -161,7 +165,7 @@ export function SortControl<TData extends object>({
             }}
           >
             <ListItemIcon sx={{ minWidth: 28 }} />
-            <ListItemText primary="Hapus urutan" />
+            <ListItemText primary={text.clearSort} />
           </MenuItem>
         )}
       </Menu>

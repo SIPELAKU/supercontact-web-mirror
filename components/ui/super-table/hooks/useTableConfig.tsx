@@ -21,6 +21,9 @@ import { FilterPanel } from '../components/FilterPanel';
 import { SearchField } from '../components/SearchField';
 import { SortControl } from '../components/SortControl';
 import { TableFooter } from '../components/TableFooter';
+import { MRT_Localization_ID } from 'material-react-table/locales/id';
+import { useT } from '@/lib/hooks/useT';
+import { formatText } from '@/lib/utils/language';
 
 /**
  * Everything the lazy-loading footer needs, computed by SuperTable and handed
@@ -58,6 +61,7 @@ export function useTableConfig<TData extends object>(
   onExportClick: (table: MRT_TableInstance<TData>) => void,
   lazy: TableLazyConfig<TData>
 ): Partial<MRT_TableOptions<TData>> {
+  const { t, language } = useT();
   const exportEnabled = !!(
     props.features?.export?.excel || props.features?.export?.csv
   );
@@ -155,6 +159,9 @@ export function useTableConfig<TData extends object>(
 
   // 2. BUILD CORE OPTIONS
   const mrtConfig: Partial<MRT_TableOptions<TData>> = {
+    // MRT's own texts (column menu, the Actions header, empty table). English
+    // is MRT's default.
+    localization: language === 'id' ? MRT_Localization_ID : undefined,
     // ─── Data & State Pointers ────────
     data: lazy.rows,
     columns,
@@ -378,7 +385,7 @@ export function useTableConfig<TData extends object>(
       if (inlineEditing === 'row') {
         return (
           <Box sx={{ display: 'flex', gap: 0.5, alignItems: 'center' }}>
-            <Tooltip title="Edit">
+            <Tooltip title={t.table.edit}>
               <IconButton onClick={() => table.setEditingRow(row)}>
                 <Pencil size={18} />
               </IconButton>
@@ -500,7 +507,10 @@ export function useTableConfig<TData extends object>(
           placeholder={props.searchPlaceholder}
           resultLabel={
             tableState.debouncedGlobalFilter
-              ? `${lazy.loadedCount} ${lazy.entityLabel} cocok`
+              ? formatText(t.table.matches, {
+                  count: lazy.loadedCount,
+                  entity: language === 'id' ? lazy.entityLabel : t.table.rows,
+                })
               : undefined
           }
         />

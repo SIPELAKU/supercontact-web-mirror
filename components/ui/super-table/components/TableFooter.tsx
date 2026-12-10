@@ -28,6 +28,8 @@ import {
 import { ChevronDown } from "lucide-react";
 
 import { AppButton } from "@/components/ui/app-button";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 interface TableFooterProps {
   loadedCount: number;
@@ -60,13 +62,15 @@ export function TableFooter({
   autoLoadPaused,
 }: TableFooterProps) {
   const [sizeAnchor, setSizeAnchor] = React.useState<HTMLElement | null>(null);
+  const { t, language } = useT();
+  const text = t.table.footer;
+  // Pages name their rows in Indonesian ("kontak"), so English says "rows".
+  const entity = language === "id" ? entityLabel : t.table.rows;
 
   const summary =
     typeof totalCount === "number" && totalCount > loadedCount
-      ? `Menampilkan ${nf.format(loadedCount)} dari ${nf.format(
-          totalCount
-        )} ${entityLabel}`
-      : `${nf.format(loadedCount)} ${entityLabel}`;
+      ? formatText(text.showing, { loaded: nf.format(loadedCount), total: nf.format(totalCount), entity })
+      : formatText(text.count, { count: nf.format(loadedCount), entity });
 
   return (
     <Box
@@ -104,15 +108,15 @@ export function TableFooter({
             }
           >
             {isLoadingMore
-              ? "Memuat…"
+              ? text.loading
               : autoLoadPaused
-                ? `Muat ${nf.format(pageSize)} lagi`
-                : "Muat lebih banyak"}
+                ? formatText(text.loadNext, { count: nf.format(pageSize) })
+                : text.loadMore}
           </AppButton>
         ) : (
           loadedCount > 0 && (
             <Typography variant="caption" color="text.disabled">
-              Semua {entityLabel} sudah dimuat
+              {formatText(text.allLoaded, { entity })}
             </Typography>
           )
         )}
@@ -128,10 +132,10 @@ export function TableFooter({
               onClick={(e) => setSizeAnchor(e.currentTarget)}
               aria-haspopup="menu"
               aria-expanded={Boolean(sizeAnchor)}
-              aria-label={`Baris per muatan: ${pageSize}`}
+              aria-label={formatText(text.rowsPerLoad, { count: pageSize })}
               sx={{ flexShrink: 0 }}
             >
-              <span className="hidden sm:inline">Baris:&nbsp;</span>
+              <span className="hidden sm:inline">{text.rows}&nbsp;</span>
               {pageSize}
             </AppButton>
             <Menu
@@ -150,7 +154,7 @@ export function TableFooter({
                     setSizeAnchor(null);
                   }}
                 >
-                  <ListItemText primary={`${size} per muatan`} />
+                  <ListItemText primary={formatText(text.perLoad, { count: size })} />
                 </MenuItem>
               ))}
             </Menu>

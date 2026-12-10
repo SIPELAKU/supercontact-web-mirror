@@ -1,6 +1,7 @@
 import React from 'react';
 import { Box, Typography, Button } from '@mui/material';
 import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
+import { useT } from '@/lib/hooks/useT';
 
 interface ErrorStateProps {
   message?: string;
@@ -8,9 +9,10 @@ interface ErrorStateProps {
 }
 
 export function ErrorState({ 
-  message = "Something went wrong while loading data.",
+  message,
   onRetry 
 }: ErrorStateProps) {
+  const { t } = useT();
   return (
     <Box 
       sx={{ 
@@ -26,7 +28,7 @@ export function ErrorState({
     >
       <ErrorOutlineIcon sx={{ fontSize: 48, color: 'error.main', opacity: 0.8 }} />
       <Typography variant="body1">
-        {message}
+        {message || t.table.loadError}
       </Typography>
       {onRetry && (
         <Button 
@@ -35,7 +37,7 @@ export function ErrorState({
           onClick={onRetry}
           size="small"
         >
-          Try Again
+          {t.table.tryAgain}
         </Button>
       )}
     </Box>

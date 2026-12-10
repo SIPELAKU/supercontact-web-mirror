@@ -6,9 +6,12 @@ import { PRODUCT_TYPE_LABELS, type ProductType } from "@/lib/store/product";
 
 export const PRODUCT_TYPE_VALUES = Object.keys(PRODUCT_TYPE_LABELS) as ProductType[];
 
-export const PRODUCT_TYPE_OPTIONS: { value: ProductType; label: string }[] = PRODUCT_TYPE_VALUES.map(
-  (value) => ({ value, label: PRODUCT_TYPE_LABELS[value] })
-);
+/** The type options with `labels` (t.products.types); English without it. */
+export function productTypeOptions(
+  labels: Record<ProductType, string> = PRODUCT_TYPE_LABELS,
+): { value: ProductType; label: string }[] {
+  return PRODUCT_TYPE_VALUES.map((value) => ({ value, label: labels[value] }));
+}
 
 /** A filter value back to the enum, or undefined when it is not one. */
 export function readProductType(value: unknown): ProductType | undefined {

@@ -9,6 +9,63 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.170.0] - 2026-12-10
+
+### Detail Versi 1.170.0
+
+#### 🌐 Mode Inggris Kini Bahasa Inggris Penuh (keputusan B)
+
+- **Deskripsi:**
+  - **Latar belakang:** sampai 1.169.0, teks yang di PROD sudah bahasa Indonesia tetap ditampilkan bahasa Indonesia di mode Inggris (keputusan A), supaya PROD tidak berubah. Akibatnya mode Inggris campur. User memutuskan B (10 Des 2026): mode Inggris selalu bahasa Inggris.
+  - **Perubahan (mode Inggris):**
+    - **Contact:** Customer Type, Region, placeholder pencarian, dialog tag massal, bagian Commercial Details di form, nama field di dialog kontak duplikat.
+    - **Detail Contact:** label Customer Type / Region, seluruh kartu Tags.
+    - **Products:** deskripsi header, tombol Product Categories / Units / Price Lists, kolom dan filter tabel, tipe (Goods, Service, Subscription, Bundle, Digital), status (Active, Archived), periode tagihan, panel varian, arsip, form produk, validasi, kolom gambar.
+    - **Settings › Sales:** judul halaman Sales Stages, dan nama menu Settings yang sebelumnya bahasa Indonesia: Sales Stages, Sales Assistant, Product Categories, Units, Customer Types, Customer Segments, Regions, Sales Channels, Price Lists, Discount Policies, Promotions, Exchange Rates, Quotation Templates, Contact Tags.
+  - **⚠️ Yang terlihat berubah di PROD:** selama tombol bahasa disembunyikan aplikasi tampil dalam bahasa Inggris, jadi semua teks di atas berubah dari bahasa Indonesia menjadi bahasa Inggris begitu versi ini dirilis. Mode Indonesia tidak berubah.
+  - **Belum ikut:** judul dan isi halaman Settings › Sales lainnya (Kategori Produk, Satuan, Wilayah, dll.) ikut langkah Settings (M7); isi tabel ikut L2a.
+  - **Technical Notes:**
+    - `lib/constants/i18n/en.ts`: semua entri bertanda `// PROD: Indonesian` diganti bahasa Inggris dan tandanya dihapus; `navLabels` kini berisi nama Inggris untuk menu Settings yang namanya bahasa Indonesia
+    - Tes baru: tidak ada label Inggris menu yang tertinggal dari menu yang dihapus; tes label tipe produk, nama field duplikat, dan nama menu diperbarui ke teks Inggris
+    - `TRANSLATION_GUIDE.md` bagian 6: `en.ts` selalu bahasa Inggris
+  - **Rilis:** aman, tapi teks bahasa Inggris di PROD berubah seperti di atas.
+
+- **🧪 Testing:** seluruhnya 1308 dari 1310 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, `en.ts` tidak lagi berisi teks bahasa Indonesia (dicek dengan pencarian kata). Tes manual belum.
+
+---
+
+## [1.169.0] - 2026-12-10
+
+### Detail Versi 1.169.0
+
+#### ✨ Daftar Produk dalam Bahasa Indonesia dan Inggris (M3d)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M3d dari modul Sales. Products dipecah dua: M3d daftar produk + modal Tambah/Perbarui Produk (ini), M3e halaman detail produk (varian, satuan, isi paket, daftar harga).
+  - **Perubahan:**
+    - **Header:** judul (Produk), breadcrumb (Penjualan › Katalog Produk), tombol pintas ke Settings.
+    - **Tabel:** judul kolom, tipe dan status produk, "Varian dari …", "{n} varian", placeholder pencarian, tampilan kosong, tombol Tambah Produk (juga versi ikon di HP).
+    - **Filter:** Status (Aktif / Diarsipkan / Semua), Tipe, Kategori, Tampilkan varian.
+    - **Menu baris dan aksi massal:** Buka detail produk, Ubah, Duplikat, Arsipkan; pop-up dan notifikasi arsip satu dan banyak produk; notifikasi duplikat.
+    - **Panel varian** di bawah baris produk induk.
+    - **Modal Tambah/Perbarui Produk:** semua label, placeholder, contoh SKU, pilihan tipe/kategori/satuan/periode tagihan/status, pesan validasi, Meta retailer ID, info varian, Atribut produk, tombol, notifikasi, pop-up buang.
+    - **Kolom gambar produk:** label, tombol Unggah, pesan aturan berkas dan gagal unggah, petunjuk.
+    - Istilah Indonesia: Produk, Katalog Produk, Nama Produk, Harga, Modal (cost), Periode Tagihan, Deskripsi, Penawaran (pengganti "quotation" di kalimat). Tipe: Barang, Jasa, Langganan, Paket, Digital.
+  - **Teks yang di PROD sudah bahasa Indonesia** (sebagian besar halaman: deskripsi header, tombol pintas, kolom Tipe/Kategori/Satuan/Harga/Varian, filter, arsip, tipe/status/periode, validasi, gambar): versi Inggrisnya tetap teks Indonesia yang sama (keputusan A), ditandai `// PROD: Indonesian` di `en.ts`.
+  - **Yang terlihat berubah selama tombol bahasa disembunyikan:** tidak ada; teks Inggris sama persis dengan sebelumnya.
+  - **Technical Notes:**
+    - Grup `products` di `lib/constants/i18n/en.ts` dan `id.ts`
+    - `lib/store/product`: `PRODUCT_TYPE_LABELS`, `PRODUCT_STATUS_LABELS`, `BILLING_PERIOD_LABELS` kini sama dengan `en.products.*` (halaman detail masih memakainya sampai M3e)
+    - `lib/constants/product-type.ts`: `PRODUCT_TYPE_OPTIONS` diganti `productTypeOptions(labels)` dengan default bahasa Inggris
+    - `ProductTable`: `PRODUCT_STATUS_FILTER_OPTIONS` (tidak dipakai di tempat lain) dihapus, pilihannya dibuat dari kamus
+    - `ProductImageUploadField`: `PRODUCT_IMAGE_RULE_COPY` dihapus; pesan error lokal disimpan sebagai jenis pesan, supaya ikut bahasa
+    - Belum diterjemahkan: panel daftar harga di modal Perbarui (ikut M3e), isi tabel (L2a)
+  - **Rilis:** aman naik ke mana pun.
+
+- **🧪 Testing:** Vitest 3 tes baru (`lib/constants/product-type.test.ts`: label bawaan sama dengan PROD, label bahasa Indonesia dengan nilai API tetap, `readProductType`); seluruhnya 1307 dari 1309 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc dan lint bersih. Tes manual belum.
+
+---
+
 ## [1.168.0] - 2026-12-10
 
 ### Detail Versi 1.168.0

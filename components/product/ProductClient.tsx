@@ -21,6 +21,8 @@ import { Plus } from "lucide-react";
 import { AddProductModal } from "@/components/product/AddProductModal";
 import { notify } from "@/lib/notifications";
 import { ConfirmationPopup } from "@/components/ui/confirmation-popup";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 const STATUS_FILTER_VALUES: ProductStatusFilter[] = ["active", "archived", "all"];
 
@@ -82,6 +84,8 @@ function sameQuery(a: ListState, b: ListState): boolean {
 }
 
 export default function ProductClient() {
+  const { t } = useT();
+  const text = t.products;
   const { listProduct, loading, error, pagination, archiveProduct, duplicateProducts, fetchProduct } =
     useGetProductStore();
   const { getToken } = useAuth();
@@ -206,12 +210,14 @@ export default function ProductClient() {
     if (successCount > 0) afterMutation();
 
     if (successCount > 0) {
-      notify.success(`${successCount} produk diarsipkan`, {
-        description: "Produk yang diarsipkan tidak muncul di quotation baru.",
+      notify.success(formatText(text.archive.bulkDone, { count: successCount }), {
+        description: text.archive.bulkDoneDescription,
       });
     }
     if (failCount > 0) {
-      notify.error(`${failCount} produk gagal diarsipkan`, { description: `Produk: ${failedNames.join(", ")}` });
+      notify.error(formatText(text.archive.bulkFailed, { count: failCount }), {
+        description: formatText(text.archive.bulkFailedDescription, { names: failedNames.join(", ") }),
+      });
     }
   };
 
@@ -223,14 +229,14 @@ export default function ProductClient() {
       const ids = products.map((p) => p.id);
       const result = await duplicateProducts(ids);
       if (result.success) {
-        notify.success(`${products.length} product(s) duplicated successfully.`);
+        notify.success(formatText(text.duplicated, { count: products.length }));
         clearSelection?.();
         afterMutation();
       } else {
-        notify.error(result.error || "Failed to duplicate product(s).");
+        notify.error(result.error || text.duplicateFailed);
       }
     } catch (err: any) {
-      notify.error(err.message || "Failed to duplicate product(s).");
+      notify.error(err.message || text.duplicateFailed);
     } finally {
       setIsDuplicating(false);
     }
@@ -287,7 +293,7 @@ export default function ProductClient() {
       {/* Desktop */}
       <div className="hidden md:flex gap-2">
         <AppButton onClick={openCreate} startIcon={<Plus size={16} />}>
-          Add Product
+          {text.add}
         </AppButton>
       </div>
 
@@ -295,7 +301,7 @@ export default function ProductClient() {
       <div className="flex md:hidden gap-2">
         <button
           onClick={openCreate}
-          aria-label="Add Product"
+          aria-label={text.add}
           className="flex items-center justify-center w-9 h-9 rounded-md bg-[#5479EE] text-white hover:bg-[#3F66E0] transition-colors"
         >
           <Plus size={16} />
@@ -341,10 +347,10 @@ export default function ProductClient() {
         isOpen={!!bulkArchiveTarget}
         onClose={() => setBulkArchiveTarget(null)}
         onConfirm={performBulkArchive}
-        title={`Arsipkan ${bulkArchiveTarget?.products.length ?? 0} produk?`}
-        description="Produk yang diarsipkan tidak akan muncul di quotation baru. Quotation yang sudah ada tidak berubah, dan produk bisa diaktifkan kembali lewat Edit."
-        confirmText="Arsipkan"
-        cancelText="Batal"
+        title={formatText(text.archive.bulkTitle, { count: bulkArchiveTarget?.products.length ?? 0 })}
+        description={text.archive.bulkDescription}
+        confirmText={text.archive.confirm}
+        cancelText={text.archive.cancel}
         variant="warning"
         isLoading={isBulkArchiving}
       />

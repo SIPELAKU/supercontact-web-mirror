@@ -98,7 +98,7 @@ describe("missingDuplicateChoices", () => {
 describe("duplicateFieldLabel", () => {
   it("names contact columns and humanises custom field keys", () => {
     expect(duplicateFieldLabel("phone_number")).toBe("Phone Number");
-    expect(duplicateFieldLabel("region_id")).toBe("Wilayah");
+    expect(duplicateFieldLabel("region_id")).toBe("Region");
     expect(duplicateFieldLabel("custom_fields.ukuran_baju")).toBe("Ukuran baju");
   });
 

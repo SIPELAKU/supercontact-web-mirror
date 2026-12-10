@@ -6,8 +6,10 @@ import { useQuery } from "@tanstack/react-query";
 import { Chip } from "@mui/material";
 import { MRT_ColumnDef } from "@/components/ui/super-table";
 import { SuperTable, SuperTableState } from "@/components/ui/super-table";
-import { PRODUCT_STATUS_LABELS, PRODUCT_TYPE_LABELS, Product } from "@/lib/store/product";
-import { PRODUCT_TYPE_OPTIONS } from "@/lib/constants/product-type";
+import type { Product } from "@/lib/store/product";
+import { productTypeOptions } from "@/lib/constants/product-type";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 import { formatMoney } from "@/lib/helper/currency";
 import { useConfirmationPopup } from "@/components/ui/confirmation-popup";
 import { notify } from "@/lib/notifications";
@@ -45,12 +47,6 @@ export interface ProductTableProps {
     resetPageKey?: string | number;
 }
 
-/** GET /products `status` values as the user reads them. "Aktif" is the server default. */
-export const PRODUCT_STATUS_FILTER_OPTIONS = [
-    { value: "active", label: "Aktif" },
-    { value: "archived", label: "Diarsipkan" },
-    { value: "all", label: "Semua" },
-];
 
 function ProductThumb({ url, name }: { url: string | null; name: string }) {
     if (!url) {
@@ -79,6 +75,8 @@ function ProductThumb({ url, name }: { url: string | null; name: string }) {
  * shown by expanding its row, instead of flooding a flat list with every child.
  */
 function VariantDetailPanel({ product }: { product: Product }) {
+    const { t } = useT();
+    const text = t.products.variantPanel;
     const { getToken } = useAuth();
     const { data, isLoading, isError } = useQuery({
         queryKey: ["product-variants", "detail-panel", product.id],
@@ -93,18 +91,18 @@ function VariantDetailPanel({ product }: { product: Product }) {
         );
     }
     if (isError) {
-        return <p className="px-4 py-3 text-sm text-red-600">Varian gagal dimuat.</p>;
+        return <p className="px-4 py-3 text-sm text-red-600">{text.loadFailed}</p>;
     }
 
     const variants = data?.products ?? [];
     if (variants.length === 0) {
-        return <p className="px-4 py-3 text-sm text-gray-500">Belum ada varian.</p>;
+        return <p className="px-4 py-3 text-sm text-gray-500">{text.empty}</p>;
     }
 
     return (
         <div className="px-4 py-3">
             <p className="mb-2 text-xs font-medium text-gray-500">
-                Varian dari {product.product_name} - inilah yang dipilih di quotation
+                {formatText(text.heading, { name: product.product_name })}
             </p>
             <table className="w-full text-sm">
                 <tbody>
@@ -150,6 +148,8 @@ export default function ProductTable({
     categoryOptions = [],
     resetPageKey,
 }: ProductTableProps) {
+    const { t } = useT();
+    const text = t.products;
     const { confirm, confirmationPopup } = useConfirmationPopup();
     const router = useRouter();
 
@@ -159,7 +159,7 @@ export default function ProductTable({
         () => [
             {
                 id: "image",
-                header: "Gambar",
+                header: text.columns.image,
                 size: 56,
                 enableSorting: false,
                 enableColumnFilter: false,
@@ -168,7 +168,7 @@ export default function ProductTable({
             },
             {
                 accessorKey: "product_name",
-                header: "Product Name",
+                header: text.columns.name,
                 size: 260,
                 enableColumnFilter: false,
                 Cell: ({ cell }) => (
@@ -179,21 +179,21 @@ export default function ProductTable({
             },
             {
                 accessorKey: "sku",
-                header: "SKU",
+                header: text.columns.sku,
                 size: 140,
                 enableColumnFilter: false,
             },
             {
                 id: "product_type",
-                accessorFn: (row) => PRODUCT_TYPE_LABELS[row.product_type] ?? row.product_type,
-                header: "Tipe",
+                accessorFn: (row) => text.types[row.product_type] ?? row.product_type,
+                header: text.columns.type,
                 size: 120,
                 enableColumnFilter: false,
             },
             {
                 id: "category",
                 accessorFn: (row) => row.category?.name ?? "-",
-                header: "Kategori",
+                header: text.columns.category,
                 size: 160,
                 enableSorting: false,
                 enableColumnFilter: false,
@@ -201,7 +201,7 @@ export default function ProductTable({
             {
                 id: "unit",
                 accessorFn: (row) => row.unit?.name ?? "-",
-                header: "Satuan",
+                header: text.columns.unit,
                 size: 90,
                 enableSorting: false,
                 enableColumnFilter: false,
@@ -209,7 +209,7 @@ export default function ProductTable({
             {
                 id: "price",
                 accessorFn: (row) => formatMoney(row.price),
-                header: "Harga",
+                header: text.columns.price,
                 size: 140,
                 enableColumnFilter: false,
                 Cell: ({ cell }) => (
@@ -225,11 +225,11 @@ export default function ProductTable({
                 id: "variant_count",
                 accessorFn: (row) =>
                     row.parent_product_id
-                        ? `Varian dari ${row.parent?.product_name ?? "-"}`
+                        ? formatText(text.variantOf, { name: row.parent?.product_name ?? "-" })
                         : (row.variant_count ?? 0) > 0
-                            ? `${row.variant_count} varian`
+                            ? formatText(text.variantCount, { count: row.variant_count ?? 0 })
                             : "-",
-                header: "Varian",
+                header: text.columns.variants,
                 size: 160,
                 enableSorting: false,
                 enableColumnFilter: false,
@@ -238,7 +238,7 @@ export default function ProductTable({
                     if (row.original.parent_product_id) {
                         return (
                             <span className="text-xs text-gray-500">
-                                Varian dari {row.original.parent?.product_name ?? "-"}
+                                {formatText(text.variantOf, { name: row.original.parent?.product_name ?? "-" })}
                             </span>
                         );
                     }
@@ -246,7 +246,7 @@ export default function ProductTable({
                     return (
                         <Chip
                             icon={<Layers size={14} />}
-                            label={`${count} varian`}
+                            label={formatText(text.variantCount, { count })}
                             color="info"
                             size="small"
                             variant="outlined"
@@ -257,20 +257,20 @@ export default function ProductTable({
             {
                 id: "status",
                 // The export gets the label, the cell gets the chip.
-                accessorFn: (row) => PRODUCT_STATUS_LABELS[row.status] ?? row.status,
-                header: "Status",
+                accessorFn: (row) => text.statuses[row.status] ?? row.status,
+                header: text.columns.status,
                 size: 110,
                 enableColumnFilter: false,
                 Cell: ({ row }) => (
                     <Chip
-                        label={PRODUCT_STATUS_LABELS[row.original.status] ?? row.original.status}
+                        label={text.statuses[row.original.status] ?? row.original.status}
                         color={row.original.status === "active" ? "success" : "default"}
                         size="small"
                     />
                 ),
             },
         ],
-        []
+        [text]
     );
 
     return (
@@ -278,7 +278,7 @@ export default function ProductTable({
             {confirmationPopup}
             <SuperTable
                 entityLabel="produk"
-                searchPlaceholder="Cari nama atau kode produk"
+                searchPlaceholder={text.searchPlaceholder}
                 tableId="products-table"
                 columns={columns}
                 data={products || []}
@@ -292,11 +292,11 @@ export default function ProductTable({
                 renderEmptyState={() => (
                     <EmptyState
                         icon={Package}
-                        title="No products found"
-                        description="Add products to build your catalog and use them in quotations."
+                        title={text.empty.title}
+                        description={text.empty.description}
                         action={
                             onAdd
-                                ? { label: "Add Product", onClick: onAdd, icon: <Plus size={16} /> }
+                                ? { label: text.add, onClick: onAdd, icon: <Plus size={16} /> }
                                 : undefined
                         }
                     />
@@ -322,27 +322,31 @@ export default function ProductTable({
                 filters={[
                     {
                         id: "status",
-                        label: "Status",
+                        label: text.filters.status,
                         type: "select",
-                        options: PRODUCT_STATUS_FILTER_OPTIONS,
-                        anyLabel: "Aktif (bawaan)",
+                        options: [
+                            { value: "active", label: text.statuses.active },
+                            { value: "archived", label: text.statuses.archived },
+                            { value: "all", label: text.filters.statusAll },
+                        ],
+                        anyLabel: text.filters.statusDefault,
                     },
                     {
                         // The sanctioned "type chips": pinned in the toolbar, the
                         // active value renders as a removable chip.
                         id: "product_type",
-                        label: "Tipe",
+                        label: text.filters.type,
                         type: "select",
                         pinned: true,
-                        options: PRODUCT_TYPE_OPTIONS,
+                        options: productTypeOptions(text.types),
                     },
                     {
                         // The server includes descendants of the chosen category.
                         id: "category_id",
-                        label: "Kategori",
+                        label: text.filters.category,
                         type: "select",
                         options: categoryOptions,
-                        anyLabel: "Semua kategori",
+                        anyLabel: text.filters.categoryAll,
                     },
                     {
                         // COMMERCIAL Phase 5 (spec I5 / E5.1). `GET /products`
@@ -352,7 +356,7 @@ export default function ProductTable({
                         // genuinely flat list is wanted (an export check, a
                         // search for one variant's SKU).
                         id: "include_variants",
-                        label: "Tampilkan varian",
+                        label: text.filters.showVariants,
                         type: "boolean",
                     },
                 ]}
@@ -362,26 +366,26 @@ export default function ProductTable({
                         // satuan) all need an existing product id, so they live
                         // on the detail page and not in the modal (spec I4).
                         id: "detail",
-                        label: "Buka detail produk",
+                        label: text.rowActions.detail,
                         icon: <Layers size={16} />,
                         onClick: (row) => router.push(`/sales/product/${row.id}`),
                     },
                     {
                         id: "edit",
-                        label: "Edit",
+                        label: text.rowActions.edit,
                         icon: <Pencil size={16} />,
                         onClick: (row) => onEdit(row),
                     },
                     {
                         id: "duplicate",
-                        label: "Duplicate",
+                        label: text.rowActions.duplicate,
                         icon: <Copy size={16} />,
                         hidden: () => !onDuplicate,
                         onClick: (row) => onDuplicate?.([row]),
                     },
                     {
                         id: "archive",
-                        label: "Arsipkan",
+                        label: text.rowActions.archive,
                         icon: <Archive size={16} />,
                         destructive: true,
                         // Archiving is idempotent server-side, but offering it on
@@ -390,16 +394,18 @@ export default function ProductTable({
                         onClick: (row) => {
                             confirm({
                                 variant: "warning",
-                                title: "Arsipkan produk",
-                                description: `Arsipkan produk "${row.product_name}"? Produk tidak akan muncul di quotation baru. Quotation yang sudah ada tidak berubah, dan produk bisa diaktifkan kembali lewat Edit.`,
-                                confirmText: "Arsipkan",
-                                cancelText: "Batal",
+                                title: text.archive.title,
+                                description: formatText(text.archive.description, { name: row.product_name }),
+                                confirmText: text.archive.confirm,
+                                cancelText: text.archive.cancel,
                                 onConfirm: async () => {
                                     const res = await onArchive(row);
                                     if (res.success) {
-                                        notify.success("Produk diarsipkan", { description: `"${row.product_name}" tidak lagi ditawarkan di quotation baru.` });
+                                        notify.success(text.archive.done, {
+                                            description: formatText(text.archive.doneDescription, { name: row.product_name }),
+                                        });
                                     } else {
-                                        notify.error("Gagal mengarsipkan", { description: res.error || "Terjadi kesalahan saat mengarsipkan produk." });
+                                        notify.error(text.archive.failed, { description: res.error || text.archive.failedDescription });
                                     }
                                 },
                             });
@@ -414,7 +420,7 @@ export default function ProductTable({
                                 disabled={isDuplicating}
                                 onClick={() => onDuplicate(selectedRows as Product[], clearSelection)}
                             >
-                                {isDuplicating ? "Duplicating..." : `Duplicate (${selectedRows.length})`}
+                                {isDuplicating ? text.bulk.duplicating : formatText(text.bulk.duplicate, { count: selectedRows.length })}
                             </AppButton>
                         )}
                         {onBulkArchive && (
@@ -423,7 +429,7 @@ export default function ProductTable({
                                 disabled={isBulkArchiving}
                                 onClick={() => onBulkArchive(selectedRows as Product[], clearSelection)}
                             >
-                                {isBulkArchiving ? "Mengarsipkan..." : `Archive (${selectedRows.length})`}
+                                {isBulkArchiving ? text.bulk.archiving : formatText(text.bulk.archive, { count: selectedRows.length })}
                             </AppButton>
                         )}
                     </div>

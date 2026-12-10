@@ -43,6 +43,8 @@ import {
 import { useActiveUnits } from "@/lib/hooks/useUnits";
 import type { Product } from "@/lib/store/product";
 import type { ProductBundleItem } from "@/lib/types/Products";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 interface Draft {
   componentProductId: string;
@@ -67,6 +69,8 @@ export default function ProductBundleItemsTab({
   product: Product;
   onChanged?: () => void;
 }) {
+  const { t } = useT();
+  const text = t.productDetail.bundle;
   const { getToken } = useAuth();
   const { confirm, confirmationPopup } = useConfirmationPopup();
 
@@ -91,13 +95,13 @@ export default function ProductBundleItemsTab({
   const { data: unitsData } = useActiveUnits();
   const unitOptions = useMemo(
     () => [
-      { value: "", label: "Satuan produk komponen" },
+      { value: "", label: text.componentUnit },
       ...((unitsData?.units ?? []).map((unit) => ({ value: unit.id, label: unit.name })) as {
         value: string;
         label: string;
       }[]),
     ],
-    [unitsData]
+    [unitsData, text]
   );
 
   const resetForm = () => {
@@ -134,16 +138,16 @@ export default function ProductBundleItemsTab({
     const quantity = Number(draft.quantity);
     const sortOrder = draft.sortOrder.trim() === "" ? 0 : Number(draft.sortOrder);
 
-    if (!editing && !draft.componentProductId) problems.component_product_id = "Pilih produk";
+    if (!editing && !draft.componentProductId) problems.component_product_id = text.pickProduct;
     if (!editing && draft.componentProductId === product.id) {
       // A bundle containing itself is an infinite composition; the server
       // refuses it, and refusing here says WHY rather than showing a 400.
-      problems.component_product_id = "Paket tidak bisa berisi dirinya sendiri";
+      problems.component_product_id = text.notItself;
     }
     if (draft.quantity.trim() === "" || !Number.isFinite(quantity) || quantity <= 0) {
-      problems.quantity = "Kuantitas wajib diisi dan lebih dari 0";
+      problems.quantity = text.quantityRequired;
     }
-    if (!Number.isInteger(sortOrder)) problems.sort_order = "Harus bilangan bulat";
+    if (!Number.isInteger(sortOrder)) problems.sort_order = text.wholeNumber;
 
     if (Object.keys(problems).length > 0) {
       setFieldErrors(problems);
@@ -159,7 +163,7 @@ export default function ProductBundleItemsTab({
           unit_id: draft.unitId || null,
           sort_order: sortOrder,
         });
-        notify.success("Isi paket diubah");
+        notify.success(text.updated);
       } else {
         await addBundleItem(token, product.id, {
           component_product_id: draft.componentProductId,
@@ -167,7 +171,7 @@ export default function ProductBundleItemsTab({
           unit_id: draft.unitId || null,
           sort_order: sortOrder,
         });
-        notify.success("Komponen ditambahkan");
+        notify.success(text.added);
       }
       resetForm();
       bump();
@@ -176,7 +180,7 @@ export default function ProductBundleItemsTab({
       const known = Object.keys(fe).filter((key) => key !== "_");
       if (known.length > 0) setFieldErrors(fe);
       if (known.length === 0 || fe._) {
-        notify.error("Gagal menyimpan isi paket", { description: fe._ ?? error?.message });
+        notify.error(text.saveFailed, { description: fe._ ?? error?.message });
       }
     } finally {
       setSaving(false);
@@ -186,17 +190,17 @@ export default function ProductBundleItemsTab({
   const handleRemove = (row: ProductBundleItem) => {
     confirm({
       variant: "warning",
-      title: "Hapus komponen",
-      description: `Keluarkan "${row.component.product_name}" dari paket ini? Quotation yang sudah tersimpan tidak berubah - barisnya menyimpan isi paket saat dibuat.`,
-      confirmText: "Hapus",
-      cancelText: "Batal",
+      title: text.removeTitle,
+      description: formatText(text.removeDescription, { name: row.component.product_name }),
+      confirmText: text.remove,
+      cancelText: text.cancel,
       onConfirm: async () => {
         try {
           await removeBundleItem(await getToken(), product.id, row.id);
-          notify.success("Komponen dihapus");
+          notify.success(text.removed);
           bump();
         } catch (error: any) {
-          notify.error("Gagal menghapus komponen", { description: error?.message });
+          notify.error(text.removeFailed, { description: error?.message });
         }
       },
     });
@@ -207,7 +211,7 @@ export default function ProductBundleItemsTab({
       {
         id: "component",
         accessorFn: (row) => row.component.product_name,
-        header: "Komponen",
+        header: text.columns.component,
         size: 260,
         enableSorting: false,
         Cell: ({ row }) => (
@@ -221,13 +225,13 @@ export default function ProductBundleItemsTab({
         id: "quantity",
         accessorFn: (row) =>
           `${formatQuantity(row.quantity)}${row.unit?.name ? ` ${row.unit.name}` : ""}`,
-        header: "Jumlah",
+        header: text.columns.quantity,
         size: 140,
         enableSorting: false,
       },
-      { accessorKey: "sort_order", header: "Urutan", size: 100, enableSorting: false },
+      { accessorKey: "sort_order", header: text.columns.order, size: 100, enableSorting: false },
     ],
-    []
+    [text]
   );
 
   const bundlePrice = data?.bundle_price ?? "0.00";
@@ -239,13 +243,13 @@ export default function ProductBundleItemsTab({
     <div className="flex flex-col gap-4 rounded-lg border bg-muted/40 p-4">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="lg:col-span-2">
-          <label className="mb-1 block text-xs font-medium">Komponen</label>
+          <label className="mb-1 block text-xs font-medium">{text.component}</label>
           {editing ? (
             <AppInput
               isBgWhite
               value={`${editing.component.sku} — ${editing.component.product_name}`}
               disabled
-              helperText="Komponen tidak bisa diganti - hapus barisnya dan tambah yang baru"
+              helperText={text.componentLocked}
             />
           ) : (
             <CatalogProductPicker
@@ -271,7 +275,7 @@ export default function ProductBundleItemsTab({
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium">Jumlah</label>
+          <label className="mb-1 block text-xs font-medium">{text.quantity}</label>
           <AppInput
             isBgWhite
             type="number"
@@ -279,12 +283,12 @@ export default function ProductBundleItemsTab({
             onChange={(e) => setDraft({ ...draft, quantity: e.target.value })}
             inputProps={{ min: 0, step: 0.01 }}
             error={!!fieldErrors.quantity}
-            helperText={fieldErrors.quantity ?? "Berapa banyak komponen ini di dalam satu paket"}
+            helperText={fieldErrors.quantity ?? text.quantityHint}
           />
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium">Satuan</label>
+          <label className="mb-1 block text-xs font-medium">{text.unit}</label>
           <AppSelect
             isBgWhite
             fullWidth
@@ -292,12 +296,12 @@ export default function ProductBundleItemsTab({
             options={unitOptions}
             onChange={(e) => setDraft({ ...draft, unitId: String(e.target.value) })}
             error={!!fieldErrors.unit_id}
-            helperText={fieldErrors.unit_id ?? "Kosong = satuan produk komponen"}
+            helperText={fieldErrors.unit_id ?? text.unitHint}
           />
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium">Urutan</label>
+          <label className="mb-1 block text-xs font-medium">{text.order}</label>
           <AppInput
             isBgWhite
             type="number"
@@ -305,7 +309,7 @@ export default function ProductBundleItemsTab({
             onChange={(e) => setDraft({ ...draft, sortOrder: e.target.value })}
             inputProps={{ step: 1 }}
             error={!!fieldErrors.sort_order}
-            helperText={fieldErrors.sort_order ?? "Urutan tampil di quotation dan PDF"}
+            helperText={fieldErrors.sort_order ?? text.orderHint}
           />
         </div>
       </div>
@@ -313,9 +317,9 @@ export default function ProductBundleItemsTab({
       <div className="flex gap-2">
         <AppButton onClick={handleSave} disabled={saving} isLoading={saving}>
           <Save className="mr-1.5 h-4 w-4" />
-          Simpan
+          {text.save}
         </AppButton>
-        <AppButton variantStyle="outline" onClick={resetForm} aria-label="Batal">
+        <AppButton variantStyle="outline" onClick={resetForm} aria-label={text.cancel}>
           <X className="h-4 w-4" />
         </AppButton>
       </div>
@@ -331,39 +335,36 @@ export default function ProductBundleItemsTab({
           of its parts is the point of a bundle. */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="rounded-lg border bg-white p-4">
-          <p className="text-xs text-gray-500">Harga paket</p>
+          <p className="text-xs text-gray-500">{text.bundlePrice}</p>
           <p className="mt-1 text-lg font-semibold">{formatMoney(bundlePrice)}</p>
-          <p className="mt-1 text-xs text-gray-500">Yang dibayar pelanggan untuk satu paket.</p>
+          <p className="mt-1 text-xs text-gray-500">{text.bundlePriceHint}</p>
         </div>
         <div className="rounded-lg border bg-white p-4">
-          <p className="text-xs text-gray-500">Jumlah harga komponen</p>
+          <p className="text-xs text-gray-500">{text.componentsSum}</p>
           <p className="mt-1 text-lg font-semibold">{formatMoney(componentsSum)}</p>
-          <p className="mt-1 text-xs text-gray-500">
-            Bila barang yang sama dibeli terpisah dengan harga dasarnya.
-          </p>
+          <p className="mt-1 text-xs text-gray-500">{text.componentsSumHint}</p>
         </div>
         <div className="rounded-lg border bg-white p-4">
-          <p className="text-xs text-gray-500">Selisih</p>
+          <p className="text-xs text-gray-500">{text.difference}</p>
           <p className="mt-1 text-lg font-semibold">
             {hasDifference ? formatMoney(Math.abs(difference)) : formatMoney(0)}
           </p>
           <p className="mt-1 text-xs text-gray-500">
             {!hasDifference
-              ? "Harga paket sama dengan jumlah komponennya."
+              ? text.same
               : difference < 0
-                ? "Paket ini lebih murah daripada membeli komponennya terpisah."
-                : "Paket ini lebih mahal daripada membeli komponennya terpisah - biasanya karena ada jasa atau kemasan di dalamnya."}
+                ? text.cheaper
+                : text.dearer}
           </p>
         </div>
       </div>
 
       <div className="rounded-lg border-l-4 border-l-sky-500 bg-sky-50 p-4 text-sm dark:bg-sky-950/30">
-        <p className="font-medium">Paket dihargai sebagai satu baris.</p>
+        <p className="font-medium">{text.noticeTitle}</p>
         <p className="mt-1 text-muted-foreground">
-          Di quotation, isi paket tampil sebagai daftar di dalam barisnya - nama, jumlah dan satuan
-          - <b>tanpa harga per komponen</b>, karena yang dijual adalah paketnya. Isi paket ikut
-          tercatat di baris quotation saat dibuat, jadi mengubahnya di sini tidak mengubah dokumen
-          yang sudah keluar.
+          {text.noticeBefore}
+          <b>{text.noticeStrong}</b>
+          {text.noticeAfter}
         </p>
       </div>
 
@@ -377,7 +378,7 @@ export default function ProductBundleItemsTab({
             }}
           >
             <Plus className="mr-1.5 h-4 w-4" />
-            Tambah komponen
+            {text.add}
           </AppButton>
         )}
       </div>
@@ -387,27 +388,27 @@ export default function ProductBundleItemsTab({
       <SuperTable<ProductBundleItem>
         tableId="product-bundle-items-table"
         urlKey=""
-        entityLabel="komponen"
+        entityLabel={text.entity}
         columns={columns}
         data={items}
         getRowId={(row) => row.id}
         isLoading={isLoading}
         isFetching={isFetching}
         isError={isError}
-        errorMessage="Isi paket gagal dimuat. Coba lagi."
+        errorMessage={text.loadFailed}
         onRetry={() => refetch()}
         rowCount={data?.total}
         resetPageKey={mutationSeq}
         rowActions={[
           {
             id: "edit",
-            label: "Ubah",
+            label: text.edit,
             icon: <Pencil size={16} />,
             onClick: (row) => beginEdit(row),
           },
           {
             id: "remove",
-            label: "Hapus",
+            label: text.remove,
             icon: <Trash2 size={16} />,
             destructive: true,
             onClick: (row) => handleRemove(row),
@@ -416,8 +417,8 @@ export default function ProductBundleItemsTab({
         renderEmptyState={() => (
           <EmptyState
             icon={Boxes}
-            title="Paket ini masih kosong"
-            description="Tambahkan produk yang ada di dalamnya. Isi paket dicatat di baris quotation dan dicetak di PDF."
+            title={text.emptyTitle}
+            description={text.emptyDescription}
           />
         )}
         features={{

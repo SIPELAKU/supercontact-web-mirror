@@ -41,6 +41,8 @@ import { notify } from "@/lib/notifications";
 import { formatMoney } from "@/lib/helper/currency";
 import { extractFieldErrors } from "@/lib/api/catalog-http";
 import { createVariants, listVariants } from "@/lib/api/products";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 import type { Product } from "@/lib/store/product";
 import {
   VARIANT_BULK_MAX,
@@ -76,6 +78,8 @@ export default function ProductVariantsTab({
   /** Bumped after a successful bulk create so the header's counts refresh. */
   onChanged?: () => void;
 }) {
+  const { t } = useT();
+  const text = t.productDetail.variants;
   const { getToken } = useAuth();
   const [mutationSeq, setMutationSeq] = useState(0);
   const [composing, setComposing] = useState(false);
@@ -118,7 +122,7 @@ export default function ProductVariantsTab({
     setRows((prev) => prev.map((row) => (row.key === key ? { ...row, ...patch } : row)));
 
   const handleSave = async () => {
-    const found = validateVariantDraft(rows);
+    const found = validateVariantDraft(rows, text.errors);
     if (found.length > 0) {
       const byRow: Record<string, Record<string, string>> = {};
       let batch: string | null = null;
@@ -147,9 +151,8 @@ export default function ProductVariantsTab({
           ...(row.cost === undefined ? {} : { cost: row.cost }),
         })),
       });
-      notify.success(`${result.total} varian dibuat`, {
-        description:
-          "Varian inilah yang dipilih di quotation; produk induk tidak lagi bisa dipilih langsung.",
+      notify.success(formatText(text.created, { count: result.total }), {
+        description: text.createdDescription,
       });
       resetComposer();
       setMutationSeq((n) => n + 1);
@@ -159,8 +162,8 @@ export default function ProductVariantsTab({
       // The server refuses the WHOLE batch (one transaction), so a field error
       // has no row to land under - it is shown as one message above the grid
       // rather than pretending to point at a line.
-      setBatchProblem(fe._ ?? Object.values(fe)[0] ?? error?.message ?? "Gagal membuat varian");
-      notify.error("Gagal membuat varian", {
+      setBatchProblem(fe._ ?? Object.values(fe)[0] ?? error?.message ?? text.createFailed);
+      notify.error(text.createFailed, {
         description: fe._ ?? error?.message,
       });
     } finally {
@@ -176,7 +179,7 @@ export default function ProductVariantsTab({
           variantValueChips(row.variant_values)
             .map((chip) => chip.label)
             .join(", ") || "-",
-        header: "Varian",
+        header: text.columns.variant,
         size: 220,
         enableSorting: false,
         Cell: ({ row }) => {
@@ -191,12 +194,12 @@ export default function ProductVariantsTab({
           );
         },
       },
-      { accessorKey: "sku", header: "SKU", size: 160, enableSorting: false },
-      { accessorKey: "product_name", header: "Nama", size: 220, enableSorting: false },
+      { accessorKey: "sku", header: text.columns.sku, size: 160, enableSorting: false },
+      { accessorKey: "product_name", header: text.columns.name, size: 220, enableSorting: false },
       {
         id: "price",
         accessorFn: (row) => formatMoney(row.price),
-        header: "Harga",
+        header: text.columns.price,
         size: 140,
         enableSorting: false,
         muiTableBodyCellProps: { align: "right" },
@@ -204,29 +207,27 @@ export default function ProductVariantsTab({
       },
       {
         id: "status",
-        accessorFn: (row) => (row.status === "active" ? "Aktif" : "Diarsipkan"),
-        header: "Status",
+        accessorFn: (row) => t.products.statuses[row.status] ?? row.status,
+        header: text.columns.status,
         size: 120,
         enableSorting: false,
         Cell: ({ row }) => (
           <Chip
-            label={row.original.status === "active" ? "Aktif" : "Diarsipkan"}
+            label={t.products.statuses[row.original.status] ?? row.original.status}
             color={row.original.status === "active" ? "success" : "default"}
             size="small"
           />
         ),
       },
     ],
-    []
+    [text, t]
   );
 
   const composer = (
     <div className="flex flex-col gap-4 rounded-lg border bg-muted/40 p-4">
       <div>
-        <p className="text-sm font-medium">Sumbu varian</p>
-        <p className="text-xs text-muted-foreground">
-          Tulis nilai dipisahkan koma. Semua kombinasinya dibuat sekaligus dalam satu permintaan.
-        </p>
+        <p className="text-sm font-medium">{text.axesTitle}</p>
+        <p className="text-xs text-muted-foreground">{text.axesHint}</p>
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -234,8 +235,8 @@ export default function ProductVariantsTab({
           <div key={index} className="grid grid-cols-1 gap-2 sm:grid-cols-3">
             <AppInput
               isBgWhite
-              label={`Sumbu ${index + 1}`}
-              placeholder="mis. Warna"
+              label={formatText(text.axis, { number: index + 1 })}
+              placeholder={text.axisPlaceholder}
               value={axis.name}
               onChange={(e) =>
                 setAxes((prev) =>
@@ -246,15 +247,15 @@ export default function ProductVariantsTab({
             <div className="sm:col-span-2">
               <AppInput
                 isBgWhite
-                label="Nilai"
-                placeholder="Merah, Biru, Hijau"
+                label={text.values}
+                placeholder={text.valuesPlaceholder}
                 value={axis.raw}
                 onChange={(e) =>
                   setAxes((prev) =>
                     prev.map((row, i) => (i === index ? { ...row, raw: e.target.value } : row))
                   )
                 }
-                helperText={`${parseAxisValues(axis.raw).length} nilai`}
+                helperText={formatText(text.valueCount, { count: parseAxisValues(axis.raw).length })}
               />
             </div>
           </div>
@@ -268,7 +269,7 @@ export default function ProductVariantsTab({
             onClick={() => setAxes((prev) => [...prev, { name: "", raw: "" }])}
           >
             <Plus className="mr-1.5 h-4 w-4" />
-            Tambah sumbu
+            {text.addAxis}
           </AppButton>
         </div>
       )}
@@ -276,15 +277,13 @@ export default function ProductVariantsTab({
       {/* The inherited context, read-only (spec I4). A child MAY diverge later,
           and the note says so rather than implying the values are frozen. */}
       <div className="rounded-lg border bg-white p-3 text-xs text-muted-foreground">
-        <p className="font-medium text-foreground">Diwarisi dari produk induk</p>
+        <p className="font-medium text-foreground">{text.inheritedTitle}</p>
         <p className="mt-1">
-          Kategori: <b>{product.category?.name ?? "-"}</b> &middot; Satuan:{" "}
-          <b>{product.unit?.name ?? "-"}</b> &middot; Tipe: <b>{product.product_type}</b>
+          {text.inheritedCategory} <b>{product.category?.name ?? "-"}</b> &middot; {text.inheritedUnit}{" "}
+          <b>{product.unit?.name ?? "-"}</b> &middot; {text.inheritedType}{" "}
+          <b>{t.products.types[product.product_type] ?? product.product_type}</b>
         </p>
-        <p className="mt-1">
-          Varian dibuat dengan konteks ini. Setelah dibuat, tiap varian bisa diubah sendiri lewat
-          halaman produknya - nilai di atas tidak dikunci.
-        </p>
+        <p className="mt-1">{text.inheritedNote}</p>
       </div>
 
       {batchProblem && (
@@ -294,27 +293,23 @@ export default function ProductVariantsTab({
       )}
 
       {rows.length === 0 ? (
-        <p className="text-sm text-muted-foreground">
-          Isi minimal satu sumbu beserta nilainya untuk melihat kombinasinya.
-        </p>
+        <p className="text-sm text-muted-foreground">{text.fillAxis}</p>
       ) : (
         <div className="overflow-x-auto">
           <p className="mb-2 text-xs text-muted-foreground">
-            {matrixSize} kombinasi{" "}
+            {formatText(text.combinations, { count: matrixSize })}{" "}
             {matrixSize > VARIANT_BULK_MAX && (
-              <b className="text-red-600">
-                - maksimal {VARIANT_BULK_MAX} sekali kirim, hilangkan centang sebagian
-              </b>
+              <b className="text-red-600">{formatText(text.tooMany, { max: VARIANT_BULK_MAX })}</b>
             )}
           </p>
           <table className="w-full min-w-[720px] text-sm">
             <thead>
               <tr className="border-b text-left text-xs uppercase tracking-wide text-gray-500">
-                <th className="w-10 px-2 py-2 font-medium">Buat</th>
-                <th className="px-2 py-2 font-medium">Kombinasi</th>
-                <th className="px-2 py-2 font-medium">SKU</th>
-                <th className="px-2 py-2 font-medium">Harga</th>
-                <th className="px-2 py-2 font-medium">HPP</th>
+                <th className="w-10 px-2 py-2 font-medium">{text.matrix.create}</th>
+                <th className="px-2 py-2 font-medium">{text.matrix.combination}</th>
+                <th className="px-2 py-2 font-medium">{text.matrix.sku}</th>
+                <th className="px-2 py-2 font-medium">{text.matrix.price}</th>
+                <th className="px-2 py-2 font-medium">{text.matrix.cost}</th>
               </tr>
             </thead>
             <tbody>
@@ -332,7 +327,7 @@ export default function ProductVariantsTab({
                     <td className="px-2 py-2 align-top">
                       <AppInput
                         isBgWhite
-                        aria-label={`SKU ${row.label}`}
+                        aria-label={formatText(text.skuOf, { name: row.label })}
                         value={row.sku}
                         onChange={(e) => setRow(row.key, { sku: e.target.value })}
                         error={!!rowProblems.sku}
@@ -344,7 +339,7 @@ export default function ProductVariantsTab({
                       <AppInput
                         isBgWhite
                         type="number"
-                        aria-label={`Harga ${row.label}`}
+                        aria-label={formatText(text.priceOf, { name: row.label })}
                         value={row.price}
                         onChange={(e) => setRow(row.key, { price: e.target.value })}
                         inputProps={{ min: 1, step: 0.01 }}
@@ -357,7 +352,7 @@ export default function ProductVariantsTab({
                       <AppInput
                         isBgWhite
                         type="number"
-                        aria-label={`HPP ${row.label}`}
+                        aria-label={formatText(text.costOf, { name: row.label })}
                         value={row.cost}
                         onChange={(e) => setRow(row.key, { cost: e.target.value })}
                         inputProps={{ min: 0, step: 0.01 }}
@@ -365,7 +360,7 @@ export default function ProductVariantsTab({
                         // A blank HPP is NOT zero: null means "no cost
                         // recorded" and the margin column reads the two
                         // completely differently.
-                        helperText={rowProblems.cost ?? "Kosong = belum ada HPP"}
+                        helperText={rowProblems.cost ?? text.costHint}
                         disabled={!row.selected}
                       />
                     </td>
@@ -384,9 +379,9 @@ export default function ProductVariantsTab({
           isLoading={saving}
         >
           <Save className="mr-1.5 h-4 w-4" />
-          Buat {rows.filter((row) => row.selected).length} varian
+          {formatText(text.createCount, { count: rows.filter((row) => row.selected).length })}
         </AppButton>
-        <AppButton variantStyle="outline" onClick={resetComposer} aria-label="Batal">
+        <AppButton variantStyle="outline" onClick={resetComposer} aria-label={text.cancel}>
           <X className="h-4 w-4" />
         </AppButton>
       </div>
@@ -402,20 +397,13 @@ export default function ProductVariantsTab({
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-indigo-600" />
         <div>
           <p className="font-medium">
-            Begitu produk ini punya varian, yang dipilih di quotation adalah <b>variannya</b>,
-            bukan produk induknya.
+            {text.noticeTitleBefore}
+            <b>{text.noticeTitleStrong}</b>
+            {text.noticeTitleAfter}
           </p>
-          <p className="mt-1 text-muted-foreground">
-            Produk induk tetap ada, tetap bisa diubah dan tetap memegang kategori, satuan dan
-            atribut yang diwarisi varian - ia hanya tidak lagi muncul sebagai baris yang bisa
-            dijual selama masih punya varian. Tiap varian adalah baris produk penuh dengan SKU,
-            harga dan HPP sendiri, dan hanya satu tingkat: varian tidak bisa punya varian lagi.
-          </p>
+          <p className="mt-1 text-muted-foreground">{text.noticeBody}</p>
           {variants.length > 0 && (
-            <p className="mt-1 text-muted-foreground">
-              Quotation yang sudah tersimpan tidak berubah - barisnya menyimpan nama dan SKU produk
-              saat dibuat.
-            </p>
+            <p className="mt-1 text-muted-foreground">{text.noticeSaved}</p>
           )}
         </div>
       </div>
@@ -424,7 +412,7 @@ export default function ProductVariantsTab({
         {!composing && (
           <AppButton onClick={() => setComposing(true)}>
             <Plus className="mr-1.5 h-4 w-4" />
-            Buat varian
+            {text.createButton}
           </AppButton>
         )}
       </div>
@@ -434,24 +422,24 @@ export default function ProductVariantsTab({
       <SuperTable<Product>
         tableId="product-variants-table"
         urlKey=""
-        entityLabel="varian"
+        entityLabel={t.products.columns.variants.toLowerCase()}
         columns={columns}
         data={variants}
         getRowId={(row) => row.id}
         isLoading={isLoading}
         isFetching={isFetching}
         isError={isError}
-        errorMessage="Varian gagal dimuat. Coba lagi."
+        errorMessage={text.loadFailed}
         onRetry={() => refetch()}
         rowCount={typeof data?.total === "number" ? data.total : undefined}
         resetPageKey={mutationSeq}
         renderEmptyState={() => (
           <EmptyState
             icon={Layers}
-            title="Belum ada varian"
-            description="Buat varian bila produk ini dijual dalam beberapa pilihan - warna, ukuran, rasa - yang masing-masing punya SKU dan harga sendiri."
+            title={text.emptyTitle}
+            description={text.emptyDescription}
             action={
-              composing ? undefined : { label: "Buat varian", onClick: () => setComposing(true) }
+              composing ? undefined : { label: text.createButton, onClick: () => setComposing(true) }
             }
           />
         )}

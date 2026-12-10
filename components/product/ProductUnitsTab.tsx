@@ -59,6 +59,9 @@ import {
 import { useActiveUnits } from "@/lib/hooks/useUnits";
 import type { Product } from "@/lib/store/product";
 import type { ProductUnitConversion } from "@/lib/types/Products";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
+import { en, type Dictionary } from "@/lib/constants/i18n/en";
 
 /** `product_units.factor_to_base` is Numeric(12,4) (A6). */
 const FACTOR_DECIMALS = 4;
@@ -77,10 +80,12 @@ const EMPTY_DRAFT: Draft = { unitId: "", factor: "" };
 export function conversionSentence(
   unitName: string | null | undefined,
   factor: string | number | null | undefined,
-  baseUnitName: string | null | undefined
+  baseUnitName: string | null | undefined,
+  // t.productDetail.units; English without it.
+  text: Dictionary["productDetail"]["units"] = en.productDetail.units,
 ): string {
-  const unit = (unitName ?? "satuan").trim() || "satuan";
-  const base = (baseUnitName ?? "satuan dasar").trim() || "satuan dasar";
+  const unit = (unitName ?? "").trim() || text.unitFallback;
+  const base = (baseUnitName ?? "").trim() || text.baseFallback;
   return `1 ${unit} = ${formatQuantity(factor)} ${base}`;
 }
 
@@ -100,6 +105,8 @@ export default function ProductUnitsTab({
   missingConversionUnitIds?: string[];
   onChanged?: () => void;
 }) {
+  const { t } = useT();
+  const text = t.productDetail.units;
   const { getToken } = useAuth();
   const { confirm, confirmationPopup } = useConfirmationPopup();
 
@@ -194,9 +201,9 @@ export default function ProductUnitsTab({
   const handleSave = async () => {
     const problems: Record<string, string> = {};
     const factor = Number(draft.factor);
-    if (!editing && !draft.unitId) problems.unit_id = "Pilih satuan";
+    if (!editing && !draft.unitId) problems.unit_id = text.pickUnit;
     if (draft.factor.trim() === "" || !Number.isFinite(factor) || factor <= 0) {
-      problems.factor_to_base = "Faktor wajib diisi dan lebih dari 0";
+      problems.factor_to_base = text.factorRequired;
     }
     if (Object.keys(problems).length > 0) {
       setFieldErrors(problems);
@@ -208,15 +215,12 @@ export default function ProductUnitsTab({
       const token = await getToken();
       if (editing) {
         await updateProductUnit(token, product.id, editing.id, { factor_to_base: factor });
-        notify.success("Konversi satuan diubah", {
-          description:
-            "Berlaku untuk quotation berikutnya. Baris quotation tersimpan menyimpan faktor yang dipakainya.",
-        });
+        notify.success(text.updated, { description: text.updatedDescription });
       } else {
         await addProductUnit(token, product.id, { unit_id: draft.unitId, factor_to_base: factor });
         const unitName = allUnits.find((unit) => unit.id === draft.unitId)?.name ?? null;
-        notify.success("Konversi satuan ditambahkan", {
-          description: conversionSentence(unitName, factor, baseUnitName),
+        notify.success(text.added, {
+          description: conversionSentence(unitName, factor, baseUnitName, text),
         });
       }
       resetForm();
@@ -226,7 +230,7 @@ export default function ProductUnitsTab({
       const known = Object.keys(fe).filter((key) => key !== "_");
       if (known.length > 0) setFieldErrors(fe);
       if (known.length === 0 || fe._) {
-        notify.error("Gagal menyimpan konversi satuan", { description: fe._ ?? error?.message });
+        notify.error(text.saveFailed, { description: fe._ ?? error?.message });
       }
     } finally {
       setSaving(false);
@@ -236,17 +240,19 @@ export default function ProductUnitsTab({
   const handleDeactivate = (row: ProductUnitConversion) => {
     confirm({
       variant: "warning",
-      title: "Nonaktifkan konversi satuan",
-      description: `${conversionSentence(row.unit?.name, row.factor_to_base, baseUnitName)} tidak akan bisa dipilih lagi di baris quotation baru. Quotation yang sudah tersimpan tidak berubah - barisnya menyimpan faktor yang dipakai.`,
-      confirmText: "Nonaktifkan",
-      cancelText: "Batal",
+      title: text.deactivateTitle,
+      description: formatText(text.deactivateDescription, {
+        conversion: conversionSentence(row.unit?.name, row.factor_to_base, baseUnitName, text),
+      }),
+      confirmText: text.deactivate,
+      cancelText: text.cancel,
       onConfirm: async () => {
         try {
           await removeProductUnit(await getToken(), product.id, row.id);
-          notify.success("Konversi satuan dinonaktifkan");
+          notify.success(text.deactivated);
           bump();
         } catch (error: any) {
-          notify.error("Gagal menonaktifkan", { description: error?.message });
+          notify.error(text.deactivateFailed, { description: error?.message });
         }
       },
     });
@@ -255,10 +261,10 @@ export default function ProductUnitsTab({
   const handleReactivate = async (row: ProductUnitConversion) => {
     try {
       await updateProductUnit(await getToken(), product.id, row.id, { is_active: true });
-      notify.success("Konversi satuan diaktifkan kembali");
+      notify.success(text.reactivated);
       bump();
     } catch (error: any) {
-      notify.error("Gagal mengaktifkan", { description: error?.message });
+      notify.error(text.reactivateFailed, { description: error?.message });
     }
   };
 
@@ -267,21 +273,20 @@ export default function ProductUnitsTab({
       {
         id: "unit",
         accessorFn: (row) =>
-          conversionSentence(row.unit?.name, row.factor_to_base, baseUnitName),
-        header: "Konversi",
+          conversionSentence(row.unit?.name, row.factor_to_base, baseUnitName, text),
+        header: text.columns.conversion,
         size: 280,
         enableSorting: false,
         Cell: ({ row }) => (
           <div className="flex flex-col">
             <span className="font-medium">
-              {conversionSentence(row.original.unit?.name, row.original.factor_to_base, baseUnitName)}
+              {conversionSentence(row.original.unit?.name, row.original.factor_to_base, baseUnitName, text)}
             </span>
             {/* E7's honesty flag, on the row itself: false means a quantity of
                 1 in this unit already cannot be stored at 2dp. */}
             {row.original.base_quantity_representable === false && (
               <span className="text-xs text-amber-700">
-                Kuantitas 1 {row.original.unit?.name ?? "satuan"} tidak bisa disimpan tepat di 2
-                desimal - jumlahnya akan dibulatkan
+                {formatText(text.notRepresentable, { unit: row.original.unit?.name ?? text.unitFallback })}
               </span>
             )}
           </div>
@@ -290,7 +295,7 @@ export default function ProductUnitsTab({
       {
         id: "factor_to_base",
         accessorFn: (row) => row.factor_to_base,
-        header: `Faktor ke ${baseUnitName ?? "satuan dasar"}`,
+        header: formatText(text.columns.factor, { unit: baseUnitName ?? text.baseFallback }),
         size: 180,
         enableSorting: false,
         muiTableBodyCellProps: { align: "right" },
@@ -298,20 +303,20 @@ export default function ProductUnitsTab({
       },
       {
         id: "is_active",
-        accessorFn: (row) => (row.is_active ? "Aktif" : "Nonaktif"),
-        header: "Status",
+        accessorFn: (row) => (row.is_active ? text.active : text.inactive),
+        header: text.columns.status,
         size: 120,
         enableSorting: false,
         Cell: ({ row }) => (
           <Chip
-            label={row.original.is_active ? "Aktif" : "Nonaktif"}
+            label={row.original.is_active ? text.active : text.inactive}
             color={row.original.is_active ? "success" : "default"}
             size="small"
           />
         ),
       },
     ],
-    [baseUnitName]
+    [baseUnitName, text]
   );
 
   // No `unit_id` on the product means there is no base to convert TO, and the
@@ -320,8 +325,8 @@ export default function ProductUnitsTab({
     return (
       <EmptyState
         icon={Ruler}
-        title="Produk ini belum punya satuan"
-        description="Konversi satuan menyatakan berapa satuan dasar produk ada di dalam satuan lain, jadi produk harus punya satuan dasarnya dulu. Pilih satuan di tab Detail (Ubah produk), lalu kembali ke sini."
+        title={text.noUnitTitle}
+        description={text.noUnitDescription}
       />
     );
   }
@@ -333,13 +338,13 @@ export default function ProductUnitsTab({
     <div className="flex flex-col gap-4 rounded-lg border bg-muted/40 p-4">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
-          <label className="mb-1 block text-xs font-medium">Satuan</label>
+          <label className="mb-1 block text-xs font-medium">{text.unit}</label>
           {editing ? (
             <AppInput
               isBgWhite
               value={editing.unit?.name ?? ""}
               disabled
-              helperText="Satuan tidak bisa diganti - nonaktifkan barisnya dan tambah yang baru"
+              helperText={text.unitLocked}
             />
           ) : (
             <AppSelect
@@ -351,7 +356,7 @@ export default function ProductUnitsTab({
               error={!!fieldErrors.unit_id}
               helperText={
                 fieldErrors.unit_id ??
-                `Satuan lain yang dipakai untuk menjual produk ini selain ${baseUnitName ?? "satuan dasarnya"}`
+                formatText(text.unitHint, { unit: baseUnitName ?? text.baseFallbackOwn })
               }
             />
           )}
@@ -359,7 +364,10 @@ export default function ProductUnitsTab({
 
         <div>
           <label className="mb-1 block text-xs font-medium">
-            Berapa {baseUnitName ?? "satuan dasar"} dalam 1 {draftUnitName ?? "satuan"}
+            {formatText(text.factorLabel, {
+              base: baseUnitName ?? text.baseFallback,
+              unit: draftUnitName ?? text.unitFallback,
+            })}
           </label>
           <AppInput
             isBgWhite
@@ -370,7 +378,7 @@ export default function ProductUnitsTab({
             error={!!fieldErrors.factor_to_base}
             helperText={
               fieldErrors.factor_to_base ??
-              `Maksimal ${FACTOR_DECIMALS} desimal. Contoh: 1 Karton = 12 Pcs ditulis 12`
+              formatText(text.factorHint, { decimals: FACTOR_DECIMALS })
             }
           />
         </div>
@@ -380,17 +388,17 @@ export default function ProductUnitsTab({
           guard there is against entering the inverse. */}
       {draft.factor.trim() !== "" && Number.isFinite(previewFactor) && previewFactor > 0 && (
         <p className="text-sm">
-          Akan tersimpan sebagai:{" "}
-          <b>{conversionSentence(draftUnitName, previewFactor, baseUnitName)}</b>
+          {text.willSave}{" "}
+          <b>{conversionSentence(draftUnitName, previewFactor, baseUnitName, text)}</b>
         </p>
       )}
 
       <div className="flex gap-2">
         <AppButton onClick={handleSave} disabled={saving} isLoading={saving}>
           <Save className="mr-1.5 h-4 w-4" />
-          Simpan
+          {text.save}
         </AppButton>
-        <AppButton variantStyle="outline" onClick={resetForm} aria-label="Batal">
+        <AppButton variantStyle="outline" onClick={resetForm} aria-label={text.cancel}>
           <X className="h-4 w-4" />
         </AppButton>
       </div>
@@ -403,22 +411,14 @@ export default function ProductUnitsTab({
 
       <div className="rounded-lg border-l-4 border-l-sky-500 bg-sky-50 p-4 text-sm dark:bg-sky-950/30">
         <p className="font-medium">
-          Satuan dasar produk ini: <b>{baseUnitName ?? "-"}</b>. Faktor selalu ditulis sebagai
-          &ldquo;berapa {baseUnitName ?? "satuan dasar"} di dalam SATU satuan lain&rdquo;.
+          {text.infoBefore}
+          <b>{baseUnitName ?? "-"}</b>
+          {formatText(text.infoAfter, { base: baseUnitName ?? text.baseFallback })}
         </p>
         <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-muted-foreground">
-          <li>
-            Contoh: 1 Karton = 12 Pcs ditulis sebagai satuan <b>Karton</b>, faktor <b>12</b> -
-            bukan 0,0833.
-          </li>
-          <li>
-            Minimal kuantitas promosi dan tier daftar harga tetap dihitung dalam satuan dasar, jadi
-            angkanya tidak berubah gara-gara penjual memilih Karton.
-          </li>
-          <li>
-            Kuantitas quotation disimpan di dua desimal. Faktor yang membuat 1 satuan tidak muat di
-            dua desimal ditandai di barisnya.
-          </li>
+          <li>{text.infoExample}</li>
+          <li>{text.infoTiers}</li>
+          <li>{text.infoDecimals}</li>
         </ul>
       </div>
 
@@ -427,13 +427,8 @@ export default function ProductUnitsTab({
         <div className="flex gap-3 rounded-lg border-l-4 border-l-amber-500 bg-amber-50 p-4 text-sm dark:bg-amber-950/30">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
           <div className="flex-1">
-            <p className="font-medium">
-              Ada baris harga yang memakai satuan tanpa konversi aktif di sini.
-            </p>
-            <p className="mt-1 text-muted-foreground">
-              Baris harga itu tetap berlaku dan tidak ditolak, tetapi baris quotation baru tidak
-              bisa memakai satuan tersebut sampai konversinya ada dan aktif.
-            </p>
+            <p className="font-medium">{text.missingTitle}</p>
+            <p className="mt-1 text-muted-foreground">{text.missingBody}</p>
             <div className="mt-2 flex flex-wrap gap-2">
               {missing.map(({ unitId, name, existing }) =>
                 existing ? (
@@ -446,7 +441,7 @@ export default function ProductUnitsTab({
                     onClick={() => void handleReactivate(existing)}
                   >
                     <Power className="mr-1.5 h-3.5 w-3.5" />
-                    Aktifkan kembali konversi {name}
+                    {formatText(text.reactivateFor, { name })}
                   </AppButton>
                 ) : (
                   <AppButton
@@ -456,7 +451,7 @@ export default function ProductUnitsTab({
                     onClick={() => beginAdd(unitId)}
                   >
                     <Plus className="mr-1.5 h-3.5 w-3.5" />
-                    Tambah konversi {name}
+                    {formatText(text.addFor, { name })}
                   </AppButton>
                 )
               )}
@@ -469,7 +464,7 @@ export default function ProductUnitsTab({
         {!adding && !editing && (
           <AppButton onClick={() => beginAdd()}>
             <Plus className="mr-1.5 h-4 w-4" />
-            Tambah konversi
+            {text.add}
           </AppButton>
         )}
       </div>
@@ -479,34 +474,34 @@ export default function ProductUnitsTab({
       <SuperTable<ProductUnitConversion>
         tableId="product-units-table"
         urlKey=""
-        entityLabel="konversi satuan"
+        entityLabel={text.entity}
         columns={columns}
         data={rows}
         getRowId={(row) => row.id}
         isLoading={isLoading}
         isFetching={isFetching}
         isError={isError}
-        errorMessage="Konversi satuan gagal dimuat. Coba lagi."
+        errorMessage={text.loadFailed}
         onRetry={() => refetch()}
         rowCount={data?.total}
         resetPageKey={mutationSeq}
         rowActions={[
           {
             id: "edit",
-            label: "Ubah faktor",
+            label: text.editFactor,
             icon: <Pencil size={16} />,
             onClick: (row) => beginEdit(row),
           },
           {
             id: "reactivate",
-            label: "Aktifkan kembali",
+            label: text.reactivate,
             icon: <Power size={16} />,
             hidden: (row) => row.is_active,
             onClick: (row) => void handleReactivate(row),
           },
           {
             id: "deactivate",
-            label: "Nonaktifkan",
+            label: text.deactivate,
             icon: <Power size={16} />,
             destructive: true,
             hidden: (row) => !row.is_active,
@@ -516,8 +511,8 @@ export default function ProductUnitsTab({
         renderEmptyState={() => (
           <EmptyState
             icon={Ruler}
-            title="Belum ada konversi satuan"
-            description={`Produk ini hanya bisa dijual dalam ${baseUnitName ?? "satuan dasarnya"}. Tambahkan konversi bila juga dijual per karton, lusin, atau satuan lain.`}
+            title={text.emptyTitle}
+            description={formatText(text.emptyDescription, { unit: baseUnitName ?? text.baseFallbackOwn })}
           />
         )}
         features={{

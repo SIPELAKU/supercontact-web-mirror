@@ -14,6 +14,11 @@ import {
   variantValueChips,
   type VariantDraftRow,
 } from './variantMatrix';
+import { id } from '@/lib/constants/i18n/id';
+
+// The messages below are the Indonesian ones (t.productDetail.variants.errors).
+const validateId = (rows: Parameters<typeof validateVariantDraft>[0]) =>
+  validateVariantDraft(rows, id.productDetail.variants.errors);
 
 /**
  * COMMERCIAL Phase 5 (spec I4 / A9 / A2).
@@ -170,23 +175,23 @@ describe('validateVariantDraft', () => {
   });
 
   it('passes a well-formed batch', () => {
-    expect(validateVariantDraft([row({}), row({ key: 'biru', label: 'Biru', sku: 'KAOS-BIRU' })])).toEqual(
+    expect(validateId([row({}), row({ key: 'biru', label: 'Biru', sku: 'KAOS-BIRU' })])).toEqual(
       []
     );
   });
 
   it('refuses a batch with nothing selected', () => {
-    expect(validateVariantDraft([row({ selected: false })])).toEqual([
+    expect(validateId([row({ selected: false })])).toEqual([
       { key: '_', field: '_', message: 'Pilih minimal satu varian' },
     ]);
-    expect(validateVariantDraft([])).toHaveLength(1);
+    expect(validateId([])).toHaveLength(1);
   });
 
   it('names the OTHER row when two SKUs collide, case-insensitively', () => {
     // The bulk create is ONE transaction (A9): a duplicate loses the whole
     // batch and the server's 409 names no row. This is the only place the
     // seller can be told which two rows are the problem.
-    const problems = validateVariantDraft([
+    const problems = validateId([
       row({ key: 'merah', label: 'Merah', sku: 'KAOS-X' }),
       row({ key: 'biru', label: 'Biru', sku: 'kaos-x' }),
     ]);
@@ -199,7 +204,7 @@ describe('validateVariantDraft', () => {
     // A 3x4 grid may ship 10 of its 12 rows; the two left out are not created
     // and must not block the ten that are.
     expect(
-      validateVariantDraft([
+      validateId([
         row({ key: 'merah', sku: 'KAOS-X' }),
         row({ key: 'biru', sku: 'KAOS-X', selected: false, price: '' }),
       ])
@@ -207,36 +212,36 @@ describe('validateVariantDraft', () => {
   });
 
   it('refuses a blank or sub-1 price, mirroring the schema ge=1', () => {
-    expect(validateVariantDraft([row({ price: '' })])).toEqual([
+    expect(validateId([row({ price: '' })])).toEqual([
       { key: 'merah', field: 'price', message: 'Harga wajib diisi' },
     ]);
-    expect(validateVariantDraft([row({ price: '0' })])).toEqual([
+    expect(validateId([row({ price: '0' })])).toEqual([
       { key: 'merah', field: 'price', message: 'Harga minimal 1' },
     ]);
-    expect(validateVariantDraft([row({ price: 'abc' })])).toEqual([
+    expect(validateId([row({ price: 'abc' })])).toEqual([
       { key: 'merah', field: 'price', message: 'Harga wajib diisi' },
     ]);
   });
 
   it('refuses a blank SKU, an over-long one, and a negative cost', () => {
-    expect(validateVariantDraft([row({ sku: '   ' })])).toEqual([
+    expect(validateId([row({ sku: '   ' })])).toEqual([
       { key: 'merah', field: 'sku', message: 'SKU wajib diisi' },
     ]);
-    expect(validateVariantDraft([row({ sku: 'A'.repeat(VARIANT_SKU_MAX_LENGTH + 1) })])).toEqual([
+    expect(validateId([row({ sku: 'A'.repeat(VARIANT_SKU_MAX_LENGTH + 1) })])).toEqual([
       { key: 'merah', field: 'sku', message: `Maksimal ${VARIANT_SKU_MAX_LENGTH} karakter` },
     ]);
-    expect(validateVariantDraft([row({ cost: '-1' })])).toEqual([
+    expect(validateId([row({ cost: '-1' })])).toEqual([
       { key: 'merah', field: 'cost', message: 'HPP tidak boleh negatif' },
     ]);
     // A blank cost is fine: null means "no cost recorded".
-    expect(validateVariantDraft([row({ cost: '' })])).toEqual([]);
+    expect(validateId([row({ cost: '' })])).toEqual([]);
   });
 
   it('refuses a batch past the API bulk cap instead of losing it server-side', () => {
     const rows = Array.from({ length: VARIANT_BULK_MAX + 1 }, (_, i) =>
       row({ key: `k${i}`, label: `L${i}`, sku: `SKU-${i}` })
     );
-    const problems = validateVariantDraft(rows);
+    const problems = validateId(rows);
     expect(problems).toHaveLength(1);
     expect(problems[0].key).toBe('_');
     expect(problems[0].message).toContain(String(VARIANT_BULK_MAX));
@@ -286,5 +291,11 @@ describe('variantValueChips', () => {
     expect(variantValueChips({ Warna: '   ', Ukuran: 'S' })).toEqual([
       { key: 'Ukuran', label: 'Ukuran: S' },
     ]);
+  });
+});
+
+describe('validateVariantDraft in English (default)', () => {
+  it('says the same things in English', () => {
+    expect(validateVariantDraft([])).toEqual([{ key: '_', field: '_', message: 'Pick at least one variant' }]);
   });
 });

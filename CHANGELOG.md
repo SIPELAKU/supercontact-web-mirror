@@ -9,6 +9,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.172.0] - 2026-12-10
+
+### Detail Versi 1.172.0
+
+#### ✨ Halaman Detail Produk dalam Bahasa Indonesia dan Inggris (M3e)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M3e, menyelesaikan modul Products. Halaman detail (`/sales/product/[id]`) sebelumnya seluruhnya bahasa Indonesia, juga di mode Inggris.
+  - **Perubahan:**
+    - **Header:** tombol kembali, breadcrumb, Ubah produk, chip status/tipe/satuan/varian, "Varian dari …".
+    - **Tab:** Detail, Varian, Isi paket, Konversi satuan, Daftar harga; isi tab Detail (Deskripsi, HPP, Meta retailer ID, Atribut produk).
+    - **Varian:** tabel, penjelasan, pembuat varian (sumbu, nilai, kombinasi, SKU/Harga/HPP per baris), pesan validasi, notifikasi, tampilan kosong.
+    - **Konversi satuan:** kalimat konversi ("1 Karton = 12 Pcs"), kotak penjelasan, peringatan baris harga tanpa konversi, form, pop-up nonaktifkan, notifikasi, tabel, tampilan kosong.
+    - **Isi paket:** kartu harga paket / jumlah komponen / selisih, penjelasan, form, pop-up hapus, notifikasi, tabel, tampilan kosong.
+    - **Panel daftar harga** (tab Daftar harga dan modal Perbarui Produk): judul, keterangan, kolom, status masa berlaku (Aktif / Terjadwal / Ditutup / Digantikan), "Sejak {tanggal}".
+    - Istilah Inggris: Cost (COGS) untuk HPP, Bundle items, Unit conversions, Variant axes.
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris, keputusan B):** halaman detail produk yang tadinya bahasa Indonesia kini bahasa Inggris.
+  - **Technical Notes:**
+    - Grup `productDetail` di `lib/constants/i18n/en.ts` dan `id.ts`
+    - `validateVariantDraft(rows, text)` dan `conversionSentence(…, text)` menerima teks kamus dengan default bahasa Inggris
+    - `priceWindowLabel(state, labels)` dan `formatValidityRange(row, today, text)` menerima teks; defaultnya tetap bahasa Indonesia karena halaman Settings › Daftar Harga yang memakainya belum diterjemahkan (M7)
+    - Header detail memakai `t.products.statuses` / `types` dari M3d; tipe produk di kotak "Diwarisi dari produk induk" kini memakai label, bukan nilai mentah (`goods`)
+    - Belum diterjemahkan: pemilih produk komponen (`CatalogProductPicker`, milik Settings)
+  - **Rilis:** aman, dengan perubahan teks bahasa Inggris di atas.
+
+- **🧪 Testing:** tes validasi varian kini memanggil teks Indonesia dari kamus (pesan sama dengan sebelumnya) + 1 tes baru untuk bahasa Inggris; seluruhnya 1309 dari 1311 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa error (2 peringatan lama di `ProductUnitsTab.tsx`, bukan dari baris yang diubah). Tes manual belum.
+
+---
+
 ## [1.171.0] - 2026-12-10
 
 ### Detail Versi 1.171.0

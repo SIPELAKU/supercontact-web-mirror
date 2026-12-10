@@ -23,6 +23,9 @@
 // NOTHING in this file talks to the network, and nothing here is arithmetic on
 // money: prices are carried as the user typed them and validated as strings.
 
+import { en, type Dictionary } from "@/lib/constants/i18n/en";
+import { formatText } from "@/lib/utils/language";
+
 /** One axis of the matrix: a name and its values, as typed. */
 export interface VariantAxis {
   /** "Warna". Trimmed; a blank axis is ignored entirely. */
@@ -208,19 +211,23 @@ export interface VariantDraftProblem {
  * say which row caused it. A local duplicate SKU is exactly that case: the
  * bulk create is a single transaction (A9), so one collision loses all twelve.
  */
-export function validateVariantDraft(rows: VariantDraftRow[]): VariantDraftProblem[] {
+/** `text` is t.productDetail.variants.errors; English without it. */
+export function validateVariantDraft(
+  rows: VariantDraftRow[],
+  text: Dictionary["productDetail"]["variants"]["errors"] = en.productDetail.variants.errors,
+): VariantDraftProblem[] {
   const problems: VariantDraftProblem[] = [];
   const selected = (rows ?? []).filter((row) => row.selected);
 
   if (selected.length === 0) {
-    problems.push({ key: "_", field: "_", message: "Pilih minimal satu varian" });
+    problems.push({ key: "_", field: "_", message: text.pickOne });
     return problems;
   }
   if (selected.length > VARIANT_BULK_MAX) {
     problems.push({
       key: "_",
       field: "_",
-      message: `Maksimal ${VARIANT_BULK_MAX} varian sekali kirim - kurangi pilihan atau kirim bertahap`,
+      message: formatText(text.tooMany, { max: VARIANT_BULK_MAX }),
     });
   }
 
@@ -231,12 +238,12 @@ export function validateVariantDraft(rows: VariantDraftRow[]): VariantDraftProbl
   for (const row of selected) {
     const sku = row.sku.trim();
     if (!sku) {
-      problems.push({ key: row.key, field: "sku", message: "SKU wajib diisi" });
+      problems.push({ key: row.key, field: "sku", message: text.skuRequired });
     } else if (sku.length > VARIANT_SKU_MAX_LENGTH) {
       problems.push({
         key: row.key,
         field: "sku",
-        message: `Maksimal ${VARIANT_SKU_MAX_LENGTH} karakter`,
+        message: formatText(text.skuMax, { max: VARIANT_SKU_MAX_LENGTH }),
       });
     } else {
       const fold = sku.toLocaleUpperCase("id-ID");
@@ -245,7 +252,7 @@ export function validateVariantDraft(rows: VariantDraftRow[]): VariantDraftProbl
         problems.push({
           key: row.key,
           field: "sku",
-          message: `SKU sama dengan varian "${owner}"`,
+          message: formatText(text.skuDuplicate, { name: owner }),
         });
       } else {
         seen.set(fold, row.label);
@@ -254,17 +261,17 @@ export function validateVariantDraft(rows: VariantDraftRow[]): VariantDraftProbl
 
     const price = Number(row.price);
     if (row.price.trim() === "" || !Number.isFinite(price)) {
-      problems.push({ key: row.key, field: "price", message: "Harga wajib diisi" });
+      problems.push({ key: row.key, field: "price", message: text.priceRequired });
     } else if (price < 1) {
       // Mirrors the schema's `ge=1`, which exists because a zero-price
       // catalogue row is indistinguishable from a mistake.
-      problems.push({ key: row.key, field: "price", message: "Harga minimal 1" });
+      problems.push({ key: row.key, field: "price", message: text.priceMin });
     }
 
     if (row.cost.trim() !== "") {
       const cost = Number(row.cost);
       if (!Number.isFinite(cost) || cost < 0) {
-        problems.push({ key: row.key, field: "cost", message: "HPP tidak boleh negatif" });
+        problems.push({ key: row.key, field: "cost", message: text.costNegative });
       }
     }
   }

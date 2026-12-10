@@ -34,6 +34,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/context/AuthContext";
 import { notify } from "@/lib/notifications";
 import { arrayMove } from "@dnd-kit/sortable";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
+import { labelOf } from "../leadOptions";
 
 /* -------------------------
    FIXED STATUS ORDER
@@ -60,6 +63,8 @@ const statusColors: Record<string, string> = {
 ------------------------- */
 function SortableCard({ lead, onCardClick }: { lead: Lead; onCardClick: (lead: Lead) => void }) {
   const { getToken } = useAuth();
+  const { t } = useT();
+  const text = t.leads;
   const [showMenu, setShowMenu] = React.useState(false);
   const [showDeleteConfirmation, setShowDeleteConfirmation] = React.useState(false);
   const queryClient = useQueryClient();
@@ -109,11 +114,11 @@ function SortableCard({ lead, onCardClick }: { lead: Lead; onCardClick: (lead: L
       // Refresh the leads data
       queryClient.invalidateQueries({ queryKey: ["leads"] });
 
-      notify.success("Success", { description: "Lead deleted successfully!" });
+      notify.success(text.remove.success, { description: text.remove.deleted });
       setShowDeleteConfirmation(false);
     } catch (error) {
       console.error("Error deleting lead:", error);
-      notify.error("Error", { description: "Failed to delete lead. Please try again." });
+      notify.error(text.remove.error, { description: text.remove.failed });
       setShowDeleteConfirmation(false);
     }
   };
@@ -149,18 +154,20 @@ function SortableCard({ lead, onCardClick }: { lead: Lead; onCardClick: (lead: L
                 onClick={handleDeleteLead}
                 className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 transition-colors"
               >
-                Remove card
+                {text.kanban.removeCard}
               </button>
             </div>
           )}
         </div>
 
         <p className="font-semibold mb-1 pr-8">{lead.contact?.name ?? "—"}</p>
-        <p className="text-sm opacity-80 mb-1">Status: {lead.lead_status}</p>
+        <p className="text-sm opacity-80 mb-1">
+          {formatText(text.kanban.status, { status: labelOf(text.statuses, lead.lead_status) })}
+        </p>
 
         <div className="text-sm flex items-center gap-2 opacity-80">
           {sourceIcon[lead.lead_source as LeadSource]}
-          <span>{lead.lead_source}</span>
+          <span>{labelOf(text.sources, lead.lead_source)}</span>
         </div>
       </Card>
 
@@ -168,10 +175,10 @@ function SortableCard({ lead, onCardClick }: { lead: Lead; onCardClick: (lead: L
         isOpen={showDeleteConfirmation}
         onClose={() => setShowDeleteConfirmation(false)}
         onConfirm={confirmDeleteLead}
-        title="Are you sure?"
-        description={`Are you sure you want to delete lead "${lead.contact?.name ?? "this lead"}"?`}
-        confirmText="Delete"
-        cancelText="Cancel"
+        title={text.remove.title}
+        description={formatText(text.remove.description, { name: lead.contact?.name ?? text.kanban.unnamed })}
+        confirmText={t.common.confirm.delete}
+        cancelText={t.common.confirm.cancel}
         variant="danger"
       />
     </div>
@@ -189,6 +196,7 @@ function DroppableColumn({
   children: React.ReactNode;
 }) {
   const { setNodeRef } = useDroppable({ id: status });
+  const { t } = useT();
 
   return (
     <div
@@ -198,7 +206,7 @@ function DroppableColumn({
         "min-w-[320px] w-[320px] rounded-xl shadow text-white"
       )}
     >
-      <div className="p-4 font-semibold">{status}</div>
+      <div className="p-4 font-semibold">{t.leads.statuses[status]}</div>
       {children}
     </div>
   );
@@ -215,6 +223,8 @@ type KanbanBoardProps = {
 
 export default function KanbanView({ data, isLoading, error }: KanbanBoardProps) {
   const { getToken } = useAuth();
+  const { t } = useT();
+  const text = t.leads;
   const queryClient = useQueryClient();
   const [leads, setLeads] = React.useState<Lead[]>(data?.data?.leads ?? []);
   const [activeLead, setActiveLead] = React.useState<Lead | null>(null);
@@ -376,7 +386,7 @@ export default function KanbanView({ data, isLoading, error }: KanbanBoardProps)
     try {
       const token = await getToken();
       if (!token) {
-        notify.error("Authentication required");
+        notify.error(text.kanban.authRequired);
         return;
       }
 
@@ -386,11 +396,11 @@ export default function KanbanView({ data, isLoading, error }: KanbanBoardProps)
         body: JSON.stringify({ lead_status: newStatus }),
       });
 
-      notify.success(`Lead moved to ${newStatus}`);
+      notify.success(formatText(text.kanban.moved, { status: labelOf(text.statuses, newStatus) }));
       queryClient.invalidateQueries({ queryKey: ["leads"] });
     } catch (err) {
       console.error("Failed to update status:", err);
-      notify.error("Failed to update status. Reverting...");
+      notify.error(text.kanban.moveFailed);
       // Re-fetch to sync state
       queryClient.invalidateQueries({ queryKey: ["leads"] });
     }
@@ -413,7 +423,7 @@ export default function KanbanView({ data, isLoading, error }: KanbanBoardProps)
                 "min-w-[320px] w-[320px] rounded-xl shadow text-white"
               )}
             >
-              <div className="p-4 font-semibold">{status}</div>
+              <div className="p-4 font-semibold">{text.statuses[status]}</div>
               <div className="p-3 flex flex-col gap-3">
                 {Array.from({ length: 3 }).map((_, i) => (
                   <div key={i} className="bg-white/20 rounded-xl p-4 animate-pulse">
@@ -434,8 +444,8 @@ export default function KanbanView({ data, isLoading, error }: KanbanBoardProps)
   if (error) {
     return (
       <div className="text-center py-12">
-        <p className="text-red-500 text-lg">Error: {error.message}</p>
-        <p className="text-gray-500 mt-2">Please try refreshing the page</p>
+        <p className="text-red-500 text-lg">{formatText(text.kanban.error, { message: error.message })}</p>
+        <p className="text-gray-500 mt-2">{text.kanban.errorHint}</p>
       </div>
     );
   }
@@ -444,8 +454,8 @@ export default function KanbanView({ data, isLoading, error }: KanbanBoardProps)
   if (!data || !data.data?.leads || data.data.leads.length === 0) {
     return (
       <div className="text-center py-12">
-        <p className="text-gray-500 text-lg">No leads found.</p>
-        <p className="text-gray-400 mt-2">Start by adding your first lead</p>
+        <p className="text-gray-500 text-lg">{text.kanban.emptyTitle}</p>
+        <p className="text-gray-400 mt-2">{text.kanban.emptyHint}</p>
       </div>
     );
   }
@@ -488,10 +498,12 @@ export default function KanbanView({ data, isLoading, error }: KanbanBoardProps)
           <div className="rotate-3 scale-105">
             <Card className="bg-white rounded-xl shadow-lg p-4 text-black border-2 border-[#5479EE]">
               <p className="font-semibold mb-1 pr-8">{activeLead.contact?.name ?? "—"}</p>
-              <p className="text-sm opacity-80 mb-1">Status: {activeLead.lead_status}</p>
+              <p className="text-sm opacity-80 mb-1">
+                {formatText(text.kanban.status, { status: labelOf(text.statuses, activeLead.lead_status) })}
+              </p>
               <div className="text-sm flex items-center gap-2 opacity-80">
                 {sourceIcon[activeLead.lead_source as LeadSource]}
-                <span>{activeLead.lead_source}</span>
+                <span>{labelOf(text.sources, activeLead.lead_source)}</span>
               </div>
             </Card>
           </div>

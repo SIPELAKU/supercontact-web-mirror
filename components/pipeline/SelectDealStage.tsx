@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { ChevronDown, Search as SearchIcon } from "lucide-react";
 import { useDebounce } from "@/lib/hooks/useDebounce";
+import { useT } from "@/lib/hooks/useT";
 
 export interface DealStage {
   value: string;
@@ -48,7 +49,7 @@ const fontSizeFromClass = (className?: string) => {
 
 export default function CustomDealStageSelect({
   value,
-  placeholder = "Select Data",
+  placeholder,
   onChange,
   onSearch,
   loading,
@@ -58,6 +59,7 @@ export default function CustomDealStageSelect({
   disabled = false,
   error,
 }: Props) {
+  const { t } = useT();
   const [open, setOpen] = useState(false);
   const [highlighted, setHighlighted] = useState(-1);
   const [searchText, setSearchText] = useState("");
@@ -128,7 +130,7 @@ export default function CustomDealStageSelect({
         <div className="flex items-center min-h-10">
           {!selectedStage ? (
             <span className={cn("text-gray-500", fontSizeCls)}>
-              {placeholder}
+              {placeholder ?? t.common.select.placeholder}
             </span>
           ) : selectedStage.bgColor ? (
             <span
@@ -165,7 +167,7 @@ export default function CustomDealStageSelect({
                 value={searchText}
                 onChange={(e) => setSearchText(e.target.value)}
                 className="w-full text-sm outline-none"
-                placeholder="Search..."
+                placeholder={t.common.select.search}
               />
             </div>
           )}

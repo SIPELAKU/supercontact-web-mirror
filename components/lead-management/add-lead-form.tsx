@@ -26,8 +26,18 @@ import { AppTextarea } from "../ui/app-textarea";
 import { Spinner } from "../ui/spinner";
 import { ConfirmationPopup } from "@/components/ui/confirmation-popup";
 import ContactPickerDialog from "./ContactPickerDialog";
-import { LockedContactField, LOCKED_FIELD_LABELS } from "./LockedContactField";
+import { LockedContactField } from "./LockedContactField";
 import { useActiveSalesChannels } from "@/lib/hooks/useCommercialContext";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
+import {
+  companySizeOptions,
+  industryOptions,
+  leadSourceOptions,
+  leadStatusOptions,
+  leadTagOptions,
+  type LeadFormErrorKey,
+} from "./leadOptions";
 
 // MUI Theme for consistent styling
 const theme = createTheme({
@@ -66,22 +76,6 @@ const formTheme = (outer: Theme) =>
       })
     : theme;
 
-// Lead status options with colors
-export const leadStatusOptions = [
-  { value: "New", label: "New", bgColor: "bg-[#E8F0FF]", textColor: "text-blue-700" },
-  { value: "Contacted", label: "Contacted", bgColor: "bg-[#FFF0E8]", textColor: "text-orange-700" },
-  { value: "Qualified", label: "Qualified", bgColor: "bg-[#F3EEFF]", textColor: "text-purple-700" },
-  { value: "Unqualified", label: "Unqualified", bgColor: "bg-[#FFE8E8]", textColor: "text-red-700" },
-];
-
-// Tag options with colors
-export const tagOptions = [
-  { value: "Urgent", label: "Urgent", bgColor: "bg-[#FFF0E8]", textColor: "text-orange-700" },
-  { value: "Renewal", label: "Renewal", bgColor: "bg-[#FFE8F0]", textColor: "text-pink-700" },
-  { value: "High Value", label: "High Value", bgColor: "bg-[#F0E8FF]", textColor: "text-purple-700" },
-  { value: "Trial User", label: "Trial User", bgColor: "bg-[#F3F4F6]", textColor: "text-gray-700" },
-];
-
 interface LeadData {
   name: string;
   email: string;
@@ -105,9 +99,16 @@ interface AddLeadFormProps {
 
 export default function AddLeadForm({ onSave }: AddLeadFormProps) {
   const { getToken } = useAuth();
+  const { t } = useT();
+  const text = t.leads;
+  // Memoised: SelectDealStage re-reads its selection whenever `data` changes.
+  const statusOptions = useMemo(() => leadStatusOptions(text), [text]);
+  const tagOptions = useMemo(() => leadTagOptions(text), [text]);
   const [open, setOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  // Message keys, not texts: an error on screen follows a language switch.
+  const [errors, setErrors] = useState<Record<string, LeadFormErrorKey>>({});
+  const errorText = (field: string) => (errors[field] ? text.form.errors[errors[field]] : undefined);
   const [selectedContactId, setSelectedContactId] = useState<string>("");
   const [selectedUserId, setSelectedUserId] = useState<string>("");
   const [assignedToName, setAssignedToName] = useState<string>("");
@@ -245,18 +246,18 @@ export default function AddLeadForm({ onSave }: AddLeadFormProps) {
   };
 
   const validateForm = () => {
-    const newErrors: Record<string, string> = {};
-    if (!selectedContactId) newErrors.name = "Please search or select from the list";
+    const newErrors: Record<string, LeadFormErrorKey> = {};
+    if (!selectedContactId) newErrors.name = "contact";
     // Email, phone and company are the contact's own, shown read-only and not
     // stored on the lead, so they are not required here (user decision
     // 2026-11-04): a contact without a phone can still become a lead.
-    if (!form.industry) newErrors.industry = "Industry is required";
-    if (!form.companySize) newErrors.companySize = "Company size is required";
-    if (!form.officeLocation.trim()) newErrors.officeLocation = "Office location is required";
-    if (!form.leadStatus) newErrors.leadStatus = "Lead status is required";
-    if (!form.leadSource) newErrors.leadSource = "Lead source is required";
-    if (!form.assignedTo) newErrors.assignedTo = "Please assign this lead to a user";
-    if (!form.tag) newErrors.tag = "Tag is required";
+    if (!form.industry) newErrors.industry = "industry";
+    if (!form.companySize) newErrors.companySize = "companySize";
+    if (!form.officeLocation.trim()) newErrors.officeLocation = "officeLocation";
+    if (!form.leadStatus) newErrors.leadStatus = "leadStatus";
+    if (!form.leadSource) newErrors.leadSource = "leadSource";
+    if (!form.assignedTo) newErrors.assignedTo = "assignedTo";
+    if (!form.tag) newErrors.tag = "tag";
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -308,12 +309,12 @@ export default function AddLeadForm({ onSave }: AddLeadFormProps) {
       setOpen(false);
 
       console.log("Lead created successfully!");
-      notify.success("Lead created!", {
-        description: "The new lead has been successfully added.",
+      notify.success(text.form.created, {
+        description: text.form.createdDescription,
       });
     } catch (error: any) {
       console.error("Error creating lead:", error);
-      notify.error("Failed to create lead. Please try again.", {
+      notify.error(text.form.createFailed, {
         description: error?.message
       });
     } finally {
@@ -344,7 +345,7 @@ export default function AddLeadForm({ onSave }: AddLeadFormProps) {
         onClick={() => setOpen(true)}
       >
         <GrAdd className="text-lg sm:mr-2" />
-        <span className="hidden sm:inline">Add Lead</span>
+        <span className="hidden sm:inline">{text.add}</span>
       </AppButton>
 
       <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -360,7 +361,7 @@ export default function AddLeadForm({ onSave }: AddLeadFormProps) {
         >
           <div className="mt-2">
             <h2 className="text-2xl font-semibold text-[#5479EE]">
-              Add Lead
+              {text.form.addTitle}
             </h2>
           </div>
 
@@ -370,7 +371,7 @@ export default function AddLeadForm({ onSave }: AddLeadFormProps) {
 
                 {/* Name with Autocomplete */}
                 <div className="space-y-2 relative">
-                  <Label className="text-sm font-medium text-gray-700">Name</Label>
+                  <Label className="text-sm font-medium text-gray-700">{text.form.fields.name}</Label>
                   <AppAutocomplete<Contact, false, false, true>
                     freeSolo
                     isBgWhite
@@ -416,14 +417,14 @@ export default function AddLeadForm({ onSave }: AddLeadFormProps) {
                             }}
                             className="px-4 py-2.5 text-center text-sm font-semibold text-[#5479EE] cursor-pointer hover:bg-[#EEF2FF] border-t border-gray-200"
                           >
-                            Show More ({contacts.length - MAX_DROPDOWN_ITEMS}+ more results)
+                            {formatText(text.form.showMore, { count: contacts.length - MAX_DROPDOWN_ITEMS })}
                           </div>
                         )}
                       </Paper>
                     )}
-                    placeholder="Search existing contacts"
+                    placeholder={text.form.placeholders.contact}
                     error={!!errors.name}
-                    helperText={errors.name || "Search by name, email, or company"}
+                    helperText={errorText("name") || text.form.contactHelper}
                   />
                 </div>
 
@@ -432,62 +433,50 @@ export default function AddLeadForm({ onSave }: AddLeadFormProps) {
                 {(["email", "phone_number", "company"] as const).map((key) => (
                   <LockedContactField
                     key={key}
-                    label={LOCKED_FIELD_LABELS[key]}
+                    label={text.form.fields[key]}
                     value={selectedContactId ? form[key] || "-" : ""}
-                    placeholder="Select a contact first"
+                    placeholder={text.form.placeholders.selectContactFirst}
                   />
                 ))}
 
                 {/* Industry */}
                 <div className="space-y-2">
-                  <Label className="text-sm font-medium text-gray-700">Industry</Label>
+                  <Label className="text-sm font-medium text-gray-700">{text.form.fields.industry}</Label>
                   <AppSelect
                     value={form.industry}
                     onChange={(e) => updateField("industry", e.target.value as string)}
                     error={!!errors.industry}
                     height="48px"
                     rounded="8px"
-                    options={[
-                      { value: "", label: "Select Industry" },
-                      { value: "Healthcare", label: "Healthcare" },
-                      { value: "Customer Support", label: "Customer Support" },
-                      { value: "Logistics", label: "Logistics" },
-                      { value: "Manufacturing", label: "Manufacturing" },
-                      { value: "SaaS", label: "SaaS" },
-                    ]}
-                    placeholder="Select Industry"
+                    options={industryOptions(text)}
+                    placeholder={text.form.placeholders.industry}
                     isBgWhite
                   />
-                  {errors.industry && <p className="text-red-500 text-xs mt-1">{errors.industry}</p>}
+                  {errors.industry && <p className="text-red-500 text-xs mt-1">{errorText("industry")}</p>}
                 </div>
 
                 {/* Company Size */}
                 <div className="space-y-2">
-                  <Label className="text-sm font-medium text-gray-700">Company Size</Label>
+                  <Label className="text-sm font-medium text-gray-700">{text.form.fields.companySize}</Label>
                   <AppSelect
                     value={form.companySize}
                     onChange={(e) => updateField("companySize", e.target.value as string)}
                     error={!!errors.companySize}
                     height="48px"
                     rounded="8px"
-                    options={[
-                      { value: "", label: "Select Company Size" },
-                      { value: "1-50 Employees", label: "1 - 50 Employees" },
-                      { value: "51-200 Employees", label: "51 - 200 Employees" },
-                      { value: "201+ Employees", label: "201+ Employees" },
-                    ]}
-                    placeholder="Select Company Size"
+                    options={companySizeOptions(text)}
+                    placeholder={text.form.placeholders.companySize}
                     isBgWhite
                   />
-                  {errors.companySize && <p className="text-red-500 text-xs mt-1">{errors.companySize}</p>}
+                  {errors.companySize && <p className="text-red-500 text-xs mt-1">{errorText("companySize")}</p>}
                 </div>
 
                 {/* Office Location */}
                 <div className="space-y-2">
-                  <Label className="text-sm font-medium text-gray-700">Office Location</Label>
+                  <Label className="text-sm font-medium text-gray-700">{text.form.fields.officeLocation}</Label>
                   <AppInput
                     type="text"
-                    placeholder="Enter Office Location"
+                    placeholder={text.form.placeholders.officeLocation}
                     value={form.officeLocation}
                     onChange={(e) => updateField("officeLocation", e.target.value)}
                     error={!!errors.officeLocation}
@@ -495,25 +484,25 @@ export default function AddLeadForm({ onSave }: AddLeadFormProps) {
                     rounded="12px"
                     isBgWhite
                   />
-                  {errors.officeLocation && <p className="text-red-500 text-xs mt-1">{errors.officeLocation}</p>}
+                  {errors.officeLocation && <p className="text-red-500 text-xs mt-1">{errorText("officeLocation")}</p>}
                 </div>
 
                 {/* Lead Status */}
                 <div className="space-y-2">
-                  <Label className="text-sm font-medium text-gray-700">Lead Status</Label>
+                  <Label className="text-sm font-medium text-gray-700">{text.form.fields.leadStatus}</Label>
                   <CustomDealStageSelect
                     value={form.leadStatus}
                     onChange={(val) => updateField("leadStatus", val)}
-                    data={leadStatusOptions}
-                    placeholder="Select lead status"
+                    data={statusOptions}
+                    placeholder={text.form.placeholders.leadStatus}
                     error={!!errors.leadStatus}
                   />
-                  {errors.leadStatus && <p className="text-red-500 text-xs mt-1">{errors.leadStatus}</p>}
+                  {errors.leadStatus && <p className="text-red-500 text-xs mt-1">{errorText("leadStatus")}</p>}
                 </div>
 
                 {/* Lead Source */}
                 <div className="space-y-2">
-                  <Label className="text-sm font-medium text-gray-700">Lead Source</Label>
+                  <Label className="text-sm font-medium text-gray-700">{text.form.fields.leadSource}</Label>
                   <AppSelect
                     value={form.leadSource}
                     onChange={(e) => updateField("leadSource", e.target.value as string)}
@@ -524,16 +513,11 @@ export default function AddLeadForm({ onSave }: AddLeadFormProps) {
                     // This list used to offer "Website", "Referral" and
                     // "Other", none of which the enum knows: picking any of
                     // the three 422'd on save (spec 0.28).
-                    options={[
-                      { value: "", label: "Select Lead Source" },
-                      { value: "Web Form", label: "Web Form" },
-                      { value: "WhatsApp", label: "WhatsApp" },
-                      { value: "Manual Entry", label: "Manual Entry" },
-                    ]}
-                    placeholder="Select Lead Source"
+                    options={leadSourceOptions(text)}
+                    placeholder={text.form.placeholders.leadSource}
                     isBgWhite
                   />
-                  {errors.leadSource && <p className="text-red-500 text-xs mt-1">{errors.leadSource}</p>}
+                  {errors.leadSource && <p className="text-red-500 text-xs mt-1">{errorText("leadSource")}</p>}
                 </div>
 
                 {/* Sales channel (Phase 3, spec I6). Beside Lead Source, not
@@ -542,52 +526,52 @@ export default function AddLeadForm({ onSave }: AddLeadFormProps) {
                     price list can be assigned to. Left empty, the server
                     derives it from the source. */}
                 <div className="space-y-2">
-                  <Label className="text-sm font-medium text-gray-700">Kanal Penjualan</Label>
+                  <Label className="text-sm font-medium text-gray-700">{text.form.fields.salesChannel}</Label>
                   <AppSelect
                     value={form.salesChannelId}
                     onChange={(e) => updateField("salesChannelId", e.target.value as string)}
                     height="48px"
                     rounded="8px"
                     options={[
-                      { value: "", label: "Ikuti Lead Source" },
+                      { value: "", label: text.form.channelFollowSource },
                       ...salesChannelOptions,
                     ]}
-                    placeholder="Ikuti Lead Source"
+                    placeholder={text.form.channelFollowSource}
                     isBgWhite
                   />
                 </div>
 
                 {/* Assigned To with Autocomplete */}
                 <div className="space-y-2 relative">
-                  <Label className="text-sm font-medium text-gray-700">Assigned To</Label>
+                  <Label className="text-sm font-medium text-gray-700">{text.form.fields.assignedTo}</Label>
                   <LeadAssigneePicker
                     name={assignedToName}
                     onNameChange={handleAssignedToChange}
                     onSelect={handleUserSelect}
                     error={!!errors.assignedTo}
-                    helperText={errors.assignedTo || "Please assign this lead to a user"}
+                    helperText={errorText("assignedTo") || text.form.assigneeHelper}
                   />
                 </div>
               </div>
 
               {/* Tag */}
               <div className="space-y-2">
-                <Label className="text-sm font-medium text-gray-700">Tag</Label>
+                <Label className="text-sm font-medium text-gray-700">{text.form.fields.tag}</Label>
                 <CustomDealStageSelect
                   value={form.tag}
                   onChange={(val) => updateField("tag", val)}
                   data={tagOptions}
-                  placeholder="Select tag"
+                  placeholder={text.form.placeholders.tag}
                   error={!!errors.tag}
                 />
-                {errors.tag && <p className="text-red-500 text-xs mt-1">{errors.tag}</p>}
+                {errors.tag && <p className="text-red-500 text-xs mt-1">{errorText("tag")}</p>}
               </div>
 
               {/* Notes */}
               <div className="space-y-2">
-                <Label className="text-sm font-medium text-gray-700">Notes</Label>
+                <Label className="text-sm font-medium text-gray-700">{text.form.fields.notes}</Label>
                 <AppTextarea
-                  placeholder="Add any relevant notes here..."
+                  placeholder={text.form.placeholders.notes}
                   value={form.notes}
                   onChange={(e) => updateField("notes", e.target.value)}
                   rows={4}
@@ -606,7 +590,7 @@ export default function AddLeadForm({ onSave }: AddLeadFormProps) {
                     setOpen(false);
                   }}
                 >
-                  Cancel
+                  {text.form.cancel}
                 </AppButton>
 
                 <AppButton
@@ -615,7 +599,7 @@ export default function AddLeadForm({ onSave }: AddLeadFormProps) {
                   color="primary"
                   variantStyle="primary"
                 >
-                  {isSubmitting ? <Spinner /> : "Save Lead"}
+                  {isSubmitting ? <Spinner /> : text.form.save}
                 </AppButton>
               </div>
             </ThemeProvider>
@@ -637,10 +621,10 @@ export default function AddLeadForm({ onSave }: AddLeadFormProps) {
         isOpen={showCloseConfirmation}
         onClose={() => setShowCloseConfirmation(false)}
         onConfirm={handleConfirmClose}
-        title="Are you sure?"
-        description="This will discard your current record."
-        confirmText="Discard record"
-        cancelText="Cancel"
+        title={text.form.discard.title}
+        description={text.form.discard.description}
+        confirmText={text.form.discard.confirm}
+        cancelText={text.form.discard.cancel}
         variant="discard"
       />
     </>

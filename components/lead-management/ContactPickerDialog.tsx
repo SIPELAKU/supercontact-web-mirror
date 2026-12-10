@@ -21,6 +21,8 @@ import { Search, X } from "lucide-react";
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useAuth } from "@/lib/context/AuthContext";
 import { themed } from "@/lib/constants/theme";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 interface ContactPickerDialogProps {
     open: boolean;
@@ -36,6 +38,8 @@ export default function ContactPickerDialog({
     initialSearch = "",
 }: ContactPickerDialogProps) {
     const { getToken } = useAuth();
+    const { t } = useT();
+    const text = t.leads.contactPicker;
     const [searchQuery, setSearchQuery] = useState(initialSearch);
     const [debouncedSearch, setDebouncedSearch] = useState(initialSearch);
     const [contacts, setContacts] = useState<Contact[]>([]);
@@ -119,7 +123,7 @@ export default function ContactPickerDialog({
                 }}
             >
                 <Typography variant="h6" fontWeight={700}>
-                    Select Contact
+                    {text.title}
                 </Typography>
                 <IconButton onClick={onClose} size="small">
                     <X size={20} />
@@ -132,7 +136,7 @@ export default function ContactPickerDialog({
                 {/* Search */}
                 <div className="mb-4">
                     <AppInput
-                        placeholder="Search by name, email, or company..."
+                        placeholder={text.search}
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         isBgWhite
@@ -163,7 +167,7 @@ export default function ContactPickerDialog({
                                         pl: 2.5,
                                     }}
                                 >
-                                    Name
+                                    {text.columns.name}
                                 </TableCell>
                                 <TableCell
                                     sx={{
@@ -172,7 +176,7 @@ export default function ContactPickerDialog({
                                         py: 1.5,
                                     }}
                                 >
-                                    Email
+                                    {text.columns.email}
                                 </TableCell>
                                 <TableCell
                                     sx={{
@@ -181,7 +185,7 @@ export default function ContactPickerDialog({
                                         py: 1.5,
                                     }}
                                 >
-                                    Phone
+                                    {text.columns.phone}
                                 </TableCell>
                                 <TableCell
                                     sx={{
@@ -190,7 +194,7 @@ export default function ContactPickerDialog({
                                         py: 1.5,
                                     }}
                                 >
-                                    Company
+                                    {text.columns.company}
                                 </TableCell>
                             </TableRow>
                         </TableHead>
@@ -214,8 +218,8 @@ export default function ContactPickerDialog({
                                     >
                                         <span className="text-gray-500">
                                             {searchQuery
-                                                ? "No contacts found matching your search."
-                                                : "No contacts available."}
+                                                ? text.noMatch
+                                                : text.none}
                                         </span>
                                     </TableCell>
                                 </TableRow>
@@ -269,6 +273,10 @@ export default function ContactPickerDialog({
 
                     <TablePagination
                         rowsPerPageOptions={[10, 25, 50]}
+                        labelRowsPerPage={t.common.pagination.rowsPerPage}
+                        labelDisplayedRows={({ from, to, count }) =>
+                            formatText(t.common.pagination.displayed, { from, to, count })
+                        }
                         component="div"
                         count={total}
                         rowsPerPage={rowsPerPage}

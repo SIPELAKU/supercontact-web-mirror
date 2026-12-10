@@ -10,9 +10,13 @@ import { Lead } from "@/lib/models/types";
 import { useState, useMemo, useCallback, useRef } from "react";
 import type { SuperTableState } from "@/components/ui/super-table";
 import { themed } from "@/lib/constants/theme";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 export default function LeadManagement() {
   const { viewMode, setViewMode } = useViewMode();
+  const { t } = useT();
+  const text = t.leads;
 
   const { data: leadsResponse, isLoading, error, refetch } = useLeads(1, 100);
   const leadsRaw = leadsResponse?.data?.leads;
@@ -127,7 +131,7 @@ export default function LeadManagement() {
           }}
         >
           <Tab
-            label="Table View"
+            label={text.views.table}
             value="table-view"
             disableRipple
             sx={{
@@ -148,7 +152,7 @@ export default function LeadManagement() {
             }}
           />
           <Tab
-            label="Kanban View"
+            label={text.views.kanban}
             value="kanban-view"
             disableRipple
             sx={{
@@ -196,7 +200,7 @@ export default function LeadManagement() {
           </Box>
         ) : error ? (
           <Box sx={{ p: 6, textAlign: "center", color: "error.main" }}>
-            Failed to load leads: {error.message}
+            {formatText(text.loadFailed, { message: error.message })}
           </Box>
         ) : (
           <>

@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { stageColor, stageTint } from "./stageRules";
+import { useT } from "@/lib/hooks/useT";
 
 interface StagePreviewProps {
   stages: { key: string; name: string; color: string | null }[];
@@ -16,6 +17,7 @@ interface StagePreviewProps {
 }
 
 export default function StagePreview({ stages, highlightKey, className }: StagePreviewProps) {
+  const { t } = useT();
   const ref = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; left: number; moved: boolean } | null>(null);
   const [scrollable, setScrollable] = useState(false);
@@ -40,7 +42,7 @@ export default function StagePreview({ stages, highlightKey, className }: StageP
   return (
     <div
       ref={ref}
-      aria-label="Board preview"
+      aria-label={t.stageEditor.boardPreview}
       className={cn(
         // No scrollbar: it scrolls by dragging (or swiping). The padding keeps
         // the edited stage's outline from being cut off.
@@ -82,7 +84,7 @@ export default function StagePreview({ stages, highlightKey, className }: StageP
         >
           <span className="h-1 w-full shrink-0 rounded-full" style={{ backgroundColor: stageColor(stage.color) }} />
           <span className="line-clamp-2 break-words text-[11px] font-medium leading-tight text-gray-800" title={stage.name}>
-            {stage.name.trim() || "Untitled"}
+            {stage.name.trim() || t.stageEditor.untitled}
           </span>
         </div>
       ))}

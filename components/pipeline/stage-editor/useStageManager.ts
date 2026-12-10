@@ -16,6 +16,8 @@ import {
 } from "@/lib/hooks/usePipelineStages";
 import { rowsFromStages, type StageDraftRow } from "./stageRules";
 import { applyStageRequests, useStageDraft } from "./useStageDraft";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 const message = (error: unknown, fallback: string) => (error instanceof Error && error.message ? error.message : fallback);
 
@@ -27,6 +29,8 @@ interface UseStageManagerOptions {
 }
 
 export function useStageManager({ active, onSaved }: UseStageManagerOptions) {
+  const { t } = useT();
+  const text = t.stageEditor.manage;
   // Inactive stages are always loaded (one request); the checkbox only shows
   // or hides them. Names must stay unique across all of them.
   const stagesQuery = usePipelineStages(true);
@@ -72,10 +76,10 @@ export function useStageManager({ active, onSaved }: UseStageManagerOptions) {
     try {
       await updateStage.mutateAsync({ id: row.id, data: { is_active: next } });
       draft.applyActivation(row.id, next);
-      notify.success(next ? `${row.name} is active again` : `${row.name} is hidden from the board`);
+      notify.success(formatText(next ? text.activeAgain : text.hidden, { name: row.name }));
       onSaved?.();
     } catch (error) {
-      notify.error(message(error, "Failed to update pipeline stage"));
+      notify.error(message(error, text.updateFailed));
     } finally {
       setTogglingKey(null);
     }
@@ -83,7 +87,7 @@ export function useStageManager({ active, onSaved }: UseStageManagerOptions) {
 
   /** Resolves true when everything was saved. On a failure the list is
    *  reloaded: whatever went through before it stays saved. */
-  const save = async (successMessage = "Stages saved"): Promise<boolean> => {
+  const save = async (successMessage: string = text.stagesSaved): Promise<boolean> => {
     if (!draft.checkBeforeSave()) return false;
     setSaving(true);
     try {
@@ -101,7 +105,7 @@ export function useStageManager({ active, onSaved }: UseStageManagerOptions) {
       onSaved?.();
       return true;
     } catch (error) {
-      notify.error(message(error, "Failed to save stages"));
+      notify.error(message(error, text.saveFailed));
       onSaved?.();
       await reload();
       return false;
@@ -115,7 +119,7 @@ export function useStageManager({ active, onSaved }: UseStageManagerOptions) {
     isDirty,
     serverStages,
     loading: stagesQuery.isLoading && !serverStages,
-    loadError: stagesQuery.isError && !serverStages ? message(stagesQuery.error, "Failed to load pipeline stages") : null,
+    loadError: stagesQuery.isError && !serverStages ? message(stagesQuery.error, text.loadFailed) : null,
     refetch,
     reload,
     showInactive,

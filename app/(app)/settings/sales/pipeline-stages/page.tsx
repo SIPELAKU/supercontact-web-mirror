@@ -2,17 +2,20 @@
 
 import SettingsPageHeader from "@/components/settings/SettingsPageHeader";
 import PipelineStagesSettings from "@/components/admin/pipeline-settings/PipelineStagesSettings";
+import { useT } from "@/lib/hooks/useT";
 
 export default function SettingsPipelineStagesPage() {
+    const { t } = useT();
+    const text = t.stageEditor;
     return (
         <div className="flex w-full flex-col gap-4">
             <SettingsPageHeader
-                title="Tahapan Penjualan"
-                description="The same stages as the Pipeline board. Drag to reorder: Prospect stays first, Closed - Won and Closed - Lost stay last. Changes are saved when you click Save."
+                title={text.settingsTitle}
+                description={text.settingsDescription}
                 breadcrumbs={[
-                    { label: "Settings", href: "/settings" },
-                    { label: "Sales", href: "/settings" },
-                    { label: "Tahapan Penjualan" },
+                    { label: text.breadcrumbSettings, href: "/settings" },
+                    { label: text.breadcrumbSales, href: "/settings" },
+                    { label: text.settingsTitle },
                 ]}
             />
             <PipelineStagesSettings />

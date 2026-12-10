@@ -8,6 +8,8 @@ import { Tooltip } from "@mui/material";
 import { Eye, EyeOff, Loader2, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { deactivateBlockReason, deleteBlockReason, type StageDraftRow } from "./stageRules";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 interface StageRowActionsProps {
   row: StageDraftRow;
@@ -57,13 +59,15 @@ function ActionButton({
 }
 
 export default function StageRowActions({ row, onDelete, onToggleActive, toggling, disabled }: StageRowActionsProps) {
-  const name = row.name.trim() || "this stage";
+  const { t } = useT();
+  const text = t.stageEditor;
+  const name = row.name.trim() || text.thisStage;
   return (
     <div className="flex items-center gap-1">
       {onToggleActive && (
         <ActionButton
-          label={row.isActive ? `Deactivate ${name}` : `Activate ${name}`}
-          reason={row.isActive ? deactivateBlockReason(row) : null}
+          label={formatText(row.isActive ? text.actions.deactivate : text.actions.activate, { name })}
+          reason={row.isActive ? deactivateBlockReason(row, text) : null}
           onClick={onToggleActive}
           disabled={disabled || toggling || !row.id}
         >
@@ -76,7 +80,7 @@ export default function StageRowActions({ row, onDelete, onToggleActive, togglin
           )}
         </ActionButton>
       )}
-      <ActionButton label={`Delete ${name}`} reason={deleteBlockReason(row)} onClick={onDelete} disabled={disabled} danger>
+      <ActionButton label={formatText(text.actions.delete, { name })} reason={deleteBlockReason(row, text)} onClick={onDelete} disabled={disabled} danger>
         <Trash2 className="h-4 w-4" />
       </ActionButton>
     </div>

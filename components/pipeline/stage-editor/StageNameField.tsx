@@ -10,6 +10,8 @@ import { AppButton } from "@/components/ui/app-button";
 import { AppInput } from "@/components/ui/app-input";
 import { AppSelect } from "@/components/ui/app-select";
 import { STAGE_NAME_MAX, nameSuggestions, type StageDraftRow } from "./stageRules";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 const CUSTOM = "__custom__";
 
@@ -21,6 +23,8 @@ interface StageNameFieldProps {
 }
 
 export default function StageNameField({ row, onChange, error, disabled }: StageNameFieldProps) {
+  const { t } = useT();
+  const text = t.stageEditor.name;
   const suggestions = nameSuggestions(row);
   const match = suggestions?.find((option) => option.toLowerCase() === row.name.trim().toLowerCase());
   // A saved name outside the list opens as a custom one.
@@ -30,13 +34,13 @@ export default function StageNameField({ row, onChange, error, disabled }: Stage
   // Focus the text field only when the user just picked "Custom name…", not
   // for a saved custom name when the dialog opens.
   const [justPicked, setJustPicked] = useState(false);
-  const label = `Name of ${row.name || "the new stage"}`;
+  const label = formatText(text.label, { name: row.name || t.stageEditor.theNewStage });
 
   const textField = (autoFocus: boolean) => (
     <AppInput
       value={row.name}
       onChange={(event) => onChange(event.target.value)}
-      placeholder="Stage name"
+      placeholder={text.placeholder}
       height="40px"
       disabled={disabled}
       autoFocus={autoFocus}
@@ -59,10 +63,10 @@ export default function StageNameField({ row, onChange, error, disabled }: Stage
             onChange(lastSuggestion.current);
           }}
           disabled={disabled}
-          aria-label={`Cancel the custom name and choose from the suggestions`}
+          aria-label={text.cancelCustom}
           sx={{ height: 40, minWidth: 0, px: 2 }}
         >
-          Cancel
+          {text.cancel}
         </AppButton>
       </div>
     );
@@ -81,7 +85,7 @@ export default function StageNameField({ row, onChange, error, disabled }: Stage
         lastSuggestion.current = value;
         onChange(value);
       }}
-      options={[...suggestions.map((name) => ({ value: name, label: name })), { value: CUSTOM, label: "Custom name…" }]}
+      options={[...suggestions.map((name) => ({ value: name, label: name })), { value: CUSTOM, label: text.custom }]}
       height="40px"
       disabled={disabled}
       error={Boolean(error)}

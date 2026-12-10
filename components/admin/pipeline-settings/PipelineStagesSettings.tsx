@@ -18,8 +18,11 @@ import StagePreview from "@/components/pipeline/stage-editor/StagePreview";
 import StageSetupDialog from "@/components/pipeline/stage-editor/StageSetupDialog";
 import { canManageStages, stageColor } from "@/components/pipeline/stage-editor/stageRules";
 import { useStageManager } from "@/components/pipeline/stage-editor/useStageManager";
+import { useT } from "@/lib/hooks/useT";
 
 export default function PipelineStagesSettings() {
+  const { t } = useT();
+  const text = t.stageEditor;
   const { userProfile, userRole } = useAuth();
   const canManage = canManageStages(userProfile?.role ?? userRole);
   const manager = useStageManager({ active: true });
@@ -62,7 +65,7 @@ export default function PipelineStagesSettings() {
       <div className="flex flex-col gap-4">
         <div className="flex gap-2 rounded-xl border border-brand/20 bg-brand-light/40 p-3 text-sm text-gray-700">
           <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden />
-          Only an Admin can change the pipeline stages. These are the stages your pipeline uses now.
+          {text.settings.adminOnly}
         </div>
         <StagePreview stages={active} />
       </div>
@@ -71,8 +74,8 @@ export default function PipelineStagesSettings() {
 
   const discard = () =>
     confirm({
-      title: "Discard unsaved changes?",
-      description: "Your changes to the stages will be lost.",
+      title: text.discard.title,
+      description: text.discard.changes,
       variant: "discard",
       onConfirm: () => manager.reload(),
     });
@@ -111,14 +114,14 @@ export default function PipelineStagesSettings() {
         )}
       >
         <p aria-live="polite" className={cn("text-sm", isDirty ? "font-medium text-amber-700" : "text-gray-500")}>
-          {isDirty ? "You have unsaved changes." : "All changes are saved."}
+          {isDirty ? text.settings.unsaved : text.settings.allSaved}
         </p>
         <div className="flex gap-2 sm:justify-end">
           <AppButton variantStyle="outline" onClick={discard} disabled={!isDirty || saving}>
-            Discard
+            {text.settings.discard}
           </AppButton>
           <AppButton onClick={save} isLoading={saving} disabled={!isDirty || saving}>
-            Save
+            {text.settings.save}
           </AppButton>
         </div>
       </div>

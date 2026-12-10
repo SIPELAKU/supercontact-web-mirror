@@ -24,6 +24,7 @@ import {
   validateNames,
   type StageDraftRow,
 } from "./stageRules";
+import { id } from "@/lib/constants/i18n/id";
 import type { PipelineStage } from "@/lib/types/PipelineStage";
 
 const row = (key: string, outcome: StageDraftRow["outcome"], extra: Partial<StageDraftRow> = {}): StageDraftRow => ({
@@ -226,5 +227,24 @@ describe("rows", () => {
     expect(rows[1]).toMatchObject({ color: "#9CA3AF", defaultName: "Qualified", dealCount: 2 });
     expect(rows[0].color).toBe("#26C6F9");
     expect(rows[4]).toMatchObject({ isActive: false, dealCount: 0 });
+  });
+});
+
+describe("stage texts in Indonesian (t.stageEditor)", () => {
+  const text = id.stageEditor;
+
+  it("counts and limits", () => {
+    expect(stageCountLabel(6, 0, text)).toBe("6 dari 8 tahap");
+    expect(stageCountLabel(8, 2, text)).toBe("8 dari 8 tahap (2 nonaktif)");
+    expect(stageLimitMessage(8, 2, text)).toBe(
+      "Anda sudah mencapai batas 8 tahap. Hapus satu tahap untuk menambah yang lain. Tahap nonaktif ikut dihitung (2 di sini).",
+    );
+  });
+
+  it("blocked reasons, delete title and name errors", () => {
+    expect(deleteBlockReason(row("x", "open", { dealCount: 3 }), text)).toBe("Masih ada 3 deal di tahap ini. Pindahkan dulu.");
+    expect(deactivateBlockReason(row("x", "won"), text)).toBe("Tahap wajib tidak bisa dinonaktifkan");
+    expect(deleteConfirmTitle("", text)).toBe("Hapus tahap ini?");
+    expect(validateNames([{ key: "a", name: "" }], text)).toEqual({ a: "Nama wajib diisi" });
   });
 });

@@ -9,6 +9,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.168.0] - 2026-12-10
+
+### Detail Versi 1.168.0
+
+#### ✨ Editor Tahapan Pipeline dalam Bahasa Indonesia dan Inggris (M3c)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M3c, bagian terakhir Pipeline: semua tempat tahapan diatur.
+  - **Perubahan:**
+    - **Papan Pipeline:** menu ⋮ kolom (Ubah / Hapus, alasan tidak bisa dihapus), pop-up dan notifikasi hapus tahap, ikon tahap penawaran beserta tooltip-nya, tampilan "Atur pipeline Anda" saat belum ada tahapan.
+    - **Kelola Tahapan (gear) dan Ubah Tahap:** judul, keterangan, kotak "Sebelum mengubah tahapan", Tampilkan tahap nonaktif, label Wajib / Nonaktif / jumlah deal, Tambah Tahap, "6 dari 8 tahap", pesan batas 8 tahap, tombol aktifkan/nonaktifkan/hapus, pratinjau, Batal / Simpan, notifikasi.
+    - **Kolom nama:** placeholder, "Nama sendiri…", Batal, pesan validasi nama.
+    - **Pemilih warna:** Palet / Roda, Kecerahan, Hex, petunjuk warna, tooltip Ganti warna.
+    - **Atur pipeline (pertama kali):** pilihan Bawaan / Sesuaikan, Pakai Bawaan, Buat Pipeline, Kembali, notifikasi.
+    - **Settings › Tahapan Penjualan:** keterangan, breadcrumb (Pengaturan › Penjualan), pesan khusus Admin, "Ada perubahan yang belum disimpan", Buang / Simpan.
+  - **Tidak ikut berganti:** nama tahapan dan saran nama tahapan (Prospect, Qualified, Lead, Won, …) karena menjadi data perusahaan; nama tahap di kalimat petunjuk ("Prospect tetap pertama") ikut nama bawaannya.
+  - **Teks yang di PROD sudah bahasa Indonesia:** judul halaman "Tahapan Penjualan"; versi Inggrisnya tetap sama (keputusan A).
+  - **Yang terlihat berubah selama tombol bahasa disembunyikan:** tidak ada; teks Inggris sama persis dengan sebelumnya.
+  - **Technical Notes:**
+    - Grup `stageEditor` di `lib/constants/i18n/en.ts` dan `id.ts`
+    - `stageRules.ts`: `stageCountLabel`, `stageLimitMessage`, `deleteBlockReason`, `deactivateBlockReason`, `deleteConfirmTitle`, `validateNames` menerima `text` (t.stageEditor) dengan default bahasa Inggris; `QUOTATION_STAGE_LABEL` dan `QUOTATION_STAGE_HINT` dihapus (kini dari kamus di `QuotationStageBadge`)
+    - `useStageDraft` dan `useStageManager` memakai `useT()` untuk pesan validasi dan notifikasi
+    - Ikut terpakai di Setup Cepat (pemetaan tahapan blueprint) karena memakai komponen yang sama; teks Setup Cepat sendiri ikut modul Settings
+  - **Rilis:** aman naik ke mana pun.
+
+- **🧪 Testing:** Vitest 2 tes baru (jumlah dan batas tahap, alasan diblokir, judul hapus termasuk tahap tanpa nama, validasi nama dalam bahasa Indonesia); tes lama `stageRules` tetap lulus tanpa diubah (bahasa Inggris sama). Seluruhnya 1304 dari 1306 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc dan lint bersih. Tes manual belum.
+
+---
+
 ## [1.167.0] - 2026-12-10
 
 ### Detail Versi 1.167.0

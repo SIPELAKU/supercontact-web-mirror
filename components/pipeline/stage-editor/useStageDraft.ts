@@ -7,6 +7,7 @@
 // send, in the order the API needs them.
 
 import { useCallback, useMemo, useState } from "react";
+import { useT } from "@/lib/hooks/useT";
 import {
   FALLBACK_STAGE_COLOR,
   STAGE_PALETTE,
@@ -127,7 +128,8 @@ export function useStageDraft(initial: StageDraftRow[]) {
   }, []);
 
   const requests = useMemo(() => diffStages(original, rows), [original, rows]);
-  const allErrors = useMemo(() => validateNames(rows), [rows]);
+  const { t } = useT();
+  const allErrors = useMemo(() => validateNames(rows, t.stageEditor), [rows, t]);
   const errors = useMemo(
     () => Object.fromEntries(Object.entries(allErrors).filter(([key]) => showAllErrors || touched.has(key))),
     [allErrors, showAllErrors, touched],

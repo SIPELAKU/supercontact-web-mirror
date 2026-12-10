@@ -10,6 +10,8 @@ import { Menu, MenuItem } from "@mui/material";
 import { Lock, MoreVertical, Pencil, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { deleteBlockReason, stageColor } from "./stageRules";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 interface StageColumnMenuProps {
   stageName: string;
@@ -21,8 +23,10 @@ interface StageColumnMenuProps {
 }
 
 export default function StageColumnMenu({ stageName, color, isLocked, totalDeals, onEdit, onDelete }: StageColumnMenuProps) {
+  const { t } = useT();
+  const text = t.stageEditor;
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
-  const blocked = deleteBlockReason({ isLocked, dealCount: totalDeals });
+  const blocked = deleteBlockReason({ isLocked, dealCount: totalDeals }, text);
   const open = Boolean(anchorEl);
   const close = () => setAnchorEl(null);
 
@@ -30,7 +34,7 @@ export default function StageColumnMenu({ stageName, color, isLocked, totalDeals
     <>
       <button
         type="button"
-        aria-label={`Options for ${stageName}`}
+        aria-label={formatText(text.menu.options, { name: stageName })}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={(event) => setAnchorEl(event.currentTarget)}
@@ -58,7 +62,7 @@ export default function StageColumnMenu({ stageName, color, isLocked, totalDeals
         <div className="flex items-center gap-2 px-2.5 pb-2 pt-1.5" role="presentation">
           <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: stageColor(color) }} aria-hidden />
           <span className="min-w-0 flex-1 truncate text-sm font-semibold text-gray-900">{stageName}</span>
-          {isLocked && <Lock className="h-3.5 w-3.5 shrink-0 text-gray-400" aria-label="Required stage" />}
+          {isLocked && <Lock className="h-3.5 w-3.5 shrink-0 text-gray-400" aria-label={text.requiredStage} />}
         </div>
         <div className="mx-1 mb-1 h-px bg-gray-100" role="presentation" />
         <MenuItem
@@ -72,8 +76,8 @@ export default function StageColumnMenu({ stageName, color, isLocked, totalDeals
             <Pencil className="h-4 w-4" />
           </span>
           <span className="flex flex-col">
-            <span className="text-sm font-medium text-gray-900">Edit</span>
-            <span className="text-xs text-gray-500">Name and colour</span>
+            <span className="text-sm font-medium text-gray-900">{text.menu.edit}</span>
+            <span className="text-xs text-gray-500">{text.menu.editHint}</span>
           </span>
         </MenuItem>
         <MenuItem
@@ -93,8 +97,8 @@ export default function StageColumnMenu({ stageName, color, isLocked, totalDeals
             <Trash2 className="h-4 w-4" />
           </span>
           <span className="flex min-w-0 flex-col whitespace-normal">
-            <span className={cn("text-sm font-medium", blocked ? "text-gray-400" : "text-red-600")}>Delete</span>
-            <span className="text-xs text-gray-500">{blocked ?? "Remove this stage"}</span>
+            <span className={cn("text-sm font-medium", blocked ? "text-gray-400" : "text-red-600")}>{text.menu.delete}</span>
+            <span className="text-xs text-gray-500">{blocked ?? text.menu.deleteHint}</span>
           </span>
         </MenuItem>
       </Menu>

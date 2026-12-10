@@ -171,16 +171,16 @@ export default function PipelineBoard() {
     const stageId = stage.stageId
     if (!stageId) return
     confirm({
-      title: deleteConfirmTitle(stage.name),
-      description: "The stage is removed from the pipeline. Its name can be used again.",
-      confirmText: "Delete",
+      title: deleteConfirmTitle(stage.name, t.stageEditor),
+      description: t.stageEditor.remove.boardDescription,
+      confirmText: t.stageEditor.remove.confirm,
       variant: "danger",
       onConfirm: async () => {
         try {
           await deleteStage.mutateAsync(stageId)
-          notify.success(`${stage.name} deleted`)
+          notify.success(formatText(t.stageEditor.remove.deleted, { name: stage.name }))
         } catch (error) {
-          notify.error(error instanceof Error ? error.message : "Failed to delete pipeline stage")
+          notify.error(error instanceof Error ? error.message : t.stageEditor.remove.failed)
         }
         await reloadBoard()
       },

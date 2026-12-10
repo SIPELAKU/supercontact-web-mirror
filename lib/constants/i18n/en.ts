@@ -105,10 +105,8 @@ export const en = {
   // The Contacts list page (/contact): its table, modals and toasts, plus
   // the duplicate-contact dialog Add Contact and Omnichannel share.
   //
-  // Texts marked "PROD: Indonesian" are Indonesian in the app today. Their
-  // English is the same Indonesian text, so nothing changes on screen while the
-  // language switch is hidden (decision A); write real English there if the
-  // team chooses B.
+  // Some of these texts were Indonesian in production before the language
+  // switch; since 2026-12-10 (decision B) English is real English everywhere.
   contacts: {
     title: "Contacts",
     breadcrumbHome: "Dashboard",
@@ -120,18 +118,18 @@ export const en = {
       position: "Position",
       company: "Company",
       address: "Address",
-      customerType: "Tipe Pelanggan", // PROD: Indonesian
-      region: "Wilayah", // PROD: Indonesian
+      customerType: "Customer Type",
+      region: "Region",
       tags: "Tags",
       source: "Source",
     },
     filters: {
-      customerType: "Tipe Pelanggan", // PROD: Indonesian
-      region: "Wilayah", // PROD: Indonesian
+      customerType: "Customer Type",
+      region: "Region",
       tag: "Tag",
       source: "Source",
     },
-    searchPlaceholder: "Cari nama, email, telepon, perusahaan, atau alamat", // PROD: Indonesian
+    searchPlaceholder: "Search name, email, phone, company or address",
     empty: {
       title: "No contacts found",
       description: "Add your first contact or import an existing list to get started.",
@@ -149,20 +147,19 @@ export const en = {
       delete: "Delete ({count})",
       deleteAll: "Delete All Data",
     },
-    // PROD: Indonesian (the whole bulk-tag dialog).
     bulkTag: {
-      title: "Tag kontak terpilih",
-      description: "{count} kontak. Memasang tag yang sudah menempel tidak menggandakannya.",
-      add: "Pasang",
-      remove: "Lepas",
-      close: "Tutup",
-      added: "Tag dipasang",
-      removed: "Tag dilepas",
-      updated: "{count} kontak diperbarui.",
-      updatedSkipped: "{count} kontak diperbarui, {skipped} sudah sesuai.",
-      notFoundTitle: "Sebagian kontak dilewati",
-      notFoundDescription: "{count} kontak tidak ditemukan atau di luar akses Anda.",
-      failed: "Gagal memperbarui tag",
+      title: "Tag selected contacts",
+      description: "{count} contacts. Adding a tag a contact already has does not add it twice.",
+      add: "Add",
+      remove: "Remove",
+      close: "Close",
+      added: "Tag added",
+      removed: "Tag removed",
+      updated: "{count} contacts updated.",
+      updatedSkipped: "{count} contacts updated, {skipped} already up to date.",
+      notFoundTitle: "Some contacts were skipped",
+      notFoundDescription: "{count} contacts were not found or are outside your access.",
+      failed: "Failed to update tags",
     },
     delete: {
       title: "Delete Contact",
@@ -177,7 +174,7 @@ export const en = {
       confirmOne: "Delete {count} Contact",
       confirmMany: "Delete {count} Contacts",
       selectFirst: "Please select at least one contact",
-      failedOne: "Gagal menghapus contact", // PROD: Indonesian
+      failedOne: "Failed to delete contact",
       deleted: "{count} contact(s) deleted successfully",
       failed: "{count} contact(s) failed to delete",
     },
@@ -237,20 +234,19 @@ export const en = {
       updated: "Contact updated!",
       updateFailed: "Failed to update contact",
     },
-    // PROD: Indonesian (the whole commercial block of the contact form).
     commercial: {
-      title: "Data Komersial",
-      customerType: "Tipe Pelanggan",
-      noCustomerType: "Tanpa tipe pelanggan",
-      customerTypeHelp: "Dipakai untuk menentukan daftar harga dan segmen",
-      region: "Wilayah",
-      noRegion: "Tanpa wilayah",
-      noRegionsYet: "Belum ada wilayah - impor dulu di Settings › Sales › Wilayah",
-      regionHelp: "Wilayah induk ikut cocok saat harga dan segmen dihitung",
-      crmCompany: "Perusahaan CRM",
-      linkedCompany: "Perusahaan tertaut",
-      searchCompany: "Cari perusahaan tersimpan",
-      crmCompanyHelp: "NPWP dan alamat yang tercetak di PDF quotation diambil dari perusahaan ini",
+      title: "Commercial Details",
+      customerType: "Customer Type",
+      noCustomerType: "No customer type",
+      customerTypeHelp: "Used to pick the price list and segment",
+      region: "Region",
+      noRegion: "No region",
+      noRegionsYet: "No regions yet - import them in Settings › Sales › Regions",
+      regionHelp: "Parent regions also match when prices and segments are worked out",
+      crmCompany: "CRM Company",
+      linkedCompany: "Linked company",
+      searchCompany: "Search saved companies",
+      crmCompanyHelp: "The tax ID (NPWP) and address printed on the quotation PDF come from this company",
     },
     // The dialog for POST /contacts 409 DUPLICATE_CONTACT and the toast after
     // a save (lib/utils/contactDuplicate.ts, lib/hooks/useCreateContact.ts).
@@ -289,8 +285,8 @@ export const en = {
       company: "Company",
       position: "Position",
       address: "Address",
-      customer_type_id: "Tipe Pelanggan", // PROD: Indonesian
-      region_id: "Wilayah", // PROD: Indonesian
+      customer_type_id: "Customer Type",
+      region_id: "Region",
       crm_company_id: "CRM Company",
     },
     // A contact's `source`, keyed by the API value (lib/constants/contact-source.ts).
@@ -314,7 +310,7 @@ export const en = {
   },
   // The contact detail page (/contact/detail/[id]): header, tabs, Overview
   // (details, tags), Activity (notes, tasks, Add Task), Email, WhatsApp and
-  // Conversations. "PROD: Indonesian" as in `contacts` above (decision A).
+  // Conversations.
   contactDetail: {
     tokenMissing: "Token not found. Please log in again.",
     notFound: "No contact found.",
@@ -341,33 +337,32 @@ export const en = {
       company: "Company",
       jobTitle: "Job Title",
       address: "Address",
-      customerType: "Tipe Pelanggan", // PROD: Indonesian
-      region: "Wilayah", // PROD: Indonesian
+      customerType: "Customer Type",
+      region: "Region",
       source: "Source",
       sourceUpdated: "updated {date}",
     },
-    // PROD: Indonesian (all but the title).
     tags: {
       title: "Tags",
-      add: "Tambah tag",
-      empty: "Belum ada tag. Tag dipakai untuk menyaring daftar kontak dan sebagai syarat segmen pelanggan.",
-      remove: "Lepas tag {name}",
-      searchPlaceholder: "Cari tag, atau ketik nama baru",
-      alreadyAttached: "Tag ini sudah menempel di kontak ini.",
-      noneInWorkspace: "Belum ada tag di workspace ini.",
-      noMatch: "Tidak ada tag yang cocok.",
-      createNew: "Buat tag baru:",
-      color: "Warna {color}",
-      createAndAttach: "Buat & pasang",
+      add: "Add tag",
+      empty: "No tags yet. Tags filter the contact list and can be used in customer segment rules.",
+      remove: "Remove tag {name}",
+      searchPlaceholder: "Search tags, or type a new name",
+      alreadyAttached: "This tag is already on this contact.",
+      noneInWorkspace: "No tags in this workspace yet.",
+      noMatch: "No matching tags.",
+      createNew: "Create new tag:",
+      color: "Colour {color}",
+      createAndAttach: "Create & add",
       // Around the permission name `sales:config:manage`.
-      noPermissionBefore: "Tag baru hanya bisa dibuat oleh pengguna dengan izin pengaturan penjualan (",
-      noPermissionAfter: "). Minta admin menambahkannya di Settings › Sales › Tag Kontak.",
-      done: "Selesai",
-      maxLength: "Maksimal {count} karakter",
-      saveFailed: "Gagal menyimpan tag",
-      created: "Tag dibuat",
-      createdDescription: "\"{name}\" kini tersedia untuk seluruh kontak.",
-      createFailed: "Gagal membuat tag",
+      noPermissionBefore: "Only users with the sales settings permission (",
+      noPermissionAfter: ") can create new tags. Ask an admin to add it in Settings › Sales › Contact Tags.",
+      done: "Done",
+      maxLength: "At most {count} characters",
+      saveFailed: "Failed to save tags",
+      created: "Tag created",
+      createdDescription: "\"{name}\" is now available for every contact.",
+      createFailed: "Failed to create tag",
     },
     notes: {
       tab: "Notes",
@@ -706,7 +701,7 @@ export const en = {
   // menu, first-time setup, and Settings › Tahapan Penjualan. Stage names
   // (and the suggested names) are company data and are not translated.
   stageEditor: {
-    settingsTitle: "Tahapan Penjualan", // PROD: Indonesian
+    settingsTitle: "Sales Stages",
     settingsDescription: "The same stages as the Pipeline board. Drag to reorder: Prospect stays first, Closed - Won and Closed - Lost stay last. Changes are saved when you click Save.",
     breadcrumbSettings: "Settings",
     breadcrumbSales: "Sales",
@@ -854,6 +849,171 @@ export const en = {
       failed: "Failed to set up pipeline stages",
     },
   },
+  // The product list (/sales/product), the Add/Update Product modal and the
+  // image field.
+  products: {
+    title: "Products",
+    description: "Product catalog, categories, units and price lists",
+    breadcrumbSales: "Sales",
+    breadcrumbCatalog: "Product Catalog",
+    // The shortcuts to Settings.
+    shortcuts: {
+      categories: "Product Categories",
+      units: "Units",
+      priceLists: "Price Lists",
+    },
+    // Keyed by product_type.
+    types: {
+      goods: "Goods",
+      service: "Service",
+      subscription: "Subscription",
+      bundle: "Bundle",
+      digital: "Digital",
+    },
+    // Keyed by status.
+    statuses: {
+      active: "Active",
+      archived: "Archived",
+    },
+    // Keyed by billing_period.
+    billingPeriods: {
+      monthly: "Monthly",
+      yearly: "Yearly",
+    },
+    columns: {
+      image: "Image",
+      name: "Product Name",
+      sku: "SKU",
+      type: "Type",
+      category: "Category",
+      unit: "Unit",
+      price: "Price",
+      variants: "Variants",
+      status: "Status",
+    },
+    variantOf: "Variant of {name}",
+    variantCount: "{count} variant(s)",
+    filters: {
+      status: "Status",
+      statusAll: "All",
+      statusDefault: "Active (default)",
+      type: "Type",
+      category: "Category",
+      categoryAll: "All categories",
+      showVariants: "Show variants",
+    },
+    searchPlaceholder: "Search product name or code",
+    empty: {
+      title: "No products found",
+      description: "Add products to build your catalog and use them in quotations.",
+    },
+    add: "Add Product",
+    rowActions: {
+      detail: "Open product details",
+      edit: "Edit",
+      duplicate: "Duplicate",
+      archive: "Archive",
+    },
+    // The variant panel under a parent row.
+    variantPanel: {
+      loadFailed: "Couldn't load variants.",
+      empty: "No variants yet.",
+      heading: "Variants of {name} - these are what a quotation picks",
+    },
+    archive: {
+      title: "Archive product",
+      description: "Archive product \"{name}\"? It won't appear in new quotations. Existing quotations don't change, and the product can be made active again through Edit.",
+      confirm: "Archive",
+      cancel: "Cancel",
+      done: "Product archived",
+      doneDescription: "\"{name}\" is no longer offered in new quotations.",
+      failed: "Failed to archive",
+      failedDescription: "Something went wrong while archiving the product.",
+      bulkTitle: "Archive {count} product(s)?",
+      bulkDescription: "Archived products won't appear in new quotations. Existing quotations don't change, and products can be made active again through Edit.",
+      bulkDone: "{count} product(s) archived",
+      bulkDoneDescription: "Archived products don't appear in new quotations.",
+      bulkFailed: "{count} product(s) could not be archived",
+      bulkFailedDescription: "Products: {names}",
+    },
+    bulk: {
+      duplicating: "Duplicating...",
+      duplicate: "Duplicate ({count})",
+      archiving: "Archiving...",
+      archive: "Archive ({count})",
+    },
+    duplicated: "{count} product(s) duplicated successfully.",
+    duplicateFailed: "Failed to duplicate product(s).",
+    form: {
+      addTitle: "Add Product",
+      editTitle: "Update Product",
+      name: "Product Name",
+      namePlaceholder: "e.g., Aplikasi CRM Enterprise",
+      price: "Price (IDR)",
+      pricePlaceholder: "e.g., 10.000",
+      sku: "SKU",
+      skuExample: "(Example: {example})",
+      skuPlaceholder: "Auto-generated SKU",
+      skuGenerate: "Generate Smart SKU",
+      type: "Type",
+      category: "Category",
+      noCategory: "No category",
+      inactiveCategory: "{name} (inactive)",
+      categoryFallback: "Category",
+      unit: "Unit",
+      unitHint: "(sets the decimals of Qty in quotations)",
+      noUnit: "No unit",
+      unitOption: "{name} ({precision} decimals)",
+      inactiveUnit: "Inactive unit",
+      cost: "Cost (IDR)",
+      costHint: "(optional, internal)",
+      costPlaceholder: "e.g., 7.500",
+      billingPeriod: "Billing Period",
+      billingPeriodPlaceholder: "Select a billing period",
+      status: "Status",
+      metaRetailerId: "Meta retailer ID",
+      metaPlaceholder: "Product ID in the Meta catalog (optional)",
+      metaHint: "Saved for later use. There is no Meta catalog sync in this app yet.",
+      variantOf: "Variant of",
+      parentFallback: "Parent product",
+      parentLocked: "The parent product can't be changed here. Variant values are changed on the parent product's page.",
+      openDetail: "Open the product page - variants, bundle items and unit conversions ›",
+      description: "Description",
+      descriptionPlaceholder: "Enter product description...",
+      attributes: "Product attributes",
+      cancel: "Cancel",
+      save: "Save Product",
+      update: "Update Product",
+      errors: {
+        nameRequired: "Product name is required",
+        priceMin: "Price must be at least Rp 1",
+        skuMax: "SKU can be at most {max} characters",
+        billingOnlySubscription: "A billing period is only for subscription products",
+        imageUrlMax: "Image URL can be at most 1024 characters",
+      },
+      saveFailed: "Failed to Save",
+      updateFailed: "Failed to Update",
+      saved: "Product Saved",
+      savedDescription: "New product has been successfully created.",
+      updated: "Product Updated",
+      updatedDescription: "Product details have been successfully updated.",
+      unknownError: "An error occurred while saving the product.",
+      discardTitle: "Are you sure?",
+      discardDescription: "This will discard your current record.",
+      discardRecord: "Discard record",
+    },
+    image: {
+      label: "Product image",
+      optional: "(optional)",
+      preview: "Product image preview",
+      rule: "The file must be JPG/PNG/WebP/GIF, at most 10 MB",
+      uploadFailed: "Failed to upload the image",
+      uploading: "Uploading…",
+      upload: "Upload",
+      remove: "Remove image",
+      hint: "Upload an image (JPG/PNG/WebP/GIF, max 10 MB) or paste a public image URL.",
+    },
+  },
   // The Dashboard page (/dashboard) and its Product Performance Detail modal.
   dashboard: {
     title: "Dashboard",
@@ -921,10 +1081,25 @@ export const en = {
       close: "Close",
     },
   },
-  // Menu names of the Sidebar and the Settings menu, keyed by their English
-  // name in lib/config/sidebarNav.ts and lib/config/settingsNav.ts. English
-  // needs no entries: the name itself is the English label.
-  navLabels: {} as Record<string, string>,
+  // Menu names of the Sidebar and the Settings menu, keyed by their name in
+  // lib/config/sidebarNav.ts and lib/config/settingsNav.ts. A name that is
+  // already English needs no entry; the Indonesian ones are listed here.
+  navLabels: {
+    "Tahapan Penjualan": "Sales Stages",
+    "Asisten Penjualan": "Sales Assistant",
+    "Kategori Produk": "Product Categories",
+    Satuan: "Units",
+    "Tipe Pelanggan": "Customer Types",
+    "Segmen Pelanggan": "Customer Segments",
+    Wilayah: "Regions",
+    "Kanal Penjualan": "Sales Channels",
+    "Daftar Harga": "Price Lists",
+    "Kebijakan Diskon": "Discount Policies",
+    Promosi: "Promotions",
+    "Kurs Mata Uang": "Exchange Rates",
+    "Template Quotation": "Quotation Templates",
+    "Tag Kontak": "Contact Tags",
+  } as Record<string, string>,
 };
 
 export type Dictionary = typeof en;

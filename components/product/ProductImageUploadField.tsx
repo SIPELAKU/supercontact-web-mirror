@@ -7,9 +7,9 @@ import { AppInput } from "@/components/ui/app-input";
 import { AppButton } from "@/components/ui/app-button";
 import { useAuth } from "@/lib/context/AuthContext";
 import { PRODUCT_IMAGE_MAX_BYTES, PRODUCT_IMAGE_MIME_ALLOWED, uploadProductImage } from "@/lib/api/products";
+import { useT } from "@/lib/hooks/useT";
 
-/** The server's refusal, word for word, so the local check reads the same. */
-export const PRODUCT_IMAGE_RULE_COPY = "Berkas harus JPG/PNG/WebP/GIF maksimal 10 MB";
+// The local file check reads like the server's refusal: t.products.image.rule.
 
 interface ProductImageUploadFieldProps {
   value: string;
@@ -27,10 +27,13 @@ interface ProductImageUploadFieldProps {
  * storage - accepted in Phase 1, a tenant-scoped ledger is the follow-up.
  */
 export default function ProductImageUploadField({ value, onChange, disabled, error }: ProductImageUploadFieldProps) {
+  const { t } = useT();
+  const text = t.products.image;
   const { getToken } = useAuth();
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
-  const [localError, setLocalError] = useState<string | null>(null);
+  // Our own message (by key, so it follows the language) or the API's.
+  const [localError, setLocalError] = useState<{ key: "rule" | "uploadFailed" } | { message: string } | null>(null);
   const [previewBroken, setPreviewBroken] = useState(false);
 
   const handleFile = async (file: File) => {
@@ -38,7 +41,7 @@ export default function ProductImageUploadField({ value, onChange, disabled, err
     // Checked locally first so the tenant is told before spending the upload;
     // the server checks again.
     if (!PRODUCT_IMAGE_MIME_ALLOWED.includes(file.type) || file.size > PRODUCT_IMAGE_MAX_BYTES) {
-      setLocalError(PRODUCT_IMAGE_RULE_COPY);
+      setLocalError({ key: "rule" });
       return;
     }
     setUploading(true);
@@ -48,20 +51,21 @@ export default function ProductImageUploadField({ value, onChange, disabled, err
       onChange(result.url);
       setPreviewBroken(false);
     } catch (e: any) {
-      setLocalError(e?.message || "Gagal mengunggah gambar");
+      setLocalError(e?.message ? { message: e.message } : { key: "uploadFailed" });
     } finally {
       setUploading(false);
       if (inputRef.current) inputRef.current.value = "";
     }
   };
 
-  const shownError = error ?? localError ?? undefined;
+  const localText = localError ? ("key" in localError ? text[localError.key] : localError.message) : undefined;
+  const shownError = error ?? localText;
 
   return (
     <div className="space-y-2">
       <label className="text-sm font-semibold text-gray-900">
-        Gambar produk
-        <span className="text-gray-400 font-normal ml-2 text-xs">(opsional)</span>
+        {text.label}
+        <span className="text-gray-400 font-normal ml-2 text-xs">{text.optional}</span>
       </label>
       <div className="flex items-start gap-3">
         <div className="flex h-24 w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-gray-200 bg-gray-50">
@@ -71,7 +75,7 @@ export default function ProductImageUploadField({ value, onChange, disabled, err
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={value}
-              alt="Pratinjau gambar produk"
+              alt={text.preview}
               className="h-full w-full object-cover"
               onError={() => setPreviewBroken(true)}
             />
@@ -104,17 +108,17 @@ export default function ProductImageUploadField({ value, onChange, disabled, err
               disabled={disabled || uploading}
               onClick={() => inputRef.current?.click()}
             >
-              {uploading ? "Mengunggah…" : "Unggah"}
+              {uploading ? text.uploading : text.upload}
             </AppButton>
             {value && !disabled && (
-              <IconButton size="small" onClick={() => onChange("")} aria-label="Hapus gambar">
+              <IconButton size="small" onClick={() => onChange("")} aria-label={text.remove}>
                 <X size={16} />
               </IconButton>
             )}
           </div>
           {!shownError && (
             <p className="text-xs text-gray-500">
-              Unggah gambar (JPG/PNG/WebP/GIF, maks 10 MB) atau tempel URL gambar publik.
+              {text.hint}
             </p>
           )}
         </div>

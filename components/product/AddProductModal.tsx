@@ -11,7 +11,9 @@ import {
     type ProductStatus,
     type ProductType,
 } from "@/lib/store/product";
-import { PRODUCT_TYPE_OPTIONS } from "@/lib/constants/product-type";
+import { productTypeOptions } from "@/lib/constants/product-type";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 import type { AddProductModalProps } from "@/lib/types/Products";
 import { useAuth } from "@/lib/context/AuthContext";
 import { useProductCategoryTree } from "@/lib/hooks/useProductCategories";
@@ -106,15 +108,9 @@ const API_FIELD_TO_FORM: Record<string, keyof ProductForm> = {
     variant_values: "metaRetailerId",
 };
 
-const BILLING_PERIOD_OPTIONS = (Object.keys(BILLING_PERIOD_LABELS) as BillingPeriod[]).map((value) => ({
-    value,
-    label: BILLING_PERIOD_LABELS[value],
-}));
-
-const PRODUCT_STATUS_OPTIONS = (Object.keys(PRODUCT_STATUS_LABELS) as ProductStatus[]).map((value) => ({
-    value,
-    label: PRODUCT_STATUS_LABELS[value],
-}));
+// The option VALUES; their labels come from t.products while rendering.
+const BILLING_PERIODS = Object.keys(BILLING_PERIOD_LABELS) as BillingPeriod[];
+const PRODUCT_STATUSES = Object.keys(PRODUCT_STATUS_LABELS) as ProductStatus[];
 
 // --- HELPER FUNCTIONS ---
 
@@ -149,6 +145,8 @@ const getSmartAbbreviation = (text: string) => {
 };
 
 export function AddProductModal({ open, onOpenChange, product = null, onSaved }: AddProductModalProps) {
+    const { t } = useT();
+    const text = t.products;
     const { postFormProduct, listProduct, updateFormProduct } = useGetProductStore();
     const { getToken } = useAuth();
     const [errors, setErrors] = useState<FormErrors>({});
@@ -273,32 +271,36 @@ export function AddProductModal({ open, onOpenChange, product = null, onSaved }:
     const categoryOptions = useMemo(() => {
         const flat = flattenTree(tree ?? []);
         const options: { value: string; label: string; disabled?: boolean }[] = [
-            { value: "", label: "Tanpa kategori" },
+            { value: "", label: text.form.noCategory },
             ...flat.map((node) => ({ value: node.id, label: node.label })),
         ];
         if (product?.category_id && !flat.some((node) => node.id === product.category_id)) {
             options.push({
                 value: product.category_id,
-                label: `${product.category?.name ?? "Kategori"} (tidak aktif)`,
+                label: formatText(text.form.inactiveCategory, {
+                    name: product.category?.name ?? text.form.categoryFallback,
+                }),
                 disabled: true,
             });
         }
         return options;
-    }, [tree, product]);
+    }, [tree, product, text]);
 
     // Satuan: every active unit with its precision; an archived unit still
     // assigned to the row being edited stays visible-as-is (disabled).
     const unitOptions = useMemo(() => {
         const units = unitsPage?.units ?? [];
         const options: { value: string; label: string; disabled?: boolean }[] = [
-            { value: "", label: "Tanpa satuan" },
-            ...units.map((u) => ({ value: u.id, label: `${u.name} (${u.precision} desimal)` })),
+            { value: "", label: text.form.noUnit },
+            ...units.map((u) => ({ value: u.id, label: formatText(text.form.unitOption, { name: u.name, precision: u.precision }) })),
         ];
         if (product?.unit_id && !units.some((u) => u.id === product.unit_id)) {
-            options.push({ value: product.unit_id, label: "Satuan tidak aktif", disabled: true });
+            options.push({ value: product.unit_id, label: text.form.inactiveUnit, disabled: true });
         }
         return options;
-    }, [unitsPage, product]);
+    }, [unitsPage, product, text]);
+    const billingPeriodOptions = BILLING_PERIODS.map((value) => ({ value, label: text.billingPeriods[value] }));
+    const statusOptions = PRODUCT_STATUSES.map((value) => ({ value, label: text.statuses[value] }));
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
         const { name, value } = e.target;
@@ -322,16 +324,17 @@ export function AddProductModal({ open, onOpenChange, product = null, onSaved }:
 
     const validate = (): FormErrors => {
         const next: FormErrors = {};
-        if (!formData.productName.trim()) next.productName = "Nama produk wajib diisi";
+        const errorText = text.form.errors;
+        if (!formData.productName.trim()) next.productName = errorText.nameRequired;
         const price = Number(digitsOnly(formData.price));
-        if (!formData.price || !(price >= 1)) next.price = "Harga minimal Rp 1";
+        if (!formData.price || !(price >= 1)) next.price = errorText.priceMin;
         if (formData.sku.length > PRODUCT_SKU_MAX_LENGTH) {
-            next.sku = `SKU maksimal ${PRODUCT_SKU_MAX_LENGTH} karakter`;
+            next.sku = formatText(errorText.skuMax, { max: PRODUCT_SKU_MAX_LENGTH });
         }
         if (formData.productType !== "subscription" && formData.billingPeriod) {
-            next.billingPeriod = "Periode tagihan hanya untuk produk langganan";
+            next.billingPeriod = errorText.billingOnlySubscription;
         }
-        if (formData.imageUrl.length > 1024) next.imageUrl = "URL gambar maksimal 1024 karakter";
+        if (formData.imageUrl.length > 1024) next.imageUrl = errorText.imageUrlMax;
         return next;
     };
 
@@ -387,7 +390,7 @@ export function AddProductModal({ open, onOpenChange, product = null, onSaved }:
         if (Object.keys(nextErrors).length > 0) setErrors((prev) => ({ ...prev, ...nextErrors }));
         if (Object.keys(nextCustom).length > 0) setCustomFieldErrors((prev) => ({ ...prev, ...nextCustom }));
         if (unrouted) {
-            notify.error(isEdit ? "Failed to Update" : "Failed to Save", { description: unrouted });
+            notify.error(isEdit ? text.form.updateFailed : text.form.saveFailed, { description: unrouted });
         }
     };
 
@@ -444,10 +447,8 @@ export function AddProductModal({ open, onOpenChange, product = null, onSaved }:
         setLoading(false);
 
         if (response.success) {
-            notify.success(isEdit ? "Product Updated" : "Product Saved", {
-                description: isEdit
-                    ? "Product details have been successfully updated."
-                    : "New product has been successfully created.",
+            notify.success(isEdit ? text.form.updated : text.form.saved, {
+                description: isEdit ? text.form.updatedDescription : text.form.savedDescription,
             });
             onSaved?.();
             onOpenChange(false);
@@ -455,7 +456,7 @@ export function AddProductModal({ open, onOpenChange, product = null, onSaved }:
             return;
         }
 
-        routeServerErrors(response.error || "An error occurred while saving the product.", response.details);
+        routeServerErrors(response.error || text.form.unknownError, response.details);
     };
 
     const [showCloseConfirmation, setShowCloseConfirmation] = useState(false);
@@ -490,17 +491,17 @@ export function AddProductModal({ open, onOpenChange, product = null, onSaved }:
                 ">
                     <div className="mt-2">
                         <h2 className="text-2xl font-semibold text-[#5479EE]">
-                            {isEdit ? "Update Product" : "Add Product"}
+                            {isEdit ? text.form.editTitle : text.form.addTitle}
                         </h2>
                     </div>
 
                     <div className="mt-6 space-y-6">
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                             <div className="space-y-2">
-                                <label className="text-sm font-semibold text-gray-900">Product Name</label>
+                                <label className="text-sm font-semibold text-gray-900">{text.form.name}</label>
                                 <AppInput
                                     name="productName"
-                                    placeholder="e.g., Aplikasi CRM Enterprise"
+                                    placeholder={text.form.namePlaceholder}
                                     value={formData.productName}
                                     onChange={handleChange}
                                     isBgWhite
@@ -510,11 +511,11 @@ export function AddProductModal({ open, onOpenChange, product = null, onSaved }:
                             </div>
 
                             <div className="space-y-2">
-                                <label className="text-sm font-semibold text-gray-900">Price (IDR)</label>
+                                <label className="text-sm font-semibold text-gray-900">{text.form.price}</label>
                                 <AppInput
                                     name="price"
                                     type="text"
-                                    placeholder="e.g., 10.000"
+                                    placeholder={text.form.pricePlaceholder}
                                     value={formData.price}
                                     onChange={handleChange}
                                     isBgWhite
@@ -527,16 +528,18 @@ export function AddProductModal({ open, onOpenChange, product = null, onSaved }:
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                             <div className="space-y-2">
                                 <label className="text-sm font-semibold text-gray-900">
-                                    SKU
+                                    {text.form.sku}
                                     <span className="text-gray-400 font-normal ml-2 text-xs">
-                                        (Example: {getSmartAbbreviation(formData.productName) || "HWG"}-{companyAcronym}-001)
+                                        {formatText(text.form.skuExample, {
+                                            example: `${getSmartAbbreviation(formData.productName) || "HWG"}-${companyAcronym}-001`,
+                                        })}
                                     </span>
                                 </label>
 
                                 <div className="relative">
                                     <AppInput
                                         name="sku"
-                                        placeholder="Auto-generated SKU"
+                                        placeholder={text.form.skuPlaceholder}
                                         value={formData.sku}
                                         onChange={handleChange}
                                         isBgWhite
@@ -548,7 +551,7 @@ export function AddProductModal({ open, onOpenChange, product = null, onSaved }:
                                         type="button"
                                         onClick={generateSKU}
                                         className="absolute right-3 top-3 text-gray-400 hover:text-[#5479EE] transition-colors"
-                                        title="Generate Smart SKU"
+                                        title={text.form.skuGenerate}
                                     >
                                         <RefreshCcw size={18} />
                                     </button>
@@ -556,7 +559,7 @@ export function AddProductModal({ open, onOpenChange, product = null, onSaved }:
                             </div>
 
                             <div className="space-y-2">
-                                <label className="text-sm font-semibold text-gray-900">Type</label>
+                                <label className="text-sm font-semibold text-gray-900">{text.form.type}</label>
                                 <AppSelect
                                     value={formData.productType}
                                     onChange={(e) => {
@@ -569,7 +572,7 @@ export function AddProductModal({ open, onOpenChange, product = null, onSaved }:
                                         }));
                                         setErrors((prev) => ({ ...prev, billingPeriod: undefined }));
                                     }}
-                                    options={PRODUCT_TYPE_OPTIONS}
+                                    options={productTypeOptions(text.types)}
                                     isBgWhite
                                     rounded="6px"
                                 />
@@ -578,10 +581,10 @@ export function AddProductModal({ open, onOpenChange, product = null, onSaved }:
 
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                             <div className="space-y-2">
-                                <label className="text-sm font-semibold text-gray-900">Kategori</label>
+                                <label className="text-sm font-semibold text-gray-900">{text.form.category}</label>
                                 <AppSelect
                                     value={formData.categoryId}
-                                    placeholder="Tanpa kategori"
+                                    placeholder={text.form.noCategory}
                                     onChange={(e) => {
                                         setFormData((p) => ({ ...p, categoryId: e.target.value as string }));
                                         setErrors((prev) => ({ ...prev, categoryId: undefined }));
@@ -596,12 +599,12 @@ export function AddProductModal({ open, onOpenChange, product = null, onSaved }:
 
                             <div className="space-y-2">
                                 <label className="text-sm font-semibold text-gray-900">
-                                    Satuan
-                                    <span className="text-gray-400 font-normal ml-2 text-xs">(menentukan desimal Qty di quotation)</span>
+                                    {text.form.unit}
+                                    <span className="text-gray-400 font-normal ml-2 text-xs">{text.form.unitHint}</span>
                                 </label>
                                 <AppSelect
                                     value={formData.unitId}
-                                    placeholder="Tanpa satuan"
+                                    placeholder={text.form.noUnit}
                                     onChange={(e) => {
                                         setFormData((p) => ({ ...p, unitId: e.target.value as string }));
                                         setErrors((prev) => ({ ...prev, unitId: undefined }));
@@ -618,13 +621,13 @@ export function AddProductModal({ open, onOpenChange, product = null, onSaved }:
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                             <div className="space-y-2">
                                 <label className="text-sm font-semibold text-gray-900">
-                                    Cost (IDR)
-                                    <span className="text-gray-400 font-normal ml-2 text-xs">(optional, internal)</span>
+                                    {text.form.cost}
+                                    <span className="text-gray-400 font-normal ml-2 text-xs">{text.form.costHint}</span>
                                 </label>
                                 <AppInput
                                     name="cost"
                                     type="text"
-                                    placeholder="e.g., 7.500"
+                                    placeholder={text.form.costPlaceholder}
                                     value={formData.cost}
                                     onChange={handleChange}
                                     isBgWhite
@@ -635,14 +638,14 @@ export function AddProductModal({ open, onOpenChange, product = null, onSaved }:
 
                             {isSubscription ? (
                                 <div className="space-y-2">
-                                    <label className="text-sm font-semibold text-gray-900">Billing Period</label>
+                                    <label className="text-sm font-semibold text-gray-900">{text.form.billingPeriod}</label>
                                     <AppSelect
                                         value={formData.billingPeriod}
-                                        placeholder="Pilih periode tagihan"
+                                        placeholder={text.form.billingPeriodPlaceholder}
                                         onChange={(e) =>
                                             setFormData((p) => ({ ...p, billingPeriod: e.target.value as BillingPeriod }))
                                         }
-                                        options={BILLING_PERIOD_OPTIONS}
+                                        options={billingPeriodOptions}
                                         isBgWhite
                                         rounded="6px"
                                         error={!!errors.billingPeriod}
@@ -651,13 +654,13 @@ export function AddProductModal({ open, onOpenChange, product = null, onSaved }:
                                 </div>
                             ) : isEdit ? (
                                 <div className="space-y-2">
-                                    <label className="text-sm font-semibold text-gray-900">Status</label>
+                                    <label className="text-sm font-semibold text-gray-900">{text.form.status}</label>
                                     <AppSelect
                                         value={formData.status}
                                         onChange={(e) =>
                                             setFormData((p) => ({ ...p, status: e.target.value as ProductStatus }))
                                         }
-                                        options={PRODUCT_STATUS_OPTIONS}
+                                        options={statusOptions}
                                         isBgWhite
                                         rounded="6px"
                                     />
@@ -668,13 +671,13 @@ export function AddProductModal({ open, onOpenChange, product = null, onSaved }:
                         {isSubscription && isEdit && (
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
                                 <div className="space-y-2">
-                                    <label className="text-sm font-semibold text-gray-900">Status</label>
+                                    <label className="text-sm font-semibold text-gray-900">{text.form.status}</label>
                                     <AppSelect
                                         value={formData.status}
                                         onChange={(e) =>
                                             setFormData((p) => ({ ...p, status: e.target.value as ProductStatus }))
                                         }
-                                        options={PRODUCT_STATUS_OPTIONS}
+                                        options={statusOptions}
                                         isBgWhite
                                         rounded="6px"
                                     />
@@ -686,10 +689,10 @@ export function AddProductModal({ open, onOpenChange, product = null, onSaved }:
                             a plain optional field with no sync behind it, and the
                             helper text says exactly that so nobody expects one. */}
                         <div className="space-y-2">
-                            <label className="text-sm font-semibold text-gray-900">Meta retailer ID</label>
+                            <label className="text-sm font-semibold text-gray-900">{text.form.metaRetailerId}</label>
                             <AppInput
                                 name="metaRetailerId"
-                                placeholder="ID produk di katalog Meta (opsional)"
+                                placeholder={text.form.metaPlaceholder}
                                 value={formData.metaRetailerId}
                                 onChange={(e) =>
                                     setFormData((p) => ({ ...p, metaRetailerId: e.target.value }))
@@ -699,8 +702,7 @@ export function AddProductModal({ open, onOpenChange, product = null, onSaved }:
                                 rounded="6px"
                                 error={!!errors.metaRetailerId}
                                 helperText={
-                                    errors.metaRetailerId ??
-                                    "Disimpan untuk dipakai nanti. Belum ada sinkronisasi katalog Meta di aplikasi ini."
+                                    errors.metaRetailerId ?? text.form.metaHint
                                 }
                             />
                         </div>
@@ -713,21 +715,20 @@ export function AddProductModal({ open, onOpenChange, product = null, onSaved }:
                             all (D1). */}
                         {isEdit && product?.parent_product_id && (
                             <div className="rounded-lg border bg-gray-50 p-3">
-                                <p className="text-xs font-medium text-gray-500">Varian dari</p>
+                                <p className="text-xs font-medium text-gray-500">{text.form.variantOf}</p>
                                 <div className="mt-1 flex flex-wrap items-center gap-1.5">
                                     <Link
                                         href={`/sales/product/${product.parent_product_id}`}
                                         className="text-sm font-medium text-[#5479EE] underline-offset-2 hover:underline"
                                     >
-                                        {product.parent?.product_name ?? "Produk induk"}
+                                        {product.parent?.product_name ?? text.form.parentFallback}
                                     </Link>
                                     {variantValueChips(product.variant_values).map((chip) => (
                                         <Chip key={chip.key} label={chip.label} size="small" variant="outlined" />
                                     ))}
                                 </div>
                                 <p className="mt-1 text-xs text-gray-500">
-                                    Produk induk tidak bisa diganti dari sini. Nilai varian diubah lewat halaman
-                                    produk induk.
+                                    {text.form.parentLocked}
                                 </p>
                             </div>
                         )}
@@ -740,7 +741,7 @@ export function AddProductModal({ open, onOpenChange, product = null, onSaved }:
                                 href={`/sales/product/${product.id}`}
                                 className="text-sm font-medium text-[#5479EE] underline-offset-2 hover:underline"
                             >
-                                Buka halaman produk - varian, isi paket dan konversi satuan &rsaquo;
+                                {text.form.openDetail}
                             </Link>
                         )}
 
@@ -755,10 +756,10 @@ export function AddProductModal({ open, onOpenChange, product = null, onSaved }:
                         />
 
                         <div className="space-y-2">
-                            <label className="text-sm font-semibold text-gray-900">Description</label>
+                            <label className="text-sm font-semibold text-gray-900">{text.form.description}</label>
                             <AppTextarea
                                 name="description"
-                                placeholder="Enter product description..."
+                                placeholder={text.form.descriptionPlaceholder}
                                 rows={6}
                                 value={formData.description}
                                 onChange={handleChange}
@@ -781,7 +782,7 @@ export function AddProductModal({ open, onOpenChange, product = null, onSaved }:
                             builtInValues={{ product_type: formData.productType, status: formData.status }}
                             showRequiredMarkers
                             errors={customFieldErrors}
-                            title="Atribut produk"
+                            title={text.form.attributes}
                         />
                     </div>
 
@@ -794,7 +795,7 @@ export function AddProductModal({ open, onOpenChange, product = null, onSaved }:
                                 onOpenChange(false);
                             }}
                         >
-                            Cancel
+                            {text.form.cancel}
                         </AppButton>
                         <AppButton
                             variantStyle="primary"
@@ -803,7 +804,7 @@ export function AddProductModal({ open, onOpenChange, product = null, onSaved }:
                             disabled={loading}
                             isLoading={loading}
                         >
-                            {isEdit ? "Update Product" : "Save Product"}
+                            {isEdit ? text.form.update : text.form.save}
                         </AppButton>
                     </div>
                 </DialogContent>
@@ -813,10 +814,10 @@ export function AddProductModal({ open, onOpenChange, product = null, onSaved }:
                 isOpen={showCloseConfirmation}
                 onClose={() => setShowCloseConfirmation(false)}
                 onConfirm={handleConfirmClose}
-                title="Are you sure?"
-                description="This will discard your current record."
-                confirmText="Discard record"
-                cancelText="Cancel"
+                title={text.form.discardTitle}
+                description={text.form.discardDescription}
+                confirmText={text.form.discardRecord}
+                cancelText={text.form.cancel}
                 variant="discard"
             />
         </>

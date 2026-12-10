@@ -153,14 +153,19 @@ describe("menu names", () => {
     expect(missing).toEqual([]);
   });
 
+  it("no English label is left over from a removed menu entry", () => {
+    const unused = Object.keys(DICTIONARIES.en.navLabels).filter((name) => !names.has(name));
+    expect(unused).toEqual([]);
+  });
+
   it("no Indonesian label is left over from a removed menu entry", () => {
     const unused = Object.keys(DICTIONARIES.id.navLabels).filter((name) => !names.has(name));
     expect(unused).toEqual([]);
   });
 
-  it("English keeps today's names; Indonesian translates", () => {
+  it("English names stay; Indonesian menu names get English; Indonesian translates", () => {
     expect(navLabel(DICTIONARIES.en, "Contacts")).toBe("Contacts");
-    expect(navLabel(DICTIONARIES.en, "Tahapan Penjualan")).toBe("Tahapan Penjualan");
+    expect(navLabel(DICTIONARIES.en, "Tahapan Penjualan")).toBe("Sales Stages");
     expect(navLabel(DICTIONARIES.id, "Contacts")).toBe("Kontak");
     expect(navLabel(DICTIONARIES.id, "Not In The List")).toBe("Not In The List");
     expect(navLabel(DICTIONARIES.id, "toString")).toBe("toString");

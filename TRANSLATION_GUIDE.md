@@ -218,18 +218,15 @@ These use `nav(name)` from `useT()`. Each menu name needs an entry in
 
 ---
 
-## 6. Texts that are Indonesian in production today
+## 6. English is always real English
 
 Some pages were written in Indonesian before the switch existed (for example,
-Tipe Pelanggan and Wilayah). Until the team decides otherwise, their English
-entry keeps the same Indonesian text, marked with a comment:
+Tipe Pelanggan and Wilayah). Since 2026-12-10 the team decided that `en.ts`
+always holds real English, even where production showed Indonesian before.
+Never copy Indonesian text into `en.ts`.
 
-```ts
-customerType: "Tipe Pelanggan", // PROD: Indonesian
-```
-
-This way nothing on screen changes while the switch is hidden. Write new text in
-English in `en.ts` and Indonesian in `id.ts` as normal.
+Menu names in `lib/config/settingsNav.ts` that are Indonesian (for example,
+"Tahapan Penjualan") get an English entry in `en.ts` → `navLabels`.
 
 ---
 

@@ -4,6 +4,7 @@ import { create } from "zustand";
 import api from "@/lib/utils/axiosClient";
 import type { CategoryBrief } from "@/lib/types/ProductCategory";
 import type { UnitBrief } from "@/lib/types/Unit";
+import { en } from "@/lib/constants/i18n/en";
 
 export interface ValidationItem {
   type: string;
@@ -24,23 +25,13 @@ export type BillingPeriod = "monthly" | "yearly";
 /** GET /products `status` query: the server defaults to `active`. */
 export type ProductStatusFilter = ProductStatus | "all";
 
-export const PRODUCT_TYPE_LABELS: Record<ProductType, string> = {
-  goods: "Barang",
-  service: "Jasa",
-  subscription: "Langganan",
-  bundle: "Paket",
-  digital: "Digital",
-};
+// English labels (the same as production today). A component shows
+// t.products.types / statuses / billingPeriods for the chosen language.
+export const PRODUCT_TYPE_LABELS: Record<ProductType, string> = en.products.types;
 
-export const PRODUCT_STATUS_LABELS: Record<ProductStatus, string> = {
-  active: "Aktif",
-  archived: "Diarsipkan",
-};
+export const PRODUCT_STATUS_LABELS: Record<ProductStatus, string> = en.products.statuses;
 
-export const BILLING_PERIOD_LABELS: Record<BillingPeriod, string> = {
-  monthly: "Bulanan",
-  yearly: "Tahunan",
-};
+export const BILLING_PERIOD_LABELS: Record<BillingPeriod, string> = en.products.billingPeriods;
 
 /**
  * GET /products query. `category_id` (server includes descendants) and

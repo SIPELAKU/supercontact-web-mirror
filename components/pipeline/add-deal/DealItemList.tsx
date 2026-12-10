@@ -5,7 +5,10 @@
 
 import { format } from "date-fns";
 import { AlertTriangle, PackagePlus, Pencil, Sparkles, Trash2 } from "lucide-react";
-import { ITEM_FIELD_LABELS, missingFields, type DealItemDraft, type DealItemErrors } from "./dealItems";
+import { missingFields, type DealItemDraft, type DealItemErrors } from "./dealItems";
+import { useT } from "@/lib/hooks/useT";
+import { dateFnsLocale } from "@/lib/utils/dateFnsLocale";
+import { formatText } from "@/lib/utils/language";
 
 type Props = {
   items: DealItemDraft[];
@@ -18,15 +21,14 @@ type Props = {
 };
 
 export function DealItemList({ items, serverErrors, highlightIncomplete, onEdit, onDelete }: Props) {
+  const { t, language } = useT();
+  const text = t.dealForm.list;
   if (items.length === 0) {
     return (
       <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-gray-300 px-6 py-10 text-center">
         <PackagePlus className="h-8 w-8 text-gray-300" />
-        <p className="text-sm font-medium text-gray-700">No products yet</p>
-        <p className="max-w-sm text-xs text-gray-500">
-          Add products from the AI recommendation or with + Add Product. Each product becomes its own card on the
-          pipeline.
-        </p>
+        <p className="text-sm font-medium text-gray-700">{text.emptyTitle}</p>
+        <p className="max-w-sm text-xs text-gray-500">{text.emptyDescription}</p>
       </div>
     );
   }
@@ -53,10 +55,12 @@ export function DealItemList({ items, serverErrors, highlightIncomplete, onEdit,
               type="button"
               onClick={() => onEdit(item.key)}
               className="min-w-0 flex-1 text-left"
-              aria-label={`Edit ${item.product_name || item.sku || `product ${index + 1}`}`}
+              aria-label={formatText(text.editItem, {
+                name: item.product_name || item.sku || formatText(text.productNumber, { count: index + 1 }),
+              })}
             >
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span className="text-sm font-semibold text-gray-900">{item.product_name || "Product"}</span>
+                <span className="text-sm font-semibold text-gray-900">{item.product_name || text.product}</span>
                 {item.sku && <span className="font-mono text-[11.5px] text-gray-500">{item.sku}</span>}
                 {item.reason && (
                   <span className="inline-flex items-center gap-1 rounded-full bg-[#EEF2FD] px-2 py-0.5 text-[11px] font-semibold text-[#3E63D8]">
@@ -71,15 +75,20 @@ export function DealItemList({ items, serverErrors, highlightIncomplete, onEdit,
                   <span>
                     {apiErrors.length > 0
                       ? apiErrors.join(" · ")
-                      : `Complete the data: ${missing.map((f) => ITEM_FIELD_LABELS[f]).join(", ")}`}
+                      : formatText(text.completeData, {
+                          fields: missing.map((f) => t.dealForm.itemFields[f]).join(", "),
+                        })}
                   </span>
                 </p>
               ) : (
                 <p className="mt-1 text-xs text-gray-600">
                   {[
                     item.deal_stage,
-                    `Qty ${item.quantity}`,
-                    item.expected_close_date && `Close ${format(item.expected_close_date, "dd MMM yyyy")}`,
+                    formatText(text.qty, { count: item.quantity }),
+                    item.expected_close_date &&
+                      formatText(text.close, {
+                        date: format(item.expected_close_date, "dd MMM yyyy", { locale: dateFnsLocale(language) }),
+                      }),
                     `${item.probability_of_close}%`,
                   ]
                     .filter(Boolean)
@@ -92,8 +101,8 @@ export function DealItemList({ items, serverErrors, highlightIncomplete, onEdit,
               <button
                 type="button"
                 onClick={() => onEdit(item.key)}
-                aria-label="Edit"
-                title={needsWork ? "Complete the data" : "Edit"}
+                aria-label={text.edit}
+                title={needsWork ? text.completeDataShort : text.edit}
                 className="grid h-8 w-8 place-items-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-700"
               >
                 <Pencil className="h-4 w-4" />
@@ -101,8 +110,8 @@ export function DealItemList({ items, serverErrors, highlightIncomplete, onEdit,
               <button
                 type="button"
                 onClick={() => onDelete(item.key)}
-                aria-label="Delete"
-                title="Delete"
+                aria-label={text.delete}
+                title={text.delete}
                 className="grid h-8 w-8 place-items-center rounded-lg text-gray-500 hover:bg-red-50 hover:text-red-600"
               >
                 <Trash2 className="h-4 w-4" />

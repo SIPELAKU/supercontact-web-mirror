@@ -1,6 +1,6 @@
 import { isSameDay, startOfDay } from "date-fns";
 
-export const PAST_CLOSE_DATE_MESSAGE = "Pick a close date from today onward";
+// The message for a past date is t.dealForm.errors.pastCloseDate.
 
 /**
  * An open deal's close date can't be set in the past: the earliest is today

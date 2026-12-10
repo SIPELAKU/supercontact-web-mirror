@@ -9,7 +9,8 @@ import {
   type CreatePipelinesBulkRequest,
   type CreatePipelinesBulkResult,
 } from "@/lib/api/pipelines";
-import { isCloseDateAllowed, PAST_CLOSE_DATE_MESSAGE } from "../dealCloseDate";
+import { isCloseDateAllowed } from "../dealCloseDate";
+import { en, type Dictionary } from "@/lib/constants/i18n/en";
 
 /** The API takes 1-50 items per save. */
 export const MAX_DEAL_ITEMS = 50;
@@ -49,14 +50,8 @@ export type DealItemField =
 
 export type DealItemErrors = Partial<Record<DealItemField | "notes", string>>;
 
-/** Labels for "still needs ..." on an item row. */
-export const ITEM_FIELD_LABELS: Record<DealItemField, string> = {
-  product_id: "Product",
-  deal_stage: "Deal Stage",
-  expected_close_date: "Expected Close Date",
-  quantity: "Quantity",
-  probability_of_close: "Probability",
-};
+/** Labels for "still needs ..." on an item row, in English (t.dealForm.itemFields per language). */
+export const ITEM_FIELD_LABELS: Record<DealItemField, string> = en.dealForm.itemFields;
 
 let keySeq = 0;
 export function newItemKey(): string {
@@ -85,19 +80,24 @@ export function emptyItem(product?: { product_id: string; sku: string; product_n
  * from the AI recommendation only has its product, so it starts with errors
  * here and its row asks for the rest.
  */
-export function validateItem(item: DealItemDraft, now: Date = new Date()): DealItemErrors {
+export function validateItem(
+  item: DealItemDraft,
+  now: Date = new Date(),
+  // t.dealForm.errors; English without it.
+  text: Dictionary["dealForm"]["errors"] = en.dealForm.errors,
+): DealItemErrors {
   const errs: DealItemErrors = {};
-  if (!item.product_id) errs.product_id = "Product is required";
-  if (!item.deal_stage) errs.deal_stage = "Deal stage is required";
-  if (!item.expected_close_date) errs.expected_close_date = "Expected close date is required";
+  if (!item.product_id) errs.product_id = text.product;
+  if (!item.deal_stage) errs.deal_stage = text.dealStage;
+  if (!item.expected_close_date) errs.expected_close_date = text.closeDate;
   // A new deal has no saved date, so any past day is refused (the calendar
   // already blocks it; this catches a dialog left open past midnight).
-  else if (!isCloseDateAllowed(item.expected_close_date, undefined, now)) errs.expected_close_date = PAST_CLOSE_DATE_MESSAGE;
+  else if (!isCloseDateAllowed(item.expected_close_date, undefined, now)) errs.expected_close_date = text.pastCloseDate;
   if (!item.quantity || item.quantity <= 0 || !Number.isInteger(item.quantity)) {
-    errs.quantity = "Quantity must be a whole number greater than 0";
+    errs.quantity = text.quantityWhole;
   }
   if (!item.probability_of_close || item.probability_of_close === "0") {
-    errs.probability_of_close = "Probability is required";
+    errs.probability_of_close = text.probability;
   }
   return errs;
 }

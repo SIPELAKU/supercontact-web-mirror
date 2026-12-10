@@ -22,6 +22,8 @@ import {
   type RecommendedProductsResponse,
 } from "@/lib/api/pipelines";
 import { parseLimit } from "./dealItems";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 type Props = {
   leadId: string;
@@ -31,39 +33,35 @@ type Props = {
   addDisabledReason?: string;
 };
 
-// What the recommendation service reads, in its own order.
-const THINKING_STEPS = [
-  "Reading this lead's profile and notes…",
-  "Checking recent chats with this contact…",
-  "Looking at deals won in similar companies…",
-  "Matching your product catalogue…",
-  "Ranking the best fits…",
-];
+// What the recommendation service reads, in its own order: t.dealForm.ai.steps.
 const STEP_MS = 1300;
 
-function useThinkingStep(active: boolean) {
+function useThinkingStep(active: boolean, steps: string[]) {
   const [step, setStep] = useState(0);
   useEffect(() => {
     if (!active) return;
     setStep(0);
-    const timer = window.setInterval(() => setStep((s) => Math.min(s + 1, THINKING_STEPS.length - 1)), STEP_MS);
+    const timer = window.setInterval(() => setStep((s) => Math.min(s + 1, steps.length - 1)), STEP_MS);
     return () => window.clearInterval(timer);
-  }, [active]);
-  return THINKING_STEPS[step];
+  }, [active, steps.length]);
+  return steps[step];
 }
 
 export function AiRecommendationButton({ leadId, isTaken, onAdd, addDisabledReason }: Props) {
+  const { t } = useT();
+  const text = t.dealForm.ai;
   const anchorRef = useRef<HTMLButtonElement>(null);
   const [open, setOpen] = useState(false);
   const [limitInput, setLimitInput] = useState(String(RECOMMENDATION_LIMIT.default));
   const [loading, setLoading] = useState(false);
-  const [failed, setFailed] = useState<string | null>(null);
+  // Which message to show (t.dealForm.ai), so it follows the language.
+  const [failed, setFailed] = useState<"notFound" | "loadFailed" | null>(null);
   const [result, setResult] = useState<RecommendedProductsResponse | null>(null);
   // Each answer gets a new key, so its cards rise in again.
   const [resultSeq, setResultSeq] = useState(0);
   // Answers for an older request (another lead, another number) are dropped.
   const requestSeq = useRef(0);
-  const thinking = useThinkingStep(loading);
+  const thinking = useThinkingStep(loading, text.steps);
 
   // Another lead = other suggestions.
   useEffect(() => {
@@ -91,8 +89,8 @@ export function AiRecommendationButton({ leadId, isTaken, onAdd, addDisabledReas
       const status = (err as { response?: { status?: number } })?.response?.status;
       setFailed(
         status === 404
-          ? "No recommendation for this lead (it may not be assigned to you)."
-          : "Couldn't load recommendations. You can still add products with + Add Product."
+          ? "notFound"
+          : "loadFailed"
       );
     } finally {
       if (seq === requestSeq.current) setLoading(false);
@@ -123,7 +121,7 @@ export function AiRecommendationButton({ leadId, isTaken, onAdd, addDisabledReas
         {/* A light sweeping over the button while the AI works. */}
         {loading && <span aria-hidden className="ai-shimmer pointer-events-none absolute inset-0 mix-blend-overlay" />}
         <Sparkles size={16} className={loading ? "animate-pulse" : undefined} />
-        AI Recommendation Product
+        {text.button}
         <ChevronDown size={16} className={`transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
 
@@ -157,7 +155,7 @@ export function AiRecommendationButton({ leadId, isTaken, onAdd, addDisabledReas
             }}
           >
             <label className="flex-1">
-              <span className="mb-1 block text-xs font-medium text-gray-600">Number of recommendations</span>
+              <span className="mb-1 block text-xs font-medium text-gray-600">{text.count}</span>
               <input
                 type="number"
                 inputMode="numeric"
@@ -173,8 +171,8 @@ export function AiRecommendationButton({ leadId, isTaken, onAdd, addDisabledReas
             </label>
             <button
               type="submit"
-              aria-label="Get recommendations"
-              title="Get recommendations"
+              aria-label={text.get}
+              title={text.get}
               disabled={!limit || loading}
               className="ai-gradient grid h-10 w-10 shrink-0 place-items-center rounded-lg text-white shadow-sm transition-[filter] hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
             >
@@ -182,7 +180,7 @@ export function AiRecommendationButton({ leadId, isTaken, onAdd, addDisabledReas
             </button>
           </form>
           <p className={`text-[11.5px] ${limit ? "text-gray-400" : "text-red-500"}`}>
-            Enter a whole number from {RECOMMENDATION_LIMIT.min} to {RECOMMENDATION_LIMIT.max}.
+            {formatText(text.countHint, { min: RECOMMENDATION_LIMIT.min, max: RECOMMENDATION_LIMIT.max })}
           </p>
 
           <div className="border-t border-gray-100 pt-3">
@@ -190,29 +188,24 @@ export function AiRecommendationButton({ leadId, isTaken, onAdd, addDisabledReas
               <ThinkingPanel status={thinking} cards={Math.min(limit ?? 3, 3)} />
             ) : failed ? (
               <div className="space-y-2 text-sm text-gray-600">
-                <p>{failed}</p>
+                <p>{text[failed]}</p>
                 <button type="button" onClick={() => run()} className="font-semibold text-[#5479EE] hover:underline">
-                  Try again
+                  {text.tryAgain}
                 </button>
               </div>
             ) : result && items.length === 0 ? (
-              <p className="text-sm text-gray-600">
-                No recommendation for this lead yet. Add products with + Add Product.
-              </p>
+              <p className="text-sm text-gray-600">{text.empty}</p>
             ) : result ? (
               <div className="space-y-2">
                 {byAi ? (
                   <p className="flex items-center gap-1.5 text-xs font-semibold">
                     <Sparkles size={14} className="text-brand" />
-                    <span className="ai-gradient-text">AI picks for this lead</span>
+                    <span className="ai-gradient-text">{text.aiPicks}</span>
                   </p>
                 ) : (
                   <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
                     <Info className="mt-px h-3.5 w-3.5 shrink-0" />
-                    <span>
-                      AI is unavailable right now, so these are ranked from your sales history and catalogue. Use
-                      Refresh to try the AI again.
-                    </span>
+                    <span>{text.aiUnavailable}</span>
                   </div>
                 )}
                 <ul key={resultSeq} className="max-h-80 space-y-2 overflow-y-auto pr-0.5">
@@ -239,7 +232,7 @@ export function AiRecommendationButton({ leadId, isTaken, onAdd, addDisabledReas
                           type="button"
                           onClick={() => onAdd(rec)}
                           disabled={taken || blocked}
-                          title={taken ? "Already on the list" : blocked ? addDisabledReason : "Add to the deal"}
+                          title={taken ? text.onList : blocked ? addDisabledReason : text.addToDeal}
                           className={`inline-flex shrink-0 items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
                             taken
                               ? "cursor-default bg-green-50 text-green-700"
@@ -247,7 +240,7 @@ export function AiRecommendationButton({ leadId, isTaken, onAdd, addDisabledReas
                           }`}
                         >
                           {taken ? <Check size={14} /> : <Plus size={14} />}
-                          {taken ? "Added" : "Add"}
+                          {taken ? text.added : text.add}
                         </button>
                       </li>
                     );
@@ -261,17 +254,17 @@ export function AiRecommendationButton({ leadId, isTaken, onAdd, addDisabledReas
             <div className="flex items-center justify-between gap-2 border-t border-gray-100 pt-3 text-[11.5px] text-gray-500">
               <span>
                 {byAi
-                  ? "Ranked by AI from this lead's profile and your sales history."
-                  : "Ranked by rules: no AI this time."}
+                  ? text.rankedByAi
+                  : text.rankedByRules}
               </span>
               <button
                 type="button"
                 onClick={() => run(true)}
                 disabled={!limit}
                 className="inline-flex shrink-0 items-center gap-1 font-semibold text-[#5479EE] hover:underline disabled:opacity-50"
-                title="Recalculate (ignores the saved result)"
+                title={text.refreshHint}
               >
-                <RotateCw size={12} /> Refresh
+                <RotateCw size={12} /> {text.refresh}
               </button>
             </div>
           )}
@@ -283,6 +276,7 @@ export function AiRecommendationButton({ leadId, isTaken, onAdd, addDisabledReas
 
 /** "The AI is working": spinning ring, the current step, shimmering cards. */
 function ThinkingPanel({ status, cards }: { status: string; cards: number }) {
+  const { t } = useT();
   return (
     <div className="space-y-3" aria-busy="true">
       <div className="flex items-center gap-3">
@@ -293,7 +287,7 @@ function ThinkingPanel({ status, cards }: { status: string; cards: number }) {
           </span>
         </span>
         <div className="min-w-0">
-          <p className="ai-gradient-text text-sm font-semibold">AI is finding the best products…</p>
+          <p className="ai-gradient-text text-sm font-semibold">{t.dealForm.ai.thinking}</p>
           {/* Re-keyed so each new step fades in; read out for screen readers. */}
           <p key={status} className="ai-rise text-xs text-gray-500" aria-live="polite">
             {status}

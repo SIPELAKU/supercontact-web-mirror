@@ -12,9 +12,11 @@ import type { DealForm, reqBody } from "@/lib/store/pipeline";
 import { useGetPipelineStore } from "@/lib/store/pipeline";
 import { AddDealModalProps } from "@/lib/types/Pipeline";
 import { useAuth } from "@/lib/context/AuthContext";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { canAssignDeals } from "./dealAssignment";
-import { isCloseDateAllowed, PAST_CLOSE_DATE_MESSAGE } from "./dealCloseDate";
+import { isCloseDateAllowed } from "./dealCloseDate";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 import { AppInput } from "../ui/app-input";
 import { AppDatePicker } from "../ui/app-datepicker";
 import { AppTextarea } from "../ui/app-textarea";
@@ -44,6 +46,14 @@ const EMPTY_FORM: DealForm = {
 
 export function AddDealModal({ open, onOpenChange }: AddDealModalProps) {
   type FormErrors = Partial<Record<keyof reqBody, string>>;
+  const { t } = useT();
+  const text = t.dealForm;
+  const f = text.fields;
+  const ph = text.placeholders;
+  // Read by the load effect without re-running it (and refetching the deal)
+  // when the language changes.
+  const updateTextRef = useRef(text.update);
+  updateTextRef.current = text.update;
   const { listPipeline, id, setEditId, updateFormPipeline, setStage } = useGetPipelineStore();
   // The company's active stages, for the Deal Stage picker.
   const { data: stagesData } = usePipelineStages(false);
@@ -142,7 +152,7 @@ export function AddDealModal({ open, onOpenChange }: AddDealModalProps) {
         // edit, so close instead of showing an empty Update form.
         const status = (err as { response?: { status?: number } })?.response?.status;
         notify.error(
-          status === 404 ? "Deal not found or you no longer have access" : "Failed to load latest deal details."
+          status === 404 ? updateTextRef.current.notFound : updateTextRef.current.loadFailed
         );
         onOpenChange(false);
         setEditId("");
@@ -169,30 +179,30 @@ export function AddDealModal({ open, onOpenChange }: AddDealModalProps) {
     const errs: FormErrors = {};
 
     if (!data.assigned_to) {
-      errs.assigned_to = "Assign To is required";
+      errs.assigned_to = text.errors.assignTo;
     }
 
     if (!data.deal_stage) {
-      errs.deal_stage = "Deal stage is required";
+      errs.deal_stage = text.errors.dealStage;
     }
 
     if (!data.expected_close_date) {
-      errs.expected_close_date = "Expected close date is required";
+      errs.expected_close_date = text.errors.closeDate;
     } else if (!isCloseDateAllowed(data.expected_close_date, savedCloseDate)) {
       // The calendar already blocks past days; this catches a modal left
       // open past midnight.
-      errs.expected_close_date = PAST_CLOSE_DATE_MESSAGE;
+      errs.expected_close_date = text.errors.pastCloseDate;
     }
 
     if (!data.quantity || data.quantity <= 0) {
-      errs.quantity = "Quantity must be greater than 0";
+      errs.quantity = text.errors.quantity;
     }
 
     if (
       !data.probability_of_close ||
       data.probability_of_close === "0"
     ) {
-      errs.probability_of_close = "Probability is required";
+      errs.probability_of_close = text.errors.probability;
     }
 
     return errs;
@@ -235,7 +245,7 @@ export function AddDealModal({ open, onOpenChange }: AddDealModalProps) {
     const response = await updateFormPipeline(body, id)
 
     if (response.success) {
-      notify.success("Pipeline updated successfully!");
+      notify.success(text.update.success);
       setTimeout(() => (
         onOpenChange(false)
       ), 500)
@@ -248,9 +258,9 @@ export function AddDealModal({ open, onOpenChange }: AddDealModalProps) {
       // Show error notification
       const errorMessage = typeof response.error === 'string'
         ? response.error
-        : (response.error as any)?.message || "An error occurred";
+        : (response.error as any)?.message || text.update.unknownError;
 
-      notify.error("Failed to update pipeline", {
+      notify.error(text.update.failed, {
         description: errorMessage
       });
 
@@ -293,13 +303,13 @@ export function AddDealModal({ open, onOpenChange }: AddDealModalProps) {
         >
           <div className="mt-2">
             <h2 className="text-2xl font-semibold text-[#5479EE]">
-              Update Pipeline
+              {text.update.title}
             </h2>
             {isClosedDeal && !isInitialLoading && (
               <div className="mt-3 flex items-start gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm text-gray-600">
                 <Lock className="mt-0.5 h-4 w-4 shrink-0 text-gray-400" />
                 <span>
-                  This deal is closed ({deal?.deal_stage}). You can view it, but it can no longer be edited or moved.
+                  {formatText(text.update.closedNotice, { stage: deal?.deal_stage ?? "" })}
                 </span>
               </div>
             )}
@@ -313,32 +323,32 @@ export function AddDealModal({ open, onOpenChange }: AddDealModalProps) {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
 
                   <div>
-                    <FieldLabel required>SKU</FieldLabel>
+                    <FieldLabel required>{f.sku}</FieldLabel>
                     <LockedField value={dealSku} />
                   </div>
 
                   <div>
-                    <FieldLabel>Product Name</FieldLabel>
+                    <FieldLabel>{f.productName}</FieldLabel>
                     <LockedField
-                      placeholder="Product name will appear here"
+                      placeholder={ph.productName}
                       value={dealProductName}
                     />
                   </div>
 
                   <div>
-                    <FieldLabel required>Client/Account</FieldLabel>
+                    <FieldLabel required>{f.client}</FieldLabel>
                     <LockedField value={dealClientName} />
                   </div>
 
                   <div>
-                    <FieldLabel required>Assign To</FieldLabel>
+                    <FieldLabel required>{f.assignTo}</FieldLabel>
                     {/* Locked (by role, or a closed deal): the same disabled input
                         as Product Name and Client/Account, not a greyed-out dropdown. */}
                     {!canAssign || isClosedDeal ? (
                       <LockedField
                         value={persistedAssignee?.label || ""}
                         error={Boolean(errors.assigned_to)}
-                        helperText={errors.assigned_to || (!canAssign && !isClosedDeal ? "Only an Admin or Manager can change the assignee" : undefined)}
+                        helperText={errors.assigned_to || (!canAssign && !isClosedDeal ? text.onlyAdminAssigns : undefined)}
                       />
                     ) : (
                       <DealAssigneePicker
@@ -354,7 +364,7 @@ export function AddDealModal({ open, onOpenChange }: AddDealModalProps) {
                   </div>
 
                   <div>
-                    <FieldLabel required>Deal Stage</FieldLabel>
+                    <FieldLabel required>{f.dealStage}</FieldLabel>
                     {isClosedDeal ? (
                       <LockedField
                         value={formData.deal_stage}
@@ -364,7 +374,7 @@ export function AddDealModal({ open, onOpenChange }: AddDealModalProps) {
                         value={formData.deal_stage}
                         onChange={(e) => setFormData({ ...formData, deal_stage: e.target.value as string })}
                         options={stageOptions}
-                        placeholder="Select Deal Stage"
+                        placeholder={ph.dealStage}
                         isBgWhite
                         height="48px"
                         rounded="8px"
@@ -375,7 +385,7 @@ export function AddDealModal({ open, onOpenChange }: AddDealModalProps) {
                   </div>
 
                   <div>
-                    <FieldLabel required>Expected Close Date</FieldLabel>
+                    <FieldLabel required>{f.closeDate}</FieldLabel>
                     {isClosedDeal ? (
                       <LockedField
                         value={formData.expected_close_date ? format(formData.expected_close_date, "dd MMM yyyy") : ""}
@@ -387,7 +397,7 @@ export function AddDealModal({ open, onOpenChange }: AddDealModalProps) {
                           if (Array.isArray(value)) return;
                           setFormData({ ...formData, expected_close_date: value ?? undefined });
                         }}
-                        placeholder="Select close date"
+                        placeholder={ph.closeDate}
                         // No past dates on an open deal.
                         minDate={startOfToday()}
                         isBgWhite
@@ -398,7 +408,7 @@ export function AddDealModal({ open, onOpenChange }: AddDealModalProps) {
                   </div>
 
                   <div>
-                    <FieldLabel required>Quantity</FieldLabel>
+                    <FieldLabel required>{f.quantity}</FieldLabel>
                     {isClosedDeal ? (
                       <LockedField value={String(formData.quantity)} />
                     ) : (
@@ -419,7 +429,7 @@ export function AddDealModal({ open, onOpenChange }: AddDealModalProps) {
                   </div>
 
                   <div>
-                    <FieldLabel required>Probability of Close Won (%)</FieldLabel>
+                    <FieldLabel required>{f.probability}</FieldLabel>
                     {isClosedDeal ? (
                       <LockedField value={`${formData.probability_of_close}%`} />
                     ) : (
@@ -441,7 +451,7 @@ export function AddDealModal({ open, onOpenChange }: AddDealModalProps) {
                 </div>
 
                 <div className="space-y-2">
-                  <Label className="text-sm font-medium text-gray-700">Notes</Label>
+                  <Label className="text-sm font-medium text-gray-700">{f.notes}</Label>
                   {/* Notes are read-only on update, so an empty box shows no
                       "add notes" prompt that suggests it can be typed in. */}
                   <AppTextarea
@@ -461,7 +471,7 @@ export function AddDealModal({ open, onOpenChange }: AddDealModalProps) {
                 color="gray"
                 onClick={handleConfirmClose}
               >
-                Cancel
+                {text.cancel}
               </AppButton>
 
               <AppButton
@@ -471,7 +481,7 @@ export function AddDealModal({ open, onOpenChange }: AddDealModalProps) {
                 isLoading={isSubmitting}
                 disabled={isInitialLoading || isClosedDeal}
               >
-                Update Deal
+                {text.update.submit}
               </AppButton>
             </div>
           </form>
@@ -482,10 +492,10 @@ export function AddDealModal({ open, onOpenChange }: AddDealModalProps) {
         isOpen={showCloseConfirmation}
         onClose={() => setShowCloseConfirmation(false)}
         onConfirm={handleConfirmClose}
-        title="Are you sure?"
-        description="This will discard your current record."
-        confirmText="Discard record"
-        cancelText="Cancel"
+        title={text.discardTitle}
+        description={text.update.discardDescription}
+        confirmText={text.discardRecord}
+        cancelText={text.cancel}
         variant="discard"
       />
 
@@ -496,10 +506,10 @@ export function AddDealModal({ open, onOpenChange }: AddDealModalProps) {
           setShowCloseConfirm(false);
           submitDeal();
         }}
-        title={`Save this deal as ${formData.deal_stage}?`}
-        description="A Won or Lost deal is final: it can't be moved back to another stage or edited afterwards."
-        confirmText="Yes, save it"
-        cancelText="Cancel"
+        title={formatText(text.closedTitle, { stage: formData.deal_stage })}
+        description={text.closedDescription}
+        confirmText={text.update.closedConfirm}
+        cancelText={text.cancel}
         variant="warning"
       />
     </>
@@ -509,9 +519,10 @@ export function AddDealModal({ open, onOpenChange }: AddDealModalProps) {
 // Stand-in with the form's own shape (8 fields in two columns, then Notes), so
 // nothing jumps when the data lands.
 function DealFormSkeleton() {
+  const { t } = useT();
   return (
     <div className="space-y-8 animate-pulse" aria-busy="true">
-      <span className="sr-only">Loading deal...</span>
+      <span className="sr-only">{t.dealForm.update.loading}</span>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
         {Array.from({ length: 8 }).map((_, i) => (
           <div key={i} className="space-y-2">

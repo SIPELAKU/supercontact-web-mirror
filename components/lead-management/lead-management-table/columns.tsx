@@ -8,6 +8,10 @@ import { format } from "date-fns";
 import { Globe } from "lucide-react";
 import Image from "next/image";
 import * as React from "react";
+import type { Dictionary } from "@/lib/constants/i18n/en";
+import type { Language } from "@/lib/constants/i18n";
+import { dateFnsLocale } from "@/lib/utils/dateFnsLocale";
+import { labelOf } from "../leadOptions";
 
 // Status badge colors
 const statusColors: Record<LeadStatus, string> = {
@@ -32,16 +36,22 @@ import { MRT_ColumnDef } from "@/components/ui/super-table";
 export const LEAD_STATUSES: LeadStatus[] = ['New', 'Contacted', 'Qualified', 'Unqualified'];
 export const LEAD_SOURCES: LeadSource[] = ['Web Form', 'WhatsApp', 'Manual Entry'];
 
-export const leadColumns: MRT_ColumnDef<Lead>[] = [
+// The header texts, the status/source labels and the date follow the app
+// language; the cell VALUE stays the stored one, so the filters and the Kanban
+// filter parsing keep comparing API values.
+export const leadColumns = (
+  text: Dictionary["leads"],
+  language: Language,
+): MRT_ColumnDef<Lead>[] => [
   {
     accessorFn: (row) => row.contact?.name ?? "",
     id: "lead_name",
-    header: "Lead Name",
+    header: text.columns.name,
     Cell: ({ row }) => <span className="text-black font-medium">{row.original.contact?.name ?? "—"}</span>,
   },
   {
     accessorKey: "lead_status",
-    header: "Status",
+    header: text.columns.status,
     Cell: ({ cell }) => (
       <span
         className={cn(
@@ -49,17 +59,17 @@ export const leadColumns: MRT_ColumnDef<Lead>[] = [
           statusColors[cell.getValue<LeadStatus>()]
         )}
       >
-        {cell.getValue<string>()}
+        {labelOf(text.statuses, cell.getValue<string>())}
       </span>
     ),
   },
   {
     accessorKey: "lead_source",
-    header: "Source",
+    header: text.columns.source,
     Cell: ({ cell }) => (
       <div className="flex items-center gap-2 text-black whitespace-nowrap">
         {sourceIcon[cell.getValue<LeadSource>()]}
-        <span>{cell.getValue<string>()}</span>
+        <span>{labelOf(text.sources, cell.getValue<string>())}</span>
       </div>
     ),
   },
@@ -70,7 +80,7 @@ export const leadColumns: MRT_ColumnDef<Lead>[] = [
     // Blank for every lead written before the channel existed.
     accessorFn: (row) => row.sales_channel?.name ?? "",
     id: "sales_channel",
-    header: "Kanal",
+    header: text.columns.channel,
     Cell: ({ row }) => (
       <span className="text-[#6B7280] whitespace-nowrap">
         {row.original.sales_channel?.name ?? "—"}
@@ -80,9 +90,9 @@ export const leadColumns: MRT_ColumnDef<Lead>[] = [
   {
     accessorFn: (row) => row.user?.fullname ?? "",
     id: "user",
-    header: "Assigned To",
+    header: text.columns.assignedTo,
     Cell: ({ row }) => (
-      <span className="text-[#6B7280]">{row.original.user?.fullname ?? "Unassigned"}</span>
+      <span className="text-[#6B7280]">{row.original.user?.fullname ?? text.unassigned}</span>
     ),
   },
   {
@@ -92,7 +102,7 @@ export const leadColumns: MRT_ColumnDef<Lead>[] = [
       return new Date(dateStr);
     },
     id: "last_contacted",
-    header: "Last Contacted",
+    header: text.columns.lastContacted,
     filterVariant: 'date-range',
     filterFn: 'betweenInclusive',
     enableColumnFilter: true,
@@ -103,7 +113,7 @@ export const leadColumns: MRT_ColumnDef<Lead>[] = [
       try {
         return (
           <span className="text-[#6B7280] whitespace-nowrap">
-            {format(val, "dd MMM yyyy 'at' HH:mm")}
+            {format(val, text.lastContactedFormat, { locale: dateFnsLocale(language) })}
           </span>
         );
       } catch (error) {

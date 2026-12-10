@@ -5,6 +5,8 @@ import { AppInput } from "@/components/ui/app-input";
 import { User } from "@/lib/api";
 import { useDebounce } from "@/lib/hooks/useDebounce";
 import { useUsers } from "@/lib/hooks/useUsers";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 /** How many people the dropdown lists, before and while typing. */
 const LIST_SIZE = 5;
@@ -33,6 +35,8 @@ export function LeadAssigneePicker({
   error?: boolean;
   helperText?: string;
 }) {
+  const { t } = useT();
+  const text = t.leads.assignee;
   const [open, setOpen] = useState(false);
   // What was typed since the field got focus. The current assignee's name in
   // the field is not a search: focusing it still lists everyone.
@@ -47,7 +51,7 @@ export function LeadAssigneePicker({
     <>
       <AppInput
         type="text"
-        placeholder="Search and select user"
+        placeholder={text.placeholder}
         value={name}
         onChange={(e) => {
           setQuery(e.target.value);
@@ -69,10 +73,10 @@ export function LeadAssigneePicker({
       {open && (
         <div className="absolute z-50 w-full mt-1 bg-white border border-gray-200 rounded-lg shadow-lg max-h-60 overflow-y-auto">
           {isLoading ? (
-            <div className="px-4 py-3 text-gray-500 text-center">Loading users...</div>
+            <div className="px-4 py-3 text-gray-500 text-center">{text.loading}</div>
           ) : loadError ? (
             <div className="px-4 py-3 text-red-500 text-center">
-              Error loading users: {loadError.message}
+              {formatText(text.loadFailed, { message: loadError.message })}
             </div>
           ) : users.length > 0 ? (
             users.map((user) => (
@@ -94,7 +98,7 @@ export function LeadAssigneePicker({
               </div>
             ))
           ) : (
-            <div className="px-4 py-3 text-gray-500 text-center">No users found</div>
+            <div className="px-4 py-3 text-gray-500 text-center">{text.empty}</div>
           )}
         </div>
       )}

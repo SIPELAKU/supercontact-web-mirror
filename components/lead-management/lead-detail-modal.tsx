@@ -13,21 +13,24 @@ import { AppInput } from "@/components/ui/app-input";
 import { AppSelect } from "@/components/ui/app-select";
 import { AppTextarea } from "@/components/ui/app-textarea";
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { logger } from "../../lib/utils/logger";
 import { notify } from "@/lib/notifications";
 import { useAuth } from "@/lib/context/AuthContext";
-import { LockedContactField, LOCKED_FIELD_LABELS } from "./LockedContactField";
+import { LockedContactField } from "./LockedContactField";
 import { LeadAssigneePicker } from "./LeadAssigneePicker";
 import { useActiveSalesChannels } from "@/lib/hooks/useCommercialContext";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
+import {
+  companySizeOptions,
+  industryOptions,
+  leadSourceOptions,
+  leadStatusOptions,
+  leadTagOptions,
+  type LeadFormErrorKey,
+} from "./leadOptions";
 
-//export type LeadStatus = "New" | "Contacted" | "Qualified" | "Proposal" | "Closed - Won" | "Closed - Lost";
-export const leadStatusOptions = [
-  { value: "New", label: "New", bgColor: "bg-[#E8F0FF]", textColor: "text-blue-700" },
-  { value: "Contacted", label: "Contacted", bgColor: "bg-[#FFF0E8]", textColor: "text-orange-700" },
-  { value: "Qualified", label: "Qualified", bgColor: "bg-[#F3EEFF]", textColor: "text-purple-700" },
-  { value: "Unqualified", label: "Unqualified", bgColor: "bg-[#FFE8E8]", textColor: "text-red-700" },
-];
 // const statusColors: Record<LeadStatus, string> = {
 //   "New": "bg-[#EBEBEB] text-[#617589]",
 //   "Contacted": "bg-[#E8F4FD] text-[#2980B9]",
@@ -36,13 +39,6 @@ export const leadStatusOptions = [
 //   "Closed - Won": "bg-[#EDFDEC] text-[#5BC557]",
 //   "Closed - Lost": "bg-[#FCE8E8] text-[#C0392B]",
 // };
-// Tag options with colors
-export const tagOptions = [
-  { value: "Urgent", label: "Urgent", bgColor: "bg-[#FFF0E8]", textColor: "text-orange-700" },
-  { value: "Renewal", label: "Renewal", bgColor: "bg-[#FFE8F0]", textColor: "text-pink-700" },
-  { value: "High Value", label: "High Value", bgColor: "bg-[#F0E8FF]", textColor: "text-purple-700" },
-  { value: "Trial User", label: "Trial User", bgColor: "bg-[#F3F4F6]", textColor: "text-gray-700" },
-];
 
 interface LeadDetailModalProps {
   open: boolean;
@@ -69,8 +65,15 @@ interface FormData {
 
 export default function LeadDetailModal({ open, onOpenChange, lead }: LeadDetailModalProps) {
   const { getToken } = useAuth();
+  const { t } = useT();
+  const text = t.leads;
+  // Memoised: SelectDealStage re-reads its selection whenever `data` changes.
+  const statusOptions = useMemo(() => leadStatusOptions(text), [text]);
+  const tagOptions = useMemo(() => leadTagOptions(text), [text]);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  // Message keys, not texts: an error on screen follows a language switch.
+  const [errors, setErrors] = useState<Record<string, LeadFormErrorKey>>({});
+  const errorText = (field: string) => (errors[field] ? text.form.errors[errors[field]] : undefined);
   const [selectedUserId, setSelectedUserId] = useState<string>("");
   const [assignedToName, setAssignedToName] = useState<string>("");
   const queryClient = useQueryClient();
@@ -144,16 +147,16 @@ export default function LeadDetailModal({ open, onOpenChange, lead }: LeadDetail
   };
 
   const validateForm = () => {
-    const newErrors: Record<string, string> = {};
+    const newErrors: Record<string, LeadFormErrorKey> = {};
     // Name, email, phone and company are the contact's own and read-only
     // here (BO request 2026-11-04), so they are not validated.
-    if (!form.industry) newErrors.industry = "Industry is required";
-    if (!form.companySize) newErrors.companySize = "Company size is required";
-    if (!form.officeLocation.trim()) newErrors.officeLocation = "Office location is required";
-    if (!form.leadStatus) newErrors.leadStatus = "Lead status is required";
-    if (!form.leadSource) newErrors.leadSource = "Lead source is required";
-    if (!form.assignedTo) newErrors.assignedTo = "Please assign this lead to a user";
-    if (!form.tag) newErrors.tag = "Tag is required";
+    if (!form.industry) newErrors.industry = "industry";
+    if (!form.companySize) newErrors.companySize = "companySize";
+    if (!form.officeLocation.trim()) newErrors.officeLocation = "officeLocation";
+    if (!form.leadStatus) newErrors.leadStatus = "leadStatus";
+    if (!form.leadSource) newErrors.leadSource = "leadSource";
+    if (!form.assignedTo) newErrors.assignedTo = "assignedTo";
+    if (!form.tag) newErrors.tag = "tag";
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -193,7 +196,7 @@ export default function LeadDetailModal({ open, onOpenChange, lead }: LeadDetail
 
       // Validate required fields
       if (!updateData.industry || !updateData.company_size || !updateData.lead_status || !updateData.lead_source) {
-        throw new Error("Please fill in all required fields");
+        throw new Error(text.form.errors.required);
       }
 
       logger.info("Updating lead", { leadId: lead.id, updateData });
@@ -209,7 +212,7 @@ export default function LeadDetailModal({ open, onOpenChange, lead }: LeadDetail
       logger.info("Lead updated successfully!", { leadId: lead.id });
 
       // Show success message
-      notify.success("Lead updated successfully!");
+      notify.success(text.form.updated);
     } catch (error: any) {
       logger.error("Error updating lead", {
         leadId: lead.id,
@@ -229,8 +232,8 @@ export default function LeadDetailModal({ open, onOpenChange, lead }: LeadDetail
 
       // Show more specific error message
       const errorMessage = error.message === "UNAUTHORIZED"
-        ? "Session expired. Please login again."
-        : `Failed to update lead: ${error.message}`;
+        ? text.form.sessionExpired
+        : formatText(text.form.updateFailed, { message: error.message });
 
       notify.error(errorMessage);
     } finally {
@@ -255,7 +258,7 @@ export default function LeadDetailModal({ open, onOpenChange, lead }: LeadDetail
         >
           <div className="mt-2">
             <h2 className="text-2xl font-semibold text-[#5479EE]">
-              Detail Lead
+              {text.form.detailTitle}
             </h2>
           </div>
 
@@ -265,63 +268,51 @@ export default function LeadDetailModal({ open, onOpenChange, lead }: LeadDetail
               {/* The lead's contact: read-only once the lead exists (BO request
                   2026-11-04). Edit the contact itself in Contacts. */}
               {(["name", "email", "phone_number", "company"] as const).map((key) => (
-                <LockedContactField key={key} label={LOCKED_FIELD_LABELS[key]} value={form[key] || "-"} />
+                <LockedContactField key={key} label={text.form.fields[key]} value={form[key] || "-"} />
               ))}
 
               {/* Industry */}
               <div className="space-y-2">
-                <Label className="text-sm font-medium text-gray-700">Industry</Label>
+                <Label className="text-sm font-medium text-gray-700">{text.form.fields.industry}</Label>
                 <AppSelect
                   value={form.industry}
                   onChange={(e) => updateField("industry", e.target.value as string)}
                   error={!!errors.industry}
-                  helperText={errors.industry}
+                  helperText={errorText("industry")}
                   height="48px"
                   rounded="8px"
-                  options={[
-                    { value: "", label: "Select Industry" },
-                    { value: "Healthcare", label: "Healthcare" },
-                    { value: "Customer Support", label: "Customer Support" },
-                    { value: "Logistics", label: "Logistics" },
-                    { value: "Manufacturing", label: "Manufacturing" },
-                    { value: "SaaS", label: "SaaS" },
-                  ]}
-                  placeholder="Select Industry"
+                  options={industryOptions(text)}
+                  placeholder={text.form.placeholders.industry}
                   isBgWhite
                 />
               </div>
 
               {/* Company Size */}
               <div className="space-y-2">
-                <Label className="text-sm font-medium text-gray-700">Company Size</Label>
+                <Label className="text-sm font-medium text-gray-700">{text.form.fields.companySize}</Label>
                 <AppSelect
                   value={form.companySize}
                   onChange={(e) => updateField("companySize", e.target.value as string)}
                   error={!!errors.companySize}
-                  helperText={errors.companySize}
+                  helperText={errorText("companySize")}
                   height="48px"
                   rounded="8px"
-                  options={[
-                    { value: "", label: "Select Company Size" },
-                    { value: "1-50 Employees", label: "1 - 50 Employees" },
-                    { value: "51-200 Employees", label: "51 - 200 Employees" },
-                    { value: "201+ Employees", label: "201+ Employees" },
-                  ]}
-                  placeholder="Select Company Size"
+                  options={companySizeOptions(text)}
+                  placeholder={text.form.placeholders.companySize}
                   isBgWhite
                 />
               </div>
 
               {/* Office Location */}
               <div className="space-y-2">
-                <Label className="text-sm font-medium text-gray-700">Office Location</Label>
+                <Label className="text-sm font-medium text-gray-700">{text.form.fields.officeLocation}</Label>
                 <AppInput
                   type="text"
-                  placeholder="Enter Office Location"
+                  placeholder={text.form.placeholders.officeLocation}
                   value={form.officeLocation}
                   onChange={(e) => updateField("officeLocation", e.target.value)}
                   error={!!errors.officeLocation}
-                  helperText={errors.officeLocation}
+                  helperText={errorText("officeLocation")}
                   isBgWhite
                   height="48px"
                   rounded="8px"
@@ -330,34 +321,29 @@ export default function LeadDetailModal({ open, onOpenChange, lead }: LeadDetail
 
               {/* Lead Status */}
               <div className="space-y-2">
-                <Label className="text-sm font-medium text-gray-700">Lead Status</Label>
+                <Label className="text-sm font-medium text-gray-700">{text.form.fields.leadStatus}</Label>
                 <CustomDealStageSelect
                   value={form.leadStatus}
                   onChange={(val) => updateField("leadStatus", val)}
-                  data={leadStatusOptions}
-                  placeholder="Select lead status"
+                  data={statusOptions}
+                  placeholder={text.form.placeholders.leadStatus}
                   className={errors.leadStatus ? 'border-red-500' : ''}
                 />
-                {errors.leadStatus && <p className="text-red-500 text-xs mt-1">{errors.leadStatus}</p>}
+                {errors.leadStatus && <p className="text-red-500 text-xs mt-1">{errorText("leadStatus")}</p>}
               </div>
 
               {/* Lead Source */}
               <div className="space-y-2">
-                <Label className="text-sm font-medium text-gray-700">Lead Source</Label>
+                <Label className="text-sm font-medium text-gray-700">{text.form.fields.leadSource}</Label>
                 <AppSelect
                   value={form.leadSource}
                   onChange={(e) => updateField("leadSource", e.target.value as string)}
                   error={!!errors.leadSource}
-                  helperText={errors.leadSource}
+                  helperText={errorText("leadSource")}
                   height="48px"
                   rounded="8px"
-                  options={[
-                    { value: "", label: "Select Lead Source" },
-                    { value: "Manual Entry", label: "Manual Entry" },
-                    { value: "Web Form", label: "Web Form" },
-                    { value: "WhatsApp", label: "WhatsApp" },
-                  ]}
-                  placeholder="Select Lead Source"
+                  options={leadSourceOptions(text)}
+                  placeholder={text.form.placeholders.leadSource}
                   isBgWhite
                 />
               </div>
@@ -365,55 +351,55 @@ export default function LeadDetailModal({ open, onOpenChange, lead }: LeadDetail
               {/* Sales channel (Phase 3, spec I6) - beside Lead Source, which
                   keeps its enum, its icons and its own column filter. */}
               <div className="space-y-2">
-                <Label className="text-sm font-medium text-gray-700">Kanal Penjualan</Label>
+                <Label className="text-sm font-medium text-gray-700">{text.form.fields.salesChannel}</Label>
                 <AppSelect
                   value={form.salesChannelId}
                   onChange={(e) => updateField("salesChannelId", e.target.value as string)}
                   height="48px"
                   rounded="8px"
                   options={[
-                    { value: "", label: "Tanpa kanal" },
+                    { value: "", label: text.form.channelNone },
                     ...(salesChannelPage?.items ?? []).map((channel) => ({
                       value: channel.id,
                       label: channel.name,
                     })),
                   ]}
-                  placeholder="Tanpa kanal"
+                  placeholder={text.form.channelNone}
                   isBgWhite
                 />
               </div>
 
               {/* Assigned To with Autocomplete */}
               <div className="space-y-2 relative">
-                <Label className="text-sm font-medium text-gray-700">Assigned To</Label>
+                <Label className="text-sm font-medium text-gray-700">{text.form.fields.assignedTo}</Label>
                 <LeadAssigneePicker
                   name={assignedToName}
                   onNameChange={handleAssignedToChange}
                   onSelect={handleUserSelect}
                   error={!!errors.assignedTo}
-                  helperText={errors.assignedTo}
+                  helperText={errorText("assignedTo")}
                 />
               </div>
             </div>
 
             {/* Tag */}
             <div className="space-y-2">
-              <Label className="text-sm font-medium text-gray-700">Tag</Label>
+              <Label className="text-sm font-medium text-gray-700">{text.form.fields.tag}</Label>
               <CustomDealStageSelect
                 value={form.tag}
                 onChange={(val) => updateField("tag", val)}
                 data={tagOptions}
-                placeholder="Select tag"
+                placeholder={text.form.placeholders.tag}
                 className={errors.tag ? 'border-red-500' : ''}
               />
-              {errors.tag && <p className="text-red-500 text-xs mt-1">{errors.tag}</p>}
+              {errors.tag && <p className="text-red-500 text-xs mt-1">{errorText("tag")}</p>}
             </div>
 
             {/* Notes */}
             <div className="space-y-2">
-              <Label className="text-sm font-medium text-gray-700">Notes</Label>
+              <Label className="text-sm font-medium text-gray-700">{text.form.fields.notes}</Label>
               <AppTextarea
-                placeholder="Add any relevant notes here..."
+                placeholder={text.form.placeholders.notes}
                 value={form.notes}
                 onChange={(e) => updateField("notes", e.target.value)}
                 rows={4}
@@ -432,7 +418,7 @@ export default function LeadDetailModal({ open, onOpenChange, lead }: LeadDetail
                 border-gray-300 text-gray-600
               "
               >
-                Close
+                {text.form.close}
               </AppButton>
 
               <AppButton
@@ -445,7 +431,7 @@ export default function LeadDetailModal({ open, onOpenChange, lead }: LeadDetail
                 text-white
               "
               >
-                {isSubmitting ? "Updating..." : "Update Lead"}
+                {isSubmitting ? text.form.updating : text.form.update}
               </AppButton>
             </div>
           </form>

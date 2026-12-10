@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { Lead } from "@/lib/models/types";
 import LeadDetailModal from "../lead-detail-modal";
 import { leadColumns, LEAD_SOURCES, LEAD_STATUSES } from "./columns";
@@ -14,6 +14,8 @@ import { deleteLead } from "@/lib/api";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/context/AuthContext";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 interface DataTableProps {
   initialData?: Lead[];
@@ -33,6 +35,9 @@ export function DataTable({
   onStateChange,
 }: DataTableProps) {
   const { getToken } = useAuth();
+  const { t, language } = useT();
+  const text = t.leads;
+  const columns = useMemo(() => leadColumns(text, language), [text, language]);
   const queryClient = useQueryClient();
   const [selectedLead, setSelectedLead] = useState<Lead | null>(null);
   const [isDetailModalOpen, setIsDetailModalOpen] = useState(false);
@@ -71,10 +76,10 @@ export function DataTable({
       // Refresh the leads data
       queryClient.invalidateQueries({ queryKey: ["leads"] });
 
-      notify.success("Success", { description: "Lead deleted successfully!" });
+      notify.success(text.remove.success, { description: text.remove.deleted });
     } catch (error) {
       console.error("Error deleting lead:", error);
-      notify.error("Error", { description: "Failed to delete lead. Please try again." });
+      notify.error(text.remove.error, { description: text.remove.failed });
     } finally {
       setIsDeleting(false);
       setLeadToDelete(null);
@@ -97,7 +102,7 @@ export function DataTable({
         await deleteLead(token, lead.id);
         successCount++;
       } catch (err: any) {
-        const message = err?.message || "Failed to delete lead";
+        const message = err?.message || text.remove.failedOne;
         failMessages.push(message);
         failCount++;
       }
@@ -108,12 +113,13 @@ export function DataTable({
     clearSelection();
 
     if (successCount > 0) {
-      notify.success(`${successCount} lead(s) deleted successfully`);
+      notify.success(formatText(text.remove.bulkDeleted, { count: successCount }));
     }
     if (failCount > 0) {
       notify.error(
-        `${failCount} lead(s) failed to delete` +
-        (failMessages[0] ? `: ${failMessages[0]}` : "")
+        failMessages[0]
+          ? formatText(text.remove.bulkFailedReason, { count: failCount, reason: failMessages[0] })
+          : formatText(text.remove.bulkFailed, { count: failCount })
       );
     }
 
@@ -126,7 +132,7 @@ export function DataTable({
         tableId="leads-table"
         urlKey=""
         data={data}
-        columns={leadColumns}
+        columns={columns}
         isLoading={isLoading}
         isError={isError}
         errorMessage={errorMessage}
@@ -134,24 +140,24 @@ export function DataTable({
         renderEmptyState={() => (
           <EmptyState
             icon={Target}
-            title="No leads found"
-            description="Leads you add or capture will appear here."
+            title={text.table.emptyTitle}
+            description={text.table.emptyDescription}
           />
         )}
-        entityLabel="lead"
-        searchPlaceholder="Cari nama lead, sumber, atau penanggung jawab"
+        entityLabel={text.table.entity}
+        searchPlaceholder={text.table.search}
         filters={[
           {
             id: "lead_status",
-            label: "Status",
+            label: text.table.filters.status,
             type: "select",
-            options: LEAD_STATUSES.map((v) => ({ value: v, label: v })),
+            options: LEAD_STATUSES.map((v) => ({ value: v, label: text.statuses[v] })),
           },
           {
             id: "lead_source",
-            label: "Sumber",
+            label: text.table.filters.source,
             type: "select",
-            options: LEAD_SOURCES.map((v) => ({ value: v, label: v })),
+            options: LEAD_SOURCES.map((v) => ({ value: v, label: text.sources[v] })),
           },
           // Phase 3 (spec I6). The options come from the rows on screen, not
           // from a constant: this table filters client-side, so an option the
@@ -160,7 +166,7 @@ export function DataTable({
             ? [
                 {
                   id: "sales_channel",
-                  label: "Kanal",
+                  label: text.table.filters.channel,
                   type: "select" as const,
                   options: salesChannelOptions,
                 },
@@ -187,7 +193,7 @@ export function DataTable({
         rowActions={[
           {
             id: "delete",
-            label: "Delete",
+            label: t.common.actions.delete,
             icon: <Trash2 size={16} />,
             destructive: true,
             onClick: (row) => setLeadToDelete(row),
@@ -206,7 +212,9 @@ export function DataTable({
                 })
               }
             >
-              {isBulkDeleting ? "Deleting..." : `Delete (${selectedRows.length})`}
+              {isBulkDeleting
+                ? text.table.deleting
+                : formatText(text.table.bulkDelete, { count: selectedRows.length })}
             </AppButton>
           </div>
         )}
@@ -224,10 +232,12 @@ export function DataTable({
         isOpen={!!leadToDelete}
         onClose={() => setLeadToDelete(null)}
         onConfirm={confirmDeleteLead}
-        title="Are you sure?"
-        description={`Are you sure you want to delete lead "${leadToDelete?.contact?.name ?? ""}"?`}
-        confirmText="Delete"
-        cancelText="Cancel"
+        title={text.remove.title}
+        description={formatText(text.remove.description, {
+          name: leadToDelete?.contact?.name ?? text.kanban.unnamed,
+        })}
+        confirmText={t.common.confirm.delete}
+        cancelText={t.common.confirm.cancel}
         variant="danger"
         isLoading={isDeleting}
       />
@@ -237,10 +247,10 @@ export function DataTable({
         isOpen={!!bulkDeleteTarget}
         onClose={() => setBulkDeleteTarget(null)}
         onConfirm={performBulkDelete}
-        title={`Delete ${bulkDeleteTarget?.leads.length ?? 0} lead(s)?`}
-        description="The selected leads will be permanently deleted. This action cannot be undone."
-        confirmText="Delete"
-        cancelText="Cancel"
+        title={formatText(text.remove.bulkTitle, { count: bulkDeleteTarget?.leads.length ?? 0 })}
+        description={text.remove.bulkDescription}
+        confirmText={t.common.confirm.delete}
+        cancelText={t.common.confirm.cancel}
         variant="danger"
         isLoading={isBulkDeleting}
       />

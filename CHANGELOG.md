@@ -9,6 +9,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.173.0] - 2026-12-10
+
+### Detail Versi 1.173.0
+
+#### ✨ Halaman Calon Klien (Leads) dalam Bahasa Indonesia dan Inggris (M3f)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M3f. Halaman Calon Klien (`/lead-management`) sebelumnya seluruhnya bahasa Inggris, juga di mode Indonesia, kecuali beberapa teks Indonesia (kolom/filter "Kanal", "Sumber", kolom pencarian, "Kanal Penjualan").
+  - **Perubahan:**
+    - **Header:** judul (Calon Klien / Leads), breadcrumb, tab Tampilan Tabel / Tampilan Kanban, tombol Tambah Calon Klien.
+    - **Tabel:** judul kolom, label status dan sumber, "Belum ditugaskan", tanggal Terakhir Dihubungi (nama bulan + "pukul"), filter, kolom pencarian, tampilan kosong, menu Hapus, hapus massal, pop-up hapus, notifikasi.
+    - **Kanban:** judul kolom (status), isi kartu (Status, sumber), menu Hapus kartu, notifikasi pindah status, tampilan kosong/galat.
+    - **Form Tambah Calon Klien dan Detail Calon Klien:** label, placeholder, pilihan Industri / Ukuran Perusahaan / Status / Sumber / Tag, Kanal Penjualan, pesan validasi, tombol, notifikasi, pop-up buang data.
+    - **Pemilih Ditugaskan ke** dan **dialog Pilih Kontak** (judul, pencarian, kolom, tampilan kosong, "Baris per halaman").
+    - Pilihan bawaan dropdown status/tahap (`SelectDealStage`, juga dipakai Pipeline): "Pilih data" dan "Cari...".
+    - Di Pipeline (Tambah Deal), teks "Tidak ada lead berstatus …" kini memakai nama status Indonesia yang sama.
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris, keputusan B):** "Kanal" → "Channel", "Sumber" → "Source", kolom pencarian, "Kanal Penjualan" → "Sales Channel", "Ikuti Lead Source" → "Follow Lead Source", "Tanpa kanal" → "No channel". Teks lain tetap seperti sebelumnya.
+  - **Technical Notes:**
+    - Grup `leads` di `lib/constants/i18n/en.ts` dan `id.ts`; `common.select` dan `common.pagination` baru
+    - `components/lead-management/leadOptions.ts` baru: satu daftar status/sumber/tag/industri/ukuran perusahaan untuk kedua form (sebelumnya disalin di dua file). Nilai yang dikirim ke API tidak berubah, hanya labelnya yang diterjemahkan
+    - `leadColumns(text, language)` kini fungsi; nilai sel tetap nilai API, jadi filter dan filter Kanban tetap membandingkan nilai API
+    - `LOCKED_FIELD_LABELS` dihapus, label diambil dari `t.leads.form.fields`
+    - Pesan validasi disimpan sebagai kunci, jadi pesan yang sedang tampil ikut berganti bahasa
+    - Pilihan status/tag di-memo: `SelectDealStage` membaca ulang pilihan setiap kali `data` berubah
+    - Pencarian di tabel tetap mencari nilai API (mis. "Qualified"), bukan label Indonesia
+  - **Rilis:** aman, dengan perubahan teks bahasa Inggris di atas.
+
+- **🧪 Testing:** 4 tes baru (`components/lead-management/leadOptions.test.ts`); seluruhnya 1313 dari 1315 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa error (2 peringatan lama di `add-lead-form.tsx` dan `SelectDealStage.tsx`, bukan dari baris yang diubah). Tes manual belum.
+
+---
+
 ## [1.172.0] - 2026-12-10
 
 ### Detail Versi 1.172.0

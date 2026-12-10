@@ -12,6 +12,7 @@ import { useConfirmationPopup } from "@/components/ui/confirmation-popup";
 import StageEditor from "./StageEditor";
 import { StageEditorLoadState } from "./StageEditorLoadState";
 import { useStageManager } from "./useStageManager";
+import { useT } from "@/lib/hooks/useT";
 
 interface StageManageDialogProps {
   open: boolean;
@@ -24,6 +25,8 @@ interface StageManageDialogProps {
 }
 
 export default function StageManageDialog({ open, mode, stageId, onClose, onSaved }: StageManageDialogProps) {
+  const { t } = useT();
+  const text = t.stageEditor;
   const manager = useStageManager({ active: open, onSaved });
   const { draft, isDirty, saving, loading, loadError } = manager;
   const { confirm, confirmationPopup } = useConfirmationPopup();
@@ -34,8 +37,8 @@ export default function StageManageDialog({ open, mode, stageId, onClose, onSave
     if (saving) return;
     if (!isDirty) return onClose();
     confirm({
-      title: "Discard unsaved changes?",
-      description: "Your changes to the stages will be lost.",
+      title: text.discard.title,
+      description: text.discard.changes,
       variant: "discard",
       onConfirm: onClose,
     });
@@ -43,7 +46,7 @@ export default function StageManageDialog({ open, mode, stageId, onClose, onSave
 
   const single = mode === "single";
   const save = async () => {
-    if (await manager.save(single ? "Stage saved" : "Stages saved")) onClose();
+    if (await manager.save(single ? text.manage.stageSaved : text.manage.stagesSaved)) onClose();
   };
   const singleRow = single ? draft.rows.find((row) => row.id === stageId) : undefined;
 
@@ -51,21 +54,21 @@ export default function StageManageDialog({ open, mode, stageId, onClose, onSave
     <AppDialog
       open={open}
       onClose={requestClose}
-      title={single ? "Edit Stage" : "Manage Stages"}
+      title={single ? text.manage.editTitle : text.manage.title}
       description={
         single
           ? undefined
-          : "Drag to reorder. Prospect stays first; Closed - Won and Closed - Lost stay last. Changes are saved when you click Save."
+          : text.manage.description
       }
       maxWidth={single ? "sm" : "md"}
       fullScreen={narrow}
       actions={
         <>
           <AppButton variantStyle="outline" onClick={requestClose} disabled={saving}>
-            Cancel
+            {text.manage.cancel}
           </AppButton>
           <AppButton onClick={save} isLoading={saving} disabled={saving || loading || !isDirty}>
-            Save
+            {text.manage.save}
           </AppButton>
         </>
       }

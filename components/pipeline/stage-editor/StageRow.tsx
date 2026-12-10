@@ -13,6 +13,8 @@ import StageNameField from "./StageNameField";
 import StageRowActions from "./StageRowActions";
 import QuotationStageBadge from "./QuotationStageBadge";
 import { canMove, isQuotationStage, type StageDraftRow } from "./stageRules";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 interface StageRowProps {
   row: StageDraftRow;
@@ -42,6 +44,8 @@ export default function StageRow({
   onToggleActive,
   toggling,
 }: StageRowProps) {
+  const { t } = useT();
+  const text = t.stageEditor;
   const movable = canMove(row) && !disabled;
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({
     id: row.key,
@@ -65,7 +69,7 @@ export default function StageRow({
           ref={setActivatorNodeRef}
           {...attributes}
           {...listeners}
-          aria-label={`Move ${row.name || "stage"}`}
+          aria-label={formatText(text.moveStage, { name: row.name || text.stage })}
           className="mt-2 flex h-6 w-5 shrink-0 cursor-grab touch-none items-center justify-center rounded text-gray-400 hover:text-gray-700 active:cursor-grabbing focus-visible:outline-2 focus-visible:outline-brand"
         >
           <GripVertical className="h-4 w-4" />
@@ -82,20 +86,20 @@ export default function StageRow({
         <StageNameField key={resetKey} row={row} onChange={onNameChange} error={error} disabled={!editable} />
         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
           {row.isLocked && (
-            <Tooltip title="Required stage — can be renamed, not deleted">
+            <Tooltip title={text.requiredHint}>
               <span tabIndex={0} className="inline-flex items-center gap-1 rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-gray-600 focus-visible:outline-2 focus-visible:outline-brand">
-                <Lock className="h-3 w-3" aria-hidden /> Required
+                <Lock className="h-3 w-3" aria-hidden /> {text.required}
               </span>
             </Tooltip>
           )}
           {isQuotationStage(row) && <QuotationStageBadge />}
           {showDeals && (
             <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-gray-600">
-              {row.dealCount} {row.dealCount === 1 ? "deal" : "deals"}
+              {formatText(row.dealCount === 1 ? text.dealOne : text.dealMany, { count: row.dealCount })}
             </span>
           )}
           {!row.isActive && (
-            <span className="rounded-full bg-gray-200 px-2 py-0.5 text-[11px] font-semibold text-gray-600">Inactive</span>
+            <span className="rounded-full bg-gray-200 px-2 py-0.5 text-[11px] font-semibold text-gray-600">{text.inactive}</span>
           )}
         </div>
       </div>

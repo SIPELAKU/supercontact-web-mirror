@@ -15,6 +15,7 @@ import StageEditor from "./StageEditor";
 import StagePreview from "./StagePreview";
 import { DEFAULT_STAGES, defaultDraftRows } from "./stageRules";
 import { useStageDraft } from "./useStageDraft";
+import { useT } from "@/lib/hooks/useT";
 
 interface StageSetupDialogProps {
   open: boolean;
@@ -26,6 +27,8 @@ interface StageSetupDialogProps {
 const defaultPreview = DEFAULT_STAGES.map((stage) => ({ key: stage.name, name: stage.name, color: stage.color }));
 
 export default function StageSetupDialog({ open, onClose, onDone }: StageSetupDialogProps) {
+  const { t } = useT();
+  const text = t.stageEditor;
   const [step, setStep] = useState<"choose" | "customize">("choose");
   const draft = useStageDraft(defaultDraftRows());
   const setup = useSetupPipelineStages();
@@ -50,15 +53,15 @@ export default function StageSetupDialog({ open, onClose, onDone }: StageSetupDi
     if (busy) return;
     if (!edited) return onClose();
     confirm({
-      title: "Discard unsaved changes?",
-      description: "The stages you set up here will be lost.",
+      title: text.discard.title,
+      description: text.discard.setup,
       variant: "discard",
       onConfirm: onClose,
     });
   };
 
   const finish = () => {
-    notify.success("Pipeline is ready");
+    notify.success(text.setup.ready);
     onDone();
     onClose();
   };
@@ -68,7 +71,7 @@ export default function StageSetupDialog({ open, onClose, onDone }: StageSetupDi
       await setup.mutateAsync({ mode: "default" });
       finish();
     } catch (error) {
-      notify.error(error instanceof Error ? error.message : "Failed to set up pipeline stages");
+      notify.error(error instanceof Error ? error.message : text.setup.failed);
     }
   };
 
@@ -86,7 +89,7 @@ export default function StageSetupDialog({ open, onClose, onDone }: StageSetupDi
       });
       finish();
     } catch (error) {
-      notify.error(error instanceof Error ? error.message : "Failed to set up pipeline stages");
+      notify.error(error instanceof Error ? error.message : text.setup.failed);
     }
   };
 
@@ -94,11 +97,11 @@ export default function StageSetupDialog({ open, onClose, onDone }: StageSetupDi
     <AppDialog
       open={open}
       onClose={requestClose}
-      title={step === "choose" ? "Set up your pipeline" : "Customize stages"}
+      title={step === "choose" ? text.setup.title : text.setup.customizeTitle}
       description={
         step === "choose"
-          ? "Start with the default stages, or change them first."
-          : "Rename, recolour, reorder, add or remove stages (8 at most). Prospect stays first; Closed - Won and Closed - Lost stay last."
+          ? text.setup.chooseDescription
+          : text.setup.customizeDescription
       }
       maxWidth="md"
       fullScreen={narrow}
@@ -106,10 +109,10 @@ export default function StageSetupDialog({ open, onClose, onDone }: StageSetupDi
         step === "customize" ? (
           <>
             <AppButton variantStyle="outline" onClick={() => setStep("choose")} disabled={busy}>
-              Back
+              {text.setup.back}
             </AppButton>
             <AppButton onClick={createCustom} isLoading={busy} disabled={busy}>
-              Create Pipeline
+              {text.setup.create}
             </AppButton>
           </>
         ) : undefined
@@ -123,13 +126,13 @@ export default function StageSetupDialog({ open, onClose, onDone }: StageSetupDi
                 <Check className="h-5 w-5" />
               </span>
               <div>
-                <h3 className="font-semibold text-gray-900">Default</h3>
-                <p className="text-sm text-gray-500">The six stages most sales teams use.</p>
+                <h3 className="font-semibold text-gray-900">{text.setup.defaultTitle}</h3>
+                <p className="text-sm text-gray-500">{text.setup.defaultDescription}</p>
               </div>
             </div>
             <StagePreview stages={defaultPreview} />
             <AppButton onClick={useDefault} isLoading={busy} disabled={busy} className="mt-auto">
-              Use Default
+              {text.setup.useDefault}
             </AppButton>
           </section>
           <section className="flex flex-col gap-4 rounded-2xl border border-gray-200 p-5">
@@ -138,17 +141,17 @@ export default function StageSetupDialog({ open, onClose, onDone }: StageSetupDi
                 <SlidersHorizontal className="h-5 w-5" />
               </span>
               <div>
-                <h3 className="font-semibold text-gray-900">Customize</h3>
-                <p className="text-sm text-gray-500">Start from the same six and make them yours.</p>
+                <h3 className="font-semibold text-gray-900">{text.setup.customizeCard}</h3>
+                <p className="text-sm text-gray-500">{text.setup.customizeCardDescription}</p>
               </div>
             </div>
             <ul className="list-disc space-y-1 pl-5 text-sm text-gray-600">
-              <li>Pick a suggested name or type your own</li>
-              <li>Choose colours and drag to reorder</li>
-              <li>Add your own stages, up to 8 in total</li>
+              {text.setup.customizePoints.map((point) => (
+                <li key={point}>{point}</li>
+              ))}
             </ul>
             <AppButton variantStyle="outline" onClick={() => setStep("customize")} disabled={busy} className="mt-auto">
-              Customize
+              {text.setup.customize}
             </AppButton>
           </section>
         </div>

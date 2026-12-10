@@ -10,6 +10,8 @@ import { AppInput } from "@/components/ui/app-input";
 import { cn } from "@/lib/utils";
 import { STAGE_PALETTE, normalizeHex } from "./stageRules";
 import { hexToHsv, hsToWheelPoint, hsvToHex, wheelPointToHs, type Hsv } from "./colorMath";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 interface StageColorPickerProps {
   value: string;
@@ -23,6 +25,8 @@ const WHEEL = 168;
 const RADIUS = WHEEL / 2;
 
 function ColorWheel({ value, onChange }: { value: string; onChange: (hex: string) => void }) {
+  const { t } = useT();
+  const text = t.stageEditor.color;
   const [hsv, setHsv] = useState<Hsv>(() => hexToHsv(value));
   const wheelRef = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
@@ -53,7 +57,7 @@ function ColorWheel({ value, onChange }: { value: string; onChange: (hex: string
       <div
         ref={wheelRef}
         role="slider"
-        aria-label="Colour wheel"
+        aria-label={text.wheelLabel}
         aria-valuenow={Math.round(hsv.h)}
         aria-valuemin={0}
         aria-valuemax={359}
@@ -86,7 +90,7 @@ function ColorWheel({ value, onChange }: { value: string; onChange: (hex: string
         />
       </div>
       <label className="flex w-full flex-col gap-1 text-xs font-medium text-gray-600">
-        Brightness
+        {text.brightness}
         <input
           type="range"
           min={0}
@@ -102,6 +106,8 @@ function ColorWheel({ value, onChange }: { value: string; onChange: (hex: string
 }
 
 export default function StageColorPicker({ value, onChange, stageName, disabled }: StageColorPickerProps) {
+  const { t } = useT();
+  const text = t.stageEditor.color;
   const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
   const [tab, setTab] = useState<"palette" | "wheel">("palette");
   const [hex, setHex] = useState(value);
@@ -115,12 +121,12 @@ export default function StageColorPicker({ value, onChange, stageName, disabled 
 
   return (
     <>
-      <Tooltip title="Change colour">
+      <Tooltip title={text.change}>
         <span>
           <button
             type="button"
             disabled={disabled}
-            aria-label={`Colour of ${stageName || "this stage"}`}
+            aria-label={formatText(text.of, { name: stageName || t.stageEditor.thisStage })}
             aria-haspopup="dialog"
             onClick={(event) => setAnchorEl(event.currentTarget)}
             className="h-7 w-7 shrink-0 cursor-pointer rounded-full border-2 border-white shadow ring-1 ring-gray-300 transition hover:scale-110 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
@@ -135,7 +141,7 @@ export default function StageColorPicker({ value, onChange, stageName, disabled 
         anchorOrigin={{ vertical: "bottom", horizontal: "left" }}
         slotProps={{ paper: { sx: { borderRadius: 3, p: 2, width: 240 } } }}
       >
-        <div role="tablist" aria-label="Colour picker" className="mb-3 grid grid-cols-2 gap-1 rounded-lg bg-gray-100 p-1">
+        <div role="tablist" aria-label={text.picker} className="mb-3 grid grid-cols-2 gap-1 rounded-lg bg-gray-100 p-1">
           {(["palette", "wheel"] as const).map((key) => (
             <button
               key={key}
@@ -148,13 +154,13 @@ export default function StageColorPicker({ value, onChange, stageName, disabled 
                 tab === key ? "bg-white text-gray-900 shadow-sm" : "text-gray-500 hover:text-gray-800",
               )}
             >
-              {key === "palette" ? "Palette" : "Wheel"}
+              {key === "palette" ? text.palette : text.wheel}
             </button>
           ))}
         </div>
 
         {tab === "palette" ? (
-          <div role="radiogroup" aria-label="Stage colours" className="grid grid-cols-5 gap-2">
+          <div role="radiogroup" aria-label={text.stageColours} className="grid grid-cols-5 gap-2">
             {STAGE_PALETTE.map((color) => {
               const selected = color === value.toUpperCase();
               return (
@@ -180,7 +186,7 @@ export default function StageColorPicker({ value, onChange, stageName, disabled 
         {/* The label sits above both, so the swatch and the field share one
             row and one height. */}
         <label htmlFor="stage-hex-colour" className="mb-1 mt-3 block text-sm font-medium text-gray-700">
-          Hex
+          {text.hex}
         </label>
         <div className="flex items-start gap-2">
           <span className="h-[38px] w-[38px] shrink-0 rounded-lg ring-1 ring-gray-200" style={{ backgroundColor: value }} aria-hidden />
@@ -195,8 +201,8 @@ export default function StageColorPicker({ value, onChange, stageName, disabled 
               }}
               height="38px"
               error={!typed}
-              helperText={typed ? undefined : "Use a colour like #26C6F9"}
-              inputProps={{ maxLength: 7, "aria-label": "Hex colour" }}
+              helperText={typed ? undefined : text.hexHint}
+              inputProps={{ maxLength: 7, "aria-label": text.hexLabel }}
             />
           </div>
         </div>

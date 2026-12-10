@@ -28,6 +28,8 @@ import StageColorPicker from "./StageColorPicker";
 import StageNameField from "./StageNameField";
 import QuotationStageBadge from "./QuotationStageBadge";
 import { MAX_STAGES, canAddStage, deleteConfirmTitle, isQuotationStage, stageCountLabel, stageLimitMessage, type StageDraftRow } from "./stageRules";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 import type { StageDraft } from "./useStageDraft";
 
 export type StageEditorMode = "setup" | "manage" | "single";
@@ -55,6 +57,8 @@ export default function StageEditor({
   togglingKey,
   saving = false,
 }: StageEditorProps) {
+  const { t } = useT();
+  const text = t.stageEditor;
   const { confirm, confirmationPopup } = useConfirmationPopup();
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -66,7 +70,7 @@ export default function StageEditor({
 
   if (mode === "single") {
     const row = draft.rows.find((r) => r.key === stageKey);
-    if (!row) return <p className="text-sm text-gray-500">This stage no longer exists.</p>;
+    if (!row) return <p className="text-sm text-gray-500">{text.stageNoLongerExists}</p>;
     return (
       <div className="flex flex-col gap-5">
         <div className="flex items-start gap-3">
@@ -79,7 +83,7 @@ export default function StageEditor({
           </div>
         </div>
         <section>
-          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Preview</h3>
+          <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">{text.preview}</h3>
           <StagePreview stages={preview} highlightKey={row.key} />
         </section>
       </div>
@@ -89,7 +93,7 @@ export default function StageEditor({
   const visible = draft.rows.filter((row) => row.isActive || showInactive);
   const total = draft.rows.length;
   const inactive = draft.rows.filter((row) => !row.isActive).length;
-  const limitMessage = stageLimitMessage(total, inactive);
+  const limitMessage = stageLimitMessage(total, inactive, text);
 
   const handleDragEnd = ({ active, over }: DragEndEvent) => {
     if (over && active.id !== over.id) draft.move(String(active.id), String(over.id));
@@ -97,12 +101,9 @@ export default function StageEditor({
 
   const askDelete = (row: StageDraftRow) =>
     confirm({
-      title: deleteConfirmTitle(row.name),
-      description:
-        mode === "setup"
-          ? "It won't be created with the pipeline."
-          : "The stage is removed when you save. Its name can be used again.",
-      confirmText: "Delete",
+      title: deleteConfirmTitle(row.name, text),
+      description: mode === "setup" ? text.remove.setupDescription : text.remove.manageDescription,
+      confirmText: text.remove.confirm,
       variant: "danger",
       onConfirm: () => draft.removeRow(row.key),
     });
@@ -114,28 +115,26 @@ export default function StageEditor({
           <div className="mb-4 flex gap-3 rounded-xl border border-brand/20 bg-brand-light/40 p-3 text-sm text-gray-700">
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden />
             <div>
-              <p className="font-semibold text-gray-900">Before you change stages</p>
+              <p className="font-semibold text-gray-900">{text.tips.title}</p>
               <ul className="mt-1 list-disc space-y-0.5 pl-4">
                 <li>
-                  <strong>Delete:</strong> move every deal out of a stage first. A stage that still has deals can&apos;t be deleted.
+                  <strong>{text.tips.deleteLabel}</strong> {text.tips.delete}
                 </li>
                 <li>
-                  <strong>Deactivate with care:</strong> the stage disappears from Add Deal and the stage filter, so no new deal can go
-                  there. Its deals are kept, but they only stay visible in a column at the end of the board while the stage still
-                  holds deals; filters can hide that column too.
+                  <strong>{text.tips.deactivateLabel}</strong> {text.tips.deactivate}
                 </li>
                 <li>
-                  <strong>Required stages</strong>{" "}
+                  <strong>{text.tips.requiredLabel}</strong>{" "}
                   <span className="inline-flex translate-y-px items-center gap-1 rounded-full bg-white px-1.5 text-[11px] font-medium text-gray-600 ring-1 ring-gray-200">
-                    <Lock className="h-3 w-3" aria-hidden /> Required
+                    <Lock className="h-3 w-3" aria-hidden /> {text.required}
                   </span>{" "}
-                  can be renamed and recoloured, but not deleted or
-                  deactivated.
+                  {text.tips.required}
                 </li>
                 <li>
-                  <strong>At most {MAX_STAGES} stages</strong>, inactive ones included.
+                  <strong>{formatText(text.tips.maxLabel, { max: MAX_STAGES })}</strong>
+                  {text.tips.max}
                 </li>
-                <li>Renaming, adding, deleting and reordering are saved when you click Save. Activate and Deactivate are saved at once.</li>
+                <li>{text.tips.saving}</li>
               </ul>
             </div>
           </div>
@@ -148,7 +147,7 @@ export default function StageEditor({
               onChange={(event) => onShowInactiveChange?.(event.target.checked)}
               disabled={saving}
             />
-            Show inactive stages
+            {text.showInactive}
           </label>
         )}
 
@@ -159,7 +158,7 @@ export default function StageEditor({
           onDragEnd={handleDragEnd}
         >
           <SortableContext items={visible.map((row) => row.key)} strategy={verticalListSortingStrategy}>
-            <ul className="flex flex-col gap-2" aria-label="Stages">
+            <ul className="flex flex-col gap-2" aria-label={text.stages}>
               {visible.map((row) => (
                 <StageRow
                   key={row.key}
@@ -189,11 +188,11 @@ export default function StageEditor({
               onClick={draft.addStage}
               disabled={saving}
             >
-              Add Stage
+              {text.addStage}
             </AppButton>
           )}
           <span className="text-xs font-medium text-gray-500" aria-live="polite">
-            {stageCountLabel(total, inactive)}
+            {stageCountLabel(total, inactive, text)}
           </span>
         </div>
         {limitMessage && (
@@ -208,7 +207,7 @@ export default function StageEditor({
       </div>
 
       <section className="border-t border-gray-100 pt-4">
-        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Preview</h3>
+        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">{text.preview}</h3>
         <StagePreview stages={preview} />
       </section>
       {confirmationPopup}

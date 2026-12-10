@@ -9,6 +9,11 @@
 // rename every stage.
 
 import type { PipelineStage, StageOutcome } from "@/lib/types/PipelineStage";
+import { en, type Dictionary } from "@/lib/constants/i18n/en";
+import { formatText } from "@/lib/utils/language";
+
+// The texts below take t.stageEditor; without it they are English.
+type StageText = Dictionary["stageEditor"];
 
 /** One row of the editor: a saved stage, or one added and not saved yet. */
 export interface StageDraftRow {
@@ -63,17 +68,21 @@ export const MAX_STAGES = 8;
 export const canAddStage = (count: number) => count < MAX_STAGES;
 
 /** "6 of 8 stages", with how many of them are inactive. */
-export function stageCountLabel(count: number, inactive = 0): string {
-  return `${count} of ${MAX_STAGES} stages${inactive > 0 ? ` (${inactive} inactive)` : ""}`;
+export function stageCountLabel(count: number, inactive = 0, text: StageText = en.stageEditor): string {
+  return inactive > 0
+    ? formatText(text.countLabelInactive, { count, max: MAX_STAGES, inactive })
+    : formatText(text.countLabel, { count, max: MAX_STAGES });
 }
 
 /** Why Add Stage is gone, or null while a stage can still be added. */
-export function stageLimitMessage(count: number, inactive = 0): string | null {
+export function stageLimitMessage(count: number, inactive = 0, text: StageText = en.stageEditor): string | null {
   if (canAddStage(count)) return null;
-  const inactiveNote = inactive > 0 ? ` Inactive stages count too (${inactive} here).` : "";
-  return count === MAX_STAGES
-    ? `You've reached the maximum of ${MAX_STAGES} stages. Delete a stage to add another.${inactiveNote}`
-    : `This pipeline has ${count} stages, more than the maximum of ${MAX_STAGES}. They all keep working, but you can only add a stage after deleting enough to get below ${MAX_STAGES}.${inactiveNote}`;
+  const inactiveNote = inactive > 0 ? formatText(text.inactiveNote, { inactive }) : "";
+  return (
+    (count === MAX_STAGES
+      ? formatText(text.limitReached, { max: MAX_STAGES })
+      : formatText(text.limitOver, { count, max: MAX_STAGES })) + inactiveNote
+  );
 }
 
 /** The four required stages, found by what they do. */
@@ -170,45 +179,49 @@ export function insertBeforeWon<T extends StageDraftRow>(rows: T[], row: T): T[]
 }
 
 /** Why a stage can't be deleted (the tooltip), or null when it can. */
-export function deleteBlockReason(row: Pick<StageDraftRow, "isLocked" | "dealCount">): string | null {
-  if (row.isLocked) return "Required stages can't be deleted";
-  if (row.dealCount > 0) return `${row.dealCount} deal(s) are still in this stage. Move them first.`;
+export function deleteBlockReason(
+  row: Pick<StageDraftRow, "isLocked" | "dealCount">,
+  text: StageText = en.stageEditor,
+): string | null {
+  if (row.isLocked) return text.blocked.requiredDelete;
+  if (row.dealCount > 0) return formatText(text.blocked.hasDeals, { count: row.dealCount });
   return null;
 }
 
 /** Why a stage can't be deactivated (the tooltip), or null when it can. */
-export function deactivateBlockReason(row: Pick<StageDraftRow, "isLocked">): string | null {
-  return row.isLocked ? "Required stages can't be deactivated" : null;
+export function deactivateBlockReason(row: Pick<StageDraftRow, "isLocked">, text: StageText = en.stageEditor): string | null {
+  return row.isLocked ? text.blocked.requiredDeactivate : null;
 }
 
 /** The stage quotations are built from (outcome "quotation"), whatever it is
  *  called: the quotation form lists the customers with a deal here and adds
  *  those deals' products as items (BE proposal_pipeline_conditions). */
 export const isQuotationStage = (row: Pick<StageDraftRow, "outcome">) => row.outcome === "quotation";
-export const QUOTATION_STAGE_LABEL = "Quotation";
-export const QUOTATION_STAGE_HINT =
-  "Quotation stage: when you create a quotation, customers with a deal here can be picked and their deals' products are added as items. Renaming or recolouring the stage doesn't change this.";
 
-export const deleteConfirmTitle = (name: string) => `Delete stage ${name.trim() || "this stage"}?`;
+export const deleteConfirmTitle = (name: string, text: StageText = en.stageEditor) =>
+  name.trim() ? formatText(text.remove.title, { name: name.trim() }) : text.remove.titleUnnamed;
 
 /** Errors per row key, shown under the name field. Names are compared without
  *  case and surrounding spaces, against every row (inactive ones too: the
  *  API keeps names unique per company). */
-export function validateNames(rows: Pick<StageDraftRow, "key" | "name">[]): Record<string, string> {
+export function validateNames(
+  rows: Pick<StageDraftRow, "key" | "name">[],
+  text: StageText = en.stageEditor,
+): Record<string, string> {
   const errors: Record<string, string> = {};
   const seen = new Map<string, string>();
   for (const row of rows) {
     const name = row.name.trim();
     if (!name) {
-      errors[row.key] = "Name is required";
+      errors[row.key] = text.errors.nameRequired;
       continue;
     }
     if (name.length > STAGE_NAME_MAX) {
-      errors[row.key] = `Name must be ${STAGE_NAME_MAX} characters or fewer`;
+      errors[row.key] = formatText(text.errors.nameTooLong, { max: STAGE_NAME_MAX });
       continue;
     }
     const lower = name.toLowerCase();
-    if (seen.has(lower)) errors[row.key] = "Another stage already has this name";
+    if (seen.has(lower)) errors[row.key] = text.errors.nameTaken;
     else seen.set(lower, row.key);
   }
   return errors;

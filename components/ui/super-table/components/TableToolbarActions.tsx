@@ -26,6 +26,7 @@ import {
   Typography,
 } from "@mui/material";
 import { MRT_TableInstance, MRT_ToggleFiltersButton } from "material-react-table";
+import { useT } from "@/lib/hooks/useT";
 import {
   Check,
   Download,
@@ -46,12 +47,8 @@ interface TableToolbarActionsProps<TData extends object> {
   extra?: React.ReactNode;
 }
 
-const DENSITIES: { value: "compact" | "comfortable" | "spacious"; label: string }[] =
-  [
-    { value: "compact", label: "Compact" },
-    { value: "comfortable", label: "Comfortable" },
-    { value: "spacious", label: "Spacious" },
-  ];
+// Labels: t.table.densities.
+const DENSITIES = ["compact", "comfortable", "spacious"] as const;
 
 export function TableToolbarActions<TData extends object>({
   table,
@@ -64,6 +61,7 @@ export function TableToolbarActions<TData extends object>({
   onExportClick,
   extra,
 }: TableToolbarActionsProps<TData>) {
+  const { t } = useT();
   const [viewAnchor, setViewAnchor] = React.useState<HTMLElement | null>(null);
 
   const hideableColumns = showColumnVisibility
@@ -89,12 +87,12 @@ export function TableToolbarActions<TData extends object>({
         // up twice under one name in the accessibility tree. The span itself
         // has to stay - a disabled button fires no pointer events, so the
         // tooltip would never appear while an export is running.
-        <Tooltip arrow title="Export data" describeChild>
+        <Tooltip arrow title={t.table.exportData} describeChild>
           <span>
             <IconButton
               onClick={onExportClick}
               disabled={isExporting}
-              aria-label="Export data"
+              aria-label={t.table.exportData}
               size="small"
             >
               <Download size={18} />
@@ -105,10 +103,10 @@ export function TableToolbarActions<TData extends object>({
 
       {hasViewMenu && (
         <>
-          <Tooltip arrow title="View options">
+          <Tooltip arrow title={t.table.viewOptions}>
             <IconButton
               onClick={(e) => setViewAnchor(e.currentTarget)}
-              aria-label="View options"
+              aria-label={t.table.viewOptions}
               aria-haspopup="true"
               aria-expanded={Boolean(viewAnchor)}
               size="small"
@@ -137,20 +135,20 @@ export function TableToolbarActions<TData extends object>({
                   textTransform: "uppercase",
                 }}
               >
-                Density
+                {t.table.density}
               </Typography>
             )}
             {showDensity &&
               DENSITIES.map((d) => (
                 <MenuItem
-                  key={d.value}
+                  key={d}
                   dense
-                  onClick={() => table.setDensity(d.value)}
+                  onClick={() => table.setDensity(d)}
                 >
                   <ListItemIcon sx={{ minWidth: 28 }}>
-                    {density === d.value && <Check size={16} />}
+                    {density === d && <Check size={16} />}
                   </ListItemIcon>
-                  <ListItemText primary={d.label} />
+                  <ListItemText primary={t.table.densities[d]} />
                 </MenuItem>
               ))}
 
@@ -167,7 +165,7 @@ export function TableToolbarActions<TData extends object>({
                   {isFullScreen ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
                 </ListItemIcon>
                 <ListItemText
-                  primary={isFullScreen ? "Exit full screen" : "Full screen"}
+                  primary={isFullScreen ? t.table.exitFullScreen : t.table.fullScreen}
                 />
               </MenuItem>
             )}
@@ -187,7 +185,7 @@ export function TableToolbarActions<TData extends object>({
                   textTransform: "uppercase",
                 }}
               >
-                Columns
+                {t.table.columns}
               </Typography>
             )}
             {hideableColumns.map((col) => (

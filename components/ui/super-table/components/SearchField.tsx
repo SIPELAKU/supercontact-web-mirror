@@ -16,6 +16,7 @@
 import * as React from "react";
 import { IconButton, InputAdornment, TextField, Tooltip } from "@mui/material";
 import { Search, X } from "lucide-react";
+import { useT } from "@/lib/hooks/useT";
 
 interface SearchFieldProps {
   value: string;
@@ -28,9 +29,11 @@ interface SearchFieldProps {
 export function SearchField({
   value,
   onChange,
-  placeholder = "Cari…",
+  placeholder: placeholderProp,
   resultLabel,
 }: SearchFieldProps) {
+  const { t } = useT();
+  const placeholder = placeholderProp ?? t.table.search;
   const inputRef = React.useRef<HTMLInputElement>(null);
 
   React.useEffect(() => {
@@ -86,7 +89,7 @@ export function SearchField({
         endAdornment: (
           <InputAdornment position="end">
             {value ? (
-              <Tooltip arrow title="Hapus pencarian (Esc)">
+              <Tooltip arrow title={t.table.clearSearchHint}>
                 <IconButton
                   size="small"
                   edge="end"
@@ -94,7 +97,7 @@ export function SearchField({
                     onChange("");
                     inputRef.current?.focus();
                   }}
-                  aria-label="Hapus pencarian"
+                  aria-label={t.table.clearSearch}
                 >
                   <X size={15} />
                 </IconButton>

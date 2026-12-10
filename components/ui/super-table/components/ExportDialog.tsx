@@ -22,6 +22,8 @@ import { FileSpreadsheet, FileText } from "lucide-react";
 
 import { AppButton } from "@/components/ui/app-button";
 import { AppDialog } from "@/components/ui/app-dialog";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 export type ExportScope = "all" | "page" | "selected";
 export type ExportFormat = "excel" | "csv";
@@ -43,11 +45,11 @@ export interface ExportDialogProps {
   /** Rows on the current page. */
   pageCount: number;
   /**
-   * What the "this page" scope is called. A lazy table has no pages, so the
-   * same radio has to mean "the rows I have scrolled into view so far" - and
-   * say so, or someone exports 240 rows believing they got all 12,431.
+   * What the "this page" scope means. A lazy table has no pages, so the same
+   * radio has to mean "the rows I have scrolled into view so far" ("loaded") -
+   * and say so, or someone exports 240 rows believing they got all 12,431.
    */
-  pageScopeLabel?: string;
+  pageScope?: "page" | "loaded";
   /** Rows matching the active search/filters across every page. */
   totalCount: number;
   selectedCount: number;
@@ -63,13 +65,15 @@ export function ExportDialog({
   onConfirm,
   columns,
   pageCount,
-  pageScopeLabel,
+  pageScope = "page",
   totalCount,
   selectedCount,
   allowedFormats,
   isExporting,
   progress,
 }: ExportDialogProps) {
+  const { t } = useT();
+  const text = t.table.export;
   const [scope, setScope] = React.useState<ExportScope>("all");
   const [format, setFormat] = React.useState<ExportFormat>(
     allowedFormats.excel ? "excel" : "csv"
@@ -97,13 +101,13 @@ export function ExportDialog({
     <AppDialog
       open={open}
       onClose={isExporting ? () => {} : onClose}
-      title="Export data"
-      description="Choose which rows and columns end up in the file."
+      title={text.title}
+      description={text.description}
       maxWidth="sm"
       actions={
         <>
           <AppButton variantStyle="outline" color="gray" onClick={onClose} disabled={isExporting}>
-            Cancel
+            {text.cancel}
           </AppButton>
           <AppButton
             variantStyle="primary"
@@ -112,8 +116,10 @@ export function ExportDialog({
             onClick={() => onConfirm({ scope, format, columnIds })}
           >
             {isExporting
-              ? "Exporting…"
-              : `Export ${rowsForScope.toLocaleString()} row${rowsForScope === 1 ? "" : "s"}`}
+              ? text.exporting
+              : rowsForScope === 1
+                ? text.exportOne
+                : formatText(text.exportMany, { count: rowsForScope.toLocaleString() })}
           </AppButton>
         </>
       }
@@ -121,18 +127,20 @@ export function ExportDialog({
       <Stack spacing={3}>
         <Box>
           <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>
-            Rows
+            {text.rows}
           </Typography>
           <RadioGroup value={scope} onChange={(e) => setScope(e.target.value as ExportScope)}>
             <FormControlLabel
               value="all"
               control={<Radio size="small" />}
-              label={`All rows matching the current search and filters (${totalCount.toLocaleString()})`}
+              label={formatText(text.allRows, { count: totalCount.toLocaleString() })}
             />
             <FormControlLabel
               value="page"
               control={<Radio size="small" />}
-              label={`${pageScopeLabel ?? "This page only"} (${pageCount.toLocaleString()})`}
+              label={formatText(pageScope === "loaded" ? text.loadedRows : text.pageOnly, {
+                count: pageCount.toLocaleString(),
+              })}
             />
             <FormControlLabel
               value="selected"
@@ -140,8 +148,8 @@ export function ExportDialog({
               control={<Radio size="small" />}
               label={
                 selectedCount === 0
-                  ? "Selected rows (none selected)"
-                  : `Selected rows (${selectedCount.toLocaleString()})`
+                  ? text.selectedNone
+                  : formatText(text.selectedRows, { count: selectedCount.toLocaleString() })
               }
             />
           </RadioGroup>
@@ -149,7 +157,7 @@ export function ExportDialog({
 
         <Box>
           <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>
-            Format
+            {text.format}
           </Typography>
           <Stack direction="row" spacing={1}>
             {allowedFormats.excel && (
@@ -177,7 +185,7 @@ export function ExportDialog({
 
         <Box>
           <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>
-            Columns
+            {text.columns}
           </Typography>
           <Box
             sx={{
@@ -205,7 +213,7 @@ export function ExportDialog({
           </Box>
           {columnIds.length === 0 && (
             <Typography variant="body2" sx={{ color: "error.main", mt: 0.5 }}>
-              Pick at least one column to export.
+              {text.pickColumn}
             </Typography>
           )}
         </Box>
@@ -222,8 +230,11 @@ export function ExportDialog({
             />
             <Typography variant="body2" sx={{ color: "text.secondary", mt: 0.75 }}>
               {progress && progress[1] > 0
-                ? `Fetched ${progress[0].toLocaleString()} of ${progress[1].toLocaleString()} rows…`
-                : "Preparing your file…"}
+                ? formatText(text.fetched, {
+                    fetched: progress[0].toLocaleString(),
+                    total: progress[1].toLocaleString(),
+                  })
+                : text.preparing}
             </Typography>
           </Box>
         )}

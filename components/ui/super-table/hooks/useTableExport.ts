@@ -2,6 +2,8 @@ import { useCallback, useState } from 'react';
 import { MRT_TableInstance } from 'material-react-table';
 import { format as formatDate } from 'date-fns';
 import { notify } from '@/lib/notifications';
+import { useT } from '@/lib/hooks/useT';
+import { formatText } from '@/lib/utils/language';
 import { SuperTableCallbacks, SuperTableState } from '../types';
 import type { ExportFormat, ExportScope } from '../components/ExportDialog';
 
@@ -45,6 +47,8 @@ export function useTableExport<TData extends object>({
   onExportRequest,
   currentState,
 }: UseTableExportParams<TData>): UseTableExportReturn<TData> {
+  const { t } = useT();
+  const text = t.table.export;
   const [isExporting, setIsExporting] = useState(false);
   const [progress, setProgress] = useState<[number, number] | null>(null);
 
@@ -156,26 +160,25 @@ export function useTableExport<TData extends object>({
         }
 
         if (rows.length === 0) {
-          notify.warning('Nothing to export', {
-            description: 'No rows matched the selection you chose.',
+          notify.warning(text.nothing, {
+            description: text.nothingDescription,
           });
           return;
         }
 
         const written = await writeFile(table, rows, options.columnIds, options.format);
         notify.success(
-          `Exported ${written.toLocaleString()} row${written === 1 ? '' : 's'}`,
+          written === 1 ? text.doneOne : formatText(text.doneMany, { count: written.toLocaleString() }),
           {
-            description: `Saved as ${options.format === 'excel' ? '.xlsx' : '.csv'}.`,
+            description: formatText(text.savedAs, { extension: options.format === 'excel' ? '.xlsx' : '.csv' }),
           }
         );
       } catch (error: any) {
         // This used to be console.error only, so a failed export looked
         // identical to a successful one that produced no download.
         console.error('[SuperTable Export] failed', error);
-        notify.error('Export failed', {
-          description:
-            error?.message || 'Could not build the file. Please try again.',
+        notify.error(text.failed, {
+          description: error?.message || text.failedDescription,
         });
       } finally {
         setIsExporting(false);
@@ -183,7 +186,7 @@ export function useTableExport<TData extends object>({
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [enabled, isManual, onExportRequest, currentState, exportFileName, tableId]
+    [enabled, isManual, onExportRequest, currentState, exportFileName, tableId, text]
   );
 
   return { runExport, isExporting, progress };

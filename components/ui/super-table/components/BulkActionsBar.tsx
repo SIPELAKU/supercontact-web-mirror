@@ -2,6 +2,8 @@ import React from 'react';
 import { Box, Typography, IconButton, useTheme } from '@mui/material';
 import { X } from 'lucide-react';
 import { SuperTableSlots } from '../types';
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 interface BulkActionsBarProps<TData extends object> {
   selectedRows: TData[];
@@ -14,6 +16,7 @@ export function BulkActionsBar<TData extends object>({
   clearSelection,
   renderBulkActions,
 }: BulkActionsBarProps<TData>) {
+  const { t } = useT();
   const theme = useTheme();
   const selectedCount = selectedRows.length;
 
@@ -59,7 +62,7 @@ export function BulkActionsBar<TData extends object>({
             whiteSpace: 'nowrap',
           }}
         >
-          {selectedCount} selected
+          {formatText(t.table.selected, { count: selectedCount })}
         </Typography>
 
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
@@ -71,8 +74,8 @@ export function BulkActionsBar<TData extends object>({
         onClick={clearSelection}
         size="small"
         sx={{ color: theme.palette.text.secondary }}
-        title="Clear selection"
-        aria-label="Clear selection"
+        title={t.table.clearSelection}
+        aria-label={t.table.clearSelection}
       >
         <X size={16} />
       </IconButton>

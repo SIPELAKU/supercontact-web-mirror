@@ -39,6 +39,15 @@ import { ListFilter, X } from "lucide-react";
 
 import { AppButton } from "@/components/ui/app-button";
 import type { SuperTableFilterDef, SuperTableFilterValues } from "../types";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
+import type { Dictionary } from "@/lib/constants/i18n";
+
+type TableText = Dictionary["table"];
+
+/** "Semua kategori" / "Any category": a filter with nothing picked. */
+const anyLabel = (def: SuperTableFilterDef, text: TableText) =>
+  def.anyLabel ?? formatText(text.anyValue, { label: def.label.toLowerCase() });
 
 interface FilterPanelProps {
   filters: SuperTableFilterDef[];
@@ -54,25 +63,27 @@ function isEmpty(value: unknown): boolean {
 }
 
 /** How an active value reads inside its chip. */
-function describe(def: SuperTableFilterDef, value: unknown): string {
+function describe(def: SuperTableFilterDef, value: unknown, text: TableText): string {
   const labelOf = (v: unknown) =>
     def.options?.find((o) => o.value === String(v))?.label ?? String(v);
 
   if (def.type === "multiselect" && Array.isArray(value)) {
     if (value.length === 1) return labelOf(value[0]);
-    return `${value.length} dipilih`;
+    return formatText(text.selectedCount, { count: value.length });
   }
-  if (def.type === "boolean") return value ? "Ya" : "Tidak";
+  if (def.type === "boolean") return value ? text.yes : text.no;
   if (def.type === "date-range" && Array.isArray(value)) {
     const [from, to] = value as [string?, string?];
     if (from && to) return `${from} → ${to}`;
-    if (from) return `sejak ${from}`;
-    if (to) return `sampai ${to}`;
+    if (from) return formatText(text.since, { date: from });
+    if (to) return formatText(text.until, { date: to });
   }
   return labelOf(value);
 }
 
 export function FilterPanel({ filters, values, onChange }: FilterPanelProps) {
+  const { t } = useT();
+  const text = t.table;
   const [anchorEl, setAnchorEl] = React.useState<HTMLElement | null>(null);
   // 720px is MRT's own toolbar breakpoint. Matching it means the table does
   // not switch layout at one width and its filters at another.
@@ -83,8 +94,8 @@ export function FilterPanel({ filters, values, onChange }: FilterPanelProps) {
     () =>
       filters
         .filter((f) => !isEmpty(values[f.id]))
-        .map((f) => ({ def: f, text: describe(f, values[f.id]) })),
-    [filters, values]
+        .map((f) => ({ def: f, text: describe(f, values[f.id], text) })),
+    [filters, values, text]
   );
 
   if (filters.length === 0) return null;
@@ -99,7 +110,7 @@ export function FilterPanel({ filters, values, onChange }: FilterPanelProps) {
   const inPopover = filters.filter((f) => !f.pinned);
 
   const triggerLabel =
-    active.length > 0 ? `Filters (${active.length})` : "Filters";
+    active.length > 0 ? formatText(text.filtersCount, { count: active.length }) : text.filters;
 
   const controls = (
     <Stack spacing={2.5} sx={{ p: 2, minWidth: isNarrow ? "auto" : 300 }}>
@@ -139,7 +150,7 @@ export function FilterPanel({ filters, values, onChange }: FilterPanelProps) {
               setAnchorEl(null);
             }}
           >
-            Hapus semua filter
+            {text.clearAllFilters}
           </AppButton>
         </>
       )}
@@ -210,7 +221,7 @@ export function FilterPanel({ filters, values, onChange }: FilterPanelProps) {
           }
           onDelete={() => setOne(def.id, undefined)}
           deleteIcon={<X size={14} />}
-          aria-label={`Hapus filter ${def.label} ${text}`}
+          aria-label={formatText(t.table.removeFilter, { label: def.label, value: text })}
           sx={{
             maxWidth: 240,
             borderRadius: 1.5,
@@ -227,7 +238,7 @@ export function FilterPanel({ filters, values, onChange }: FilterPanelProps) {
           onClick={clearAll}
           sx={{ flexShrink: 0, display: { xs: "none", md: "inline-flex" } }}
         >
-          Hapus semua
+          {text.clearAll}
         </AppButton>
       )}
 
@@ -239,7 +250,7 @@ export function FilterPanel({ filters, values, onChange }: FilterPanelProps) {
           PaperProps={{ sx: { borderRadius: "16px 16px 0 0", pb: 2 } }}
         >
           <Typography variant="subtitle1" sx={{ px: 2, pt: 2, fontWeight: 600 }}>
-            Filters
+            {text.filters}
           </Typography>
           {controls}
         </Drawer>
@@ -276,6 +287,8 @@ function FilterControl({
   fullWidth?: boolean;
   compact?: boolean;
 }) {
+  const { t } = useT();
+  const text = t.table;
   const id = `st-filter-${def.id}`;
   const size = "small" as const;
 
@@ -285,7 +298,7 @@ function FilterControl({
         id={id}
         size={size}
         fullWidth={fullWidth}
-        placeholder={def.placeholder ?? `Cari ${def.label.toLowerCase()}`}
+        placeholder={def.placeholder ?? formatText(text.searchField, { label: def.label.toLowerCase() })}
         value={(value as string) ?? ""}
         onChange={(e) => onChange(e.target.value)}
         inputProps={{ "aria-label": def.label }}
@@ -304,7 +317,7 @@ function FilterControl({
             onChange={(e) => onChange(e.target.checked || undefined)}
           />
         }
-        label={compact ? def.label : "Ya"}
+        label={compact ? def.label : text.yes}
       />
     );
   }
@@ -319,7 +332,7 @@ function FilterControl({
           size={size}
           value={from ?? ""}
           onChange={(e) => onChange([e.target.value || undefined, to])}
-          inputProps={{ "aria-label": `${def.label} dari` }}
+          inputProps={{ "aria-label": formatText(text.dateFrom, { label: def.label }) }}
         />
         <Typography variant="body2" color="text.secondary">
           –
@@ -329,7 +342,7 @@ function FilterControl({
           size={size}
           value={to ?? ""}
           onChange={(e) => onChange([from, e.target.value || undefined])}
-          inputProps={{ "aria-label": `${def.label} sampai` }}
+          inputProps={{ "aria-label": formatText(text.dateTo, { label: def.label }) }}
         />
       </Stack>
     );
@@ -359,7 +372,7 @@ function FilterControl({
         renderValue={(picked) =>
           picked.length === 0 ? (
             <Box component="span" sx={{ color: "text.secondary" }}>
-              {def.anyLabel ?? `Semua ${def.label.toLowerCase()}`}
+              {anyLabel(def, text)}
             </Box>
           ) : (
             picked
@@ -397,7 +410,7 @@ function FilterControl({
         <FormControlLabel
           value=""
           control={<Radio size="small" />}
-          label={def.anyLabel ?? `Semua ${def.label.toLowerCase()}`}
+          label={anyLabel(def, text)}
           componentsProps={{ typography: { variant: "body2" } }}
         />
         {def.options?.map((o) => (
@@ -425,7 +438,7 @@ function FilterControl({
     >
       <MenuItem value="">
         <Box component="span" sx={{ color: "text.secondary" }}>
-          {def.anyLabel ?? `Semua ${def.label.toLowerCase()}`}
+          {anyLabel(def, text)}
         </Box>
       </MenuItem>
       {def.options?.map((o) => (

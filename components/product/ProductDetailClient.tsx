@@ -47,7 +47,9 @@ import { fetchPriceListPrices } from "@/lib/api/price-lists";
 import { PRICE_LISTS_KEY, useActivePriceLists } from "@/lib/hooks/usePriceLists";
 import { formatMoney } from "@/lib/helper/currency";
 import { useCustomFieldDefinitionsFor } from "@/lib/hooks/useCustomFieldDefinitions";
-import { PRODUCT_STATUS_LABELS, PRODUCT_TYPE_LABELS, mapProduct, type Product } from "@/lib/store/product";
+import { mapProduct, type Product } from "@/lib/store/product";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 import { variantValueChips } from "@/lib/utils/variantMatrix";
 
 type TabValue = "detail" | "variants" | "bundle" | "units" | "prices";
@@ -59,6 +61,8 @@ type TabValue = "detail" | "variants" | "bundle" | "units" | "prices";
 const MAX_LISTS_SCANNED = 12;
 
 export default function ProductDetailClient({ productId }: { productId: string }) {
+  const { t } = useT();
+  const text = t.productDetail;
   const { getToken } = useAuth();
   const [tab, setTab] = useState<TabValue>("detail");
   const [editOpen, setEditOpen] = useState(false);
@@ -134,9 +138,9 @@ export default function ProductDetailClient({ productId }: { productId: string }
   if (isError || !product) {
     return (
       <EmptyState
-        title="Produk tidak ditemukan"
-        description="Produk mungkin sudah dihapus, atau milik workspace lain."
-        action={{ label: "Coba lagi", onClick: () => refetch() }}
+        title={text.notFound}
+        description={text.notFoundDescription}
+        action={{ label: text.tryAgain, onClick: () => refetch() }}
       />
     );
   }
@@ -145,15 +149,15 @@ export default function ProductDetailClient({ productId }: { productId: string }
   const hasVariants = (product.variant_count ?? 0) > 0;
 
   const tabs: { value: TabValue; label: string }[] = [
-    { value: "detail", label: "Detail" },
+    { value: "detail", label: text.tabs.detail },
     // A variant cannot have variants (A2), so the tab is not rendered at all
     // rather than rendered empty.
-    ...(isVariant ? [] : [{ value: "variants" as TabValue, label: "Varian" }]),
+    ...(isVariant ? [] : [{ value: "variants" as TabValue, label: text.tabs.variants }]),
     ...(product.product_type === "bundle"
-      ? [{ value: "bundle" as TabValue, label: "Isi paket" }]
+      ? [{ value: "bundle" as TabValue, label: text.tabs.bundle }]
       : []),
-    { value: "units", label: "Konversi satuan" },
-    { value: "prices", label: "Daftar harga" },
+    { value: "units", label: text.tabs.units },
+    { value: "prices", label: text.tabs.prices },
   ];
 
   return (
@@ -168,34 +172,34 @@ export default function ProductDetailClient({ productId }: { productId: string }
           </span>
         }
         backHref="/sales/product"
-        backLabel="Daftar produk"
+        backLabel={text.backToList}
         breadcrumbs={[
-          { label: "Sales" },
-          { label: "Product Catalog", href: "/sales/product" },
+          { label: t.products.breadcrumbSales },
+          { label: t.products.breadcrumbCatalog, href: "/sales/product" },
           { label: product.product_name },
         ]}
         actions={
           <AppButton variantStyle="outline" onClick={() => setEditOpen(true)}>
             <Pencil className="mr-1.5 h-4 w-4" />
-            Ubah produk
+            {text.editProduct}
           </AppButton>
         }
       >
         <div className="flex flex-col gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
             <Chip
-              label={PRODUCT_STATUS_LABELS[product.status] ?? product.status}
+              label={t.products.statuses[product.status] ?? product.status}
               color={product.status === "active" ? "success" : "default"}
               size="small"
             />
             <Chip
-              label={PRODUCT_TYPE_LABELS[product.product_type] ?? product.product_type}
+              label={t.products.types[product.product_type] ?? product.product_type}
               size="small"
               variant="outlined"
             />
             <Chip label={formatMoney(product.price)} size="small" variant="outlined" />
             {product.unit?.name && (
-              <Chip label={`Satuan ${product.unit.name}`} size="small" variant="outlined" />
+              <Chip label={formatText(text.unitChip, { name: product.unit.name })} size="small" variant="outlined" />
             )}
             {product.category?.name && (
               <Chip label={product.category.name} size="small" variant="outlined" />
@@ -205,7 +209,7 @@ export default function ProductDetailClient({ productId }: { productId: string }
                 claim that the product "stopped being sellable". */}
             {hasVariants && (
               <Chip
-                label={`${product.variant_count} varian - varian yang dipilih di quotation`}
+                label={formatText(text.variantsChip, { count: product.variant_count ?? 0 })}
                 color="info"
                 size="small"
               />
@@ -215,12 +219,12 @@ export default function ProductDetailClient({ productId }: { productId: string }
           {/* A variant shows its parent read-only, with its axes (I5). */}
           {isVariant && (
             <div className="flex flex-wrap items-center gap-1.5 text-xs text-gray-600">
-              <span>Varian dari</span>
+              <span>{text.variantOf}</span>
               <Link
                 href={`/sales/product/${product.parent_product_id}`}
                 className="font-medium text-[#5479EE] underline-offset-2 hover:underline"
               >
-                {product.parent?.product_name ?? "produk induk"}
+                {product.parent?.product_name ?? text.parentFallback}
               </Link>
               {variantChips.map((chip) => (
                 <Chip key={chip.key} label={chip.label} size="small" variant="outlined" />
@@ -235,23 +239,23 @@ export default function ProductDetailClient({ productId }: { productId: string }
       {tab === "detail" && (
         <div className="grid grid-cols-1 gap-4 rounded-xl border bg-white p-5 sm:grid-cols-2">
           <div>
-            <p className="text-xs text-gray-500">Deskripsi</p>
+            <p className="text-xs text-gray-500">{text.description}</p>
             <p className="mt-1 whitespace-pre-wrap text-sm">{product.description || "-"}</p>
           </div>
           <div>
-            <p className="text-xs text-gray-500">HPP</p>
+            <p className="text-xs text-gray-500">{text.cost}</p>
             <p className="mt-1 text-sm">
               {product.cost === null || product.cost === undefined
-                ? "Belum ada HPP"
+                ? text.noCost
                 : formatMoney(product.cost)}
             </p>
           </div>
           <div>
-            <p className="text-xs text-gray-500">Meta retailer id</p>
+            <p className="text-xs text-gray-500">{text.metaRetailerId}</p>
             <p className="mt-1 font-mono text-sm">{product.meta_retailer_id || "-"}</p>
           </div>
           <div>
-            <p className="text-xs text-gray-500">Atribut produk</p>
+            <p className="text-xs text-gray-500">{text.attributes}</p>
             <CustomFieldsReadOnly
               entityType="product"
               values={product.custom_fields}

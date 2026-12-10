@@ -30,6 +30,8 @@ const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
  * browser in another timezone must not colour rows by its own midnight.
  * `en-CA` is the locale whose short date IS the ISO form.
  */
+import { formatText } from "@/lib/utils/language";
+
 export function todayInJakarta(now: Date = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Jakarta",
@@ -86,19 +88,37 @@ export const PRICE_WINDOW_LABELS: Record<PriceWindowState, string> = {
   empty: "Digantikan",
 };
 
-export function priceWindowLabel(state: PriceWindowState): string {
-  return PRICE_WINDOW_LABELS[state];
+/** `labels`: t.productDetail.prices.windows; Indonesian without it (the Settings pages, not translated yet). */
+export function priceWindowLabel(
+  state: PriceWindowState,
+  labels: Record<PriceWindowState, string> = PRICE_WINDOW_LABELS,
+): string {
+  return labels[state];
 }
+
+/** The validity texts; Indonesian by default (the Settings pages). */
+export interface ValidityText {
+  since: string;
+  replacedOn: string;
+  replaced: string;
+}
+
+const VALIDITY_TEXT_ID: ValidityText = {
+  since: "Sejak {date}",
+  replacedOn: "Digantikan {date}",
+  replaced: "Digantikan",
+};
 
 /** "Sejak 4 Sep 2026", "4 Sep 2026 - 30 Sep 2026", "Digantikan 4 Sep 2026". */
 export function formatValidityRange(
   row: PriceWindow,
-  today: string = todayInJakarta()
+  today: string = todayInJakarta(),
+  text: ValidityText = VALIDITY_TEXT_ID,
 ): string {
   const from = formatDateShort(row.valid_from);
-  if (!row.valid_until) return from ? `Sejak ${from}` : "";
+  if (!row.valid_until) return from ? formatText(text.since, { date: from }) : "";
   if (priceWindowState(row, today) === "empty") {
-    return from ? `Digantikan ${from}` : "Digantikan";
+    return from ? formatText(text.replacedOn, { date: from }) : text.replaced;
   }
   const until = formatDateShort(row.valid_until);
   return from && until ? `${from} - ${until}` : from || until;

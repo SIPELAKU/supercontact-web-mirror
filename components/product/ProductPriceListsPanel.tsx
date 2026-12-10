@@ -30,6 +30,8 @@ import {
     tierLabel,
 } from "@/lib/utils/priceGrid";
 import type { PriceList, ProductPrice } from "@/lib/types/PriceList";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 const MAX_LISTS = 12;
 
@@ -48,6 +50,8 @@ export default function ProductPriceListsPanel({
     /** The catalogue price, shown as the fall-through every list is read against. */
     basePrice: string | number | null;
 }) {
+    const { t } = useT();
+    const text = t.productDetail.prices;
     const { getToken } = useAuth();
     const [open, setOpen] = useState(false);
 
@@ -85,9 +89,9 @@ export default function ProductPriceListsPanel({
                 aria-expanded={open}
                 className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left"
             >
-                <span className="text-sm font-semibold text-gray-900">Harga di daftar harga</span>
+                <span className="text-sm font-semibold text-gray-900">{text.title}</span>
                 <span className="flex items-center gap-2 text-xs text-gray-500">
-                    {open ? "Sembunyikan" : "Lihat"}
+                    {open ? text.hide : text.show}
                     {open ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
                 </span>
             </button>
@@ -95,21 +99,19 @@ export default function ProductPriceListsPanel({
             {open && (
                 <div className="border-t border-gray-100 px-4 py-3">
                     <p className="mb-3 text-xs text-gray-500">
-                        Harga katalog produk ini {formatRupiah(basePrice, { decimals: 2 })}. Baris di bawah
-                        adalah harga yang menggantikannya untuk pelanggan yang memakai daftar harga tersebut.
+                        {formatText(text.intro, { price: formatRupiah(basePrice, { decimals: 2 }) })}
                     </p>
 
                     {loading && (
                         <p className="flex items-center gap-2 text-sm text-gray-500">
                             <Loader2 className="h-4 w-4 animate-spin" />
-                            Memuat harga...
+                            {text.loading}
                         </p>
                     )}
 
                     {!loading && rows.length === 0 && (
                         <p className="text-sm text-gray-500">
-                            Produk ini belum punya harga khusus di daftar harga mana pun - semua quotation
-                            memakai harga katalognya.
+                            {text.empty}
                         </p>
                     )}
 
@@ -118,11 +120,11 @@ export default function ProductPriceListsPanel({
                             <table className="w-full text-sm">
                                 <thead>
                                     <tr className="border-b border-gray-200 text-left text-xs text-gray-500">
-                                        <th className="py-1.5 pr-3 font-medium">Daftar harga</th>
-                                        <th className="py-1.5 pr-3 font-medium">Tier</th>
-                                        <th className="py-1.5 pr-3 font-medium">Harga</th>
-                                        <th className="py-1.5 pr-3 font-medium">Masa berlaku</th>
-                                        <th className="py-1.5 font-medium">Status</th>
+                                        <th className="py-1.5 pr-3 font-medium">{text.columns.list}</th>
+                                        <th className="py-1.5 pr-3 font-medium">{text.columns.tier}</th>
+                                        <th className="py-1.5 pr-3 font-medium">{text.columns.price}</th>
+                                        <th className="py-1.5 pr-3 font-medium">{text.columns.validity}</th>
+                                        <th className="py-1.5 font-medium">{text.columns.status}</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -139,7 +141,7 @@ export default function ProductPriceListsPanel({
                                                     </Link>
                                                     {list.is_default && (
                                                         <Chip
-                                                            label="Bawaan"
+                                                            label={text.default}
                                                             size="small"
                                                             color="primary"
                                                             className="ml-1.5"
@@ -153,11 +155,11 @@ export default function ProductPriceListsPanel({
                                                     {formatRupiah(price.price, { decimals: 2 })}
                                                 </td>
                                                 <td className="py-1.5 pr-3 text-xs text-gray-500">
-                                                    {formatValidityRange(price)}
+                                                    {formatValidityRange(price, undefined, text)}
                                                 </td>
                                                 <td className="py-1.5">
                                                     <Chip
-                                                        label={priceWindowLabel(state)}
+                                                        label={priceWindowLabel(state, text.windows)}
                                                         color={WINDOW_CHIP_COLOR[state]}
                                                         size="small"
                                                     />
@@ -172,8 +174,7 @@ export default function ProductPriceListsPanel({
 
                     {allLists.length > MAX_LISTS && (
                         <p className="mt-2 text-xs text-amber-700">
-                            Menampilkan {MAX_LISTS} daftar harga teratas dari {allLists.length}. Buka
-                            Settings &rsaquo; Sales &rsaquo; Daftar Harga untuk sisanya.
+                            {formatText(text.more, { max: MAX_LISTS, count: allLists.length })}
                         </p>
                     )}
                 </div>

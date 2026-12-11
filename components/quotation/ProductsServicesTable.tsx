@@ -27,6 +27,8 @@ import { AppAutocomplete } from "../ui/app-autocomplete";
 import { AppButton } from "../ui/app-button";
 import { AppInput } from "../ui/app-input";
 import { AppSelect } from "../ui/app-select";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 /** The little the picker needs from a catalogue row. */
 export interface PickerProduct {
@@ -156,6 +158,8 @@ export default function ProductsServicesCard({
   onSearchProducts?: (query: string) => void;
   searching?: boolean;
 }) {
+  const { t } = useT();
+  const text = t.quotationForm.items;
   const currencyCode = normalizeCurrencyCode(totals?.currency || currency);
   const money = (value: string | number | null | undefined) =>
     formatMoney(value, currencyCode);
@@ -244,27 +248,27 @@ export default function ProductsServicesCard({
     // a message under this very row.
     if (item.product_id && !listProduct.some((p) => p.id === item.product_id)) {
       return [
-        { value: item.product_id, label: `${item.sku || "?"} — ${item.title || "Produk tidak aktif"}` },
+        { value: item.product_id, label: `${item.sku || "?"} — ${item.title || text.inactiveProduct}` },
         ...baseOptions,
       ];
     }
     return baseOptions;
   };
 
-  const getPlaceholder = () => (listProduct.length === 0 ? "Belum ada produk aktif" : "Pilih produk");
+  const getPlaceholder = () => (listProduct.length === 0 ? text.noProducts : text.pickProduct);
 
   return (
     <div className="bg-white px-6">
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold text-gray-900">Products & Services</h1>
+        <h1 className="text-2xl font-bold text-gray-900">{text.heading}</h1>
       </div>
 
       <div className="hidden sm:grid grid-cols-12 gap-4 mb-4 pb-3 border-b border-gray-200">
-        <div className="col-span-4 text-xs font-semibold text-gray-700">Produk</div>
-        <div className="col-span-2 text-xs font-semibold text-gray-700">Qty</div>
-        <div className="col-span-2 text-xs font-semibold text-gray-700">Harga satuan</div>
+        <div className="col-span-4 text-xs font-semibold text-gray-700">{text.product}</div>
+        <div className="col-span-2 text-xs font-semibold text-gray-700">{text.qty}</div>
+        <div className="col-span-2 text-xs font-semibold text-gray-700">{text.unitPrice}</div>
         {showMargin && (
-          <div className="col-span-1 text-right text-xs font-semibold text-gray-700">Margin</div>
+          <div className="col-span-1 text-right text-xs font-semibold text-gray-700">{text.margin}</div>
         )}
         {/* Literal class names, both of them: Tailwind v4 scans the source for
             utilities and a template-built `col-span-${n}` is never generated. */}
@@ -275,7 +279,7 @@ export default function ProductsServicesCard({
               : "col-span-3 text-xs font-semibold text-gray-700"
           }
         >
-          Total baris
+          {text.lineTotal}
         </div>
         <div className="col-span-1"></div>
       </div>
@@ -309,7 +313,10 @@ export default function ProductsServicesCard({
         // "LEBARAN" reads as a rendering bug. This chip names the price's
         // ORIGIN; the chip beside it names the promotion.
         const sourceLabel = line
-          ? describePriceSource(line.price_source, priceList, { includePromo: false })
+          ? describePriceSource(line.price_source, priceList, {
+              includePromo: false,
+              text: t.quotationForm.priceSource,
+            })
           : "";
         const sourceTone = line ? priceSourceTone(line.price_source) : "neutral";
         // Only the server prices a line. Until its answer lands the catalogue
@@ -324,8 +331,8 @@ export default function ProductsServicesCard({
         const overrideDisabledReason = overrideAllowed
           ? null
           : priceList
-            ? "Daftar harga ini tidak mengizinkan harga manual"
-            : "Harga manual belum tersedia — buat daftar harga di Settings › Sales › Daftar Harga";
+            ? text.overrideBlockedList
+            : text.overrideBlockedNone;
         // The preview's snapshot wins once available; until then the catalogue unit.
         const unitLabel = line?.unit_label_snapshot ?? line?.unit_label ?? item.unitLabel ?? null;
         // COMMERCIAL Phase 5 (spec I8): the precision follows the CHOSEN unit,
@@ -352,7 +359,7 @@ export default function ProductsServicesCard({
                   unreachable, and the failure looked exactly like "that product
                   does not exist". Variants make that structurally worse. */}
               <div className="sm:col-span-4">
-                <span className="sm:hidden block text-xs font-semibold text-gray-700 mb-1">Produk</span>
+                <span className="sm:hidden block text-xs font-semibold text-gray-700 mb-1">{text.product}</span>
                 {onSearchProducts ? (
                   <AppAutocomplete<{ value: string; label: string }, false, false, false>
                     isBgWhite
@@ -364,7 +371,7 @@ export default function ProductsServicesCard({
                     // dead until a full page reload throws the draft away. The
                     // emptiness term below exists only for the unsearched
                     // legacy select, which cannot go empty from user input.
-                    placeholder="Cari produk (SKU atau nama)"
+                    placeholder={text.searchProduct}
                     disabled={readOnly}
                     loading={searching}
                     error={!!productError}
@@ -396,7 +403,7 @@ export default function ProductsServicesCard({
                     onChange={(_event, next) => {
                       if (next) handleProductChange(i, next.value);
                     }}
-                    noOptionsText="Produk tidak ditemukan"
+                    noOptionsText={text.notFound}
                   />
                 ) : (
                   <AppSelect
@@ -449,7 +456,7 @@ export default function ProductsServicesCard({
                     that does not exist: the bundle is priced as ONE line. */}
                 {bundleComponents && bundleComponents.length > 0 && (
                   <div className="mt-2 border-l-2 border-gray-200 pl-3">
-                    <p className="text-[11px] font-medium text-gray-600">Isi paket</p>
+                    <p className="text-[11px] font-medium text-gray-600">{text.bundle}</p>
                     <ul className="mt-0.5 space-y-0.5">
                       {bundleComponents.map((component, index) => (
                         <li
@@ -463,8 +470,7 @@ export default function ProductsServicesCard({
                       ))}
                     </ul>
                     <p className="mt-0.5 text-[11px] text-gray-400">
-                      Paket ini dihargai sebagai satu baris; komponennya tidak dihargai satu per
-                      satu.
+                      {text.bundleNote}
                     </p>
                   </div>
                 )}
@@ -474,10 +480,10 @@ export default function ProductsServicesCard({
                   guard. `min`/`step` follow the unit precision as a HINT only;
                   the server's precision refusal lands under this field. */}
               <div className="sm:col-span-2">
-                <span className="sm:hidden block text-xs font-semibold text-gray-700 mb-1">Qty</span>
+                <span className="sm:hidden block text-xs font-semibold text-gray-700 mb-1">{text.qty}</span>
                 <AppInput
                   type="number"
-                  aria-label={`Qty baris ${i + 1}`}
+                  aria-label={formatText(text.qtyRow, { row: i + 1 })}
                   value={item.qty}
                   onChange={(e) => {
                     const parsed = parseFloat(e.target.value);
@@ -498,12 +504,12 @@ export default function ProductsServicesCard({
                        follows the chosen unit. */
                     item.unitOptions.length > 0 && !readOnly ? (
                       <select
-                        aria-label={`Satuan baris ${i + 1}`}
+                        aria-label={formatText(text.unitRow, { row: i + 1 })}
                         value={item.unitId ?? ""}
                         onChange={(e) => updateItemField(i, "unitId", e.target.value || null)}
                         className="max-w-24 border-0 bg-transparent text-xs font-medium text-gray-600 focus:outline-none"
                       >
-                        <option value="">{item.unitLabel ?? "Satuan dasar"}</option>
+                        <option value="">{item.unitLabel ?? text.baseUnit}</option>
                         {item.unitOptions.map((option) => (
                           <option key={option.id} value={option.id}>
                             {option.label}
@@ -526,9 +532,9 @@ export default function ProductsServicesCard({
               {/* Unit price: the SERVER's resolved price, why it is that price,
                   and - where the winning list permits it - the manual override. */}
               <div className="sm:col-span-2 text-sm text-gray-900 font-medium sm:pt-3">
-                <span className="sm:hidden block text-xs font-semibold text-gray-700 mb-1">Harga satuan</span>
+                <span className="sm:hidden block text-xs font-semibold text-gray-700 mb-1">{text.unitPrice}</span>
                 {previewFailed && !line ? (
-                  <span className="text-gray-400" title="Harga belum bisa dihitung server">
+                  <span className="text-gray-400" title={text.priceNotReady}>
                     &mdash;
                   </span>
                 ) : (
@@ -536,7 +542,7 @@ export default function ProductsServicesCard({
                     {money(shownPrice)}
                     {billingPeriod && (
                       <span className="text-xs font-normal text-gray-500">
-                        {billingPeriodSuffix(billingPeriod)}
+                        {billingPeriodSuffix(billingPeriod, text.billing)}
                       </span>
                     )}
                   </span>
@@ -548,7 +554,7 @@ export default function ProductsServicesCard({
                 )}
                 {pricePending && item.product_id && (
                   <span className="block text-[11px] text-gray-400">
-                    {previewing ? "Menghitung harga..." : "Harga sementara"}
+                    {previewing ? text.calculating : text.provisional}
                   </span>
                 )}
                 {sourceLabel && (
@@ -576,12 +582,12 @@ export default function ProductsServicesCard({
                         here - it read quantity-times too large, and contradicted
                         the header's "Termasuk promo", which sums the very same
                         per-line numbers. */}
-                    Promo perusahaan {money(promoAmount)}
+                    {formatText(text.companyPromo, { amount: money(promoAmount) })}
                   </span>
                 )}
                 {line?.override_reason && (
                   <span className="block text-[11px] text-gray-500">
-                    Alasan: {line.override_reason}
+                    {formatText(text.reason, { reason: line.override_reason })}
                   </span>
                 )}
 
@@ -599,14 +605,14 @@ export default function ProductsServicesCard({
                       disabled={!overrideAllowed}
                       className="text-xs font-medium text-[#5479EE] underline-offset-2 hover:underline disabled:cursor-not-allowed disabled:text-gray-400 disabled:no-underline"
                     >
-                      Ubah harga
+                      {text.changePrice}
                     </button>
                     {overrideDisabledReason && (
                       <span className="block text-[11px] text-gray-500">{overrideDisabledReason}</span>
                     )}
                     {priceContext === "none" && overrideAllowed && (
                       <span className="block text-[11px] text-gray-500">
-                        Pilih pelanggan dulu agar harga manual dinilai dengan daftar harga yang benar.
+                        {text.pickCustomerFirst}
                       </span>
                     )}
                   </div>
@@ -619,7 +625,7 @@ export default function ProductsServicesCard({
                   returned it to. A dash means "no margin recorded", never 0. */}
               {showMargin && (
                 <div className="sm:col-span-1 text-sm sm:pt-3 sm:text-right">
-                  <span className="sm:hidden block text-xs font-semibold text-gray-700 mb-1">Margin</span>
+                  <span className="sm:hidden block text-xs font-semibold text-gray-700 mb-1">{text.margin}</span>
                   {item.marginPercent !== null && item.marginPercent !== undefined ? (
                     <span className="font-medium text-gray-900">
                       {formatPercent(item.marginPercent)}%
@@ -627,7 +633,7 @@ export default function ProductsServicesCard({
                   ) : (
                     <span
                       className="text-gray-400"
-                      title="Produk ini belum punya HPP, atau nilai bersih barisnya nol"
+                      title={text.noCost}
                     >
                       &mdash;
                     </span>
@@ -648,11 +654,11 @@ export default function ProductsServicesCard({
                     : "sm:col-span-3 text-sm text-gray-900 font-semibold sm:pt-3"
                 }
               >
-                <span className="sm:hidden block text-xs font-semibold text-gray-700 mb-1">Total baris</span>
+                <span className="sm:hidden block text-xs font-semibold text-gray-700 mb-1">{text.lineTotal}</span>
                 {line ? (
                   money(line.line_total)
                 ) : previewFailed ? (
-                  <span className="text-gray-400" title="Total belum bisa dihitung server">
+                  <span className="text-gray-400" title={text.totalNotReady}>
                     &mdash;
                   </span>
                 ) : (
@@ -660,7 +666,7 @@ export default function ProductsServicesCard({
                 )}
                 {line && Number(line.discount_amount) > 0 && (
                   <span className="block text-xs text-gray-500 font-normal">
-                    Diskon {money(line.discount_amount)}
+                    {formatText(text.discountAmount, { amount: money(line.discount_amount) })}
                   </span>
                 )}
               </div>
@@ -670,7 +676,7 @@ export default function ProductsServicesCard({
                 {!readOnly && (
                   <button
                     type="button"
-                    aria-label={`Hapus baris ${i + 1}`}
+                    aria-label={formatText(text.removeRow, { row: i + 1 })}
                     onClick={() => removeItem(i)}
                     className="text-red-500 hover:text-red-700"
                   >
@@ -680,7 +686,7 @@ export default function ProductsServicesCard({
               </div>
             </div>
 
-            {/* The manual override, revealed by "Ubah harga". Both refusals the
+            {/* The manual override, revealed by "Change price". Both refusals the
                 server can return for it land under their own control here
                 (`unit_price`, `override_reason` are in FIELD_SLOTS). */}
             {!readOnly && hasOverride && (
@@ -689,8 +695,8 @@ export default function ProductsServicesCard({
                   <div className="sm:col-span-4">
                     <AppInput
                       type="number"
-                      label="Harga manual"
-                      aria-label={`Harga manual baris ${i + 1}`}
+                      label={text.manualPrice}
+                      aria-label={formatText(text.manualPriceRow, { row: i + 1 })}
                       value={item.overridePrice ?? 0}
                       onChange={(e) => {
                         const parsed = parseFloat(e.target.value);
@@ -708,10 +714,10 @@ export default function ProductsServicesCard({
                     <AppInput
                       multiline
                       minRows={2}
-                      label="Alasan harga manual"
+                      label={text.manualReason}
                       required
-                      aria-label={`Alasan harga manual baris ${i + 1}`}
-                      placeholder="mis. kesepakatan kontrak tahunan"
+                      aria-label={formatText(text.manualReasonRow, { row: i + 1 })}
+                      placeholder={text.manualReasonPlaceholder}
                       value={item.overrideReason}
                       onChange={(e) => updateItemField(i, "overrideReason", e.target.value)}
                       inputProps={{ maxLength: 500 }}
@@ -719,8 +725,7 @@ export default function ProductsServicesCard({
                       rounded="8px"
                       error={!!overrideReasonError}
                       helperText={
-                        overrideReasonError ??
-                        "Tersimpan bersama baris quotation dan tercatat di log aktivitas."
+                        overrideReasonError ?? text.manualReasonHelper
                       }
                     />
                   </div>
@@ -733,7 +738,7 @@ export default function ProductsServicesCard({
                   }}
                   className="mt-2 text-xs font-medium text-gray-600 underline-offset-2 hover:underline"
                 >
-                  Batalkan harga manual - kembali ke harga daftar
+                  {text.cancelOverride}
                 </button>
               </div>
             )}
@@ -742,8 +747,8 @@ export default function ProductsServicesCard({
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-4 mt-4">
               <div className="sm:col-span-7">
                 <AppInput
-                  label="Catatan"
-                  placeholder="Catatan baris"
+                  label={text.notes}
+                  placeholder={text.notesPlaceholder}
                   isBgWhite
                   height="48px"
                   rounded="8px"
@@ -755,7 +760,7 @@ export default function ProductsServicesCard({
 
               <div className="sm:col-span-2">
                 <AppSelect
-                  label="Tipe diskon"
+                  label={text.discountType}
                   value={item.discountType}
                   onChange={(e) => updateItemField(i, "discountType", e.target.value as DiscountType)}
                   options={discountTypeOptions}
@@ -769,7 +774,7 @@ export default function ProductsServicesCard({
               <div className="sm:col-span-3">
                 <AppInput
                   type="number"
-                  label="Diskon"
+                  label={text.discount}
                   endIcon={
                     <span className="text-gray-500 font-medium">
                       {item.discountType === "percent" ? "%" : currencySymbol(currencyCode)}
@@ -806,7 +811,7 @@ export default function ProductsServicesCard({
 
       {!readOnly && (
         <AppButton variantStyle="primary" color="primary" onClick={addItem} disabled={loading}>
-          <Plus className="h-4 w-4 mr-2" /> Tambah baris
+          <Plus className="h-4 w-4 mr-2" /> {text.addRow}
         </AppButton>
       )}
     </div>

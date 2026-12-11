@@ -6,7 +6,6 @@ import { SuperTable, MRT_ColumnDef, SuperTableState } from "@/components/ui/supe
 import { Quotation } from "@/lib/store/quotation";
 import { formatMoney } from "@/lib/helper/currency";
 import {
-  QUOTATION_STATUS_OPTIONS,
   canDecideApproval,
   canDecideQuotation,
   canReviseQuotation,
@@ -16,7 +15,10 @@ import {
   quotationDeleteBlockedReason,
   quotationEditBlockedReason,
   quotationReviseBlockedReason,
+  quotationStatusOptions,
 } from "@/lib/constants/quotation-status";
+import { useT } from "@/lib/hooks/useT";
+import { dateFnsLocale } from "@/lib/utils/dateFnsLocale";
 import { format } from "date-fns";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
@@ -83,7 +85,7 @@ interface QuotationTableProps {
 
 /**
  * One chip for the list, the detail header and the read-only banner. A sent
- * quotation past its expiry reads "Kedaluwarsa" (display-only hint).
+ * quotation past its expiry reads "Expired" / "Kedaluwarsa" (display-only hint).
  */
 export function QuotationStatusChip({
   status,
@@ -92,7 +94,8 @@ export function QuotationStatusChip({
   status: string | null | undefined;
   expireDate?: string | null;
 }) {
-  const meta = displayQuotationStatus(status, expireDate);
+  const { t } = useT();
+  const meta = displayQuotationStatus(status, expireDate, undefined, t.quotations.statuses);
   return <Chip label={meta.label} color={meta.color} size="small" />;
 }
 
@@ -123,6 +126,8 @@ export default function QuotationTable({
   // "Unduh PDF" (spec I7.1): a published quotation's PDF, rendered with its
   // template (the snapshot it was sent with, or its template / the default).
   const { getToken } = useAuth();
+  const { t, language } = useT();
+  const text = t.quotations;
   const generateTemplatePdf = useQuotationPdf();
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
   // Phase 4: the send dialog, owned here because the PDF is built here.
@@ -143,7 +148,7 @@ export default function QuotationTable({
       const detail = await fetchQuotationById(token, row.id);
       setSendRow(detail.data as StoredQuotation);
     } catch (error: any) {
-      notify.error("Gagal membuka pengiriman", { description: error?.message });
+      notify.error(text.toasts.openSendFailed, { description: error?.message });
     } finally {
       setOpeningSendId(null);
     }
@@ -155,7 +160,7 @@ export default function QuotationTable({
     try {
       return await generateTemplatePdf(row);
     } catch (error: any) {
-      notify.error("Gagal membuat PDF", { description: error?.message });
+      notify.error(text.toasts.pdfFailed, { description: error?.message });
       return null;
     }
   };
@@ -173,7 +178,7 @@ export default function QuotationTable({
       const blob = await generateTemplatePdf(stored);
       downloadPdfBlob(blob, quotationPdfFilename(stored.quotation_number));
     } catch (error: any) {
-      notify.error("Gagal membuat PDF", { description: error?.message });
+      notify.error(text.toasts.pdfFailed, { description: error?.message });
     } finally {
       setDownloadingId(null);
     }
@@ -183,25 +188,25 @@ export default function QuotationTable({
     {
       id: "client",
       accessorFn: (row) => row.lead?.contact?.name || '-',
-      header: "Client",
+      header: text.columns.client,
       enableColumnFilter: false,
     },
     {
       id: "quotation_number",
       accessorKey: "quotation_number",
-      header: "Quotation ID",
+      header: text.columns.number,
       enableColumnFilter: false,
     },
     {
       id: "expire_date",
       accessorKey: "expire_date",
-      header: "Date",
+      header: text.columns.date,
       enableColumnFilter: true,
       filterVariant: "date-range",
       Cell: ({ row }) => (
         <span>
           {row.original.expire_date
-            ? format(new Date(row.original.expire_date), "dd MMM yyyy")
+            ? format(new Date(row.original.expire_date), "dd MMM yyyy", { locale: dateFnsLocale(language) })
             : "-"}
         </span>
       ),
@@ -209,8 +214,9 @@ export default function QuotationTable({
     {
       id: "quotation_status",
       // The export gets the readable label, the cell gets the chip.
-      accessorFn: (row) => displayQuotationStatus(row.quotation_status, row.expire_date).label,
-      header: "Status",
+      accessorFn: (row) =>
+        displayQuotationStatus(row.quotation_status, row.expire_date, undefined, text.statuses).label,
+      header: text.columns.status,
       columnFilterModeOptions: undefined, // Mencegah reduksi MRT options
       Cell: ({ row }) => (
         <QuotationStatusChip
@@ -224,7 +230,7 @@ export default function QuotationTable({
       // COMMERCIAL Phase 5 (spec I1): a quotation may be issued in another
       // currency, so the list prints the ROW's money and not the company's.
       accessorFn: (row) => formatMoney(row.grand_total, row.currency),
-      header: "Amount",
+      header: text.columns.amount,
       enableColumnFilter: false,
       Cell: ({ cell }) => (
         <span className="font-medium text-right block">
@@ -238,7 +244,7 @@ export default function QuotationTable({
         align: "right",
       },
     },
-  ], []);
+  ], [text, language]);
 
   return (
     <Box sx={{ width: "100%", overflowX: "auto" }} className="super-table-container">
@@ -257,11 +263,11 @@ export default function QuotationTable({
         renderEmptyState={() => (
           <EmptyState
             icon={FileText}
-            title="No quotations found"
-            description="Create a quotation to send pricing to your clients."
+            title={text.table.emptyTitle}
+            description={text.table.emptyDescription}
             action={
               onAdd
-                ? { label: "Create Quotation", onClick: onAdd, icon: <Plus size={16} /> }
+                ? { label: text.create, onClick: onAdd, icon: <Plus size={16} /> }
                 : undefined
             }
           />
@@ -274,16 +280,16 @@ export default function QuotationTable({
         rowActions={[
           {
             id: "view",
-            label: "View",
+            label: text.actions.view,
             icon: <Eye size={16} />,
             onClick: (row) => onView(row),
           },
           {
             id: "edit",
-            label: "Edit",
+            label: text.actions.edit,
             icon: <Pencil size={16} />,
             // A string here is the readable reason (only drafts are editable).
-            disabled: (row) => quotationEditBlockedReason(row.quotation_status) ?? false,
+            disabled: (row) => quotationEditBlockedReason(row.quotation_status, text.blocked) ?? false,
             onClick: (row) => onEdit(row),
           },
           {
@@ -291,7 +297,7 @@ export default function QuotationTable({
             // so a seller who already knows the discount needs a sign-off does
             // not have to open the form to ask for one.
             id: "submit-approval",
-            label: "Ajukan persetujuan",
+            label: text.actions.submit,
             icon: <ShieldQuestion size={16} />,
             hidden: (row) => !onSubmitApproval || !canSubmitForApproval(row.quotation_status),
             onClick: (row) => onSubmitApproval?.(row),
@@ -304,7 +310,7 @@ export default function QuotationTable({
             // and DOES get the control, or a single-approver tenant's queue is
             // permanently stuck.
             id: "approve",
-            label: "Setujui",
+            label: text.actions.approve,
             icon: <Check size={16} />,
             permission: "quotations:approve",
             hidden: (row) =>
@@ -319,7 +325,7 @@ export default function QuotationTable({
           },
           {
             id: "reject-approval",
-            label: "Tolak",
+            label: text.actions.reject,
             icon: <X size={16} />,
             permission: "quotations:approve",
             hidden: (row) =>
@@ -337,12 +343,12 @@ export default function QuotationTable({
             // that records what the CUSTOMER decided, this puts the document
             // in front of them in the first place.
             id: "send",
-            label: "Kirim",
+            label: text.actions.send,
             icon: <Send size={16} />,
             hidden: (row) => !canSendQuotation(row.quotation_status),
             disabled: (row) =>
               openingSendId !== null && openingSendId !== row.id
-                ? "Quotation lain sedang disiapkan"
+                ? text.actions.sendBusy
                 : false,
             onClick: (row) => {
               void handleOpenSend(row);
@@ -350,40 +356,40 @@ export default function QuotationTable({
           },
           {
             id: "revise",
-            label: "Revisi",
+            label: text.actions.revise,
             icon: <Copy size={16} />,
             hidden: (row) =>
               !onRevise || !canReviseQuotation(row.quotation_status, row.has_revision ?? false),
             // Never reached while `hidden` is true; kept so a future caller
             // that shows the action always sees the reason with it.
             disabled: (row) =>
-              quotationReviseBlockedReason(row.quotation_status, row.has_revision ?? false) ?? false,
+              quotationReviseBlockedReason(row.quotation_status, row.has_revision ?? false, text.blocked) ?? false,
             onClick: (row) => onRevise?.(row),
           },
           {
             id: "accept",
-            label: "Tandai diterima",
+            label: text.actions.markAccepted,
             icon: <ThumbsUp size={16} />,
             hidden: (row) => !onAccept || !canDecideQuotation(row.quotation_status),
             onClick: (row) => onAccept?.(row),
           },
           {
             id: "reject",
-            label: "Tandai ditolak",
+            label: text.actions.markRejected,
             icon: <ThumbsDown size={16} />,
             hidden: (row) => !onReject || !canDecideQuotation(row.quotation_status),
             onClick: (row) => onReject?.(row),
           },
           {
             id: "download-pdf",
-            label: "Unduh PDF",
+            label: text.actions.downloadPdf,
             icon: <Download size={16} />,
             // A draft has no published PDF, but it still has lines and totals
             // to print, so the action is offered for every row and only
             // blocked while one is being rendered.
             disabled: (row) =>
               downloadingId !== null && downloadingId !== row.id
-                ? "PDF lain sedang dibuat"
+                ? text.actions.pdfBusy
                 : false,
             onClick: (row) => {
               void handleDownloadPdf(row);
@@ -391,7 +397,7 @@ export default function QuotationTable({
           },
           {
             id: "delete",
-            label: "Delete",
+            label: text.actions.delete,
             icon: <Trash2 size={16} />,
             destructive: true,
             hidden: () => !onDelete,
@@ -402,30 +408,30 @@ export default function QuotationTable({
             // silently orphan its whole revision chain. Disabled WITH the
             // reason rather than hidden: the row is still deletable in
             // principle, just not in this state.
-            disabled: (row) => quotationDeleteBlockedReason(row.quotation_status) ?? false,
+            disabled: (row) => quotationDeleteBlockedReason(row.quotation_status, text.blocked) ?? false,
             onClick: (row) => onDelete?.(row),
           },
         ]}
-        entityLabel="quotation"
-        searchPlaceholder="Cari nomor quotation atau klien"
+        entityLabel={text.table.entity}
+        searchPlaceholder={text.table.search}
         // QuotationClient reads both of these ids out of `columnFilters`; the
         // date range keeps its `[from, to]` shape.
         filters={[
           {
             id: "quotation_status",
-            label: "Status",
+            label: text.table.filters.status,
             type: "select",
             // The six canonical API values. The old "Rejected" option was a
             // spelling the server never knew and 422'd on; a bookmarked
             // legacy `Pending`/`Accepted` is normalised in QuotationClient.
-            options: QUOTATION_STATUS_OPTIONS.map((s) => ({
+            options: quotationStatusOptions(text.statuses).map((s) => ({
               value: s.value,
               label: s.label,
             })),
           },
           {
             id: "expire_date",
-            label: "Kedaluwarsa",
+            label: text.table.filters.expiry,
             type: "date-range",
           },
         ]}

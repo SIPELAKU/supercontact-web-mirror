@@ -2,6 +2,7 @@
 
 import CustomFieldsPanel from "@/components/custom-fields/CustomFieldsPanel";
 import type { CustomFieldDefinitionLike } from "@/lib/types/CustomFieldDefinition";
+import { useT } from "@/lib/hooks/useT";
 
 interface QuotationCustomFieldsCardProps {
   values: Record<string, unknown>;
@@ -29,6 +30,7 @@ export default function QuotationCustomFieldsCard({
   errors,
   readOnly = false,
 }: QuotationCustomFieldsCardProps) {
+  const { t } = useT();
   if (definitions.length === 0) return null;
   const generalError = errors?.custom_fields ?? errors?._;
 
@@ -36,7 +38,7 @@ export default function QuotationCustomFieldsCard({
     <>
       <div className="w-full border-t border-dashed border-gray-300 my-8 dash-large" />
       <div className="bg-white p-6 space-y-4">
-        <h2 className="text-base font-semibold">Field tambahan</h2>
+        <h2 className="text-base font-semibold">{t.quotationForm.customFieldsHeading}</h2>
         {generalError && (
           <p className="text-xs text-red-600" role="alert">
             {generalError}

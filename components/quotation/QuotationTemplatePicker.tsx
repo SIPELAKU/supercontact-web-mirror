@@ -6,7 +6,7 @@
 // default; changeable only while the quotation is a draft (the API locks the
 // template once it leaves draft and freezes it as `template_snapshot`). The
 // thumbnail renders the chosen template with the data on the form (debounced
-// by the caller) and opens it full size; "Lihat PDF" is the saved row's file.
+// by the caller) and opens it full size; "View PDF" is the saved row's file.
 
 import { useMemo, useState } from "react";
 import { ZoomIn } from "lucide-react";
@@ -20,6 +20,8 @@ import { SAMPLE_QUOTATION } from "@/lib/quotation/sampleQuotation";
 import type { CustomFieldDefinitionLike } from "@/lib/types/CustomFieldDefinition";
 import type { Quotation } from "@/lib/types/Quotation";
 import type { QuotationTemplateSnapshot } from "@/lib/types/QuotationTemplate";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 interface QuotationTemplatePickerProps {
   /** The selected template id; "" until the defaults arrive. */
@@ -48,6 +50,8 @@ export default function QuotationTemplatePicker({
   companyCurrency,
   productDefinitions,
 }: QuotationTemplatePickerProps) {
+  const { t } = useT();
+  const text = t.quotationForm.template;
   const templates = useQuotationTemplates();
   const company = useMyCompany();
   const items = useMemo(() => templates.data?.items ?? [], [templates.data]);
@@ -55,16 +59,16 @@ export default function QuotationTemplatePicker({
   const options = useMemo(() => {
     const listed = items.map((item) => ({
       value: item.id,
-      label: item.is_default ? `${item.name} (default)` : item.name,
+      label: item.is_default ? formatText(text.defaultName, { name: item.name }) : item.name,
     }));
     if (snapshot && !items.some((item) => item.id === snapshot.id)) {
       listed.push({ value: snapshot.id, label: snapshot.name });
     }
     return listed;
-  }, [items, snapshot]);
+  }, [items, snapshot, text.defaultName]);
 
   const selected = items.find((item) => item.id === value) ?? null;
-  const templateName = snapshot?.name ?? selected?.name ?? "Template";
+  const templateName = snapshot?.name ?? selected?.name ?? text.fallbackName;
   const [previewOpen, setPreviewOpen] = useState(false);
 
   // A sent quotation shows its snapshot, which is what its PDF is rendered from.
@@ -87,21 +91,21 @@ export default function QuotationTemplatePicker({
   const helperText =
     error ||
     (templates.isError
-      ? "Daftar template gagal dimuat"
+      ? text.loadFailed
       : readOnly
-        ? "Template tidak bisa diganti setelah quotation keluar dari draft"
+        ? text.locked
         : selected?.description || undefined);
 
   return (
     <div className="bg-white p-6">
-      <h2 className="mb-3 text-base font-semibold">Template PDF</h2>
+      <h2 className="mb-3 text-base font-semibold">{text.heading}</h2>
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
         <div className="w-full max-w-md">
           <AppSelect
             value={options.some((option) => option.value === value) ? value : ""}
             onChange={(event) => onChange(String(event.target.value))}
             options={options}
-            placeholder={templates.isLoading ? "Memuat template..." : "Pilih template"}
+            placeholder={templates.isLoading ? text.loading : text.pick}
             disabled={readOnly || templates.isLoading}
             error={!!error}
             helperText={helperText}
@@ -115,11 +119,11 @@ export default function QuotationTemplatePicker({
             <button
               type="button"
               onClick={() => setPreviewOpen(true)}
-              aria-label={`Perbesar pratinjau ${templateName}`}
+              aria-label={formatText(text.zoom, { name: templateName })}
               className="group relative block w-full overflow-hidden rounded-sm shadow ring-1 ring-black/10 transition hover:ring-brand focus-visible:outline-2 focus-visible:outline-brand"
             >
               {documentHtml ? (
-                <QuotationTemplateRenderer documentHtml={documentHtml} title="Pratinjau template" />
+                <QuotationTemplateRenderer documentHtml={documentHtml} title={text.thumbTitle} />
               ) : (
                 <div className="aspect-[800/1131] animate-pulse bg-slate-100" />
               )}
@@ -129,7 +133,7 @@ export default function QuotationTemplatePicker({
                 </span>
               </span>
             </button>
-            <figcaption className="mt-1 text-center text-[11px] text-slate-500">Klik untuk perbesar</figcaption>
+            <figcaption className="mt-1 text-center text-[11px] text-slate-500">{text.clickToZoom}</figcaption>
           </figure>
         )}
       </div>
@@ -138,11 +142,7 @@ export default function QuotationTemplatePicker({
         open={previewOpen}
         onClose={() => setPreviewOpen(false)}
         title={templateName}
-        description={
-          quotation
-            ? "Pratinjau dengan data di form ini dan profil perusahaan Anda. PDF yang dikirim dibuat dari data yang disimpan."
-            : "Pratinjau dengan data contoh dan profil perusahaan Anda."
-        }
+        description={quotation ? text.previewForm : text.previewSample}
         documentHtml={documentHtml}
         failed={detail.isError || !!renderError}
       />

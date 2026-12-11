@@ -327,3 +327,34 @@ describe('priceSourceTone, widened union (spec I2 / M-f)', () => {
     expect(priceSourceTone(null)).toBe('neutral');
   });
 });
+
+describe('the words, from the dictionary', () => {
+  const en = {
+    base: 'Base price',
+    manual: 'Manual price',
+    listNamed: 'Price from price list {name}',
+    list: 'Price from a price list',
+    tier: '{head}, tier ≥ {tier}',
+    costPlusNamed: 'Cost-plus price (price list {name})',
+    costPlus: 'Cost-plus price',
+    promo: '{head}, promo {code}',
+  };
+
+  it('builds every sentence from the text it is given', () => {
+    expect(describePriceSource('base promo:LEBARAN', null, { text: en })).toBe(
+      'Base price, promo LEBARAN'
+    );
+    expect(describePriceSource('manual', null, { text: en })).toBe('Manual price');
+    expect(describePriceSource('list:UMUM tier:10', null, { text: en })).toBe(
+      'Price from price list UMUM, tier ≥ 10'
+    );
+    expect(describePriceSource('cost_plus:RETAIL', null, { text: en, includePromo: false })).toBe(
+      'Cost-plus price (price list RETAIL)'
+    );
+  });
+
+  it('takes the billing suffixes it is given, Indonesian otherwise', () => {
+    expect(billingPeriodSuffix('monthly', { monthly: '/month', yearly: '/year' })).toBe('/month');
+    expect(billingPeriodSuffix('yearly')).toBe('/tahun');
+  });
+});

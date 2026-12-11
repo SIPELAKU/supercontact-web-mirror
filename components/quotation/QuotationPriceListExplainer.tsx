@@ -2,7 +2,7 @@
 
 // components/quotation/QuotationPriceListExplainer.tsx
 //
-// "Daftar harga yang berlaku" (Phase 3, spec I6) - the collapsible panel that
+// "Applicable price lists" (Phase 3, spec I6) - the collapsible panel that
 // finally gives `usePriceListsForCustomer` a consumer. The hook shipped in
 // Phase 2 with ZERO call sites; the price-source chip on a line can say WHICH
 // list won, but once the chain is seven levels deep it cannot say why the
@@ -20,10 +20,10 @@
 
 import { useState } from "react";
 import { ChevronDown, ChevronRight, Info } from "lucide-react";
-import { CANDIDATE_LEVEL_LABELS, CANDIDATE_REASON_LABELS } from "@/lib/constants/price-list";
 import { usePriceListsForCustomer } from "@/lib/hooks/usePriceLists";
 import { usePermission } from "@/lib/hooks/usePermission";
-import type { PriceListCandidateLevel } from "@/lib/types/PriceList";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 interface QuotationPriceListExplainerProps {
   contactId?: string | null;
@@ -31,13 +31,9 @@ interface QuotationPriceListExplainerProps {
   salesChannelId?: string | null;
 }
 
-function levelLabel(level: PriceListCandidateLevel | string): string {
-  return CANDIDATE_LEVEL_LABELS[level as PriceListCandidateLevel] ?? String(level);
-}
-
 /** The server sends a CODE; an untranslated one still prints, rather than "". */
-function reasonLabel(reason: string): string {
-  return CANDIDATE_REASON_LABELS[reason] ?? reason;
+function labelOf(labels: Record<string, string>, code: string): string {
+  return Object.prototype.hasOwnProperty.call(labels, code) ? labels[code] : code;
 }
 
 export default function QuotationPriceListExplainer({
@@ -45,6 +41,8 @@ export default function QuotationPriceListExplainer({
   crmCompanyId,
   salesChannelId,
 }: QuotationPriceListExplainerProps) {
+  const { t } = useT();
+  const text = t.quotationForm.explainer;
   const { can } = usePermission();
   const allowed = can("sales:config:manage");
   const [open, setOpen] = useState(false);
@@ -71,29 +69,23 @@ export default function QuotationPriceListExplainer({
         aria-expanded={open}
       >
         {open ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-        Daftar harga yang berlaku
+        {text.title}
         <span className="ml-auto text-xs font-normal text-gray-400">
-          Kenapa harga ini yang dipakai
+          {text.why}
         </span>
       </button>
 
       {open && (
         <div className="border-t border-gray-100 px-4 py-3 text-sm">
-          {isLoading && <p className="text-gray-500">Menghitung…</p>}
+          {isLoading && <p className="text-gray-500">{text.calculating}</p>}
           {isError && (
-            <p className="text-gray-500">
-              Tidak bisa membaca urutan daftar harga sekarang. Harga di baris quotation tetap
-              dihitung server dan tidak terpengaruh.
-            </p>
+            <p className="text-gray-500">{text.failed}</p>
           )}
           {data && (
             <div className="flex flex-col gap-3">
               <div className="flex items-start gap-2 rounded-lg bg-sky-50 p-3 text-xs text-sky-900">
                 <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                <p>
-                  Urutan dibaca dari atas: yang pertama memenuhi syarat yang dipakai. Baris yang
-                  dicoret tidak dipakai, beserta alasannya.
-                </p>
+                <p>{text.info}</p>
               </div>
 
               <ul className="flex flex-col gap-1.5">
@@ -103,7 +95,7 @@ export default function QuotationPriceListExplainer({
                     className="flex flex-wrap items-center gap-x-2 gap-y-0.5"
                   >
                     <span className="rounded bg-gray-100 px-1.5 py-0.5 text-[11px] text-gray-600">
-                      {levelLabel(candidate.level)}
+                      {labelOf(text.levels, String(candidate.level))}
                     </span>
                     <span
                       className={
@@ -119,31 +111,27 @@ export default function QuotationPriceListExplainer({
                         seven-level chain being legible. */}
                     {candidate.target?.label && (
                       <span className="text-xs text-gray-500">
-                        via {candidate.target.label}
+                        {formatText(text.via, { label: candidate.target.label })}
                         {candidate.target.secondary ? ` (${candidate.target.secondary})` : ""}
                       </span>
                     )}
                     {!candidate.is_candidate && candidate.reason && (
                       <span className="text-xs text-gray-400">
-                        ({reasonLabel(String(candidate.reason))})
+                        ({labelOf(text.reasons, String(candidate.reason))})
                       </span>
                     )}
                   </li>
                 ))}
                 {data.candidates.length === 0 && (
-                  <li className="text-gray-500">
-                    Tidak ada daftar harga yang cocok - baris quotation memakai harga katalog produk.
-                  </li>
+                  <li className="text-gray-500">{text.none}</li>
                 )}
               </ul>
 
               <p className="text-xs text-gray-500">
                 {data.winning_price_list
-                  ? `Yang dipakai: ${data.winning_price_list.name}.`
-                  : "Yang dipakai: harga dasar katalog."}{" "}
-                {data.override_allowed
-                  ? "Harga manual diizinkan pada baris quotation."
-                  : "Harga manual tidak diizinkan pada baris quotation."}
+                  ? formatText(text.winner, { name: data.winning_price_list.name })
+                  : text.winnerBase}{" "}
+                {data.override_allowed ? text.overrideAllowed : text.overrideBlocked}
               </p>
             </div>
           )}

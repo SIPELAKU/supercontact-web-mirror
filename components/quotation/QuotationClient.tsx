@@ -23,6 +23,8 @@ import { handleError } from "@/lib/utils/errorHandler";
 import { quotationListFilterQuery } from "@/lib/constants/quotation-status";
 import { mapQuotationException } from "@/lib/utils/quotation-errors";
 import { AppTextarea } from "@/components/ui/app-textarea";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 type Decision = "accepted" | "rejected";
 
@@ -36,6 +38,8 @@ export default function QuotationClient() {
   const router = useRouter();
   const { token, getToken, userProfile } = useAuth();
   const { can } = usePermission();
+  const { t } = useT();
+  const text = t.quotations;
 
   const {
     fetchQuotations,
@@ -183,12 +187,12 @@ export default function QuotationClient() {
     setIsDeleting(true);
     try {
       await deleteQuotation(deleteTarget.id);
-      notify.success(`Quotation ${deleteTarget.quotation_number} deleted`);
+      notify.success(formatText(text.toasts.deleted, { number: deleteTarget.quotation_number }));
       setDeleteTarget(null);
       // Refresh the current page of results
       refetchCurrentPage();
     } catch (err: any) {
-      notify.error("Error", { description: handleError(err, "Delete Quotation") });
+      notify.error(text.toasts.error, { description: handleError(err, "Delete Quotation") });
     } finally {
       setIsDeleting(false);
     }
@@ -207,14 +211,15 @@ export default function QuotationClient() {
         status: decisionTarget.status,
       });
       notify.success(
-        decisionTarget.status === "accepted"
-          ? `Quotation ${decisionTarget.quotation.quotation_number} ditandai diterima`
-          : `Quotation ${decisionTarget.quotation.quotation_number} ditandai ditolak`
+        formatText(
+          decisionTarget.status === "accepted" ? text.toasts.markedAccepted : text.toasts.markedRejected,
+          { number: decisionTarget.quotation.quotation_number }
+        )
       );
       setDecisionTarget(null);
       refetchCurrentPage();
     } catch (err: any) {
-      notify.error("Error", { description: handleError(err, "Quotation status") });
+      notify.error(text.toasts.error, { description: handleError(err, "Quotation status") });
     } finally {
       setIsDeciding(false);
     }
@@ -249,10 +254,10 @@ export default function QuotationClient() {
       const authToken = await getToken();
       if (action === "submit") {
         await submitQuotationForApproval(authToken, quotation.id);
-        notify.success(`Quotation ${quotation.quotation_number} diajukan untuk persetujuan`);
+        notify.success(formatText(text.toasts.submitted, { number: quotation.quotation_number }));
       } else if (action === "revise") {
         const revision = await reviseQuotation(authToken, quotation.id, governanceNote);
-        notify.success(`Revisi ${revision.quotation_number} dibuat sebagai draft`);
+        notify.success(formatText(text.toasts.revisionCreated, { number: revision.quotation_number }));
         // The new draft is the document to work on now; the parent is
         // superseded and no longer carries a customer link.
         router.push(`/sales/quotation/${revision.id}`);
@@ -265,31 +270,23 @@ export default function QuotationClient() {
           governanceNote
         );
         notify.success(
-          action === "approve"
-            ? `Quotation ${quotation.quotation_number} disetujui`
-            : `Quotation ${quotation.quotation_number} ditolak`
+          formatText(action === "approve" ? text.toasts.approved : text.toasts.rejected, {
+            number: quotation.quotation_number,
+          })
         );
       }
       setGovernanceTarget(null);
       setGovernanceNote("");
       refetchCurrentPage();
     } catch (err: any) {
-      notify.error("Error", { description: mapQuotationException(err).message });
+      notify.error(text.toasts.error, { description: mapQuotationException(err).message });
     } finally {
       setIsGoverning(false);
     }
   };
 
-  const governanceCopy: Record<GovernanceAction, { title: string; confirm: string; note: string }> = {
-    submit: {
-      title: "Ajukan persetujuan",
-      confirm: "Ajukan",
-      note: "Catatan tidak dikirim pada pengajuan.",
-    },
-    approve: { title: "Setujui quotation", confirm: "Setujui", note: "Catatan (opsional)" },
-    reject: { title: "Tolak quotation", confirm: "Tolak", note: "Catatan (opsional)" },
-    revise: { title: "Buat revisi", confirm: "Buat revisi", note: "Alasan revisi (opsional)" },
-  };
+  // Submit carries no note: the server records a comment only on a decision.
+  const governanceCopy = text.governance;
 
   return (
     <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 space-y-6">
@@ -323,7 +320,7 @@ export default function QuotationClient() {
              <div className="hidden md:flex gap-2">
                <AppButton onClick={handleOpenAddForm}
                  startIcon={<Plus size={16} />}>
-                 Create Quotation
+                 {text.create}
                </AppButton>
              </div>
 
@@ -344,10 +341,10 @@ export default function QuotationClient() {
         isOpen={!!deleteTarget}
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleConfirmDelete}
-        title="Delete Quotation"
-        description={`Are you sure you want to delete quotation ${deleteTarget?.quotation_number ?? ""}? This action is permanent and cannot be undone.`}
-        confirmText="Delete"
-        cancelText="Cancel"
+        title={text.remove.title}
+        description={formatText(text.remove.description, { number: deleteTarget?.quotation_number ?? "" })}
+        confirmText={t.common.confirm.delete}
+        cancelText={t.common.confirm.cancel}
         variant="danger"
         isLoading={isDeleting}
       />
@@ -356,14 +353,15 @@ export default function QuotationClient() {
         isOpen={!!decisionTarget}
         onClose={() => setDecisionTarget(null)}
         onConfirm={handleConfirmDecision}
-        title={decisionTarget?.status === "accepted" ? "Tandai diterima" : "Tandai ditolak"}
-        description={
+        title={decisionTarget?.status === "accepted" ? text.decision.acceptTitle : text.decision.rejectTitle}
+        description={formatText(
           decisionTarget?.status === "accepted"
-            ? `Tandai quotation ${decisionTarget?.quotation.quotation_number ?? ""} sebagai diterima pelanggan? Status tidak bisa diubah kembali.`
-            : `Tandai quotation ${decisionTarget?.quotation.quotation_number ?? ""} sebagai ditolak pelanggan? Status tidak bisa diubah kembali.`
-        }
-        confirmText={decisionTarget?.status === "accepted" ? "Tandai diterima" : "Tandai ditolak"}
-        cancelText="Batal"
+            ? text.decision.acceptDescription
+            : text.decision.rejectDescription,
+          { number: decisionTarget?.quotation.quotation_number ?? "" }
+        )}
+        confirmText={decisionTarget?.status === "accepted" ? text.decision.acceptTitle : text.decision.rejectTitle}
+        cancelText={t.common.confirm.cancel}
         variant={decisionTarget?.status === "accepted" ? "info" : "warning"}
         isLoading={isDeciding}
       />
@@ -377,16 +375,14 @@ export default function QuotationClient() {
         onConfirm={handleConfirmGovernance}
         title={governanceTarget ? governanceCopy[governanceTarget.action].title : ""}
         description={
-          governanceTarget?.action === "submit"
-            ? `Ajukan quotation ${governanceTarget.quotation.quotation_number} untuk disetujui? Quotation belum dikirim ke pelanggan sampai disetujui.`
-            : governanceTarget?.action === "approve"
-              ? `Setujui quotation ${governanceTarget.quotation.quotation_number}? Statusnya menjadi Terkirim dan siap dikirim ke pelanggan.`
-              : governanceTarget?.action === "reject"
-                ? `Tolak quotation ${governanceTarget.quotation.quotation_number}? Quotation kembali ke Draft agar pengaju bisa memperbaikinya.`
-                : `Buat draft baru dari quotation ${governanceTarget?.quotation.quotation_number ?? ""}. Quotation ini berhenti berlaku dan tautan persetujuan pelanggannya dinonaktifkan.`
+          governanceTarget
+            ? formatText(governanceCopy[governanceTarget.action].description, {
+                number: governanceTarget.quotation.quotation_number,
+              })
+            : ""
         }
         confirmText={governanceTarget ? governanceCopy[governanceTarget.action].confirm : undefined}
-        cancelText="Batal"
+        cancelText={t.common.confirm.cancel}
         variant={governanceTarget?.action === "reject" ? "warning" : "info"}
         isLoading={isGoverning}
       >

@@ -8,7 +8,10 @@ import {
   normalizeImportPhone,
   validateImportRow,
   CONTACT_IMPORT_RULES,
+  ImportPhoneError,
+  rowIssueText,
 } from "./importRules";
+import { id } from "@/lib/constants/i18n/id";
 
 const messages = (row: Record<string, string>) => validateImportRow(row, CONTACT_IMPORT_RULES).map((i) => i.message);
 
@@ -193,5 +196,40 @@ describe("isImportEmail (email-validator 2.3.0 behind the API's EmailStr, BE-7)"
   it("at most 254 characters in all", () => {
     expect(isImportEmail(`${"a".repeat(248)}@x.com`)).toBe(true);
     expect(isImportEmail(`${"a".repeat(249)}@x.com`)).toBe(false);
+  });
+});
+
+describe("row issues in the dictionary's language", () => {
+  const issues = (row: Record<string, string>) => validateImportRow(row, CONTACT_IMPORT_RULES);
+  const shown = (row: Record<string, string>) =>
+    issues(row).map((issue) => rowIssueText(issue, id.importWizard.issues, id.contacts.fieldLabels));
+  const ok = { name: "Budi", email: "budi@example.com" };
+
+  it("gives every issue a code and its values", () => {
+    expect(issues({ email: "a@example.com" })).toEqual([
+      { field: "name", code: "required", values: undefined, message: "Name is required" },
+    ]);
+    expect(issues({ ...ok, company: "PT" })[0]).toMatchObject({ code: "length", values: { min: 3, max: 255 } });
+    expect(issues({ ...ok, phone_number: "++62" })[0]).toMatchObject({ code: "phone", values: { reason: "plus" } });
+  });
+
+  it("says them in Indonesian with the Indonesian dictionary", () => {
+    expect(shown({ email: "a@example.com" })).toEqual(["Nama wajib diisi"]);
+    expect(shown({ ...ok, company: "PT", address: "Jl 1" })).toEqual([
+      "Perusahaan harus 3–255 karakter",
+      "Alamat minimal 6 karakter",
+    ]);
+    expect(shown({ ...ok, phone_number: "0813-ABC-5555" })).toEqual([
+      "Nomor telepon tidak valid: hanya angka, spasi, '+', '-' dan tanda kurung yang boleh",
+    ]);
+  });
+
+  it("names why a phone number is refused", () => {
+    expect(() => normalizeImportPhone("()")).toThrow(ImportPhoneError);
+    try {
+      normalizeImportPhone("()");
+    } catch (error) {
+      expect((error as ImportPhoneError).reason).toBe("digits");
+    }
   });
 });

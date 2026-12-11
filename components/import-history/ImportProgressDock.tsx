@@ -9,12 +9,17 @@ import { ImportDuplicateDialog } from "./ImportDuplicateDialog";
 import { ImportProgressCard } from "./ImportProgressCard";
 import { importDockCard } from "./importJobState";
 import { IMPORT_VIEWS } from "@/lib/utils/importModules";
+import { useT } from "@/lib/hooks/useT";
+import { dateLocale } from "@/lib/utils/language";
 
 // FE-1: the imports being followed, bottom right on every signed-in page,
 // so a long import stays visible after Import History is closed. Mounted
 // once in AuthenticatedLayout. Knows no module: each followed entry says which
 // view it came from, and IMPORT_VIEWS says how that view opens Import History.
 export const ImportProgressDock = () => {
+  const { t, language } = useT();
+  const text = t.importHistory;
+  const dockText = { dock: text.dock, statuses: text.statuses };
   const watched = useImportWatch((state) => state.watched);
   const historyOpen = useImportWatch((state) => state.historyOpen);
   const unwatch = useImportWatch((state) => state.unwatch);
@@ -54,8 +59,10 @@ export const ImportProgressDock = () => {
                 card={importDockCard(
                   item.jobIds.map((id) => jobs[id]).filter(Boolean),
                   item.jobIds.length,
+                  dockText,
+                  dateLocale(language),
                 )}
-                openLabel={waitingId ? "Review the duplicate" : "Open Import History"}
+                openLabel={waitingId ? text.dock.openReview : text.dock.openHistory}
                 onOpen={() =>
                   waitingId ? setReview({ module: item.module, jobId: waitingId }) : setHistoryItem(item)
                 }

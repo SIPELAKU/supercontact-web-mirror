@@ -10,11 +10,22 @@
 
 export type FileRow = Record<string, string | undefined>;
 
+/**
+ * What is wrong with a row. `message` is English; `code` and `values`, when the
+ * rules give them (importRules.ts), let the screen say it in its language.
+ */
+export interface FileRowIssue {
+  field: string;
+  message: string;
+  code?: string;
+  values?: Record<string, string | number>;
+}
+
 export interface ImportFileRules<Row extends FileRow> {
   // False = skipped without a warning, only counted (e.g. no email or phone).
   isImportable: (row: Row) => boolean;
   // What is wrong with the row; empty = fine.
-  validate: (row: Row) => { field: string; message: string }[];
+  validate: (row: Row) => FileRowIssue[];
   // Keys that make two rows the same; sharing ANY key joins them.
   identityOf: (row: Row) => string[];
   // A value as duplicates compare it (e.g. email ignoring case).
@@ -33,7 +44,7 @@ export interface FileDuplicateGroup {
 export interface FileCheck {
   // Rows that pass, including the ones in a duplicate group.
   ready: number[];
-  invalid: { index: number; issues: { field: string; message: string }[] }[];
+  invalid: { index: number; issues: FileRowIssue[] }[];
   skipped: number[];
   groups: FileDuplicateGroup[];
 }

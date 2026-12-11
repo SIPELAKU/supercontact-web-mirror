@@ -21,6 +21,9 @@ import { freshlyFinishedJobs } from "./finishedJobs";
 import type { ImportJobAction } from "@/lib/api/import-jobs";
 import { importJobActions, type ImportHistoryAction } from "./importJobState";
 import { ImportDuplicateDialog } from "./ImportDuplicateDialog";
+import { useT } from "@/lib/hooks/useT";
+import { dateFnsLocale } from "@/lib/utils/dateFnsLocale";
+import { formatText } from "@/lib/utils/language";
 
 // Background import jobs of one module (Subscribers, Contacts, Recipients),
 // all served by the same `/{module}/bulk` API shape (FE-5).
@@ -35,25 +38,27 @@ interface ImportHistoryModalProps {
   onDataChanged?: () => void;
 }
 
+// The words are importHistory.intervals[key].
 const INTERVAL_OPTIONS = [
-  { value: 0, label: "Off (Manual)" },
-  { value: 2000, label: "2 Second (Very Fast)" },
-  { value: 5000, label: "5 Second (Fast)" },
-  { value: 10000, label: "10 Second (Medium)" },
-  { value: 30000, label: "30 Second (Slow)" },
-];
+  { value: 0, key: "off" },
+  { value: 2000, key: "veryFast" },
+  { value: 5000, key: "fast" },
+  { value: 10000, key: "medium" },
+  { value: 30000, key: "slow" },
+] as const;
 
 // Rows per batch. The `limit` state and the table both start from it: when
 // they disagree the list is fetched twice on open, once per size.
 const BATCH_SIZE = 25;
 
-// Which buttons a job gets is decided by `importJobActions`.
-const ACTION_BUTTONS: Record<ImportHistoryAction, { icon: React.ReactNode; tooltip: string; color: string }> = {
-  review: { icon: <UserCheck size={18} />, tooltip: "Review duplicate", color: "#dc2626" },
-  stop: { icon: <StopCircle size={18} />, tooltip: "Stop Job", color: "#ef4444" },
-  continue: { icon: <PlayCircle size={18} />, tooltip: "Continue Job", color: "#3b82f6" },
-  rollback: { icon: <RotateCcw size={18} />, tooltip: "Rollback Job", color: "#eab308" },
-  replay: { icon: <RefreshCw size={18} />, tooltip: "Replay Job", color: "#10b981" },
+// Which buttons a job gets is decided by `importJobActions`; the tooltips
+// are importHistory.actions[action].
+const ACTION_BUTTONS: Record<ImportHistoryAction, { icon: React.ReactNode; color: string }> = {
+  review: { icon: <UserCheck size={18} />, color: "#dc2626" },
+  stop: { icon: <StopCircle size={18} />, color: "#ef4444" },
+  continue: { icon: <PlayCircle size={18} />, color: "#3b82f6" },
+  rollback: { icon: <RotateCcw size={18} />, color: "#eab308" },
+  replay: { icon: <RefreshCw size={18} />, color: "#10b981" },
 };
 
 const ImportHistoryModal: React.FC<ImportHistoryModalProps> = ({
@@ -63,6 +68,8 @@ const ImportHistoryModal: React.FC<ImportHistoryModalProps> = ({
   mailingListIds,
   onDataChanged,
 }) => {
+  const { t, language } = useT();
+  const text = t.importHistory;
   const { module, history } = IMPORT_VIEWS[view];
   const { targetFilter, storageKey } = history;
   const [page, setPage] = useState(1);
@@ -156,13 +163,13 @@ const ImportHistoryModal: React.FC<ImportHistoryModalProps> = ({
       { jobId, action },
       {
         onSuccess: () => {
-          notify.success(`Action ${action} triggered successfully.`);
+          notify.success(formatText(text.actionDone, { action: text.actionNames[action] }));
           // The job's new status only shows after a restart from batch 1.
           void listRefresh.reload();
         },
         onError: (error: any) => {
-          notify.error(`Failed to trigger action ${action}`, {
-            description: error.message || "An unknown error occurred.",
+          notify.error(formatText(text.actionFailed, { action: text.actionNames[action] }), {
+            description: error.message || text.unknownError,
           });
         }
       }
@@ -178,16 +185,18 @@ const ImportHistoryModal: React.FC<ImportHistoryModalProps> = ({
     () => [
       {
         accessorKey: "file_name",
-        header: "File Name",
+        header: text.columns.fileName,
         filterVariant: "text",
         Cell: ({ cell }) => <span className="font-medium">{cell.getValue<string>()}</span>,
       },
       {
         accessorKey: "status",
-        header: "Status",
+        header: text.columns.status,
         filterVariant: "select",
         Cell: ({ cell }) => {
           const status = cell.getValue<string>();
+          const statuses: Record<string, string> = text.statuses;
+          const label = statuses[status] ?? status;
           let color: "default" | "primary" | "secondary" | "error" | "info" | "success" | "warning" = "default";
 
           if (status === "Uploading") {
@@ -196,11 +205,11 @@ const ImportHistoryModal: React.FC<ImportHistoryModalProps> = ({
             // without progress, checked every 15).
             return (
               <Tooltip
-                title="Still uploading. If the upload does not finish, this job is removed automatically within about 45 minutes."
+                title={text.uploadingTip}
                 arrow
                 placement="top"
               >
-                <Chip label={status} color="info" size="small" variant="outlined" />
+                <Chip label={label} color="info" size="small" variant="outlined" />
               </Tooltip>
             );
           }
@@ -209,11 +218,11 @@ const ImportHistoryModal: React.FC<ImportHistoryModalProps> = ({
             // Paused until the row is answered.
             return (
               <Tooltip
-                title="Paused at a row that matches an existing contact with different data."
+                title={text.reviewTip}
                 arrow
                 placement="top"
               >
-                <Chip label={status} color="error" size="small" variant="outlined" />
+                <Chip label={label} color="error" size="small" variant="outlined" />
               </Tooltip>
             );
           }
@@ -237,12 +246,12 @@ const ImportHistoryModal: React.FC<ImportHistoryModalProps> = ({
               break;
           }
 
-          return <Chip label={status} color={color} size="small" variant="outlined" />;
+          return <Chip label={label} color={color} size="small" variant="outlined" />;
         },
       },
       {
         id: "progress",
-        header: "Progress",
+        header: text.columns.progress,
         Cell: ({ row }) => {
           const { total_rows, processed_rows, created_rows, updated_rows, skipped_rows, failed_rows } = row.original;
           const percent = importProgressPercent(processed_rows, total_rows);
@@ -269,10 +278,10 @@ const ImportHistoryModal: React.FC<ImportHistoryModalProps> = ({
                 </Typography>
               </div>
               <Box sx={{ display: "flex", gap: 1 }}>
-                <span className="text-green-600">Created: {created_rows}</span>
-                <span className="text-blue-600">Updated: {updated_rows ?? 0}</span>
-                <span className="text-gray-500">Skipped: {skipped_rows}</span>
-                <span className="text-red-600">Failed: {failed_rows}</span>
+                <span className="text-green-600">{formatText(text.counts.created, { count: created_rows })}</span>
+                <span className="text-blue-600">{formatText(text.counts.updated, { count: updated_rows ?? 0 })}</span>
+                <span className="text-gray-500">{formatText(text.counts.skipped, { count: skipped_rows })}</span>
+                <span className="text-red-600">{formatText(text.counts.failed, { count: failed_rows })}</span>
               </Box>
             </Box>
           );
@@ -280,7 +289,7 @@ const ImportHistoryModal: React.FC<ImportHistoryModalProps> = ({
       },
       {
         accessorKey: "messages",
-        header: "Message",
+        header: text.columns.message,
         Cell: ({ cell }) => {
           const messages = cell.getValue<string[]>();
 
@@ -339,24 +348,26 @@ const ImportHistoryModal: React.FC<ImportHistoryModalProps> = ({
       },
       {
         accessorKey: "created_at",
-        header: "Date",
+        header: text.columns.date,
         Cell: ({ cell }) => {
           const dateStr = cell.getValue<string>();
-          return dateStr ? format(new Date(dateStr), "dd MMM yyyy, HH:mm") : "-";
+          return dateStr
+            ? format(new Date(dateStr), "dd MMM yyyy, HH:mm", { locale: dateFnsLocale(language) })
+            : "-";
         },
       },
       {
         id: "actions",
-        header: "Actions",
+        header: text.columns.actions,
         Cell: ({ row }) => {
           const job = row.original;
 
           return (
             <Box sx={{ display: 'flex', gap: 0.5 }}>
               {importJobActions(job.status).map((action) => {
-                const { icon, tooltip, color } = ACTION_BUTTONS[action];
+                const { icon, color } = ACTION_BUTTONS[action];
                 return (
-                  <Tooltip key={action} title={tooltip} placement="top" arrow>
+                  <Tooltip key={action} title={text.actions[action]} placement="top" arrow>
                     <IconButton
                       size="small"
                       onClick={() => (action === "review" ? setReviewJob(job) : handleAction(job.id, action))}
@@ -373,7 +384,7 @@ const ImportHistoryModal: React.FC<ImportHistoryModalProps> = ({
         },
       },
     ],
-    [actionMutation.isPending]
+    [actionMutation.isPending, text, language]
   );
 
   return (
@@ -389,10 +400,10 @@ const ImportHistoryModal: React.FC<ImportHistoryModalProps> = ({
       <DialogTitle sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", p: 3 }}>
         <Box>
           <Typography variant="h6" fontWeight="bold" color="primary">
-            Import History: {history.label}
+            {formatText(text.title, { label: text.views[view] })}
           </Typography>
           <Typography variant="body2" color="text.secondary">
-            Track your background bulk import processes.
+            {text.subtitle}
           </Typography>
         </Box>
         <IconButton onClick={onClose} size="small">
@@ -402,8 +413,8 @@ const ImportHistoryModal: React.FC<ImportHistoryModalProps> = ({
 
       <DialogContent sx={{ p: 3, pt: 0 }}>
         <SuperTable<BulkJob>
-          entityLabel="impor"
-          searchPlaceholder="Cari nama berkas"
+          entityLabel={text.entity}
+          searchPlaceholder={text.search}
           tableId="import-history-table"
           data={bulkJobs}
           columns={columns}
@@ -418,8 +429,8 @@ const ImportHistoryModal: React.FC<ImportHistoryModalProps> = ({
           renderEmptyState={() => (
             <EmptyState
               icon={History}
-              title="No import jobs yet"
-              description="Bulk import jobs and their progress will appear here."
+              title={text.emptyTitle}
+              description={text.emptyDescription}
             />
           )}
           manualPagination={true}
@@ -460,11 +471,11 @@ const ImportHistoryModal: React.FC<ImportHistoryModalProps> = ({
                 onClick={() => void listRefresh.reload()}
                 startIcon={<RefreshCw size={16} className={isFetching || listRefresh.isRefreshing ? "animate-spin" : ""} />}
               >
-                Refresh
+                {text.refresh}
               </AppButton>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Typography variant="body2" color="text.secondary">
-                  Auto-refresh:
+                  {text.autoRefresh}
                 </Typography>
                 <Select
                   size="small"
@@ -479,7 +490,7 @@ const ImportHistoryModal: React.FC<ImportHistoryModalProps> = ({
                 >
                   {INTERVAL_OPTIONS.map((opt) => (
                     <MenuItem key={opt.value} value={opt.value}>
-                      {opt.label}
+                      {text.intervals[opt.key]}
                     </MenuItem>
                   ))}
                 </Select>

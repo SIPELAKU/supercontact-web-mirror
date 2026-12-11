@@ -27,6 +27,8 @@ import {
 } from "@/lib/utils/importModules";
 import { suggestContactField } from "@/lib/utils/importRules";
 import { useImportWatch } from "@/lib/store/importWatch";
+import { useT } from "@/lib/hooks/useT";
+import { dateLocale, formatText, pluralText } from "@/lib/utils/language";
 import { FileDuplicateDialog } from "./FileDuplicateDialog";
 import { ImportCheckStep } from "./ImportCheckStep";
 import { ImportMappingStep } from "./ImportMappingStep";
@@ -44,28 +46,23 @@ interface ImportFileModalProps {
 
 type ImportStep = "upload" | "mapping" | "check" | "preview";
 
-const STEP_ORDER: { key: ImportStep; label: string }[] = [
-  { key: "upload", label: "Upload" },
-  { key: "mapping", label: "Map Columns" },
-  { key: "check", label: "Check" },
-  { key: "preview", label: "Preview" },
-];
-
-const stepDescription = (step: ImportStep, noun: string) =>
-  ({
-    upload: `Upload an Excel or CSV file to import ${noun}s in bulk.`,
-    mapping: `Map your file columns to ${noun} fields.`,
-    check: "Settle duplicate rows and see which rows will be skipped.",
-    preview: "Review the data before importing.",
-  })[step];
-
-const plural = (count: number, word: string) => `${count.toLocaleString()} ${word}${count === 1 ? "" : "s"}`;
+const STEP_ORDER: ImportStep[] = ["upload", "mapping", "check", "preview"];
 
 // One import wizard for every module (T2): Upload, Map Columns, Check, Preview.
 // What differs between modules comes from IMPORT_VIEWS.
 export const ImportFileModal = ({ view, open, onClose, onSuccess, groupIds }: ImportFileModalProps) => {
   const config = IMPORT_VIEWS[view];
-  const initialFields = useMemo(() => importFieldOptions(config.rules), [config.rules]);
+  const { t, language } = useT();
+  const text = t.importWizard;
+  const words = text.modules[config.module];
+  const locale = dateLocale(language);
+  // The Maps To choices, named in the language that is on. The state keeps
+  // the user's custom fields; the module's own are renamed on every render.
+  const optionText = useMemo(
+    () => ({ skip: text.mapping.skip, required: text.mapping.required, labels: t.contacts.fieldLabels }),
+    [text.mapping.skip, text.mapping.required, t.contacts.fieldLabels],
+  );
+  const initialFields = useMemo(() => importFieldOptions(config.rules, optionText), [config.rules, optionText]);
   const { getToken } = useAuth();
   const watchImport = useImportWatch((state) => state.watch);
 
@@ -91,8 +88,19 @@ export const ImportFileModal = ({ view, open, onClose, onSuccess, groupIds }: Im
     [summary.needChoice, mappedRows, check, resolutions],
   );
 
+  const shownFields = fields.map((field) =>
+    field.isCustom ? field : initialFields.find((option) => option.value === field.value) ?? field,
+  );
+
   const mappedFields = columnMappings.map((mapping) => mapping.apiField);
-  const mappingProblems = missingMappings(config, mappedFields);
+  const fieldLabels = t.contacts.fieldLabels;
+  const mappingProblems = missingMappings(config, mappedFields).map(({ code }) =>
+    formatText(text.mapping.missing[code], {
+      name: fieldLabels.name,
+      email: fieldLabels.email,
+      phone: fieldLabels.phone_number,
+    }),
+  );
 
   const handleClose = () => {
     setFile(null);
@@ -123,7 +131,7 @@ export const ImportFileModal = ({ view, open, onClose, onSuccess, groupIds }: Im
       const sheet = workbook.Sheets[workbook.SheetNames[0]];
       const rows: Record<string, unknown>[] = XLSX.utils.sheet_to_json(sheet, { defval: "" });
 
-      if (rows.length === 0) throw new Error("File is empty");
+      if (rows.length === 0) throw new Error(text.toasts.fileEmpty);
 
       setRawData(rows);
       setColumnMappings(
@@ -131,7 +139,7 @@ export const ImportFileModal = ({ view, open, onClose, onSuccess, groupIds }: Im
       );
       setStep("mapping");
     } catch (error: any) {
-      notify.error("Error reading file: " + error.message);
+      notify.error(formatText(text.toasts.readFailed, { message: error.message }));
     } finally {
       setIsLoading(false);
     }
@@ -146,7 +154,7 @@ export const ImportFileModal = ({ view, open, onClose, onSuccess, groupIds }: Im
   };
 
   const followImport = (jobIds: string[]) =>
-    watchImport({ module: config.module, view, groupIds, fileName: file?.name || `${config.label}s import`, jobIds });
+    watchImport({ module: config.module, view, groupIds, fileName: file?.name || formatText(text.fallbackFileName, { labels: words.labels }), jobIds });
 
   const uploadRows = async () => {
     if (!rowsToSend || rowsToSend.length === 0) return;
@@ -173,24 +181,24 @@ export const ImportFileModal = ({ view, open, onClose, onSuccess, groupIds }: Im
       // The import dock follows the file (FE-1).
       followImport(jobIds);
 
-      notify.success(`${config.label} import started`, {
+      notify.success(formatText(text.toasts.started, { label: words.label }), {
         description:
-          `${plural(rowsToSend.length, "row")} ${rowsToSend.length === 1 ? "is" : "are"} being imported in the background` +
-          (jobIds.length > 1 ? ` in ${jobIds.length} parts` : "") +
-          ". Track the progress in Import History.",
+          pluralText(text.toasts.startedRows, rowsToSend.length, locale) +
+          (jobIds.length > 1 ? formatText(text.toasts.inParts, { parts: jobIds.length }) : "") +
+          text.toasts.track,
       });
       // Not a warning: skipping these rows is the rule, it is only recorded.
       if (summary.skipped > 0) {
-        notify.info(`${plural(summary.skipped, "row")} without email or phone ${summary.skipped === 1 ? "was" : "were"} skipped`);
+        notify.info(pluralText(text.toasts.skipped, summary.skipped, locale));
       }
       if (summary.invalid > 0) {
-        notify.warning(`${plural(summary.invalid, "invalid row")} ${summary.invalid === 1 ? "was" : "were"} not imported`);
+        notify.warning(pluralText(text.toasts.invalid, summary.invalid, locale));
       }
       handleClose();
       onSuccess();
     } catch (error: any) {
-      notify.error(`Failed to upload ${config.noun}s to server.`, {
-        description: describeUploadError(error),
+      notify.error(formatText(text.toasts.uploadFailed, { nouns: words.nouns }), {
+        description: describeUploadError(error, text.uploadError),
         duration: 10000,
       });
       // Earlier parts were imported: follow them and show them. The wizard
@@ -208,7 +216,7 @@ export const ImportFileModal = ({ view, open, onClose, onSuccess, groupIds }: Im
   const backButton = (to: ImportStep) => (
     <AppButton onClick={() => setStep(to)} variantStyle="outline" color="primary" disabled={isLoading}>
       <div className="flex items-center gap-2">
-        <ArrowLeft className="w-4 h-4" /> Back
+        <ArrowLeft className="w-4 h-4" /> {text.buttons.back}
       </div>
     </AppButton>
   );
@@ -231,7 +239,7 @@ export const ImportFileModal = ({ view, open, onClose, onSuccess, groupIds }: Im
       <div>{left}</div>
       <div className="flex gap-3">
         <AppButton onClick={handleClose} variantStyle="outline" color="primary" disabled={isLoading}>
-          Cancel
+          {text.buttons.cancel}
         </AppButton>
         {next}
       </div>
@@ -242,13 +250,13 @@ export const ImportFileModal = ({ view, open, onClose, onSuccess, groupIds }: Im
     upload: footer(
       null,
       <AppButton onClick={parseFile} disabled={isLoading || !file} variantStyle="primary" color="primary">
-        {isLoading ? busyLabel("Reading...") : nextLabel("Next")}
+        {isLoading ? busyLabel(text.buttons.reading) : nextLabel(text.buttons.next)}
       </AppButton>,
     ),
     mapping: footer(
       backButton("upload"),
       <AppButton onClick={buildRows} disabled={mappingProblems.length > 0} variantStyle="primary" color="primary">
-        {nextLabel("Check")}
+        {nextLabel(text.buttons.check)}
       </AppButton>,
     ),
     check: footer(
@@ -259,7 +267,7 @@ export const ImportFileModal = ({ view, open, onClose, onSuccess, groupIds }: Im
         variantStyle="primary"
         color="primary"
       >
-        {nextLabel("Preview")}
+        {nextLabel(text.buttons.preview)}
       </AppButton>,
     ),
     preview: footer(
@@ -270,7 +278,12 @@ export const ImportFileModal = ({ view, open, onClose, onSuccess, groupIds }: Im
         variantStyle="primary"
         color="primary"
       >
-        {isLoading ? busyLabel("Importing...") : `Import ${plural(rowsToSend?.length ?? 0, config.label)}`}
+        {isLoading
+          ? busyLabel(text.buttons.importing)
+          : pluralText(text.buttons.import, rowsToSend?.length ?? 0, locale, {
+              label: words.label,
+              labels: words.labels,
+            })}
       </AppButton>,
     ),
   };
@@ -280,21 +293,21 @@ export const ImportFileModal = ({ view, open, onClose, onSuccess, groupIds }: Im
       <AppDialog
         open={open}
         onClose={() => !isLoading && setShowCloseConfirmation(true)}
-        title={config.title}
-        description={stepDescription(step, config.noun)}
+        title={words.title}
+        description={formatText(text.descriptions[step], { noun: words.noun, nouns: words.nouns })}
         maxWidth="md"
         actions={actions[step]}
       >
         <div className="flex flex-col">
           <div className="flex flex-wrap items-center gap-2 mb-6">
-            {STEP_ORDER.map((s, index) => (
-              <React.Fragment key={s.key}>
+            {STEP_ORDER.map((key, index) => (
+              <React.Fragment key={key}>
                 {index > 0 && <div className="w-6 h-px bg-gray-300" />}
-                <div className={`flex items-center gap-1 text-sm ${step === s.key ? "text-[#5479EE] font-medium" : "text-gray-400"}`}>
-                  <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs ${step === s.key ? "bg-[#5479EE] text-white" : "bg-gray-200"}`}>
+                <div className={`flex items-center gap-1 text-sm ${step === key ? "text-[#5479EE] font-medium" : "text-gray-400"}`}>
+                  <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs ${step === key ? "bg-[#5479EE] text-white" : "bg-gray-200"}`}>
                     {index + 1}
                   </span>
-                  {s.label}
+                  {text.steps[key]}
                 </div>
               </React.Fragment>
             ))}
@@ -306,7 +319,7 @@ export const ImportFileModal = ({ view, open, onClose, onSuccess, groupIds }: Im
             <ImportMappingStep
               mappings={columnMappings}
               onMappingsChange={setColumnMappings}
-              fields={fields}
+              fields={shownFields}
               onFieldsChange={setFields}
               firstRow={rawData[0]}
               problems={mappingProblems}
@@ -317,7 +330,7 @@ export const ImportFileModal = ({ view, open, onClose, onSuccess, groupIds }: Im
             <>
               <ImportCheckStep check={check} resolutions={resolutions} onOpenGroup={setOpenGroup} />
               {summary.needChoice > 0 && (
-                <p className="text-sm text-amber-700 mt-3">Resolve every duplicate group that needs a choice to continue.</p>
+                <p className="text-sm text-amber-700 mt-3">{text.resolveAll}</p>
               )}
             </>
           )}
@@ -344,10 +357,10 @@ export const ImportFileModal = ({ view, open, onClose, onSuccess, groupIds }: Im
           setShowCloseConfirmation(false);
           handleClose();
         }}
-        title="Are you sure?"
-        description="This will cancel your import process."
-        confirmText="Discard"
-        cancelText="Cancel"
+        title={text.closeConfirm.title}
+        description={text.closeConfirm.description}
+        confirmText={text.closeConfirm.confirm}
+        cancelText={text.closeConfirm.cancel}
         variant="discard"
       />
     </>

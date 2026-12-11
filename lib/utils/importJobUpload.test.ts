@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { chunkRows, describeUploadError, ImportPartsError } from "./importJobUpload";
+import { id } from "@/lib/constants/i18n/id";
 
 const rows = (n: number) => Array.from({ length: n }, (_, i) => ({ name: `Row ${i + 1}` }));
 
@@ -30,5 +31,15 @@ describe("describeUploadError", () => {
   it("falls back to the message", () => {
     expect(describeUploadError(new ImportPartsError("Server error", 1, 1, []))).toBe("Server error");
     expect(describeUploadError(new Error("boom"))).toBe("boom");
+  });
+});
+
+describe("describeUploadError in Indonesian", () => {
+  it("says where it stopped with the text it is given", () => {
+    expect(
+      describeUploadError(new ImportPartsError("Server error", 3, 4, ["a", "b"]), id.importWizard.uploadError),
+    ).toBe(
+      "Bagian 3 dari 4 gagal: Server error. Bagian 1–2 sudah diimpor dan ada di Riwayat Impor. Impor ulang baris sisanya.",
+    );
   });
 });

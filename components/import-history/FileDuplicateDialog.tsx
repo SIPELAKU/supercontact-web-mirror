@@ -12,6 +12,8 @@ import {
   type FileRow,
   type GroupResolution,
 } from "@/lib/utils/importFileDuplicates";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 interface FileDuplicateDialogProps {
   // The rows of the file and the group to settle; null closes the dialog.
@@ -23,8 +25,6 @@ interface FileDuplicateDialogProps {
   onClose: () => void;
 }
 
-const rowLabel = (index: number) => `Row ${index + 1}`;
-
 // Duplicate rows inside one import file (FE-6): keep one value per field that
 // differs and merge the rows into one, or drop them all. Nothing is sent
 // here; the choice can still be changed until Import.
@@ -35,10 +35,13 @@ export const FileDuplicateDialog = ({
   onResolve,
   onClose,
 }: FileDuplicateDialogProps) => {
+  const { t } = useT();
+  const text = t.importWizard.fileDuplicate;
   const fields = useMemo(() => group?.differing ?? [], [group]);
   const sources = useMemo(
-    () => (group?.rows ?? []).map((index) => ({ key: String(index), label: rowLabel(index) })),
-    [group],
+    () =>
+      (group?.rows ?? []).map((index) => ({ key: String(index), label: formatText(text.row, { row: index + 1 }) })),
+    [group, text.row],
   );
   const initial = useMemo(() => {
     if (resolution?.action !== "merge") return undefined;
@@ -52,7 +55,7 @@ export const FileDuplicateDialog = ({
   const merged = mergeGroup(rows, group, {});
   const asIs = Object.keys(merged)
     .filter((field) => !fields.includes(field) && merged[field]?.trim())
-    .map((field) => `${duplicateFieldLabel(field)} ${merged[field]}`);
+    .map((field) => `${duplicateFieldLabel(field, t.contacts.fieldLabels)} ${merged[field]}`);
 
   const merge = () =>
     onResolve({
@@ -64,20 +67,20 @@ export const FileDuplicateDialog = ({
     <AppDialog
       open
       onClose={onClose}
-      title={`Duplicate rows in file — ${group.rows.map((i) => i + 1).join(", ")}`}
-      description="These rows have the same email or phone number, so they are one contact."
+      title={formatText(text.title, { rows: group.rows.map((i) => i + 1).join(", ") })}
+      description={text.description}
       maxWidth="md"
       actions={
         <div className="flex w-full flex-wrap justify-between gap-2">
           <AppButton variantStyle="outline" color="danger" onClick={() => onResolve({ action: "remove" })}>
-            Remove all {group.rows.length} rows
+            {formatText(text.removeAll, { count: group.rows.length })}
           </AppButton>
           <div className="flex gap-2">
             <AppButton variantStyle="outline" color="gray" onClick={onClose}>
-              Cancel
+              {text.cancel}
             </AppButton>
             <AppButton onClick={merge} disabled={missing.length > 0}>
-              Merge into one row
+              {text.merge}
             </AppButton>
           </div>
         </div>
@@ -86,7 +89,7 @@ export const FileDuplicateDialog = ({
       <div className="flex flex-col gap-3 text-sm">
         {fields.length > 0 ? (
           <>
-            <p className="text-gray-700">Choose which value to keep for each field that differs.</p>
+            <p className="text-gray-700">{text.choose}</p>
             <ConflictChoiceTable
               fields={fields}
               sources={sources}
@@ -96,16 +99,14 @@ export const FileDuplicateDialog = ({
             />
           </>
         ) : (
-          <p className="text-gray-700">
-            No value in these rows contradicts another, so they are merged into one row automatically.
-          </p>
+          <p className="text-gray-700">{text.noConflict}</p>
         )}
         {missing.length > 0 && (
-          <p className="text-xs text-gray-500">Choose a value for every field to merge ({missing.length} left).</p>
+          <p className="text-xs text-gray-500">{formatText(text.missing, { count: missing.length })}</p>
         )}
         {asIs.length > 0 && (
           <p className="text-xs text-gray-600">
-            <span className="font-medium">Kept as is:</span> {asIs.join(" · ")}
+            <span className="font-medium">{text.keptAsIs}</span> {asIs.join(" · ")}
           </p>
         )}
       </div>

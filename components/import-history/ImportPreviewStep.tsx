@@ -1,6 +1,9 @@
 "use client";
 
 import type { FileRow } from "@/lib/utils/importFileDuplicates";
+import { useT } from "@/lib/hooks/useT";
+import { duplicateFieldLabel } from "@/lib/utils/contactDuplicate";
+import { dateLocale, pluralText } from "@/lib/utils/language";
 
 interface ImportPreviewStepProps {
   // Exactly the rows Import sends.
@@ -12,6 +15,8 @@ const ROWS_SHOWN = 50;
 
 // Last step of the import wizard: the first rows as they will be sent.
 export const ImportPreviewStep = ({ rows, mappedFields }: ImportPreviewStepProps) => {
+  const { t, language } = useT();
+  const locale = dateLocale(language);
   const columns = Array.from(new Set(mappedFields.filter((field): field is string => Boolean(field))));
 
   return (
@@ -23,7 +28,7 @@ export const ImportPreviewStep = ({ rows, mappedFields }: ImportPreviewStepProps
               <th className="text-left p-3 font-medium text-gray-700">#</th>
               {columns.map((field) => (
                 <th key={field} className="text-left p-3 font-medium text-gray-700 capitalize">
-                  {field.replace(/_/g, " ")}
+                  {duplicateFieldLabel(field, t.contacts.fieldLabels)}
                 </th>
               ))}
             </tr>
@@ -44,8 +49,9 @@ export const ImportPreviewStep = ({ rows, mappedFields }: ImportPreviewStepProps
       </div>
 
       <div className="mt-3 text-sm text-gray-500">
-        Showing {Math.min(ROWS_SHOWN, rows.length).toLocaleString()} of {rows.length.toLocaleString()}{" "}
-        {rows.length === 1 ? "row" : "rows"} to import.
+        {pluralText(t.importWizard.preview.showing, rows.length, locale, {
+          shown: Math.min(ROWS_SHOWN, rows.length).toLocaleString(locale),
+        })}
       </div>
     </>
   );

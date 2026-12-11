@@ -5,6 +5,8 @@ import { Plus, X } from "lucide-react";
 import { notify } from "@/lib/notifications";
 import type { ColumnMapping } from "@/lib/utils/importFileRead";
 import type { ImportFieldOption } from "@/lib/utils/importModules";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 interface ImportMappingStepProps {
   mappings: ColumnMapping[];
@@ -26,6 +28,8 @@ export const ImportMappingStep = ({
   firstRow,
   problems,
 }: ImportMappingStepProps) => {
+  const { t } = useT();
+  const text = t.importWizard.mapping;
   const [showAddField, setShowAddField] = useState(false);
   const [newFieldName, setNewFieldName] = useState("");
   const customFields = fields.filter((field) => field.isCustom);
@@ -39,7 +43,7 @@ export const ImportMappingStep = ({
 
     const value = label.toLowerCase().replace(/\s+/g, "_");
     if (fields.some((field) => field.value === value)) {
-      notify.error("This field already exists");
+      notify.error(text.exists);
       return;
     }
 
@@ -57,12 +61,12 @@ export const ImportMappingStep = ({
     <>
       <div className="mb-4 p-3 bg-gray-50 rounded-lg">
         <div className="flex items-center justify-between mb-2">
-          <span className="text-sm font-medium text-gray-700">Available Fields</span>
+          <span className="text-sm font-medium text-gray-700">{text.available}</span>
           <button
             onClick={() => setShowAddField(true)}
             className="text-sm text-[#5479EE] hover:underline flex items-center gap-1"
           >
-            <Plus className="w-4 h-4" /> Add Custom Field
+            <Plus className="w-4 h-4" /> {text.addCustom}
           </button>
         </div>
 
@@ -72,12 +76,12 @@ export const ImportMappingStep = ({
               type="text"
               value={newFieldName}
               onChange={(e) => setNewFieldName(e.target.value)}
-              placeholder="Enter field name (e.g., Department, Notes)"
+              placeholder={text.customPlaceholder}
               className="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-[#5479EE] focus:border-[#5479EE] outline-none"
               onKeyDown={(e) => e.key === "Enter" && addCustomField()}
             />
             <button onClick={addCustomField} className="px-3 py-2 bg-[#5479EE] text-white rounded-lg text-sm hover:bg-[#4368d9]">
-              Add
+              {text.add}
             </button>
             <button
               onClick={() => {
@@ -86,7 +90,7 @@ export const ImportMappingStep = ({
               }}
               className="px-3 py-2 border border-gray-300 rounded-lg text-sm hover:bg-gray-100"
             >
-              Cancel
+              {text.cancel}
             </button>
           </div>
         )}
@@ -100,7 +104,7 @@ export const ImportMappingStep = ({
               </button>
             </span>
           ))}
-          {customFields.length === 0 && <span className="text-xs text-gray-400">No custom fields added yet</span>}
+          {customFields.length === 0 && <span className="text-xs text-gray-400">{text.noCustom}</span>}
         </div>
       </div>
 
@@ -108,9 +112,9 @@ export const ImportMappingStep = ({
         <table className="w-full text-sm">
           <thead className="bg-gray-50 sticky top-0">
             <tr>
-              <th className="text-left p-3 font-medium text-gray-700">Your Column</th>
-              <th className="text-left p-3 font-medium text-gray-700">Maps To</th>
-              <th className="text-left p-3 font-medium text-gray-700">Sample Data</th>
+              <th className="text-left p-3 font-medium text-gray-700">{text.yourColumn}</th>
+              <th className="text-left p-3 font-medium text-gray-700">{text.mapsTo}</th>
+              <th className="text-left p-3 font-medium text-gray-700">{text.sample}</th>
             </tr>
           </thead>
           <tbody>
@@ -126,7 +130,7 @@ export const ImportMappingStep = ({
                     {fields.map((field) => (
                       <option key={field.label} value={field.value || ""}>
                         {field.label}
-                        {field.isCustom ? " (custom)" : ""}
+                        {field.isCustom ? text.custom : ""}
                       </option>
                     ))}
                   </select>
@@ -139,7 +143,7 @@ export const ImportMappingStep = ({
       </div>
 
       <p className="text-sm text-gray-500 mt-3">
-        Tip: You can map multiple columns to &quot;Name&quot; to combine them. Add custom fields for additional data.
+        {formatText(text.tip, { name: t.contacts.fieldLabels.name })}
       </p>
 
       {problems.map((problem) => (

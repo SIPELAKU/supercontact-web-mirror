@@ -178,3 +178,19 @@ describe("the templates", () => {
     expect(new Set(names).size).toBe(3);
   });
 });
+
+describe("the words, from the dictionary", () => {
+  it("names what is missing by code", () => {
+    expect(missingMappings(IMPORT_VIEWS.contacts, [null]).map((m) => m.code)).toEqual(["name", "emailOrPhone"]);
+    expect(missingMappings(IMPORT_VIEWS.recipients, ["name"]).map((m) => m.code)).toEqual(["phone"]);
+  });
+
+  it("names the Maps To choices with the text it is given", () => {
+    const labels = importFieldOptions(IMPORT_VIEWS.subscribers.rules, {
+      skip: "-- Lewati kolom ini --",
+      required: "{label} (wajib)",
+      labels: { name: "Nama", email: "Email", phone_number: "Nomor Telepon" },
+    }).map((option) => option.label);
+    expect(labels.slice(0, 4)).toEqual(["-- Lewati kolom ini --", "Nama (wajib)", "Email (wajib)", "Nomor Telepon"]);
+  });
+});

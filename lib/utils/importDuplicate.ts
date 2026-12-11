@@ -55,11 +55,32 @@ export function importDuplicateAnswer(
   return applyToAll ? { row_number: rowNumber, action, apply_to_all: true } : { row_number: rowNumber, action };
 }
 
+/** The button words (importHistory.duplicate.actions); English by default. */
+export interface ImportDuplicateActionText {
+  skip: string;
+  replace: string;
+  update: string;
+  skipAll: string;
+  replaceAll: string;
+}
+
+const ACTION_TEXT_EN: ImportDuplicateActionText = {
+  skip: "Skip",
+  replace: "Replace",
+  update: "Update selected",
+  skipAll: "Skip all",
+  replaceAll: "Replace all",
+};
+
 /** "all" only when the answer really covers the rest of the file. */
-export function importDuplicateActionLabel(action: ImportDuplicateAction, applyToAll: boolean): string {
-  if (action === "update") return "Update selected";
-  const label = action === "skip" ? "Skip" : "Replace";
-  return applyToAll ? `${label} all` : label;
+export function importDuplicateActionLabel(
+  action: ImportDuplicateAction,
+  applyToAll: boolean,
+  text: ImportDuplicateActionText = ACTION_TEXT_EN,
+): string {
+  if (action === "update") return text.update;
+  if (action === "skip") return applyToAll ? text.skipAll : text.skip;
+  return applyToAll ? text.replaceAll : text.replace;
 }
 
 /** Skip and Replace need no choice; Update needs one for every conflict. */

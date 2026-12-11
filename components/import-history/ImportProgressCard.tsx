@@ -2,6 +2,8 @@
 
 import { CheckCircle2, X, XCircle } from "lucide-react";
 import type { ImportDockCard, ImportDockTone } from "./importJobState";
+import { useT } from "@/lib/hooks/useT";
+import { dateLocale, formatText } from "@/lib/utils/language";
 
 interface ImportProgressCardProps {
   fileName: string;
@@ -22,6 +24,9 @@ const BAR_COLOR: Record<ImportDockTone, string> = {
 
 // One imported file in the import dock. Display only.
 export const ImportProgressCard = ({ fileName, parts, card, openLabel, onOpen, onClose }: ImportProgressCardProps) => {
+  const { t, language } = useT();
+  const text = t.importHistory.dock;
+  const locale = dateLocale(language);
   const width = card.percent ?? 0;
 
   return (
@@ -36,13 +41,13 @@ export const ImportProgressCard = ({ fileName, parts, card, openLabel, onOpen, o
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="truncate font-medium text-gray-900">{fileName}</p>
-          {parts > 1 && <p className="text-xs text-gray-500">{parts} parts</p>}
+          {parts > 1 && <p className="text-xs text-gray-500">{formatText(text.parts, { count: parts })}</p>}
         </div>
         <div className="flex shrink-0 items-center gap-2">
           {card.reviews > 0 && (
             <span
               className="flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-xs font-semibold text-white"
-              aria-label={`${card.reviews} waiting for review`}
+              aria-label={formatText(text.waiting, { count: card.reviews })}
             >
               {card.reviews}
             </span>
@@ -54,8 +59,8 @@ export const ImportProgressCard = ({ fileName, parts, card, openLabel, onOpen, o
               onClose();
             }}
             className="rounded p-0.5 text-gray-400 hover:bg-gray-100 hover:text-gray-700"
-            aria-label="Stop following this import"
-            title="Hide (the import keeps running)"
+            aria-label={text.stopFollowing}
+            title={text.hide}
           >
             <X className="h-4 w-4" />
           </button>
@@ -74,7 +79,9 @@ export const ImportProgressCard = ({ fileName, parts, card, openLabel, onOpen, o
             {card.headline}
           </span>
           {card.total > 0 && (
-            <span className="text-xs text-gray-500">· {card.total.toLocaleString()} rows</span>
+            <span className="text-xs text-gray-500">
+              {formatText(text.rows, { count: card.total.toLocaleString(locale) })}
+            </span>
           )}
         </div>
       ) : (
@@ -83,7 +90,7 @@ export const ImportProgressCard = ({ fileName, parts, card, openLabel, onOpen, o
             <div className={`h-full rounded-full transition-all ${BAR_COLOR[card.tone]}`} style={{ width: `${width}%` }} />
           </div>
           <span className="shrink-0 text-xs tabular-nums text-gray-600">
-            {card.total > 0 ? `${card.processed.toLocaleString()} / ${card.total.toLocaleString()}` : "—"}
+            {card.total > 0 ? `${card.processed.toLocaleString(locale)} / ${card.total.toLocaleString(locale)}` : "—"}
           </span>
         </div>
       )}

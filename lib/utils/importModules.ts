@@ -6,6 +6,7 @@
 // import modal, the dock and the pages read this; none of them knows a module.
 
 import type { ImportModule } from "@/lib/api/import-jobs";
+import { formatText } from "@/lib/utils/language";
 import type { ImportFileRules } from "./importFileDuplicates";
 import type { ImportTemplateConfig } from "./importTemplate";
 import {
@@ -35,7 +36,8 @@ export interface ImportHistoryView {
 export interface RequiredMapping {
   // Mapping one of these columns is enough.
   anyOf: string[];
-  message: string;
+  // Its text: importWizard.mapping.missing[code].
+  code: "name" | "email" | "phone" | "emailOrPhone";
 }
 
 export interface ImportViewConfig {
@@ -47,7 +49,8 @@ export interface ImportViewConfig {
   target?: string;
   // Body key of the list or group the rows go into.
   groupIdsKey?: "mailing_list_ids" | "broadcast_group_ids";
-  // "contact", as in "Map your file columns to contact fields".
+  // "contact", as in "Map your file columns to contact fields". The screens
+  // say it from the dictionary (importWizard.modules[module]).
   noun: string;
   // "Contact", as in "Contact import started".
   label: string;
@@ -59,10 +62,7 @@ export interface ImportViewConfig {
   history: ImportHistoryView;
 }
 
-const NAME_MAPPING: RequiredMapping = {
-  anyOf: ["name"],
-  message: 'Please map at least one column to "Name" (required field).',
-};
+const NAME_MAPPING: RequiredMapping = { anyOf: ["name"], code: "name" };
 
 type ImportModuleBase = Omit<ImportViewConfig, "view" | "target" | "groupIdsKey" | "history">;
 
@@ -75,7 +75,7 @@ const SUBSCRIBER_BASE: ImportModuleBase = {
   rules: SUBSCRIBER_IMPORT_RULES,
   fileRules: SUBSCRIBER_FILE_RULES,
   template: SUBSCRIBER_IMPORT_TEMPLATE,
-  requiredMappings: [NAME_MAPPING, { anyOf: ["email"], message: 'Please map a column to "Email" (required field).' }],
+  requiredMappings: [NAME_MAPPING, { anyOf: ["email"], code: "email" }],
 };
 
 const RECIPIENT_BASE: ImportModuleBase = {
@@ -89,7 +89,7 @@ const RECIPIENT_BASE: ImportModuleBase = {
   template: RECIPIENT_IMPORT_TEMPLATE,
   requiredMappings: [
     NAME_MAPPING,
-    { anyOf: ["phone_number"], message: 'Please map a column to "Phone Number" (required field).' },
+    { anyOf: ["phone_number"], code: "phone" },
   ],
 };
 
@@ -106,10 +106,7 @@ export const IMPORT_VIEWS: Record<ImportView, ImportViewConfig> = {
     template: CONTACT_IMPORT_TEMPLATE,
     requiredMappings: [
       NAME_MAPPING,
-      {
-        anyOf: ["email", "phone_number"],
-        message: 'Please map a column to "Email" or "Phone Number". Rows without both are skipped.',
-      },
+      { anyOf: ["email", "phone_number"], code: "emailOrPhone" },
     ],
     history: { label: "Contacts", targetFilter: ["contact"], storageKey: "import_interval_contact" },
   },
@@ -162,10 +159,8 @@ export function importJobBody(config: ImportViewConfig, groupIds: string[] = [])
 }
 
 /** What still has to be mapped before the file can go to the Check step. */
-export function missingMappings(config: ImportViewConfig, mappedFields: (string | null)[]): string[] {
-  return config.requiredMappings
-    .filter(({ anyOf }) => !anyOf.some((field) => mappedFields.includes(field)))
-    .map(({ message }) => message);
+export function missingMappings(config: ImportViewConfig, mappedFields: (string | null)[]): RequiredMapping[] {
+  return config.requiredMappings.filter(({ anyOf }) => !anyOf.some((field) => mappedFields.includes(field)));
 }
 
 export interface ImportFieldOption {
@@ -174,13 +169,30 @@ export interface ImportFieldOption {
   isCustom?: boolean;
 }
 
+/** The words of the Maps To choices; English by default. */
+export interface ImportFieldOptionText {
+  skip: string;
+  // "{label} (required)"
+  required: string;
+  // A field's name by its key; the template's column header when absent.
+  labels?: Record<string, string>;
+}
+
+const FIELD_OPTION_TEXT_EN: ImportFieldOptionText = {
+  skip: "-- Skip this column --",
+  required: "{label} (required)",
+};
+
 /** The Maps To choices of the Mapping step. */
-export function importFieldOptions(rules: ImportFieldRule[]): ImportFieldOption[] {
+export function importFieldOptions(
+  rules: ImportFieldRule[],
+  text: ImportFieldOptionText = FIELD_OPTION_TEXT_EN,
+): ImportFieldOption[] {
   return [
-    { value: null, label: "-- Skip this column --" },
-    ...rules.map((rule) => ({
-      value: rule.field,
-      label: rule.required === "Yes" ? `${rule.column} (required)` : rule.column,
-    })),
+    { value: null, label: text.skip },
+    ...rules.map((rule) => {
+      const label = text.labels?.[rule.field] ?? rule.column;
+      return { value: rule.field, label: rule.required === "Yes" ? formatText(text.required, { label }) : label };
+    }),
   ];
 }

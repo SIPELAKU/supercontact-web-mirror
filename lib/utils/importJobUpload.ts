@@ -6,6 +6,9 @@
 // the parts before it imported, and each part is rolled back on its own. All
 // parts share one `import_group_id`, so "apply to all" reaches the whole file.
 
+import { en, type Dictionary } from "@/lib/constants/i18n/en";
+import { formatText, pluralText } from "@/lib/utils/language";
+
 // Rows per request, for Contacts, Recipients and Subscribers (FE-9). 10,000
 // rows was answered 502 on DEV, likely the API running out of memory
 // (TUGAS_BE_2026-11-05 BUG-7); 2,000 until the API has more room.
@@ -22,26 +25,31 @@ export function chunkRows<T>(rows: T[], size: number = IMPORT_CHUNK_SIZE): T[][]
  * otherwise the API's validation errors, one per field + message, or its
  * message.
  */
-export function describeUploadError(error: unknown): string {
+export function describeUploadError(
+  error: unknown,
+  text: UploadErrorText = en.importWizard.uploadError,
+): string {
   if (error instanceof ImportPartsError && error.part > 1) {
     const done = error.part - 1;
     return (
-      `Part ${error.part} of ${error.totalParts} failed: ${apiReason(error)}. ` +
-      `${importedPartsText(done)} imported and ${done === 1 ? "is" : "are"} in Import History. ` +
-      `Import the remaining rows again.`
+      formatText(text.partFailed, { part: error.part, total: error.totalParts, reason: apiReason(error, text) }) +
+      pluralText(text.imported, done) +
+      text.again
     );
   }
-  return apiReason(error);
+  return apiReason(error, text);
 }
 
+type UploadErrorText = Dictionary["importWizard"]["uploadError"];
+
 /** The API's validation errors, one per field + message, or its message. */
-function apiReason(error: unknown): string {
+function apiReason(error: unknown, text: UploadErrorText): string {
   const details = error instanceof ImportPartsError ? error.details : undefined;
   if (Array.isArray(details) && details.length > 0) {
     const lines = new Set(details.map((d: any) => (d?.field ? `${d.field}: ${d.message}` : String(d?.message ?? d))));
     return Array.from(lines).join(", ");
   }
-  return error instanceof Error ? error.message : "Upload failed";
+  return error instanceof Error ? error.message : text.fallback;
 }
 
 /** "<file>" for a single part, "<file> (Part i/n)" otherwise (`index` 0-based). */
@@ -99,8 +107,4 @@ export async function uploadImportParts<T>({
     }
   }
   return { jobIds };
-}
-
-function importedPartsText(count: number): string {
-  return count === 1 ? "Part 1 was" : `Parts 1–${count} were`;
 }

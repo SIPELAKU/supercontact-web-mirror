@@ -16,12 +16,61 @@
 // Values arrive here already trimmed by the import modal.
 
 import type { ImportFileRules } from "./importFileDuplicates";
+import { en, type Dictionary } from "@/lib/constants/i18n/en";
+import { formatText } from "@/lib/utils/language";
 
 export type ImportRow = Record<string, string | undefined>;
 
+type IssueText = Dictionary["importWizard"]["issues"];
+type FieldLabels = Dictionary["contacts"]["fieldLabels"];
+
+/** What is wrong with a value; the text is in the dictionary (importWizard.issues). */
+export type RowIssueCode = Exclude<keyof IssueText, "phoneReasons">;
+/** Why a phone number is refused (importWizard.issues.phoneReasons). */
+export type PhoneReason = keyof IssueText["phoneReasons"];
+
 export interface RowIssue {
   field: string;
+  code: RowIssueCode;
+  values?: Record<string, string | number>;
+  /** The English text, for logs and tests; the screen uses `rowIssueText`. */
   message: string;
+}
+
+/** A refused value, before the field is known. */
+type ValueProblem = Omit<RowIssue, "field">;
+
+/** A row issue in the dictionary's language. */
+export function rowIssueText(
+  issue: Pick<RowIssue, "field" | "code" | "values">,
+  text: IssueText = en.importWizard.issues,
+  labels: FieldLabels = en.contacts.fieldLabels,
+): string {
+  const values = issue.values ?? {};
+  const reason = typeof values.reason === "string" ? values.reason : "";
+  return formatText(text[issue.code], {
+    ...values,
+    field: Object.prototype.hasOwnProperty.call(labels, issue.field)
+      ? labels[issue.field as keyof FieldLabels]
+      : issue.field,
+    reason: Object.prototype.hasOwnProperty.call(text.phoneReasons, reason)
+      ? text.phoneReasons[reason as PhoneReason]
+      : reason,
+  });
+}
+
+const problem = (field: string, code: RowIssueCode, values?: Record<string, string | number>): ValueProblem => ({
+  code,
+  values,
+  message: rowIssueText({ field, code, values }),
+});
+
+/** `normalizeImportPhone`'s refusal, with the reason as a code. */
+export class ImportPhoneError extends Error {
+  constructor(readonly reason: PhoneReason) {
+    super(en.importWizard.issues.phoneReasons[reason]);
+    this.name = "ImportPhoneError";
+  }
 }
 
 export interface ImportFieldRule {
@@ -34,14 +83,14 @@ export interface ImportFieldRule {
   // Guide text: what a valid value looks like.
   format: string;
   // The problem with a filled-in value, or null. Empty values never reach it.
-  check?: (value: string) => string | null;
+  check?: (value: string) => ValueProblem | null;
 }
 
 // Python's len() counts characters, not UTF-16 units as String#length does.
 const length = (value: string) => Array.from(value).length;
 
-const lengthBetween = (label: string, min: number, max: number) => (value: string) =>
-  length(value) < min || length(value) > max ? `${label} must be ${min}–${max} characters` : null;
+const lengthBetween = (field: string, min: number, max: number) => (value: string) =>
+  length(value) < min || length(value) > max ? problem(field, "length", { min, max }) : null;
 
 // pydantic's EmailStr is email-validator 2.3.0 without the DNS check. One
 // rejected email fails the WHOLE request (422), so its syntax rules are
@@ -96,24 +145,24 @@ export function normalizeImportEmail(email: string | undefined): string {
  */
 export function normalizeImportPhone(phone: string): string {
   const value = phone.trim();
-  if (!value) throw new Error("phone number cannot be empty");
+  if (!value) throw new ImportPhoneError("empty");
   if (/[^0-9 +\-()]/.test(value)) {
-    throw new Error("only digits, spaces, '+', '-' and parentheses are allowed");
+    throw new ImportPhoneError("characters");
   }
   if ((value.match(/\+/g) ?? []).length > 1 || (value.includes("+") && !value.startsWith("+"))) {
-    throw new Error("only one '+', at the start");
+    throw new ImportPhoneError("plus");
   }
   if ((value.match(/\(/g) ?? []).length !== (value.match(/\)/g) ?? []).length) {
-    throw new Error("unbalanced parentheses");
+    throw new ImportPhoneError("parentheses");
   }
 
   let compact = value.replace(/[ \-()]/g, "");
   if (compact.startsWith("00")) compact = `+${compact.slice(2)}`;
   if (compact.startsWith("+")) {
-    if (!/^\d+$/.test(compact.slice(1))) throw new Error("digits are required after '+'");
+    if (!/^\d+$/.test(compact.slice(1))) throw new ImportPhoneError("afterPlus");
     return compact;
   }
-  if (!/^\d+$/.test(compact)) throw new Error("digits only");
+  if (!/^\d+$/.test(compact)) throw new ImportPhoneError("digits");
   // Indonesia is the default region.
   if (compact.startsWith("0") && compact.length > 1) return `+62${compact.slice(1)}`;
   return `+${compact}`;
@@ -124,25 +173,27 @@ const IMPORT_FIELDS: Omit<ImportFieldRule, "required">[] = [
     field: "name",
     column: "Name",
     format: "3–255 characters",
-    check: lengthBetween("Name", 3, 255),
+    check: lengthBetween("name", 3, 255),
   },
   {
     field: "email",
     column: "Email",
     format: "An email address, e.g. budi@example.com",
-    check: (value) => (isImportEmail(value) ? null : "Invalid email"),
+    check: (value) => (isImportEmail(value) ? null : problem("email", "email")),
   },
   {
     field: "phone_number",
     column: "Phone Number",
     format: "Digits, spaces, '+', '-' and parentheses, at most 30 characters. 0812… is read as +62812…",
     check: (value) => {
-      if (length(value) > 30) return "Invalid phone number: at most 30 characters";
+      if (length(value) > 30) return problem("phone_number", "phoneTooLong");
       try {
         normalizeImportPhone(value);
         return null;
       } catch (error) {
-        return `Invalid phone number: ${(error as Error).message}`;
+        return problem("phone_number", "phone", {
+          reason: error instanceof ImportPhoneError ? error.reason : (error as Error).message,
+        });
       }
     },
   },
@@ -150,19 +201,19 @@ const IMPORT_FIELDS: Omit<ImportFieldRule, "required">[] = [
     field: "company",
     column: "Company",
     format: "3–255 characters",
-    check: lengthBetween("Company", 3, 255),
+    check: lengthBetween("company", 3, 255),
   },
   {
     field: "position",
     column: "Position",
     format: "At most 255 characters",
-    check: (value) => (length(value) > 255 ? "Position is too long" : null),
+    check: (value) => (length(value) > 255 ? problem("position", "positionTooLong") : null),
   },
   {
     field: "address",
     column: "Address",
     format: "At least 6 characters",
-    check: (value) => (length(value) < 6 ? "Address must be at least 6 characters" : null),
+    check: (value) => (length(value) < 6 ? problem("address", "addressTooShort") : null),
   },
 ];
 
@@ -214,11 +265,11 @@ export function validateImportRow(row: ImportRow, rules: ImportFieldRule[]): Row
   for (const rule of rules) {
     const value = row[rule.field]?.trim() ?? "";
     if (!value) {
-      if (rule.required === "Yes") issues.push({ field: rule.field, message: `${rule.column} is required` });
+      if (rule.required === "Yes") issues.push({ field: rule.field, ...problem(rule.field, "required") });
       continue;
     }
-    const problem = rule.check?.(value);
-    if (problem) issues.push({ field: rule.field, message: problem });
+    const found = rule.check?.(value);
+    if (found) issues.push({ field: rule.field, ...found });
   }
   return issues;
 }

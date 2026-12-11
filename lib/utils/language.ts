@@ -78,6 +78,17 @@ export function formatText(text: string, values: Record<string, string | number>
   );
 }
 
+/** A count in its singular or plural sentence: { one: "{count} row", other:
+ *  "{count} rows" } + 2 -> "2 rows". `locale` groups the digits (2,000 / 2.000). */
+export function pluralText(
+  forms: { one: string; other: string },
+  count: number,
+  locale?: string,
+  values: Record<string, string | number> = {},
+): string {
+  return formatText(count === 1 ? forms.one : forms.other, { ...values, count: count.toLocaleString(locale) });
+}
+
 /** The locale dates are written in for a language: "7 Desember 2026" in
  *  Indonesian, "December 7, 2026" in English. Amounts and Rupiah keep id-ID. */
 export function dateLocale(language: Language): string {

@@ -10,6 +10,7 @@ import {
   lookup,
   navLabel,
   parseLanguage,
+  pluralText,
   readStoredLanguage,
   siteLanguage,
   writeStoredLanguage,
@@ -198,5 +199,19 @@ describe("dictionaries", () => {
     for (const path of keys(en)) {
       expect(placeholders(at(DICTIONARIES.id, path)), path).toEqual(placeholders(at(DICTIONARIES.en, path)));
     }
+  });
+});
+
+describe("pluralText", () => {
+  const rows = { one: "{count} row", other: "{count} rows" };
+
+  it("picks the form by the count and groups the digits by locale", () => {
+    expect(pluralText(rows, 1)).toBe("1 row");
+    expect(pluralText(rows, 2_000, "en-US")).toBe("2,000 rows");
+    expect(pluralText({ one: "{count} baris", other: "{count} baris" }, 2_000, "id-ID")).toBe("2.000 baris");
+    expect(pluralText({ one: "Import {count} {label}", other: "Import {count} {labels}" }, 3, "en-US", {
+      label: "Contact",
+      labels: "Contacts",
+    })).toBe("Import 3 Contacts");
   });
 });

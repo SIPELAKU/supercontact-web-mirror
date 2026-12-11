@@ -9,6 +9,65 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.177.0] - 2026-12-11
+
+### Detail Versi 1.177.0
+
+#### ✨ Riwayat Impor, Progress Impor dan Save As dalam Bahasa Indonesia dan Inggris (L2c-b)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah L2c-b, lanjutan L2c-a (1.176.0). Riwayat Impor, kartu progress di kanan bawah, dialog duplikat saat impor berhenti, dan modal Save As masih bahasa Inggris di mode Indonesia; Riwayat Impor justru punya teks Indonesia ("impor", "Cari nama berkas") di mode Inggris.
+  - **Perubahan:**
+    - **Riwayat Impor** (Contact, Subscribers, Mailing List, Recipients, Group): judul per modul, subjudul, kolom, chip status job (Antre diproses, Diproses, Menunggu tinjauan, Selesai, Gagal, Dihentikan, Dibatalkan, …) beserta tooltip-nya, jumlah Dibuat/Diperbarui/Dilewati/Gagal, tanggal (nama bulan), tooltip aksi (Tinjau, Hentikan, Lanjutkan, Rollback, Ulangi), notifikasi aksi, Muat ulang, pilihan muat ulang otomatis, pencarian, tampilan kosong.
+    - **Kartu progress (kanan bawah):** jumlah bagian, ringkasan Dibuat/Dilewati, "Impor selesai/gagal/dihentikan", "Ada duplikat …", tooltip tombol tutup dan klik kartu.
+    - **Dialog duplikat saat impor berhenti:** judul ("Ada kontak duplikat — baris n"), centang "Terapkan ke semua", baris baru di file, penjelasan, tombol Lewati / Ganti / Perbarui yang dipilih (+ "semua"), pesan kontak berubah, notifikasi jawaban.
+    - **Save As** (Contact, Subscribers, Recipients, Smart Capture): judul, kalimat jumlah kontak, pilihan tujuan (Kontak / Subscriber / Penerima), tombol, notifikasi.
+    - Angka memakai pemisah ribuan sesuai bahasa.
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris, keputusan B):** di Riwayat Impor, placeholder pencarian "Cari nama berkas" menjadi "Search file name" dan nama baris di tabel "impor" menjadi "imports". Teks Inggris lainnya tidak berubah.
+  - **Technical Notes:**
+    - Grup `importHistory` (termasuk `dock` dan `duplicate`) dan `saveAs` di `lib/constants/i18n/en.ts` dan `id.ts`; status job dikunci dengan nilai API
+    - `components/import-history/importJobState.ts`: `importDockCard(jobs, totalParts, text, locale)` (default bahasa Inggris, hasil sama seperti sebelumnya)
+    - `lib/utils/importDuplicate.ts`: `importDuplicateActionLabel(action, applyToAll, text)` (default bahasa Inggris)
+    - Peringatan lint `react-hooks/exhaustive-deps` di `ImportHistoryModal` (`handleAction`) sudah ada sebelumnya, tidak diubah
+  - **Rilis:** aman, dengan perubahan kecil teks bahasa Inggris di atas.
+
+- **🧪 Testing:** tes lama tetap lulus tanpa diubah; 2 tes baru (kartu progress dan tombol duplikat dalam bahasa Indonesia); seluruhnya 1328 dari 1330 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa masalah baru. Tes manual belum.
+
+---
+
+## [1.176.0] - 2026-12-11
+
+### Detail Versi 1.176.0
+
+#### ✨ Modal Import dalam Bahasa Indonesia dan Inggris (L2c-a)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah L2c-a. Modal Import dipakai bersama oleh Contact, Subscribers, Mailing List, Recipients dan Group, dan seluruh teksnya bahasa Inggris, juga di mode Indonesia.
+  - **Perubahan:**
+    - **Kerangka modal:** judul per modul (Impor Kontak / Subscriber / Penerima), nama langkah (Unggah, Petakan Kolom, Periksa, Pratinjau), deskripsi langkah, tombol Kembali / Batal / Lanjut / Impor N …, pop-up batal impor.
+    - **Unggah:** area pilih/seret file, format, Hapus file, Unduh Template, pesan file salah.
+    - **Petakan Kolom:** Field Tersedia, field kustom, kolom tabel, pilihan "Dipetakan ke" (nama field dan "(wajib)"), tips, pesan kolom wajib yang belum dipetakan.
+    - **Periksa:** jumlah baris yang diimpor, grup duplikat dan statusnya, baris tidak valid beserta masalahnya ("Nama wajib diisi", "Email tidak valid", alasan nomor telepon ditolak), baris yang dilewati.
+    - **Pratinjau:** judul kolom memakai nama field, kalimat "Menampilkan x dari y baris".
+    - **Dialog baris duplikat di file:** judul, penjelasan, Gabung / Hapus semua, pesan pilihan.
+    - **Notifikasi:** impor dimulai (termasuk jumlah bagian), baris dilewati/tidak valid, gagal membaca file, gagal unggah (termasuk "Bagian x dari y gagal …").
+    - Angka memakai pemisah ribuan sesuai bahasa (2,000 / 2.000).
+  - **Yang tidak diterjemahkan:** isi template yang diunduh (header kolom, sheet Guide, contoh baris) tetap bahasa Inggris, karena header-nya dipakai untuk memetakan kolom otomatis. Nama file bagian "(Part i/n)" yang tersimpan di Riwayat Impor juga tetap.
+  - **PROD (mode Inggris):** teks bahasa Inggris tidak berubah.
+  - **Technical Notes:**
+    - Grup `importWizard` di `lib/constants/i18n/en.ts` dan `id.ts`; nama field memakai `contacts.fieldLabels`
+    - `lib/utils/importRules.ts`: `RowIssue` punya `code` dan `values` (`message` bahasa Inggris tetap ada); `rowIssueText(issue, text, labels)`; `normalizeImportPhone` melempar `ImportPhoneError` dengan `reason` (pesannya sama seperti sebelumnya)
+    - `lib/utils/importModules.ts`: `RequiredMapping` memakai `code`, `missingMappings` mengembalikan mapping yang belum ada; `importFieldOptions(rules, text)` (default bahasa Inggris)
+    - `lib/utils/importJobUpload.ts`: `describeUploadError(error, text)` (default bahasa Inggris)
+    - `lib/utils/importFileDuplicates.ts`: tipe `FileRowIssue`
+    - `lib/utils/language.ts`: `pluralText(forms, count, locale, values)` untuk bentuk tunggal/jamak
+    - Riwayat Impor, kartu progress, dialog duplikat dari server dan SaveAsModal diterjemahkan di L2c-b (1.177.0)
+  - **Rilis:** aman.
+
+- **🧪 Testing:** tes lama dengan teks Inggris tetap lulus tanpa diubah; 8 tes baru (kode masalah baris, teks Indonesia, alasan nomor telepon, kode mapping, pilihan field, pesan gagal unggah, `pluralText`); seluruhnya 1326 dari 1328 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa masalah. Tes manual belum.
+
+---
+
 ## [1.175.0] - 2026-12-11
 
 ### Detail Versi 1.175.0

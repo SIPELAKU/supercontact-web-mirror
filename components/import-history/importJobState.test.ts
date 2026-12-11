@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { BulkJob } from "@/lib/types/email-marketing";
 import { dockIntervalMs, importDockCard, importJobActions, isActiveImportJob } from "./importJobState";
+import { id } from "@/lib/constants/i18n/id";
 
 const job = (status: string, rows: Partial<BulkJob> = {}): BulkJob =>
   ({
@@ -111,5 +112,21 @@ describe("dockIntervalMs", () => {
     expect(dockIntervalMs("0")).toBe(5000);
     expect(dockIntervalMs(null)).toBe(5000);
     expect(dockIntervalMs("abc")).toBe(5000);
+  });
+});
+
+describe("importDockCard in Indonesian", () => {
+  const text = { dock: id.importHistory.dock, statuses: id.importHistory.statuses };
+
+  it("says the counts, the headline and the review in the text it is given", () => {
+    expect(importDockCard([job("Completed", { created_rows: 2_000, skipped_rows: 3 })], 1, text, "id-ID")).toMatchObject({
+      headline: "Impor selesai",
+      summary: "Dibuat 2.000 · Dilewati 3",
+    });
+    expect(importDockCard([job("Stopped")], 1, text).headline).toBe("Impor dihentikan");
+    expect(importDockCard([job("Failed"), job("Stopped")], 2, text).headline).toBe("Impor berakhir: Gagal, Dihentikan");
+    expect(importDockCard([job("Waiting for Review"), job("Waiting for Review")], 2, text).summary).toBe(
+      "Ada duplikat di 2 bagian",
+    );
   });
 });

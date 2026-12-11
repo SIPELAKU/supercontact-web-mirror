@@ -7,6 +7,16 @@
 import type { ImportJobAction } from "@/lib/api/import-jobs";
 import type { BulkJob } from "@/lib/types/email-marketing";
 import { importProgressPercent } from "./importProgress";
+import { en, type Dictionary } from "@/lib/constants/i18n/en";
+import { formatText } from "@/lib/utils/language";
+
+/** The dock's words (importHistory.dock) and the status names it lists. */
+export interface ImportDockText {
+  dock: Dictionary["importHistory"]["dock"];
+  statuses: Record<string, string>;
+}
+
+const DOCK_TEXT_EN: ImportDockText = { dock: en.importHistory.dock, statuses: en.importHistory.statuses };
 
 // Still moving: worth polling. `Waiting for Review` counts (FE-3/BE-1): the
 // answer can come from another tab or user. Rollbacks started from Import
@@ -47,25 +57,29 @@ export interface ImportDockCard {
 }
 
 // One ending for every part, said plainly; mixed endings are listed.
-const ENDED_HEADLINE: Record<string, string> = {
-  Failed: "Import failed",
-  Stopped: "Import stopped",
-  "Rolled Back": "Import rolled back",
-};
-
-function endedHeadline(statuses: string[]): string {
-  return statuses.length === 1 && ENDED_HEADLINE[statuses[0]]
-    ? ENDED_HEADLINE[statuses[0]]
-    : `Import ended: ${statuses.join(", ")}`;
+function endedHeadline(statuses: string[], text: ImportDockText): string {
+  const ended: Record<string, string> = text.dock.ended;
+  if (statuses.length === 1 && Object.prototype.hasOwnProperty.call(ended, statuses[0])) return ended[statuses[0]];
+  return formatText(text.dock.endedMixed, {
+    statuses: statuses.map((status) => text.statuses[status] ?? status).join(", "),
+  });
 }
 
 const sum = (jobs: BulkJob[], pick: (job: BulkJob) => number | null | undefined) =>
   jobs.reduce((total, job) => total + (pick(job) ?? 0), 0);
 
-const count = (value: number) => value.toLocaleString();
-
-/** The card for the parts of one file; `jobs` are the parts loaded so far. */
-export function importDockCard(jobs: BulkJob[], totalParts: number): ImportDockCard {
+/**
+ * The card for the parts of one file; `jobs` are the parts loaded so far.
+ * `text` and `locale` say it in a language; English by default.
+ */
+export function importDockCard(
+  jobs: BulkJob[],
+  totalParts: number,
+  text: ImportDockText = DOCK_TEXT_EN,
+  locale?: string,
+): ImportDockCard {
+  const count = (value: number) => value.toLocaleString(locale);
+  const say = (template: string, value: number) => formatText(template, { count: count(value) });
   const reviews = jobs.filter((job) => job.status === "Waiting for Review").length;
   const allLoaded = jobs.length === totalParts;
   const tone: ImportDockTone =
@@ -85,20 +99,21 @@ export function importDockCard(jobs: BulkJob[], totalParts: number): ImportDockC
   const failed = sum(jobs, (job) => job.failed_rows);
 
   // Updated and Failed only when there are any, so a plain import stays short.
-  const counts = [`Created ${count(created)}`];
-  if (updated > 0) counts.push(`Updated ${count(updated)}`);
-  counts.push(`Skipped ${count(skipped)}`);
-  if (failed > 0) counts.push(`Failed ${count(failed)}`);
+  const counts = [say(text.dock.created, created)];
+  if (updated > 0) counts.push(say(text.dock.updated, updated));
+  counts.push(say(text.dock.skipped, skipped));
+  if (failed > 0) counts.push(say(text.dock.failed, failed));
 
   let summary = counts.join(" · ");
   let headline: string | null = null;
   if (tone === "review") {
-    summary = reviews === 1 ? "Duplicate found, waiting for your answer" : `Duplicates found in ${reviews} parts`;
+    summary = reviews === 1 ? text.dock.reviewOne : say(text.dock.reviewMany, reviews);
   } else if (tone === "done") {
-    headline = "Import completed";
+    headline = text.dock.completed;
   } else if (tone === "ended") {
     headline = endedHeadline(
       Array.from(new Set(jobs.filter((job) => job.status !== "Completed").map((job) => job.status))),
+      text,
     );
   }
 

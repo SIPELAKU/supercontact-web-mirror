@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { AppDialog } from "@/components/ui/app-dialog";
 import { AppButton } from "@/components/ui/app-button";
@@ -29,7 +29,16 @@ import {
   readPendingDuplicate,
   type ImportDuplicateAction,
 } from "@/lib/utils/importDuplicate";
-import { importModuleNoun } from "@/lib/utils/importModules";
+import { useT } from "@/lib/hooks/useT";
+import { dateLocale, formatText } from "@/lib/utils/language";
+
+/** `text` with {placeholders} filled by elements, e.g. bold action names. */
+function withParts(text: string, parts: Record<string, React.ReactNode>): React.ReactNode[] {
+  return text.split(/(\{\w+\})/).map((piece, index) => {
+    const key = piece.startsWith("{") ? piece.slice(1, -1) : null;
+    return key && key in parts ? <React.Fragment key={index}>{parts[key]}</React.Fragment> : piece;
+  });
+}
 
 interface ImportDuplicateDialogProps {
   module: ImportModule;
@@ -46,6 +55,10 @@ interface ImportDuplicateDialogProps {
 // Skip or Replace to every later conflict in the file. Opened from the
 // import dock and from Import History (Review). Closing leaves the job waiting.
 export const ImportDuplicateDialog = ({ module, job, onClose, onAnswered }: ImportDuplicateDialogProps) => {
+  const { t, language } = useT();
+  const text = t.importHistory.duplicate;
+  const locale = dateLocale(language);
+  const fieldLabel = (field: string) => duplicateFieldLabel(field, t.contacts.fieldLabels);
   const queryClient = useQueryClient();
   const answer = useAnswerImportDuplicate(module);
   const pending = useMemo(() => readPendingDuplicate(job), [job]);
@@ -82,10 +95,8 @@ export const ImportDuplicateDialog = ({ module, job, onClose, onAnswered }: Impo
       { jobId: job.id, answer: importDuplicateAnswer(pending.row_number, action, keep, applyToAll) },
       {
         onSuccess: () => {
-          notify.success("Answer saved", {
-            description: applyToAll
-              ? "The remaining duplicates in this file get the same answer."
-              : "The import continues with the next row.",
+          notify.success(text.saved, {
+            description: applyToAll ? text.savedAll : text.savedNext,
           });
           onAnswered?.();
           close();
@@ -93,7 +104,7 @@ export const ImportDuplicateDialog = ({ module, job, onClose, onAnswered }: Impo
         onError: (error) => {
           const failure = readImportDuplicateError(error);
           if (failure.kind === "answered") {
-            notify.info("This row was already answered", { description: "The import has moved on." });
+            notify.info(text.alreadyAnswered, { description: text.movedOn });
             void queryClient.invalidateQueries({ queryKey: importJobKey(module, job.id) });
             markListsStale(queryClient, ["importJobs", module]);
             onAnswered?.();
@@ -101,7 +112,7 @@ export const ImportDuplicateDialog = ({ module, job, onClose, onAnswered }: Impo
           } else if (failure.kind === "changed") {
             setChangedFields(failure.fields);
           } else {
-            notify.error("Failed to answer the duplicate", { description: failure.message });
+            notify.error(text.failed, { description: failure.message });
           }
         },
         onSettled: () => setSending(null),
@@ -117,7 +128,7 @@ export const ImportDuplicateDialog = ({ module, job, onClose, onAnswered }: Impo
       disabled={busy || disabled}
       isLoading={sending === action}
     >
-      {importDuplicateActionLabel(action, applyToAll)}
+      {importDuplicateActionLabel(action, applyToAll, text.actions)}
     </AppButton>
   );
 
@@ -125,8 +136,11 @@ export const ImportDuplicateDialog = ({ module, job, onClose, onAnswered }: Impo
     <AppDialog
       open
       onClose={() => !busy && close()}
-      title={`Duplicate ${importModuleNoun(module)} found — row ${pending.row_number.toLocaleString()}`}
-      description={duplicateReasonText(pending.reason)}
+      title={formatText(text.title, {
+        noun: t.importWizard.modules[module].noun,
+        row: pending.row_number.toLocaleString(locale),
+      })}
+      description={duplicateReasonText(pending.reason, t.contacts.duplicate)}
       maxWidth="md"
       actions={
         <div className="flex w-full flex-wrap items-center justify-between gap-2">
@@ -137,7 +151,7 @@ export const ImportDuplicateDialog = ({ module, job, onClose, onAnswered }: Impo
               onChange={(e) => setApplyToAll(e.target.checked)}
               disabled={busy}
             />
-            Apply to all remaining duplicates in this file
+            {text.applyAll}
           </label>
           <div className="flex flex-wrap justify-end gap-2">
             {actionButton("skip", "outline")}
@@ -151,10 +165,14 @@ export const ImportDuplicateDialog = ({ module, job, onClose, onAnswered }: Impo
         {/* The row number counts the rows sent to this job, so the row's own
             values are what identifies it in the file. */}
         <div className="rounded-lg border border-blue-100 bg-blue-50 px-4 py-3">
-          <p className="text-xs font-medium uppercase tracking-wide text-blue-700">New row in the file</p>
+          <p className="text-xs font-medium uppercase tracking-wide text-blue-700">{text.newRow}</p>
           <p className="mt-1 font-semibold text-gray-900">{rowText || "-"}</p>
           <p className="mt-1 text-xs text-gray-500">
-            {job.file_name} · row {pending.row_number.toLocaleString()} of {job.total_rows.toLocaleString()}
+            {formatText(text.rowOf, {
+              file: job.file_name,
+              row: pending.row_number.toLocaleString(locale),
+              total: job.total_rows.toLocaleString(locale),
+            })}
           </p>
         </div>
 
@@ -162,8 +180,11 @@ export const ImportDuplicateDialog = ({ module, job, onClose, onAnswered }: Impo
 
         <div>
           <p className="mb-2 text-gray-700">
-            For <b>Update selected</b>, choose which value to keep for each field. <b>Replace</b> takes every value
-            from the file; <b>Skip</b> leaves the contact as it is.
+            {withParts(text.help, {
+              update: <b>{text.actions.update}</b>,
+              replace: <b>{text.actions.replace}</b>,
+              skip: <b>{text.actions.skip}</b>,
+            })}
           </p>
           <ConflictChoiceTable
             fields={fields}
@@ -175,18 +196,20 @@ export const ImportDuplicateDialog = ({ module, job, onClose, onAnswered }: Impo
           />
           {missing.length > 0 && (
             <p className="mt-2 text-xs text-gray-500">
-              Choose a value for every field to update ({missing.length} left).
+              {formatText(text.missing, { count: missing.length })}
             </p>
           )}
         </div>
 
         {filled.length > 0 && (
           <div>
-            <p className="text-gray-700">Also filled in by Replace and Update selected (empty on the contact):</p>
+            <p className="text-gray-700">
+              {formatText(text.alsoFilled, { replace: text.actions.replace, update: text.actions.update })}
+            </p>
             <ul className="mt-1 list-disc pl-5 text-gray-900">
               {filled.map(({ field, value }) => (
                 <li key={field}>
-                  {duplicateFieldLabel(field)} → {value}
+                  {fieldLabel(field)} → {value}
                 </li>
               ))}
             </ul>
@@ -195,8 +218,11 @@ export const ImportDuplicateDialog = ({ module, job, onClose, onAnswered }: Impo
 
         {changedFields.length > 0 && (
           <p className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-red-700">
-            The contact changed while the import waited:{" "}
-            {changedFields.map((field) => duplicateFieldLabel(field)).join(", ")} now differ too. Use Replace or Skip.
+            {formatText(text.changed, {
+              fields: changedFields.map(fieldLabel).join(", "),
+              replace: text.actions.replace,
+              skip: text.actions.skip,
+            })}
           </p>
         )}
       </div>

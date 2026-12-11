@@ -8,6 +8,7 @@ import {
   readImportDuplicateError,
   readPendingDuplicate,
 } from "./importDuplicate";
+import { id } from "@/lib/constants/i18n/id";
 
 // The shape of `pending_duplicate` on API 1.164.0 (row 4 of kontak_duplikat_20.csv).
 const pendingRow = {
@@ -167,5 +168,14 @@ describe("importDuplicateAnswer with apply to all (T1)", () => {
   it("update never sends it: the API answers 422", () => {
     const answer = importDuplicateAnswer(4, "update", { phone_number: "incoming" }, true);
     expect(answer).toEqual({ row_number: 4, action: "update", keep: { phone_number: "incoming" } });
+  });
+});
+
+describe("importDuplicateActionLabel in Indonesian", () => {
+  it("takes the words it is given", () => {
+    const text = id.importHistory.duplicate.actions;
+    expect(importDuplicateActionLabel("skip", true, text)).toBe("Lewati semua");
+    expect(importDuplicateActionLabel("replace", false, text)).toBe("Ganti");
+    expect(importDuplicateActionLabel("update", true, text)).toBe("Perbarui yang dipilih");
   });
 });

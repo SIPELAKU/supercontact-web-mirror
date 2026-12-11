@@ -23,6 +23,8 @@ import { saveAsSubscribers } from "@/lib/api/email-marketing/subscribers";
 import { saveAsRecipients } from "@/lib/api/whatsapp-marketing";
 import { useAuth } from "@/lib/context/AuthContext";
 import { themed } from "@/lib/constants/theme";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 // themed(): these light colours as they are, dark ones in dark mode.
 const INFO_BG = themed("tint", "#F0F4FF");
@@ -48,6 +50,8 @@ export const SaveAsModal: React.FC<SaveAsModalProps> = ({
     onSuccess,
     smartCaptureId,
 }) => {
+    const { t } = useT();
+    const text = t.saveAs;
     const [targets, setTargets] = useState<string[]>([]);
     const [isLoading, setIsLoading] = useState(false);
     const { token } = useAuth();
@@ -62,11 +66,11 @@ export const SaveAsModal: React.FC<SaveAsModalProps> = ({
 
     const handleSave = async () => {
         if (!token) {
-            notify.error("Please login to continue");
+            notify.error(text.login);
             return;
         }
         if (targets.length === 0) {
-            notify.error("Please select at least one target");
+            notify.error(text.noTarget);
             return;
         }
 
@@ -83,11 +87,11 @@ export const SaveAsModal: React.FC<SaveAsModalProps> = ({
                 await saveAsSubmissions(token, smartCaptureId, targets, selectedIds);
             }
 
-            notify.success("Successfully saved contacts to selected targets");
+            notify.success(text.saved);
             if (onSuccess) onSuccess();
             onClose();
         } catch (error: any) {
-            notify.error(error.message || "Failed to save contacts");
+            notify.error(error.message || text.failed);
         } finally {
             setIsLoading(false);
         }
@@ -105,7 +109,7 @@ export const SaveAsModal: React.FC<SaveAsModalProps> = ({
         >
             <DialogTitle sx={{ m: 0, p: 2, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
                 <Typography variant="h6" fontWeight={700} color="primary">
-                    Save Selected Contacts
+                    {text.title}
                 </Typography>
                 <IconButton onClick={onClose} size="small">
                     <X size={20} />
@@ -123,12 +127,12 @@ export const SaveAsModal: React.FC<SaveAsModalProps> = ({
                     }}
                 >
                     <Typography variant="body2" color={INFO_TEXT} sx={{ lineHeight: 1.6 }}>
-                        There are {selectedIds.length} selected contacts. How would you like to save them?
+                        {formatText(text.info, { count: selectedIds.length })}
                     </Typography>
                 </Box>
 
                 <Stack spacing={1}>
-                    {["contact", "subscriber", "recipient"]
+                    {(["contact", "subscriber", "recipient"] as const)
                         .filter((target) => target !== sourceType)
                         .map((target) => (
                             <Box
@@ -154,8 +158,8 @@ export const SaveAsModal: React.FC<SaveAsModalProps> = ({
                                     size="small"
                                     sx={{ p: 0, mr: 2, color: "#4F70DD", "&.Mui-checked": { color: "#4F70DD" } }}
                                 />
-                                <Typography variant="body1" fontWeight={600} className="capitalize">
-                                    {target}
+                                <Typography variant="body1" fontWeight={600}>
+                                    {text.targets[target]}
                                 </Typography>
                             </Box>
                         ))}
@@ -168,7 +172,7 @@ export const SaveAsModal: React.FC<SaveAsModalProps> = ({
                     onClick={onClose}
                     sx={{ flex: 1, borderColor: INFO_LINE, color: INFO_TEXT }}
                 >
-                    Cancel
+                    {text.cancel}
                 </AppButton>
                 <AppButton
                     variantStyle="primary"
@@ -176,7 +180,7 @@ export const SaveAsModal: React.FC<SaveAsModalProps> = ({
                     disabled={isLoading || targets.length === 0}
                     sx={{ flex: 1, bgcolor: "#5479EE", "&:hover": { bgcolor: "#3F66E0" } }}
                 >
-                    {isLoading ? "Saving..." : "Save"}
+                    {isLoading ? text.saving : text.save}
                 </AppButton>
             </DialogActions>
         </Dialog>

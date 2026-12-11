@@ -2,7 +2,7 @@
 
 // components/quotation/QuotationPdfPreviewDialog.tsx
 //
-// "Lihat PDF": the real PDF - the same file that is attached when the
+// "View PDF": the real PDF - the same file that is attached when the
 // quotation is sent - shown in the browser's PDF viewer before anything goes
 // out. The blob URL is revoked when the dialog closes.
 
@@ -12,6 +12,8 @@ import { AppButton } from "@/components/ui/app-button";
 import { AppDialog } from "@/components/ui/app-dialog";
 import { downloadPdfBlob, quotationPdfFilename } from "@/lib/utils/quotationPdf";
 import type { Quotation } from "@/lib/types/Quotation";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 interface QuotationPdfPreviewDialogProps {
   open: boolean;
@@ -28,6 +30,8 @@ export default function QuotationPdfPreviewDialog({
   quotation,
   generatePdf,
 }: QuotationPdfPreviewDialogProps) {
+  const { t } = useT();
+  const text = t.quotationForm.pdf;
   const [pdf, setPdf] = useState<{ blob: Blob; url: string } | null>(null);
   const [failed, setFailed] = useState(false);
 
@@ -63,16 +67,16 @@ export default function QuotationPdfPreviewDialog({
       open={open}
       onClose={onClose}
       maxWidth="lg"
-      title="Lihat PDF"
-      description={quotation ? `${quotation.quotation_number} - file yang sama dengan lampiran saat dikirim.` : undefined}
+      title={text.title}
+      description={quotation ? formatText(text.description, { number: quotation.quotation_number }) : undefined}
       contentPadding={false}
       actions={
         <>
           <AppButton variantStyle="outline" onClick={onClose}>
-            Tutup
+            {text.close}
           </AppButton>
           <AppButton disabled={!pdf} onClick={() => pdf && downloadPdfBlob(pdf.blob, filename)}>
-            Unduh PDF
+            {text.download}
           </AppButton>
         </>
       }
@@ -83,11 +87,11 @@ export default function QuotationPdfPreviewDialog({
         ) : (
           <div className="flex h-full flex-col items-center justify-center gap-2 text-sm text-slate-500">
             {failed ? (
-              "PDF gagal dibuat."
+              text.failed
             ) : (
               <>
                 <Loader2 className="h-6 w-6 animate-spin text-brand" />
-                Membuat PDF...
+                {text.creating}
               </>
             )}
           </div>

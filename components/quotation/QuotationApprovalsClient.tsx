@@ -45,18 +45,16 @@ import type {
   QuotationApprovalQueueItem,
   QuotationApprovalStatus,
 } from "@/lib/types/Quotation";
+import type { Language } from "@/lib/constants/i18n";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
+import { dateFnsLocale } from "@/lib/utils/dateFnsLocale";
 
 // MUST equal the SuperTable batch size, or the lazy footer asks for page 2 of
 // 25 while showing 10 and rows 11-25 vanish without a trace.
 const PAGE_LIMIT = 25;
 
-const STATUS_OPTIONS: { value: QuotationApprovalStatus; label: string }[] = [
-  { value: "pending", label: "Menunggu" },
-  { value: "approved", label: "Disetujui" },
-  { value: "rejected", label: "Ditolak" },
-  { value: "cancelled", label: "Dibatalkan" },
-];
-
+// Labels: `t.quotations.approvals.statuses`, keyed by the same values.
 const STATUS_COLOR: Record<
   QuotationApprovalStatus,
   "warning" | "success" | "error" | "default"
@@ -67,22 +65,24 @@ const STATUS_COLOR: Record<
   cancelled: "default",
 };
 
-const REASON_LABEL: Record<string, string> = {
-  discount_percent: "Diskon",
-  margin: "Margin",
-  both: "Diskon + margin",
-};
-
-function safeDateTime(value?: string | null): string {
+function safeDateTime(value: string | null | undefined, language: Language): string {
   if (!value) return "-";
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "-" : format(date, "dd MMM yyyy HH:mm");
+  return Number.isNaN(date.getTime())
+    ? "-"
+    : format(date, "dd MMM yyyy HH:mm", { locale: dateFnsLocale(language) });
 }
 
 export default function QuotationApprovalsClient() {
   const router = useRouter();
   const { can } = usePermission();
   const { getToken } = useAuth();
+  const { t, language } = useT();
+  const text = t.quotations.approvals;
+  const statusLabel = useCallback(
+    (status: string) => text.statuses[status as QuotationApprovalStatus] ?? status,
+    [text]
+  );
 
   const allowed = can("quotations:approve");
 
@@ -168,9 +168,9 @@ export default function QuotationApprovalsClient() {
       const token = await getToken();
       await decideQuotationApproval(token, row.quotation_id, approved, note);
       notify.success(
-        approved
-          ? `Quotation ${row.quotation_number} disetujui`
-          : `Quotation ${row.quotation_number} ditolak`
+        formatText(approved ? t.quotations.toasts.approved : t.quotations.toasts.rejected, {
+          number: row.quotation_number,
+        })
       );
       setDecisionTarget(null);
       setNote("");
@@ -179,7 +179,7 @@ export default function QuotationApprovalsClient() {
       // queue and one of them is a few seconds later. It is a fact about the
       // world, not a fault - so the message is shown and the list is
       // refreshed either way, which is what removes the stale row.
-      notify.error("Gagal memproses persetujuan", {
+      notify.error(text.decideFailed, {
         description: mapQuotationException(error).message,
       });
       setDecisionTarget(null);
@@ -193,7 +193,7 @@ export default function QuotationApprovalsClient() {
     () => [
       {
         accessorKey: "quotation_number",
-        header: "Quotation",
+        header: text.columns.quotation,
         size: 170,
         Cell: ({ row }) => (
           <button
@@ -208,7 +208,7 @@ export default function QuotationApprovalsClient() {
       {
         id: "customer_name",
         accessorFn: (row) => row.customer_name || "-",
-        header: "Pelanggan",
+        header: text.columns.customer,
         size: 200,
         // NOT in the server's sort allow-list, and `apply_sort` falls back
         // to the default order on an unknown key rather than answering 400
@@ -222,7 +222,7 @@ export default function QuotationApprovalsClient() {
         // quotation is actually written in - an approval decided against "Rp 3"
         // for a USD 3.20 line is a decision made on a wrong number.
         accessorFn: (row) => formatMoney(row.grand_total, row.currency),
-        header: "Nilai",
+        header: text.columns.value,
         size: 140,
         muiTableBodyCellProps: { align: "right" },
         muiTableHeadCellProps: { align: "right" },
@@ -230,7 +230,7 @@ export default function QuotationApprovalsClient() {
       {
         id: "requester_name",
         accessorFn: (row) => row.requester_name || "-",
-        header: "Diajukan oleh",
+        header: text.columns.requester,
         size: 170,
         // NOT in the server's sort allow-list, and `apply_sort` falls back
         // to the default order on an unknown key rather than answering 400
@@ -239,14 +239,15 @@ export default function QuotationApprovalsClient() {
       },
       {
         id: "requested_at",
-        accessorFn: (row) => safeDateTime(row.requested_at),
-        header: "Waktu pengajuan",
+        accessorFn: (row) => safeDateTime(row.requested_at, language),
+        header: text.columns.requestedAt,
         size: 170,
       },
       {
         id: "trigger_reason",
-        accessorFn: (row) => REASON_LABEL[row.trigger_reason] ?? row.trigger_reason,
-        header: "Pemicu",
+        accessorFn: (row) =>
+          text.reasons[row.trigger_reason as keyof typeof text.reasons] ?? row.trigger_reason,
+        header: text.columns.trigger,
         size: 140,
         // NOT in the server's sort allow-list, and `apply_sort` falls back
         // to the default order on an unknown key rather than answering 400
@@ -259,7 +260,7 @@ export default function QuotationApprovalsClient() {
         // is a different fact from a zero discount.
         accessorFn: (row) =>
           row.requested_max_percent ? `${formatPercent(row.requested_max_percent)}%` : "-",
-        header: "Diskon terburuk",
+        header: text.columns.worstDiscount,
         size: 150,
         muiTableBodyCellProps: { align: "right" },
         muiTableHeadCellProps: { align: "right" },
@@ -270,16 +271,15 @@ export default function QuotationApprovalsClient() {
           row.requested_min_margin_percent
             ? `${formatPercent(row.requested_min_margin_percent)}%`
             : "-",
-        header: "Margin terendah",
+        header: text.columns.lowestMargin,
         size: 150,
         muiTableBodyCellProps: { align: "right" },
         muiTableHeadCellProps: { align: "right" },
       },
       {
         id: "status",
-        accessorFn: (row) =>
-          STATUS_OPTIONS.find((option) => option.value === row.status)?.label ?? row.status,
-        header: "Status",
+        accessorFn: (row) => statusLabel(row.status),
+        header: text.columns.status,
         size: 130,
         enableSorting: false,
         Cell: ({ row }) => {
@@ -291,10 +291,7 @@ export default function QuotationApprovalsClient() {
           return (
             <Chip
               label={
-                selfApproved
-                  ? "Disetujui sendiri"
-                  : (STATUS_OPTIONS.find((option) => option.value === row.original.status)
-                      ?.label ?? row.original.status)
+                selfApproved ? text.selfApproved : statusLabel(row.original.status)
               }
               color={selfApproved ? "warning" : (STATUS_COLOR[row.original.status] ?? "default")}
               size="small"
@@ -303,7 +300,7 @@ export default function QuotationApprovalsClient() {
         },
       },
     ],
-    [router]
+    [router, text, language, statusLabel]
   );
 
   if (!allowed) return <AccessDenied />;
@@ -311,45 +308,34 @@ export default function QuotationApprovalsClient() {
   return (
     <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 pb-6">
       <PageHeader
-        title="Persetujuan Quotation"
+        title={text.title}
         breadcrumbs={[
-          { label: "Sales" },
-          { label: "Quotation Builder", href: "/sales/quotation" },
-          { label: "Persetujuan" },
+          { label: t.quotations.breadcrumbSales },
+          { label: t.quotations.breadcrumbBuilder, href: "/sales/quotation" },
+          { label: text.breadcrumb },
         ]}
       />
 
       <div className="mb-4 rounded-lg border-l-4 border-l-amber-500 bg-amber-50 p-4 text-sm">
-        <p className="font-medium">
-          Quotation masuk antrean ini saat diskonnya melewati ambang persetujuan, atau
-          marginnya di bawah batas minimum.
-        </p>
+        <p className="font-medium">{text.intro.lead}</p>
         <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-muted-foreground">
-          <li>
-            Pengaju tidak bisa menyetujui pengajuannya sendiri - butuh pengguna lain yang punya
-            hak &ldquo;quotations:approve&rdquo;. Bila workspace ini memang belum punya pengguna
-            lain dengan hak tersebut, pengaju boleh memutuskan sendiri dan keputusannya
-            tercatat sebagai &ldquo;disetujui sendiri&rdquo;.
-          </li>
-          <li>
-            Disetujui berarti quotation berstatus Terkirim dan siap dikirim - pengiriman ke
-            pelanggan tetap langkah terpisah.
-          </li>
-          <li>Ditolak berarti quotation kembali ke Draft agar pengaju memperbaikinya.</li>
+          <li>{text.intro.selfRule}</li>
+          <li>{text.intro.approvedMeans}</li>
+          <li>{text.intro.rejectedMeans}</li>
         </ul>
       </div>
 
       <SuperTable<QuotationApprovalQueueItem>
         tableId="quotation-approvals-table"
-        entityLabel="pengajuan"
-        searchPlaceholder="Cari nomor quotation atau pelanggan"
+        entityLabel={text.entity}
+        searchPlaceholder={text.search}
         columns={columns}
         data={rows}
         getRowId={(row) => row.approval_id}
         isLoading={isLoading}
         isFetching={isFetching}
         isError={isError}
-        errorMessage="Antrean persetujuan gagal dimuat. Coba lagi."
+        errorMessage={text.loadFailed}
         onRetry={() => refetch()}
         rowCount={typeof data?.total === "number" ? data.total : undefined}
         manualPagination
@@ -360,14 +346,14 @@ export default function QuotationApprovalsClient() {
         filters={[
           {
             id: "include_decided",
-            label: "Tampilkan yang sudah diputuskan",
+            label: text.includeDecided,
             type: "boolean",
           },
         ]}
         rowActions={[
           {
             id: "approve",
-            label: "Setujui",
+            label: t.quotations.actions.approve,
             icon: <Check size={16} />,
             hidden: (row) => row.status !== "pending",
             // A string here becomes the readable reason under the label, so
@@ -376,19 +362,19 @@ export default function QuotationApprovalsClient() {
             disabled: (row) =>
               row.can_decide
                 ? false
-                : "Pengaju tidak bisa menyetujui pengajuannya sendiri selama ada pemegang hak lain",
+                : text.approveBlocked,
             onClick: (row) => decide(row, true),
           },
           {
             id: "reject",
-            label: "Tolak",
+            label: t.quotations.actions.reject,
             icon: <X size={16} />,
             destructive: true,
             hidden: (row) => row.status !== "pending",
             disabled: (row) =>
               row.can_decide
                 ? false
-                : "Pengaju tidak bisa menolak pengajuannya sendiri selama ada pemegang hak lain",
+                : text.rejectBlocked,
             onClick: (row) => decide(row, false),
           },
         ]}
@@ -396,11 +382,9 @@ export default function QuotationApprovalsClient() {
           <EmptyState
             icon={ShieldQuestion}
             title={
-              hasActiveFilters || hasSearch
-                ? "Tidak ada pengajuan yang cocok"
-                : "Tidak ada pengajuan menunggu"
+              hasActiveFilters || hasSearch ? text.emptyMatch : text.emptyPending
             }
-            description="Quotation muncul di sini saat diskonnya melewati ambang persetujuan kebijakan diskon workspace."
+            description={text.emptyDescription}
           />
         )}
         features={{
@@ -417,14 +401,13 @@ export default function QuotationApprovalsClient() {
         isOpen={!!decisionTarget}
         onClose={() => setDecisionTarget(null)}
         onConfirm={handleConfirmDecision}
-        title={decisionTarget?.approved ? "Setujui quotation" : "Tolak quotation"}
-        description={
-          decisionTarget?.approved
-            ? `Setujui diskon pada quotation ${decisionTarget?.row.quotation_number ?? ""}? Statusnya menjadi Terkirim dan siap dikirim ke pelanggan.`
-            : `Tolak quotation ${decisionTarget?.row.quotation_number ?? ""}? Quotation kembali ke Draft agar pengaju bisa memperbaikinya.`
-        }
-        confirmText={decisionTarget?.approved ? "Setujui" : "Tolak"}
-        cancelText="Batal"
+        title={decisionTarget?.approved ? text.approveTitle : text.rejectTitle}
+        description={formatText(
+          decisionTarget?.approved ? text.approveDescription : text.rejectDescription,
+          { number: decisionTarget?.row.quotation_number ?? "" }
+        )}
+        confirmText={decisionTarget?.approved ? t.quotations.actions.approve : t.quotations.actions.reject}
+        cancelText={t.common.confirm.cancel}
         variant={decisionTarget?.approved ? "info" : "warning"}
         isLoading={isDeciding}
       >
@@ -433,9 +416,9 @@ export default function QuotationApprovalsClient() {
             never be edited afterwards - only compensated by a further row. */}
         <AppTextarea
           isBgWhite
-          label="Catatan keputusan (opsional)"
+          label={text.noteLabel}
           rows={3}
-          placeholder="Terbaca oleh pengaju, tersimpan bersama keputusan"
+          placeholder={text.notePlaceholder}
           value={note}
           onChange={(e) => setNote(e.target.value.slice(0, 1000))}
           inputProps={{ maxLength: 1000 }}

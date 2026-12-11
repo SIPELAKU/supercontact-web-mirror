@@ -5,6 +5,8 @@ import { Check, Copy, Eye, Download, ArrowLeft } from "lucide-react";
 import { AppButton } from "@/components/ui/app-button";
 import Link from "next/link";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 interface QuotationSuccessModalProps {
     open: boolean;
@@ -15,7 +17,7 @@ interface QuotationSuccessModalProps {
     /**
      * The CUSTOMER-facing acceptance link, `/q/{public_code}` (Phase 4, A6).
      *
-     * "Salin tautan" used to copy `/sales/quotation/{id}` - an INTERNAL URL
+     * "Copy link" used to copy `/sales/quotation/{id}` - an INTERNAL URL
      * behind `middleware.ts` and a `quotations` grant. Pasted to a customer
      * it produced a login screen, so the one button whose whole purpose is
      * sharing shared something unshareable. Empty when the row has no
@@ -34,11 +36,13 @@ export default function QuotationSuccessModal({
     pdfUrl,
     publicUrl,
 }: QuotationSuccessModalProps) {
+    const { t } = useT();
+    const text = t.quotationForm.success;
     const handleCopyLink = () => {
         if (!publicUrl) return;
         navigator.clipboard.writeText(publicUrl);
-        notify.success("Tautan disalin", {
-            description: "Tautan persetujuan pelanggan disalin ke clipboard",
+        notify.success(text.copied, {
+            description: text.copiedDescription,
         });
     };
 
@@ -51,7 +55,7 @@ export default function QuotationSuccessModal({
             link.click();
             document.body.removeChild(link);
         } else {
-            notify.error("Error", { description: "PDF belum tersedia untuk diunduh" });
+            notify.error(text.error, { description: text.noPdf });
         }
     };
 
@@ -75,7 +79,7 @@ export default function QuotationSuccessModal({
                     </div>
                 </div>
 
-                <h2 className="text-2xl font-bold text-gray-900 mb-2">Quotation terkirim</h2>
+                <h2 className="text-2xl font-bold text-gray-900 mb-2">{text.title}</h2>
 
                 {/* The old copy asserted "sudah dikirim ke pelanggan" for every
                     publish, including one whose delivery failed and one that
@@ -83,15 +87,13 @@ export default function QuotationSuccessModal({
                     always TRUE is the status; what happened to the delivery is
                     on the quotation's own page, in its delivery history. */}
                 <p className="text-gray-600 mb-8 max-w-md">
-                    Quotation {quotationNumber} kini berstatus Terkirim. Bagikan tautan
-                    persetujuan ke pelanggan, atau unduh PDF-nya. Rincian pengiriman ada di
-                    halaman quotation.
+                    {formatText(text.body, { number: quotationNumber })}
                 </p>
 
                 <div className="w-full bg-gray-50 rounded-lg p-4 mb-8">
                     <div className="flex items-center justify-between gap-4">
                         <div className="text-left">
-                            <p className="text-xs text-gray-500 font-medium mb-1">Nomor quotation</p>
+                            <p className="text-xs text-gray-500 font-medium mb-1">{text.number}</p>
                             <p className="text-sm font-bold text-gray-900">{quotationNumber}</p>
                         </div>
 
@@ -103,14 +105,14 @@ export default function QuotationSuccessModal({
                                     color="gray"
                                 >
                                     <Copy size={16} className="mr-2" />
-                                    Salin tautan
+                                    {text.copyLink}
                                 </AppButton>
                             )}
 
                             <Link href={`/sales/quotation/${quotationId}`} passHref>
                                 <AppButton variantStyle="primary" color="primary">
                                     <Eye size={16} className="mr-2" />
-                                    Lihat quotation
+                                    {text.view}
                                 </AppButton>
                             </Link>
                         </div>
@@ -125,12 +127,12 @@ export default function QuotationSuccessModal({
                         className="w-full justify-center"
                     >
                         <Download size={20} className="mr-2" />
-                        Unduh PDF
+                        {text.download}
                     </AppButton>
 
                     <Link href="/sales/quotation" className="w-full flex items-center justify-center gap-2 py-3 text-blue-600 font-medium hover:underline">
                         <ArrowLeft size={16} />
-                        Kembali ke daftar quotation
+                        {text.back}
                     </Link>
                 </div>
 

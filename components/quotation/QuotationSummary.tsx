@@ -4,6 +4,8 @@ import { currencySymbol, formatMoney, formatPercent, normalizeCurrencyCode } fro
 import type { DiscountType, QuotationTotals } from "@/lib/types/Quotation";
 import { AppInput } from "../ui/app-input";
 import { AppSelect } from "../ui/app-select";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 /**
  * Every number here is server-computed (POST /quotations/preview, or the
@@ -79,6 +81,8 @@ export default function SummaryCard({
   currency,
   exchangeRateNote = "",
 }: SummaryCardProps) {
+  const { t } = useT();
+  const text = t.quotationForm.summary;
   const pending = "-";
   const taxRate = totals?.tax_rate ?? defaultTaxRate ?? null;
   const includesTax = totals?.prices_include_tax ?? defaultPricesIncludeTax ?? null;
@@ -115,7 +119,7 @@ export default function SummaryCard({
     <section className="flex justify-end">
       <aside className="w-full md:w-[26rem] space-y-3 p-6">
         <Row
-          label="Subtotal"
+          label={text.subtotal}
           value={
             totals
               ? money(totals.subtotal)
@@ -128,15 +132,15 @@ export default function SummaryCard({
         {/* A26: informational, outside the ledger, NO minus prefix. */}
         {showPromo && (
           <p className="-mt-2 text-xs text-gray-500">
-            Termasuk promo {money(promoTotal)}
+            {formatText(text.promoIncluded, { amount: money(promoTotal) })}
           </p>
         )}
 
-        <Row label="Diskon baris" value={totals ? `- ${money(totals.line_discount_total)}` : pending} />
+        <Row label={text.lineDiscount} value={totals ? `- ${money(totals.line_discount_total)}` : pending} />
 
         <div className="space-y-2">
           <div className="flex justify-between items-center gap-3">
-            <span className="text-foreground font-medium">Diskon header</span>
+            <span className="text-foreground font-medium">{text.headerDiscount}</span>
             <span className="text-foreground font-semibold">
               {totals ? `- ${money(totals.discount_amount)}` : pending}
             </span>
@@ -144,7 +148,7 @@ export default function SummaryCard({
           <div className="flex gap-2 items-start">
             <div className="w-24">
               <AppSelect
-                aria-label="Tipe diskon header"
+                aria-label={text.headerDiscountType}
                 value={headerDiscountType}
                 onChange={(e) =>
                   onHeaderDiscountChange(e.target.value as DiscountType, headerDiscountValue)
@@ -159,7 +163,7 @@ export default function SummaryCard({
             <div className="flex-1">
               <AppInput
                 type="number"
-                aria-label="Nilai diskon header"
+                aria-label={text.headerDiscountValue}
                 placeholder="0"
                 value={headerDiscountValue}
                 onChange={(e) => {
@@ -181,7 +185,7 @@ export default function SummaryCard({
                 helperText={
                   headerError ??
                   (maxDiscountPercent && !readOnly
-                    ? `Batas kebijakan diskon: ${formatPercent(maxDiscountPercent)}%`
+                    ? formatText(text.policyLimit, { value: formatPercent(maxDiscountPercent) })
                     : undefined)
                 }
               />
@@ -189,14 +193,14 @@ export default function SummaryCard({
           </div>
         </div>
 
-        <Row label="Jumlah kena pajak" value={totals ? money(totals.taxable_amount) : pending} />
+        <Row label={text.taxable} value={totals ? money(totals.taxable_amount) : pending} />
         <Row
-          label={`PPN ${taxRate !== null ? `${formatPercent(taxRate)}%` : ""}`.trim()}
+          label={`${text.tax} ${taxRate !== null ? `${formatPercent(taxRate)}%` : ""}`.trim()}
           value={totals ? money(totals.tax_total) : pending}
         />
 
         <div className="border-t border-border pt-3">
-          <Row label="Grand Total" value={totals ? money(totals.grand_total) : pending} bold />
+          <Row label={text.grandTotal} value={totals ? money(totals.grand_total) : pending} bold />
           {/* The rate that PRICED this quotation, beside the totals it produced
               (spec I8 / I10) - so a reader never has to ask which rate applied. */}
           {exchangeRateNote && (
@@ -206,9 +210,9 @@ export default function SummaryCard({
             {includesTax === null
               ? ""
               : includesTax
-                ? "Harga sudah termasuk PPN"
-                : "Harga belum termasuk PPN"}
-            {previewing ? " · menghitung…" : ""}
+                ? text.includesTax
+                : text.excludesTax}
+            {previewing ? text.calculating : ""}
           </p>
         </div>
       </aside>

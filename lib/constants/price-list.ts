@@ -9,7 +9,6 @@
 
 import type {
   AssignmentTargetType,
-  PriceListCandidateLevel,
   PriceListRounding,
   PriceListStatus,
 } from "@/lib/types/PriceList";
@@ -55,26 +54,5 @@ export const TARGET_TYPE_OPTIONS: { value: AssignmentTargetType; label: string }
   Object.keys(TARGET_TYPE_LABELS) as AssignmentTargetType[]
 ).map((value) => ({ value, label: TARGET_TYPE_LABELS[value] }));
 
-/**
- * The seven levels of the resolution chain, in the order it walks them - what
- * the "Daftar harga yang berlaku" explainer prints beside each candidate.
- * `company_default` is the fall-through anchor and is not an assignment target.
- */
-export const CANDIDATE_LEVEL_LABELS: Record<PriceListCandidateLevel, string> = {
-  contact: "Kontak",
-  crm_company: "Perusahaan",
-  segment: "Segmen",
-  customer_type: "Tipe pelanggan",
-  sales_channel: "Kanal penjualan",
-  region: "Wilayah",
-  company_default: "Daftar harga bawaan",
-};
-
-/** Why a candidate was dropped, as the explainer says it. */
-export const CANDIDATE_REASON_LABELS: Record<string, string> = {
-  archived: "Daftar harga diarsipkan",
-  currency_mismatch: "Mata uang tidak cocok",
-  list_window: "Di luar masa berlaku daftar harga",
-  assignment_window: "Di luar masa berlaku penetapan",
-  duplicate: "Sudah dipakai di tingkat yang lebih spesifik",
-};
+// The explainer's candidate levels and drop reasons are in the dictionary
+// (quotationForm.explainer.levels / reasons).

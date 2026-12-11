@@ -47,6 +47,11 @@ import {
 import { AppSelect } from "@/components/ui/app-select";
 import { publicQuotationUrl } from "@/lib/api/quotations-public";
 import { mapQuotationException } from "@/lib/utils/quotation-errors";
+import { useT } from "@/lib/hooks/useT";
+import { dateFnsLocale } from "@/lib/utils/dateFnsLocale";
+import { formatText } from "@/lib/utils/language";
+import type { Dictionary } from "@/lib/constants/i18n/en";
+import type { Language } from "@/lib/constants/i18n";
 import type {
   Quotation,
   QuotationDelivery,
@@ -72,48 +77,91 @@ interface QuotationSendDialogProps {
   onSent?: (deliveries: QuotationDelivery[], acceptanceUrl: string | null) => void;
 }
 
-const CHANNELS: { value: QuotationSendChannel; label: string; icon: React.ReactNode }[] = [
-  { value: "email", label: "Email", icon: <Mail size={16} /> },
-  { value: "whatsapp", label: "WhatsApp", icon: <MessageCircle size={16} /> },
-  { value: "both", label: "Keduanya", icon: <Send size={16} /> },
+type SendText = Dictionary["quotationForm"]["send"];
+
+/**
+ * What went wrong, kept as a key or as the server's own words - never as
+ * finished text - so it reads in the language that is on when it is shown.
+ */
+type SendFailure =
+  | { kind: "noEmail" }
+  | { kind: "pdf" }
+  | { kind: "rows"; rows: QuotationDelivery[] }
+  | { kind: "message"; message: string };
+
+const CHANNELS: { value: QuotationSendChannel; icon: React.ReactNode }[] = [
+  { value: "email", icon: <Mail size={16} /> },
+  { value: "whatsapp", icon: <MessageCircle size={16} /> },
+  { value: "both", icon: <Send size={16} /> },
 ];
 
-const DELIVERY_STATUS_META: Record<
+const DELIVERY_STATUS_COLOR: Record<
   QuotationDelivery["status"],
-  { label: string; color: "default" | "success" | "error" | "warning" }
+  "default" | "success" | "error" | "warning"
 > = {
-  pending: { label: "Diproses", color: "warning" },
-  sent: { label: "Terkirim", color: "success" },
-  failed: { label: "Gagal", color: "error" },
+  pending: "warning",
+  sent: "success",
+  failed: "error",
   // `skipped` is a real, expected outcome - no contact email, or a
   // non-production WhatsApp send with QUOTATION_WA_SANDBOX_TO unset (A9) -
   // so it is labelled as a decision, not painted as a failure.
-  skipped: { label: "Dilewati", color: "default" },
+  skipped: "default",
 };
 
-function safeDateTime(value?: string | null): string {
+function safeDateTime(value: string | null | undefined, language: Language): string {
   if (!value) return "-";
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "-" : format(date, "dd MMM yyyy HH:mm");
+  return Number.isNaN(date.getTime())
+    ? "-"
+    : format(date, "dd MMM yyyy HH:mm", { locale: dateFnsLocale(language) });
 }
 
-function DeliveryRows({ rows }: { rows: QuotationDelivery[] }) {
+function failureText(failure: SendFailure, text: SendText): string {
+  switch (failure.kind) {
+    case "noEmail":
+      return text.noEmailError;
+    case "pdf":
+      return text.pdfError;
+    case "rows":
+      return failure.rows
+        .map((row) =>
+          formatText(text.failedRow, {
+            channel: row.channel === "email" ? text.channels.email : text.channels.whatsapp,
+            error: row.error_message || text.failedFallback,
+          })
+        )
+        .join(" ");
+    default:
+      return failure.message;
+  }
+}
+
+function DeliveryRows({
+  rows,
+  text,
+  language,
+}: {
+  rows: QuotationDelivery[];
+  text: SendText;
+  language: Language;
+}) {
   if (rows.length === 0) return null;
   return (
     <ul className="mt-2 space-y-2">
       {rows.map((row) => {
-        const meta = DELIVERY_STATUS_META[row.status] ?? DELIVERY_STATUS_META.pending;
+        const status = DELIVERY_STATUS_COLOR[row.status] ? row.status : "pending";
+        const meta = { label: text.statuses[status], color: DELIVERY_STATUS_COLOR[status] };
         return (
           <li key={row.id} className="rounded-md border border-gray-200 px-3 py-2 text-sm">
             <div className="flex items-center justify-between gap-2">
               <span className="font-medium text-gray-800">
-                {row.channel === "email" ? "Email" : "WhatsApp"}
+                {row.channel === "email" ? text.channels.email : text.channels.whatsapp}
                 {row.recipient ? ` - ${row.recipient}` : ""}
               </span>
               <Chip label={meta.label} color={meta.color} size="small" />
             </div>
             <p className="mt-0.5 text-xs text-gray-500">
-              {row.sent_at ? safeDateTime(row.sent_at) : safeDateTime(row.created_at)}
+              {safeDateTime(row.sent_at || row.created_at, language)}
             </p>
             {row.error_message && (
               <p className="mt-1 text-xs text-red-600">{row.error_message}</p>
@@ -134,6 +182,8 @@ export default function QuotationSendDialog({
   onGeneratePdf,
   onSent,
 }: QuotationSendDialogProps) {
+  const { t, language } = useT();
+  const text = t.quotationForm.send;
   const { getToken } = useAuth();
 
   const [channel, setChannel] = useState<QuotationSendChannel>("email");
@@ -142,7 +192,7 @@ export default function QuotationSendDialog({
   const [previewOpen, setPreviewOpen] = useState(false);
   const [history, setHistory] = useState<QuotationDelivery[]>([]);
   const [result, setResult] = useState<QuotationDelivery[] | null>(null);
-  const [failure, setFailure] = useState<string | null>(null);
+  const [failure, setFailure] = useState<SendFailure | null>(null);
   const [acceptanceUrl, setAcceptanceUrl] = useState<string | null>(null);
   const [senders, setSenders] = useState<QuotationWhatsappSender[]>([]);
   const [senderId, setSenderId] = useState("");
@@ -209,7 +259,7 @@ export default function QuotationSendDialog({
   const handleSend = async () => {
     if (!quotation) return;
     if (channel !== "whatsapp" && !hasEmail) {
-      setFailure("Kontak ini tidak punya alamat email. Pilih WhatsApp, atau lengkapi email kontaknya.");
+      setFailure({ kind: "noEmail" });
       return;
     }
     setSending(true);
@@ -217,7 +267,7 @@ export default function QuotationSendDialog({
     try {
       const pdf = await onGeneratePdf(quotation);
       if (!pdf) {
-        setFailure("PDF gagal dibuat, jadi tidak ada yang dikirim. Coba lagi.");
+        setFailure({ kind: "pdf" });
         return;
       }
       const token = await getToken();
@@ -243,22 +293,13 @@ export default function QuotationSendDialog({
         // channel picker. With `channel=both` the WhatsApp half can fail while
         // the email goes out, and a green toast plus one green row was how a
         // seller came to believe a message had been delivered that never was.
-        setFailure(
-          failedRows
-            .map(
-              (row) =>
-                `${row.channel === "email" ? "Email" : "WhatsApp"}: ${
-                  row.error_message || "pengiriman gagal"
-                }`
-            )
-            .join(" ")
-        );
-        notify.warning("Sebagian pengiriman gagal", {
-          description: "Lihat rincian di dialog ini.",
+        setFailure({ kind: "rows", rows: failedRows });
+        notify.warning(text.partialTitle, {
+          description: text.partialDescription,
         });
       } else {
-        notify.success("Quotation dikirim", {
-          description: `Quotation ${quotation.quotation_number} diteruskan ke pelanggan.`,
+        notify.success(text.sentTitle, {
+          description: formatText(text.sentDescription, { number: quotation.quotation_number }),
         });
       }
     } catch (error: any) {
@@ -267,7 +308,7 @@ export default function QuotationSendDialog({
       // IN the dialog beside the picker rather than only as a toast: the
       // template-not-approved case in particular tells the tenant to get their
       // `quotation_send` template through Meta review, which is not a retry.
-      setFailure(mapped.message);
+      setFailure({ kind: "message", message: mapped.message });
       // A TIMEOUT OR A DROPPED CONNECTION IS NOT PROOF THAT NOTHING WAS SENT.
       // `TimeoutMiddleware` answers 408 without stopping the endpoint, which
       // keeps running headless, so the upload, the email and the delivery row
@@ -289,33 +330,36 @@ export default function QuotationSendDialog({
   const copyLink = () => {
     if (!acceptanceUrl) return;
     void navigator.clipboard.writeText(acceptanceUrl);
-    notify.success("Tautan disalin", {
-      description: "Tautan persetujuan pelanggan disalin ke clipboard.",
+    notify.success(text.copied, {
+      description: text.copiedDescription,
     });
   };
 
   const recipientLine =
     channel === "whatsapp"
-      ? phone.trim() || "nomor WhatsApp kontak"
+      ? phone.trim() || text.contactWhatsapp
       : channel === "email"
         ? contactEmail?.trim() || "-"
-        : `${contactEmail?.trim() || "-"} dan ${phone.trim() || "nomor WhatsApp kontak"}`;
+        : formatText(text.recipientBoth, {
+            email: contactEmail?.trim() || "-",
+            phone: phone.trim() || text.contactWhatsapp,
+          });
 
   return (
     <Dialog open={open} onClose={sending ? undefined : onClose} maxWidth="sm" fullWidth>
       <DialogContent className="p-6">
         <div className="mb-4 flex items-start justify-between gap-4">
           <div>
-            <h2 className="text-lg font-bold text-gray-900">Kirim ke pelanggan</h2>
+            <h2 className="text-lg font-bold text-gray-900">{text.title}</h2>
             <p className="text-sm text-gray-500">
               {quotation?.quotation_number
-                ? `Quotation ${quotation.quotation_number}`
-                : "Quotation"}
+                ? formatText(text.subtitle, { number: quotation.quotation_number })
+                : text.subtitleFallback}
             </p>
           </div>
           <button
             type="button"
-            aria-label="Tutup"
+            aria-label={text.close}
             onClick={onClose}
             disabled={sending}
             className="rounded-md p-1 text-gray-400 hover:bg-gray-100 disabled:opacity-40"
@@ -325,7 +369,7 @@ export default function QuotationSendDialog({
         </div>
 
         <fieldset className="mb-4">
-          <legend className="mb-2 text-sm font-medium text-gray-700">Kanal pengiriman</legend>
+          <legend className="mb-2 text-sm font-medium text-gray-700">{text.channel}</legend>
           <div className="flex flex-wrap gap-2">
             {CHANNELS.map((option) => {
               const disabled = option.value !== "whatsapp" && !hasEmail;
@@ -344,14 +388,14 @@ export default function QuotationSendDialog({
                   } disabled:cursor-not-allowed disabled:opacity-40`}
                 >
                   {option.icon}
-                  {option.label}
+                  {text.channels[option.value]}
                 </button>
               );
             })}
           </div>
           {!hasEmail && (
             <p className="mt-2 text-xs text-amber-700">
-              Kontak ini belum punya alamat email, jadi hanya WhatsApp yang tersedia.
+              {text.noEmail}
             </p>
           )}
         </fieldset>
@@ -361,12 +405,12 @@ export default function QuotationSendDialog({
             <AppSelect
               isBgWhite
               fullWidth
-              label="Nomor pengirim WhatsApp"
+              label={text.sender}
               // Nothing is pre-selected on purpose: which department's number
               // a quotation goes out from is a DECISION, and the server
               // refuses to guess it. Picking one for the seller here would
               // just move the guess into the browser.
-              placeholder="Pilih nomor pengirim"
+              placeholder={text.senderPlaceholder}
               value={senderId}
               options={senders.map((sender) => ({
                 value: sender.id,
@@ -375,7 +419,7 @@ export default function QuotationSendDialog({
                 }`,
               }))}
               onChange={(e) => setSenderId(String(e.target.value))}
-              helperText="Workspace ini punya lebih dari satu nomor WhatsApp aktif, jadi pengirimnya harus dipilih."
+              helperText={text.senderHelper}
             />
           </div>
         )}
@@ -384,27 +428,27 @@ export default function QuotationSendDialog({
           <div className="mb-4">
             <AppInput
               isBgWhite
-              label="Nomor WhatsApp"
-              placeholder="mis. +628123456789"
+              label={text.phone}
+              placeholder={text.phonePlaceholder}
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               disabled={sending}
               helperText={
                 senders.length > 1
-                  ? "Kosongkan untuk memakai nomor kontak. Nomor pengirim dipilih di atas."
-                  : "Kosongkan untuk memakai nomor kontak. Pengirimnya ditentukan server dari akun WhatsApp workspace."
+                  ? text.phoneHelperPicked
+                  : text.phoneHelperServer
               }
             />
           </div>
         )}
 
         <p className="mb-4 rounded-md bg-gray-50 px-3 py-2 text-sm text-gray-600">
-          Akan dikirim ke: <span className="font-medium text-gray-900">{recipientLine}</span>
+          {text.recipient} <span className="font-medium text-gray-900">{recipientLine}</span>
         </p>
 
         {acceptanceUrl && (
           <div className="mb-4 rounded-md border border-indigo-100 bg-indigo-50 px-3 py-2">
-            <p className="text-xs font-medium text-indigo-900">Tautan persetujuan pelanggan</p>
+            <p className="text-xs font-medium text-indigo-900">{text.link}</p>
             <div className="mt-1 flex items-center gap-2">
               <code className="min-w-0 flex-1 truncate text-xs text-indigo-800">{acceptanceUrl}</code>
               <button
@@ -413,7 +457,7 @@ export default function QuotationSendDialog({
                 className="flex shrink-0 items-center gap-1 text-xs font-medium text-indigo-700 hover:underline"
               >
                 <Copy size={14} />
-                Salin
+                {text.copy}
               </button>
             </div>
           </div>
@@ -421,26 +465,26 @@ export default function QuotationSendDialog({
 
         {failure && (
           <p className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-            {failure}
+            {failureText(failure, text)}
           </p>
         )}
 
         {result && (
           <div className="mb-4">
-            <p className="text-sm font-medium text-gray-800">Hasil pengiriman</p>
-            <DeliveryRows rows={result} />
+            <p className="text-sm font-medium text-gray-800">{text.result}</p>
+            <DeliveryRows rows={result} text={text} language={language} />
           </div>
         )}
 
         {!result && history.length > 0 && (
           <div className="mb-4">
-            <p className="text-sm font-medium text-gray-800">Pengiriman sebelumnya</p>
-            <DeliveryRows rows={history} />
+            <p className="text-sm font-medium text-gray-800">{text.history}</p>
+            <DeliveryRows rows={history} text={text} language={language} />
           </div>
         )}
 
         {!result && history.length === 0 && (
-          <p className="mb-4 text-sm text-gray-500">Belum ada pengiriman tercatat.</p>
+          <p className="mb-4 text-sm text-gray-500">{text.noHistory}</p>
         )}
 
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -450,15 +494,15 @@ export default function QuotationSendDialog({
             onClick={() => setPreviewOpen(true)}
             disabled={sending || !quotation}
           >
-            Lihat PDF
+            {text.viewPdf}
           </AppButton>
           <div className="flex gap-2">
             <AppButton variantStyle="outline" color="gray" onClick={onClose} disabled={sending}>
-              Tutup
+              {text.close}
             </AppButton>
             <AppButton onClick={handleSend} isLoading={sending} disabled={sending || !quotation}>
               <Send size={16} className="mr-2" />
-              {result ? "Kirim ulang" : "Kirim"}
+              {result ? text.resend : text.send}
             </AppButton>
           </div>
         </div>

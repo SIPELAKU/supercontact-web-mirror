@@ -10,17 +10,20 @@ import type { ReactNode } from "react";
 import { AppButton } from "@/components/ui/app-button";
 import { AppDialog } from "@/components/ui/app-dialog";
 import QuotationTemplateRenderer from "@/components/quotation/QuotationTemplateRenderer";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 interface QuotationTemplatePreviewDialogProps {
   open: boolean;
   onClose: () => void;
   title: string;
+  /** Defaults to the sample-data sentence. */
   description?: string;
   /** From `useTemplateDocument`; null while it renders. */
   documentHtml: string | null;
   /** The template or its render failed. */
   failed?: boolean;
-  /** Buttons after "Tutup", e.g. "Jadikan default". */
+  /** Buttons after "Close", e.g. "Make default". */
   actions?: ReactNode;
 }
 
@@ -28,22 +31,24 @@ export default function QuotationTemplatePreviewDialog({
   open,
   onClose,
   title,
-  description = "Pratinjau dengan data contoh dan profil perusahaan Anda.",
+  description,
   documentHtml,
   failed = false,
   actions,
 }: QuotationTemplatePreviewDialogProps) {
+  const { t } = useT();
+  const text = t.quotationForm.template;
   return (
     <AppDialog
       open={open}
       onClose={onClose}
       maxWidth="md"
       title={title}
-      description={description}
+      description={description ?? text.previewSample}
       actions={
         <>
           <AppButton variantStyle="outline" onClick={onClose}>
-            Tutup
+            {text.close}
           </AppButton>
           {actions}
         </>
@@ -53,10 +58,10 @@ export default function QuotationTemplatePreviewDialog({
         <div className="mx-auto max-w-[800px]">
           {failed ? (
             <div className="flex h-64 items-center justify-center bg-white text-sm text-slate-500 shadow-md ring-1 ring-black/5">
-              Pratinjau gagal dimuat
+              {text.previewFailed}
             </div>
           ) : documentHtml ? (
-            <QuotationTemplateRenderer documentHtml={documentHtml} title={`Pratinjau ${title}`} paged />
+            <QuotationTemplateRenderer documentHtml={documentHtml} title={formatText(text.previewTitle, { title })} paged />
           ) : (
             <div className="aspect-[800/1131] animate-pulse bg-white shadow-md ring-1 ring-black/5" />
           )}

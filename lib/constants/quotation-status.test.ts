@@ -19,7 +19,11 @@ import {
   quotationListFilterQuery,
   quotationReviseBlockedReason,
   quotationStatusMeta,
+  quotationStatusOptions,
 } from './quotation-status';
+import { id } from './i18n/id';
+
+const BLOCKED_ID = id.quotations.blocked;
 
 /**
  * The API's canonical vocabulary (app/models/quotation_model.py
@@ -69,8 +73,25 @@ describe('normalizeQuotationStatus', () => {
 
 describe('quotationStatusMeta', () => {
   it('resolves legacy spellings to the canonical chip', () => {
-    expect(quotationStatusMeta('Pending')).toBe(QUOTATION_STATUSES.sent);
-    expect(quotationStatusMeta('Accepted')).toBe(QUOTATION_STATUSES.accepted);
+    expect(quotationStatusMeta('Pending')).toEqual(QUOTATION_STATUSES.sent);
+    expect(quotationStatusMeta('Accepted')).toEqual(QUOTATION_STATUSES.accepted);
+  });
+
+  it('labels in English by default and in the given language otherwise', () => {
+    expect(quotationStatusMeta('pending_approval').label).toBe('Pending Approval');
+    expect(quotationStatusMeta('pending_approval', id.quotations.statuses)).toEqual({
+      value: 'pending_approval',
+      label: 'Menunggu Persetujuan',
+      color: 'warning',
+    });
+    expect(quotationStatusOptions(id.quotations.statuses).map((o) => o.label)).toEqual([
+      'Draft',
+      'Menunggu Persetujuan',
+      'Terkirim',
+      'Diterima',
+      'Ditolak',
+      'Kedaluwarsa',
+    ]);
   });
 
   it('gives an unknown value its raw label and a neutral chip', () => {
@@ -86,9 +107,10 @@ describe('displayQuotationStatus', () => {
   const today = new Date(2026, 8, 4, 10, 30); // 4 Sep 2026, mid-morning
 
   it('hints Kedaluwarsa for a sent quotation whose expiry has passed', () => {
-    const shown = displayQuotationStatus('sent', '2026-09-01T00:00:00Z', today);
+    const shown = displayQuotationStatus('sent', '2026-09-01T00:00:00Z', today, id.quotations.statuses);
     expect(shown.value).toBe('expired');
     expect(shown.label).toBe('Kedaluwarsa');
+    expect(displayQuotationStatus('sent', '2026-09-01T00:00:00Z', today).label).toBe('Expired');
   });
 
   it('keeps a sent quotation that expires today or later as Terkirim', () => {
@@ -322,27 +344,33 @@ describe('canDeleteQuotation', () => {
 describe('blocked reasons name the next action, not just the refusal', () => {
   it('separates "waiting on someone else" from "superseded by a revision"', () => {
     expect(quotationEditBlockedReason('draft')).toBeUndefined();
-    expect(quotationEditBlockedReason('pending_approval')).toMatch(/persetujuan/i);
+    expect(quotationEditBlockedReason('pending_approval', BLOCKED_ID)).toMatch(/persetujuan/i);
     // The locked case points at Revisi - the actual way forward - while still
     // naming Draft as the only editable state.
-    const locked = quotationEditBlockedReason('sent');
+    const locked = quotationEditBlockedReason('sent', BLOCKED_ID);
     expect(locked).toMatch(/Draft/);
     expect(locked).toMatch(/Revisi/i);
   });
 
   it('gives the delete guard its own two reasons', () => {
     expect(quotationDeleteBlockedReason('draft')).toBeUndefined();
-    expect(quotationDeleteBlockedReason('pending_approval')).toMatch(/pengajuan/i);
-    expect(quotationDeleteBlockedReason('sent')).toMatch(/draft/i);
+    expect(quotationDeleteBlockedReason('pending_approval', BLOCKED_ID)).toMatch(/pengajuan/i);
+    expect(quotationDeleteBlockedReason('sent', BLOCKED_ID)).toMatch(/draft/i);
   });
 
   it('names the existing child when a row was already revised', () => {
     expect(quotationReviseBlockedReason('sent', false)).toBeUndefined();
-    expect(quotationReviseBlockedReason('sent', true)).toMatch(/sudah punya revisi/i);
+    expect(quotationReviseBlockedReason('sent', true, BLOCKED_ID)).toMatch(/sudah punya revisi/i);
     // "Already revised" wins over "wrong status": it is the more specific and
     // more actionable fact, and it is what the server reports too.
-    expect(quotationReviseBlockedReason('accepted', true)).toMatch(/sudah punya revisi/i);
-    expect(quotationReviseBlockedReason('accepted', false)).toMatch(/diterima/i);
-    expect(quotationReviseBlockedReason('draft', false)).toMatch(/terkirim/i);
+    expect(quotationReviseBlockedReason('accepted', true, BLOCKED_ID)).toMatch(/sudah punya revisi/i);
+    expect(quotationReviseBlockedReason('accepted', false, BLOCKED_ID)).toMatch(/diterima/i);
+    expect(quotationReviseBlockedReason('draft', false, BLOCKED_ID)).toMatch(/terkirim/i);
+  });
+
+  it('speaks English by default', () => {
+    expect(quotationEditBlockedReason('sent')).toMatch(/Revise/);
+    expect(quotationDeleteBlockedReason('pending_approval')).toMatch(/cancel the request/);
+    expect(quotationReviseBlockedReason('sent', true)).toMatch(/already has a revision/);
   });
 });

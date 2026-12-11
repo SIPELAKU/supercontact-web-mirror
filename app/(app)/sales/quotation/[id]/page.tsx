@@ -12,6 +12,7 @@ import Link from "next/link";
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import QuotationFormClient from "@/components/quotation/QuotationFormClient";
+import { useT } from "@/lib/hooks/useT";
 
 /**
  * Renders the quotation form seeded with the stored row. The form decides
@@ -21,10 +22,14 @@ import QuotationFormClient from "@/components/quotation/QuotationFormClient";
 export default function QuotationDetailPage() {
     const params = useParams();
     const { getToken } = useAuth();
+    const { t } = useT();
+    const text = t.quotations;
     const quotationId = params.id as string;
 
     const [quotation, setQuotation] = useState<QuotationDetail | null>(null);
     const [loading, setLoading] = useState(true);
+    // The API message, or "" when it gave none: the fallback is shown in the
+    // language of the moment, not the one of the failed request.
     const [error, setError] = useState<string | null>(null);
 
     useEffect(() => {
@@ -36,7 +41,7 @@ export default function QuotationDetailPage() {
                 setQuotation(response.data ?? null);
             } catch (err: any) {
                 console.error("Error fetching quotation:", err);
-                setError(err.message || "Failed to load quotation");
+                setError(err.message || "");
             } finally {
                 setLoading(false);
             }
@@ -57,27 +62,27 @@ export default function QuotationDetailPage() {
         );
     }
 
-    if (error || !quotation) {
+    if (error !== null || !quotation) {
         return (
             <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 pb-6">
                 <PageHeader
-                    title="Quotation Not Found"
+                    title={text.notFound.title}
                     breadcrumbs={[
-                        { label: "Sales" },
-                        { label: "Quotation", href: "/sales/quotation" },
-                        { label: "Detail" },
+                        { label: text.breadcrumbSales },
+                        { label: text.title, href: "/sales/quotation" },
+                        { label: text.notFound.breadcrumbDetail },
                     ]}
                 />
                 <Card className="mt-4">
                     <CardContent className="p-6 text-center text-red-600">
-                        {error || "Quotation not found"}
+                        {error || (error === "" ? text.notFound.loadFailed : text.notFound.message)}
                     </CardContent>
                 </Card>
                 <div className="mt-4">
                     <Link href="/sales/quotation">
                         <AppButton variantStyle="outline" className="gap-2">
                             <ArrowLeft className="h-4 w-4" />
-                            Back to Quotations
+                            {text.notFound.back}
                         </AppButton>
                     </Link>
                 </div>

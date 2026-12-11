@@ -1,7 +1,8 @@
 // lib/utils/priceSource.ts
 //
 // `quotation_items.price_source` is a small grammar the server writes and the
-// seller reads. This is the ONE place it is parsed and turned into Indonesian.
+// seller reads. This is the ONE place it is parsed and turned into words
+// (Indonesian by default; the quotation form passes its dictionary text).
 //
 // The four grammars (spec A8):
 //
@@ -40,6 +41,7 @@
 
 import type { PriceListBrief } from "@/lib/types/PriceList";
 import { parseMoney } from "@/lib/helper/currency";
+import { formatText } from "@/lib/utils/language";
 
 export type PriceSourceKind = "base" | "list" | "cost_plus" | "manual" | "unknown";
 
@@ -136,7 +138,35 @@ export interface DescribePriceSourceOptions {
    * ORIGIN.
    */
   includePromo?: boolean;
+  /**
+   * The words of the sentence. Indonesian by default, because the PDF and the
+   * read-only views print it; the quotation form passes its dictionary text.
+   */
+  text?: PriceSourceText;
 }
+
+/** The sentence parts `describePriceSource` builds with ({head}, {name}, ...). */
+export interface PriceSourceText {
+  base: string;
+  manual: string;
+  listNamed: string;
+  list: string;
+  tier: string;
+  costPlusNamed: string;
+  costPlus: string;
+  promo: string;
+}
+
+export const PRICE_SOURCE_TEXT_ID: PriceSourceText = {
+  base: "Harga dasar",
+  manual: "Harga manual",
+  listNamed: "Harga dari Daftar Harga {name}",
+  list: "Harga dari daftar harga",
+  tier: "{head}, tier ≥ {tier}",
+  costPlusNamed: "Harga cost-plus (Daftar Harga {name})",
+  costPlus: "Harga cost-plus",
+  promo: "{head}, promo {code}",
+};
 
 export function describePriceSource(
   value: string | null | undefined,
@@ -144,25 +174,28 @@ export function describePriceSource(
   options: DescribePriceSourceOptions = {}
 ): string {
   const parts = parsePriceSource(value);
+  const text = options.text ?? PRICE_SOURCE_TEXT_ID;
   // The promo fragment is appended, never substituted: a reader must still see
   // WHICH list priced the line, with the promotion named beside it (spec I2).
-  const promo =
-    parts.promoCode && options.includePromo !== false ? `, promo ${parts.promoCode}` : "";
+  const withPromo = (head: string) =>
+    parts.promoCode && options.includePromo !== false
+      ? formatText(text.promo, { head, code: parts.promoCode })
+      : head;
   switch (parts.kind) {
     case "base":
-      return `Harga dasar${promo}`;
+      return withPromo(text.base);
     case "manual":
       // A promoted manual line cannot exist (A11), so there is no fragment here.
-      return "Harga manual";
+      return text.manual;
     case "list": {
       const label = listLabel(parts, priceList);
       const tier = formatTier(parts.tier);
-      const head = label ? `Harga dari Daftar Harga ${label}` : "Harga dari daftar harga";
-      return `${tier ? `${head}, tier ≥ ${tier}` : head}${promo}`;
+      const head = label ? formatText(text.listNamed, { name: label }) : text.list;
+      return withPromo(tier ? formatText(text.tier, { head, tier }) : head);
     }
     case "cost_plus": {
       const label = listLabel(parts, priceList);
-      return `${label ? `Harga cost-plus (Daftar Harga ${label})` : "Harga cost-plus"}${promo}`;
+      return withPromo(label ? formatText(text.costPlusNamed, { name: label }) : text.costPlus);
     }
     default:
       // A genuinely unknown grammar renders VERBATIM and never throws: an old
@@ -207,7 +240,11 @@ export const BILLING_PERIOD_SUFFIX: Record<string, string> = {
   yearly: "/tahun",
 };
 
-export function billingPeriodSuffix(period: string | null | undefined): string {
+/** `suffixes` is Indonesian by default (the PDF); the form passes its dictionary text. */
+export function billingPeriodSuffix(
+  period: string | null | undefined,
+  suffixes: Record<string, string> = BILLING_PERIOD_SUFFIX
+): string {
   if (!period) return "";
-  return BILLING_PERIOD_SUFFIX[period] ?? "";
+  return suffixes[period] ?? "";
 }

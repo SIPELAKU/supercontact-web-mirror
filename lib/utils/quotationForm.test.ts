@@ -130,3 +130,24 @@ describe('exchangeRateNote', () => {
     );
   });
 });
+
+describe('the words, from the dictionary', () => {
+  const base = (value: string | number) => formatMoney(value, 'IDR');
+
+  it('writes the rate note in the text and date locale it is given', () => {
+    expect(
+      exchangeRateNote('USD', '16250.000000', '2026-09-06', 'IDR', base, {
+        rateNote: 'Rate 1 {code} = {value}',
+        rateNoteDated: '{note} as of {date}',
+        locale: 'en-US',
+      })
+    ).toBe('Rate 1 USD = Rp 16.250 as of Sep 6, 2026');
+  });
+
+  it('labels the company currency with the text it is given', () => {
+    expect(quotationCurrencyOptions('IDR', ['USD'], '{code} (company currency)')[0]).toEqual({
+      value: 'IDR',
+      label: 'IDR (company currency)',
+    });
+  });
+});

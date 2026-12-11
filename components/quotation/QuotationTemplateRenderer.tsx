@@ -12,6 +12,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { pageCount, paginateTemplateDocument } from "@/lib/quotation/paginate";
 import { renderTemplateDocument, TEMPLATE_PAGE_HEIGHT_PX, TEMPLATE_PAGE_WIDTH_PX } from "@/lib/quotation/renderTemplate";
 import type { QuotationTemplateContext, QuotationTemplateSource } from "@/lib/types/QuotationTemplate";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 /** Renders `source` with `context` into an iframe document; null until ready. */
 export function useTemplateDocument(
@@ -61,6 +63,8 @@ export default function QuotationTemplateRenderer({
   paged = false,
   className,
 }: QuotationTemplateRendererProps) {
+  const { t } = useT();
+  const text = t.quotationForm.template;
   const boxRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState(0);
   const [contentHeight, setContentHeight] = useState(TEMPLATE_PAGE_HEIGHT_PX);
@@ -81,7 +85,7 @@ export default function QuotationTemplateRenderer({
   const page = (index: number, measure: boolean) =>
     documentHtml && (
       <iframe
-        title={index === 0 ? title : `${title}, halaman ${index + 1}`}
+        title={index === 0 ? title : formatText(text.page, { title, page: index + 1 })}
         // Same-origin only to lay out and measure the pages; never allow-scripts.
         sandbox="allow-same-origin"
         srcDoc={documentHtml}
@@ -125,7 +129,7 @@ export default function QuotationTemplateRenderer({
           </div>
           {pages > 1 && (
             <p className="mt-1 text-center text-[11px] text-slate-500">
-              Halaman {index + 1} dari {pages}
+              {formatText(text.pageOf, { page: index + 1, pages })}
             </p>
           )}
         </div>

@@ -2,6 +2,7 @@
 
 import { AppInput } from "../ui/app-input";
 import { AppTextarea } from "../ui/app-textarea";
+import { useT } from "@/lib/hooks/useT";
 
 /**
  * Terms & conditions and payment terms. Prefilled from the company defaults
@@ -23,24 +24,26 @@ export default function TermsCard({
   onPaymentTermsChange,
   readOnly = false,
 }: TermsCardProps) {
+  const { t } = useT();
+  const text = t.quotationForm.terms;
   return (
     <div className="bg-white p-6 space-y-4">
       <div>
-        <h2 className="mb-3 text-base font-semibold">Syarat &amp; ketentuan</h2>
+        <h2 className="mb-3 text-base font-semibold">{text.heading}</h2>
         <AppTextarea
           value={terms}
           onChange={(e) => onTermsChange(e.target.value)}
-          placeholder="Syarat & ketentuan yang tercetak di quotation"
+          placeholder={text.placeholder}
           isBgWhite
           disabled={readOnly}
         />
       </div>
       <div className="max-w-md">
         <AppInput
-          label="Termin pembayaran"
+          label={text.payment}
           value={paymentTerms}
           onChange={(e) => onPaymentTermsChange(e.target.value)}
-          placeholder="mis. 50% DP, pelunasan 14 hari setelah invoice"
+          placeholder={text.paymentPlaceholder}
           inputProps={{ maxLength: 255 }}
           isBgWhite
           height="48px"

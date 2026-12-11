@@ -86,6 +86,10 @@ import { ConfirmationPopup } from "../ui/confirmation-popup";
 import QuotationSuccessModal from "./QuotationSuccessModal";
 import QuotationApprovalCard from "./QuotationApprovalCard";
 import QuotationSendDialog from "./QuotationSendDialog";
+import { useT } from "@/lib/hooks/useT";
+import { dateFnsLocale } from "@/lib/utils/dateFnsLocale";
+import { formatText } from "@/lib/utils/language";
+import type { Language } from "@/lib/constants/i18n";
 
 interface QuotationFormClientProps {
   initialData?: QuotationDetail | Quotation;
@@ -101,10 +105,13 @@ function toDateInput(value?: string | null, fallback?: Date): string {
   return date.toISOString().split("T")[0];
 }
 
-function safeDate(value?: string | null, pattern = "dd MMM yyyy"): string {
+/** "11 Dec 2026 14:05" in the language that is on. */
+function safeDateTime(value: string | null | undefined, language: Language): string {
   if (!value) return "-";
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "-" : format(date, pattern);
+  return Number.isNaN(date.getTime())
+    ? "-"
+    : format(date, "dd MMM yyyy HH:mm", { locale: dateFnsLocale(language) });
 }
 
 /**
@@ -267,6 +274,8 @@ function isOverrideComplete(row: ItemRow): boolean {
 
 
 export default function QuotationFormClient({ initialData }: QuotationFormClientProps) {
+  const { t, language } = useT();
+  const text = t.quotationForm;
   const router = useRouter();
   // `userProfile.id` answers the one question every approval control depends
   // on: is the caller the person who ASKED for the approval? A17 forbids a
@@ -335,7 +344,7 @@ export default function QuotationFormClient({ initialData }: QuotationFormClient
     officeLocation: "",
     phoneNumber: "",
     emailAddress: "",
-    quotationTitle: "New Project Proposal",
+    quotationTitle: text.defaultTitle,
     quotationId: "",
     issueDate: toDateInput(null, new Date()),
     expiryDate: toDateInput(null, new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)),
@@ -371,7 +380,9 @@ export default function QuotationFormClient({ initialData }: QuotationFormClient
   );
   const currencyOptions = useMemo(
     () =>
-      quotationCurrencyOptions(companyCurrency, [
+      quotationCurrencyOptions(
+        companyCurrency,
+        [
         ...(currencyData?.currencies ?? []),
         // THE STORED CURRENCY IS ALWAYS AN OPTION, even when the rates query is
         // disabled (read-only) or the tenant has since DELETED that rate (A27
@@ -380,8 +391,10 @@ export default function QuotationFormClient({ initialData }: QuotationFormClient
         // `quotationCurrencyOptions` normalises and de-duplicates, so an absent
         // one folds into the base entry rather than adding a phantom row.
         quotation?.currency ?? "",
-      ]),
-    [companyCurrency, currencyData, quotation?.currency]
+        ],
+        text.client.companyCurrency
+      ),
+    [companyCurrency, currencyData, quotation?.currency, text.client.companyCurrency]
   );
   const [items, setItems] = useState<ItemRow[]>([newRow()]);
   const [headerDiscountType, setHeaderDiscountType] = useState<DiscountType>("percent");
@@ -422,7 +435,12 @@ export default function QuotationFormClient({ initialData }: QuotationFormClient
     totals?.exchange_rate_used ?? quotation?.exchange_rate_used ?? null,
     totals?.exchange_rate_date ?? quotation?.exchange_rate_date ?? null,
     companyCurrency,
-    (value) => formatMoney(value, companyCurrency)
+    (value) => formatMoney(value, companyCurrency),
+    {
+      rateNote: text.client.rateNote,
+      rateNoteDated: text.client.rateNoteDated,
+      locale: language === "id" ? "id-ID" : "en-US",
+    }
   );
 
 
@@ -514,7 +532,7 @@ export default function QuotationFormClient({ initialData }: QuotationFormClient
       officeLocation: initialData.lead?.office_location || "",
       phoneNumber: initialData.lead?.contact?.phone_number || "",
       emailAddress: initialData.lead?.contact?.email || "",
-      quotationTitle: initialData.quotation_title || "New Project Proposal",
+      quotationTitle: initialData.quotation_title || text.defaultTitle,
       quotationId: initialData.quotation_number || "",
       issueDate: toDateInput(initialData.created_at, new Date()),
       expiryDate: toDateInput(initialData.expire_date),
@@ -554,6 +572,9 @@ export default function QuotationFormClient({ initialData }: QuotationFormClient
     setCustomFields({ ...(initialData.custom_fields ?? {}) });
     setTotals(totalsFromQuotation(initialData));
     setTemplateId(initialData.template_snapshot?.id ?? initialData.template_id ?? "");
+    // Seeded once per stored row: re-running on a language switch (the default
+    // title) would throw away whatever the seller has typed since.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialData]);
 
   // Ensure the current lead is in the list when editing
@@ -987,23 +1008,24 @@ export default function QuotationFormClient({ initialData }: QuotationFormClient
   };
 
   const validateBeforeSave = (): string | null => {
-    if (!clientData.lead_id) return "Pilih klien terlebih dahulu";
-    if (!clientData.expiryDate) return "Isi tanggal kedaluwarsa";
-    if (items.length === 0) return "Tambahkan minimal satu baris produk";
-    if (items.some((row) => !row.product_id)) return "Pilih produk untuk setiap baris";
-    if (items.some((row) => !(row.qty > 0))) return "Qty setiap baris harus lebih dari 0";
+    const v = text.validation;
+    if (!clientData.lead_id) return v.client;
+    if (!clientData.expiryDate) return v.expiry;
+    if (items.length === 0) return v.noRows;
+    if (items.some((row) => !row.product_id)) return v.product;
+    if (items.some((row) => !(row.qty > 0))) return v.qty;
     // An override that is set but incomplete is never sent (itemPayload), so it
     // has to stop the save rather than vanish out of it.
     const badPrice = items.findIndex((row) => row.overridePrice !== null && !(row.overridePrice > 0));
-    if (badPrice >= 0) return `Harga manual baris ${badPrice + 1} harus lebih dari 0`;
+    if (badPrice >= 0) return formatText(v.overridePrice, { row: badPrice + 1 });
     const noReason = items.findIndex(
       (row) => row.overridePrice !== null && row.overrideReason.trim() === ""
     );
-    if (noReason >= 0) return `Alasan harga manual baris ${noReason + 1} wajib diisi`;
+    if (noReason >= 0) return formatText(v.overrideReason, { row: noReason + 1 });
     if (quotationDefinitions.length > 0) {
       const { errors: cfErrors } = prepareCustomFields();
       setCustomFieldErrors(cfErrors);
-      if (Object.keys(cfErrors).length > 0) return "Periksa field tambahan quotation";
+      if (Object.keys(cfErrors).length > 0) return v.customFields;
     }
     return null;
   };
@@ -1012,7 +1034,7 @@ export default function QuotationFormClient({ initialData }: QuotationFormClient
     setSaveError(null);
     const problem = validateBeforeSave();
     if (problem) {
-      notify.error("Validasi", { description: problem });
+      notify.error(text.validation.title, { description: problem });
       return;
     }
 
@@ -1034,8 +1056,10 @@ export default function QuotationFormClient({ initialData }: QuotationFormClient
       setCustomFieldErrors({});
 
       if (action === "draft") {
-        notify.success("Draft tersimpan", {
-          description: `Quotation ${savedRow.quotation_number} disimpan sebagai draft`,
+        notify.success(text.toasts.draftSaved, {
+          description: formatText(text.toasts.draftSavedDescription, {
+            number: savedRow.quotation_number,
+          }),
         });
         if (isNew) router.replace(`/sales/quotation/${savedRow.id}`);
         return;
@@ -1062,8 +1086,10 @@ export default function QuotationFormClient({ initialData }: QuotationFormClient
         setQuotation(submitted);
         setTotals(totalsFromQuotation(submitted));
         setApprovalSeq((n) => n + 1);
-        notify.info("Menunggu persetujuan", {
-          description: `Quotation ${submitted.quotation_number} diajukan untuk persetujuan dan belum dikirim ke pelanggan.`,
+        notify.info(text.toasts.pending, {
+          description: formatText(text.toasts.pendingDescription, {
+            number: submitted.quotation_number,
+          }),
         });
         if (isNew) router.replace(`/sales/quotation/${submitted.id}`);
         return;
@@ -1097,8 +1123,10 @@ export default function QuotationFormClient({ initialData }: QuotationFormClient
         QUOTATION_STATUS.PENDING_APPROVAL
       ) {
         setApprovalSeq((n) => n + 1);
-        notify.info("Menunggu persetujuan", {
-          description: `Quotation ${published.data.quotation_number} diajukan untuk persetujuan dan belum dikirim ke pelanggan.`,
+        notify.info(text.toasts.pending, {
+          description: formatText(text.toasts.pendingDescription, {
+            number: published.data.quotation_number,
+          }),
         });
         if (isNew) router.replace(`/sales/quotation/${published.data.id}`);
         return;
@@ -1108,8 +1136,8 @@ export default function QuotationFormClient({ initialData }: QuotationFormClient
       // carries the acceptance link, then `POST /send`.
       const pdfBlob = await generatePDF(published.data);
       if (!pdfBlob) {
-        notify.warning("Quotation terkirim, PDF gagal dibuat", {
-          description: "Statusnya sudah Terkirim. Pakai tombol Kirim untuk mencoba lagi.",
+        notify.warning(text.toasts.pdfFailedTitle, {
+          description: text.toasts.pdfFailedDescription,
         });
         if (isNew) router.replace(`/sales/quotation/${published.data.id}`);
         return;
@@ -1118,8 +1146,8 @@ export default function QuotationFormClient({ initialData }: QuotationFormClient
       if (!clientData.emailAddress) {
         // Nothing to email. The row is published and the dialog is the honest
         // next step: it is where WhatsApp and an explicit recipient live.
-        notify.warning("Kontak tanpa alamat email", {
-          description: "Quotation berstatus Terkirim. Pilih kanal pengiriman lewat tombol Kirim.",
+        notify.warning(text.toasts.noEmailTitle, {
+          description: text.toasts.noEmailDescription,
         });
         // No `setSendOpen` when we are about to navigate: `router.replace`
         // unmounts this screen and the dialog state would go with it. The
@@ -1171,12 +1199,11 @@ export default function QuotationFormClient({ initialData }: QuotationFormClient
         }
         const anySent = landed.some((row) => row.status === "sent");
         if (anySent) {
-          notify.success("Quotation terkirim", {
-            description:
-              "Jaringan terputus sebelum jawabannya sampai, tetapi pengiriman tercatat berhasil. Periksa riwayat sebelum mengirim ulang.",
+          notify.success(text.toasts.sentTitle, {
+            description: text.toasts.sentAfterDrop,
           });
         } else {
-          notify.warning("Quotation terkirim, pengiriman gagal", {
+          notify.warning(text.toasts.deliveryFailedTitle, {
             description: mapQuotationException(sendError).message,
           });
         }
@@ -1196,7 +1223,7 @@ export default function QuotationFormClient({ initialData }: QuotationFormClient
       console.error("Failed to process quotation:", error);
       const mapped = mapQuotationException(error);
       setSaveError(mapped);
-      notify.error("Gagal memproses quotation", { description: mapped.message });
+      notify.error(text.toasts.processFailed, { description: mapped.message });
     } finally {
       setIsSubmitting(false);
     }
@@ -1218,11 +1245,11 @@ export default function QuotationFormClient({ initialData }: QuotationFormClient
       setQuotation(updated);
       setTotals(totalsFromQuotation(updated));
       notify.success(
-        decision === "accepted" ? "Quotation ditandai diterima" : "Quotation ditandai ditolak"
+        decision === "accepted" ? text.toasts.markedAccepted : text.toasts.markedRejected
       );
       setDecision(null);
     } catch (error: any) {
-      notify.error("Gagal mengubah status", {
+      notify.error(text.toasts.statusFailed, {
         description: mapQuotationException(error).message,
       });
     } finally {
@@ -1253,11 +1280,11 @@ export default function QuotationFormClient({ initialData }: QuotationFormClient
     try {
       const token = await getToken();
       applyGovernanceResult(await recallQuotationApproval(token, quotation.id));
-      notify.success("Pengajuan dibatalkan", {
-        description: "Quotation kembali ke Draft dan bisa diedit lagi.",
+      notify.success(text.toasts.recalled, {
+        description: text.toasts.recalledDescription,
       });
     } catch (error: any) {
-      notify.error("Gagal membatalkan pengajuan", {
+      notify.error(text.toasts.recallFailed, {
         description: mapQuotationException(error).message,
       });
     } finally {
@@ -1268,7 +1295,7 @@ export default function QuotationFormClient({ initialData }: QuotationFormClient
   /**
    * Approve or reject (E5.3). Approve lands the quotation on `sent` and mints
    * its `public_code` - it does NOT deliver anything (A20), which is exactly
-   * why the banner then puts Kirim in the primary position.
+   * why the banner then puts Send in the primary position.
    */
   const handleConfirmApproval = async () => {
     if (!quotation || !approvalDecision) return;
@@ -1279,15 +1306,13 @@ export default function QuotationFormClient({ initialData }: QuotationFormClient
       applyGovernanceResult(
         await decideQuotationApproval(token, quotation.id, approved, approvalComment)
       );
-      notify.success(approved ? "Quotation disetujui" : "Quotation ditolak", {
-        description: approved
-          ? "Statusnya kini Terkirim. Kirim ke pelanggan lewat tombol Kirim."
-          : "Quotation dikembalikan ke Draft untuk diperbaiki pengaju.",
+      notify.success(approved ? text.toasts.approved : text.toasts.rejected, {
+        description: approved ? text.toasts.approvedDescription : text.toasts.rejectedDescription,
       });
       setApprovalDecision(null);
       setApprovalComment("");
     } catch (error: any) {
-      notify.error("Gagal memproses persetujuan", {
+      notify.error(text.toasts.approvalFailed, {
         description: mapQuotationException(error).message,
       });
     } finally {
@@ -1309,8 +1334,10 @@ export default function QuotationFormClient({ initialData }: QuotationFormClient
       const revision = await reviseQuotation(token, quotation.id, reviseReason);
       setReviseOpen(false);
       setReviseReason("");
-      notify.success("Revisi dibuat", {
-        description: `Quotation ${revision.quotation_number} dibuat sebagai draft baru.`,
+      notify.success(text.toasts.revised, {
+        description: formatText(text.toasts.revisedDescription, {
+          number: revision.quotation_number,
+        }),
       });
       router.push(`/sales/quotation/${revision.id}`);
     } catch (error: any) {
@@ -1318,9 +1345,12 @@ export default function QuotationFormClient({ initialData }: QuotationFormClient
       // A5's `409 QUOTATION_ALREADY_REVISED` names the child that already
       // exists, so the seller is pointed at it instead of retrying.
       const childId = mapped.details?.revision_id;
-      notify.error("Gagal membuat revisi", {
+      notify.error(text.toasts.reviseFailed, {
         description: childId
-          ? `${mapped.message} (revisi ${mapped.details?.revision_number ?? childId})`
+          ? formatText(text.toasts.reviseFailedChild, {
+              message: mapped.message,
+              revision: String(mapped.details?.revision_number ?? childId),
+            })
           : mapped.message,
       });
     } finally {
@@ -1336,7 +1366,7 @@ export default function QuotationFormClient({ initialData }: QuotationFormClient
       return await generateTemplatePdf(row);
     } catch (error: any) {
       console.error("PDF Generation Error:", error);
-      notify.error("PDF Error", { description: error?.message || "Gagal membuat PDF" });
+      notify.error(text.toasts.pdfError, { description: error?.message || text.toasts.pdfFailed });
       return null;
     }
   };
@@ -1344,6 +1374,8 @@ export default function QuotationFormClient({ initialData }: QuotationFormClient
   // ── Read-only banner copy ────────────────────────────────────────────────
   const bannerText = useMemo(() => {
     if (!quotation || !readOnly) return "";
+    const banner = text.banner;
+    const when = (value?: string | null) => safeDateTime(value, language);
     switch (status) {
       // Phase 4. The row is frozen because someone ELSE has to act, so the
       // banner names who: an approval nobody is told about is an approval
@@ -1351,38 +1383,45 @@ export default function QuotationFormClient({ initialData }: QuotationFormClient
       case QUOTATION_STATUS.PENDING_APPROVAL:
         return isRequester
           ? isSelfApproval && canApproveGrant
-            ? "Menunggu persetujuan Anda sendiri: tidak ada pengguna lain di workspace ini yang punya hak \u201cSetujui quotation\u201d. Keputusan Anda dicatat sebagai disetujui sendiri."
-            : "Menunggu persetujuan. Pengaju tidak bisa menyetujui pengajuannya sendiri - batalkan pengajuan untuk mengedit lagi."
-          : canApproveGrant
-            ? `Menunggu persetujuan Anda. Diajukan ${approval?.requester_name || "pengguna"} pada ${safeDate(approval?.requested_at, "dd MMM yyyy HH:mm")}.`
-            : `Menunggu persetujuan pemegang hak "Setujui quotation". Diajukan ${approval?.requester_name || "pengguna"} pada ${safeDate(approval?.requested_at, "dd MMM yyyy HH:mm")}.`;
+            ? banner.selfApproval
+            : banner.pendingRequester
+          : formatText(canApproveGrant ? banner.pendingApprover : banner.pendingOther, {
+              name: approval?.requester_name || banner.someone,
+              date: when(approval?.requested_at),
+            });
       case QUOTATION_STATUS.SENT:
         // A20 / 0.31: approval lands the row on `sent` BEFORE anything is
-        // delivered, so "Terkirim" can be true of the status and false of the
-        // world. With zero delivery rows the banner says so plainly and Kirim
+        // delivered, so "Sent" can be true of the status and false of the
+        // world. With zero delivery rows the banner says so plainly and Send
         // becomes the primary action. The same is already true of an ordinary
         // publish whose delivery failed.
         if (noDeliveriesYet) {
-          return "Disetujui dan siap dikirim - belum ada pengiriman tercatat. Pakai Kirim untuk meneruskannya ke pelanggan.";
+          return banner.readyToSend;
         }
         if (allDeliveriesFailed) {
-          return "Belum ada pengiriman yang berhasil - percobaan terakhir gagal. Pakai Kirim untuk mencoba lagi; rinciannya ada di dialog pengiriman.";
+          return banner.allFailed;
         }
-        return `Terkirim ke pelanggan pada ${safeDate(quotation.sent_at, "dd MMM yyyy HH:mm")}. Quotation yang sudah terkirim tidak bisa diedit - pakai Revisi untuk versi baru.`;
+        return formatText(banner.sent, { date: when(quotation.sent_at) });
       case QUOTATION_STATUS.ACCEPTED:
         return quotation.accepted_by_name
-          ? `Diterima ${quotation.accepted_by_name} pada ${safeDate(quotation.accepted_at, "dd MMM yyyy HH:mm")}.`
-          : `Diterima pelanggan pada ${safeDate(quotation.accepted_at, "dd MMM yyyy HH:mm")}.`;
+          ? formatText(banner.acceptedBy, {
+              name: quotation.accepted_by_name,
+              date: when(quotation.accepted_at),
+            })
+          : formatText(banner.accepted, { date: when(quotation.accepted_at) });
       case QUOTATION_STATUS.REJECTED:
-        return "Ditolak pelanggan. Pakai Revisi untuk menawarkan versi berikutnya.";
+        return banner.rejected;
       case QUOTATION_STATUS.EXPIRED:
-        return hasRevision
-          ? "Digantikan oleh revisi yang lebih baru."
-          : "Kedaluwarsa. Pakai Revisi untuk menawarkan versi berikutnya.";
+        return hasRevision ? banner.superseded : banner.expired;
       default:
-        return `Quotation berstatus ${quotationStatusMeta(status).label} dan tidak bisa diedit.`;
+        return formatText(banner.other, {
+          status: quotationStatusMeta(status, t.quotations.statuses).label,
+        });
     }
   }, [
+    text,
+    t.quotations.statuses,
+    language,
     quotation,
     readOnly,
     status,
@@ -1395,17 +1434,21 @@ export default function QuotationFormClient({ initialData }: QuotationFormClient
     hasRevision,
   ]);
 
+  // The approve / reject popup's words, shared with the list page.
+  const governance =
+    approvalDecision === "reject" ? t.quotations.governance.reject : t.quotations.governance.approve;
+
   return (
     <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 pb-6">
       <PageHeader
-        title={isNew ? "Quotation Builder" : quotation.quotation_number}
+        title={isNew ? t.quotations.breadcrumbBuilder : quotation.quotation_number}
         breadcrumbs={[
-          { label: "Sales" },
-          { label: "Quotation Builder", href: "/sales/quotation" },
-          { label: isNew ? "Add Quotation" : quotation.quotation_number },
+          { label: t.quotations.breadcrumbSales },
+          { label: t.quotations.breadcrumbBuilder, href: "/sales/quotation" },
+          { label: isNew ? text.breadcrumbAdd : quotation.quotation_number },
         ]}
         backHref="/sales/quotation"
-        backLabel="Back to Quotations"
+        backLabel={t.quotations.notFound.back}
         actions={
           quotation ? (
             <QuotationStatusChip
@@ -1429,8 +1472,8 @@ export default function QuotationFormClient({ initialData }: QuotationFormClient
             <p className="text-sm text-gray-700">{bannerText}</p>
           </div>
           <div className="flex flex-wrap gap-2">
-            {/* Phase 4. Kirim is FIRST and primary on a `sent` row with no
-                delivery recorded (A20 / 0.31): that row reads "Terkirim" but
+            {/* Phase 4. Send is FIRST and primary on a `sent` row with no
+                delivery recorded (A20 / 0.31): that row reads "Sent" but
                 nothing has actually reached the customer, and the seller's
                 next act is to send it. Once a delivery exists it steps back
                 to an outline button beside the customer-decision pair. */}
@@ -1441,7 +1484,7 @@ export default function QuotationFormClient({ initialData }: QuotationFormClient
                 onClick={() => setSendOpen(true)}
                 disabled={!!governanceBusy}
               >
-                Kirim
+                {text.buttons.send}
               </AppButton>
             )}
             {/* The approve / reject pair, beside the customer-decision pair
@@ -1460,7 +1503,7 @@ export default function QuotationFormClient({ initialData }: QuotationFormClient
                   disabled={!!governanceBusy}
                   isLoading={governanceBusy === "approve"}
                 >
-                  Setujui
+                  {text.buttons.approve}
                 </AppButton>
                 <AppButton
                   variantStyle="outline"
@@ -1472,7 +1515,7 @@ export default function QuotationFormClient({ initialData }: QuotationFormClient
                   disabled={!!governanceBusy}
                   isLoading={governanceBusy === "reject"}
                 >
-                  Tolak
+                  {text.buttons.reject}
                 </AppButton>
               </>
             )}
@@ -1484,7 +1527,7 @@ export default function QuotationFormClient({ initialData }: QuotationFormClient
                 disabled={!!governanceBusy}
                 isLoading={governanceBusy === "recall"}
               >
-                Batalkan pengajuan
+                {text.buttons.recall}
               </AppButton>
             )}
             {showRevise && (
@@ -1498,7 +1541,7 @@ export default function QuotationFormClient({ initialData }: QuotationFormClient
                 disabled={!!governanceBusy}
                 isLoading={governanceBusy === "revise"}
               >
-                Revisi
+                {text.buttons.revise}
               </AppButton>
             )}
             {canDecideQuotation(status) && (
@@ -1509,7 +1552,7 @@ export default function QuotationFormClient({ initialData }: QuotationFormClient
                   onClick={() => setDecision("accepted")}
                   disabled={isDeciding || !!governanceBusy}
                 >
-                  Tandai diterima
+                  {text.buttons.markAccepted}
                 </AppButton>
                 <AppButton
                   variantStyle="outline"
@@ -1517,7 +1560,7 @@ export default function QuotationFormClient({ initialData }: QuotationFormClient
                   onClick={() => setDecision("rejected")}
                   disabled={isDeciding || !!governanceBusy}
                 >
-                  Tandai ditolak
+                  {text.buttons.markRejected}
                 </AppButton>
               </>
             )}
@@ -1542,17 +1585,20 @@ export default function QuotationFormClient({ initialData }: QuotationFormClient
           role="status"
         >
           <p className="text-sm font-medium text-amber-900">
-            Diskon ini butuh persetujuan sebelum dikirim ke pelanggan.
+            {text.approvalNotice.title}
           </p>
           <p className="mt-1 text-sm text-amber-800">
             {totals.approval_threshold_percent
-              ? `Ambang persetujuan ${formatPercent(totals.approval_threshold_percent)}%.`
+              ? formatText(text.approvalNotice.threshold, {
+                  value: formatPercent(totals.approval_threshold_percent),
+                })
               : ""}{" "}
             {totals.approval_min_margin_percent
-              ? `Margin minimum ${formatPercent(totals.approval_min_margin_percent)}%.`
+              ? formatText(text.approvalNotice.minMargin, {
+                  value: formatPercent(totals.approval_min_margin_percent),
+                })
               : ""}{" "}
-            Menekan &ldquo;Kirim ke Pelanggan&rdquo; akan mengajukan quotation ini untuk
-            disetujui, bukan mengirimkannya.
+            {text.approvalNotice.hint}
           </p>
         </div>
       )}
@@ -1583,10 +1629,10 @@ export default function QuotationFormClient({ initialData }: QuotationFormClient
             <div className="mb-4 px-6">
               <AppAlert
                 variant="failed"
-                title="Harga belum bisa dihitung"
+                title={text.previewError.title}
                 description={`${previewError.message}${previewError.code ? ` (${previewError.code})` : ""}`}
                 action={{
-                  label: "Coba lagi",
+                  label: text.previewError.retry,
                   onClick: () => setPreviewRetry((n) => n + 1),
                   loading: previewing,
                 }}
@@ -1624,13 +1670,13 @@ export default function QuotationFormClient({ initialData }: QuotationFormClient
           <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between px-6">
             <section className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
               <label htmlFor="salesperson" className="text-foreground font-medium">
-                Salesperson:
+                {text.salesperson}
               </label>
               <AppInput
                 id="salesperson"
                 value={clientData.salesperson || ""}
                 onChange={(e) => setClientData({ ...clientData, salesperson: e.target.value })}
-                placeholder="Select client to view salesperson"
+                placeholder={text.salespersonPlaceholder}
                 disabled={true}
                 isBgWhite
                 height="40px"
@@ -1642,7 +1688,7 @@ export default function QuotationFormClient({ initialData }: QuotationFormClient
                   className="self-end rounded-full bg-amber-100 px-3 py-1 text-xs font-medium text-amber-900"
                   role="status"
                 >
-                  Harga sementara - pilih pelanggan untuk harga final
+                  {text.provisional}
                 </p>
               )}
               <SummaryCard
@@ -1719,7 +1765,7 @@ export default function QuotationFormClient({ initialData }: QuotationFormClient
               {/* The saved row's PDF, as the customer will get it. On a draft
                   that is the last save, not the unsaved edits on screen. */}
               {quotation && (
-                <Tooltip title={readOnly ? "" : "PDF dari data yang terakhir disimpan"}>
+                <Tooltip title={readOnly ? "" : text.buttons.viewPdfTooltip}>
                   <span>
                     <AppButton
                       variantStyle="outline"
@@ -1728,7 +1774,7 @@ export default function QuotationFormClient({ initialData }: QuotationFormClient
                       onClick={() => setPdfPreviewOpen(true)}
                       disabled={isSubmitting}
                     >
-                      Lihat PDF
+                      {text.buttons.viewPdf}
                     </AppButton>
                   </span>
                 </Tooltip>
@@ -1736,14 +1782,14 @@ export default function QuotationFormClient({ initialData }: QuotationFormClient
               {readOnly ? (
                 <Link href="/sales/quotation">
                   <AppButton variantStyle="outline" color="primary">
-                    Kembali ke daftar
+                    {text.buttons.backToList}
                   </AppButton>
                 </Link>
               ) : (
                 <>
                   <Link href="/sales/quotation">
                     <AppButton variantStyle="danger" color="danger">
-                      Cancel
+                      {text.buttons.cancel}
                     </AppButton>
                   </Link>
 
@@ -1754,7 +1800,7 @@ export default function QuotationFormClient({ initialData }: QuotationFormClient
                     isLoading={isSubmitting}
                     disabled={isSubmitting}
                   >
-                    Simpan sebagai Draft
+                    {text.buttons.saveDraft}
                   </AppButton>
 
                   <AppButton
@@ -1764,10 +1810,10 @@ export default function QuotationFormClient({ initialData }: QuotationFormClient
                     isLoading={isSubmitting}
                     disabled={isSubmitting}
                   >
-                    {/* The label follows the ACTUAL outcome. Pressing "Kirim
-                        ke Pelanggan" and getting an approval queue instead is
+                    {/* The label follows the ACTUAL outcome. Pressing "Send
+                        to Customer" and getting an approval queue instead is
                         the kind of surprise that gets read as a bug. */}
-                    {totals?.approval_required ? "Ajukan Persetujuan" : "Kirim ke Pelanggan"}
+                    {totals?.approval_required ? text.buttons.submitApproval : text.buttons.sendToCustomer}
                   </AppButton>
                 </>
               )}
@@ -1792,22 +1838,20 @@ export default function QuotationFormClient({ initialData }: QuotationFormClient
             isOpen={!!approvalDecision}
             onClose={() => setApprovalDecision(null)}
             onConfirm={handleConfirmApproval}
-            title={approvalDecision === "approve" ? "Setujui quotation" : "Tolak quotation"}
-            description={
-              approvalDecision === "approve"
-                ? `Setujui diskon pada quotation ${quotation?.quotation_number ?? ""}? Statusnya menjadi Terkirim dan siap dikirim ke pelanggan.`
-                : `Tolak quotation ${quotation?.quotation_number ?? ""}? Quotation kembali ke Draft agar pengaju bisa memperbaikinya.`
-            }
-            confirmText={approvalDecision === "approve" ? "Setujui" : "Tolak"}
-            cancelText="Batal"
+            title={governance.title}
+            description={formatText(governance.description, {
+              number: quotation?.quotation_number ?? "",
+            })}
+            confirmText={governance.confirm}
+            cancelText={text.popupCancel}
             variant={approvalDecision === "approve" ? "info" : "warning"}
             isLoading={governanceBusy === "approve" || governanceBusy === "reject"}
           >
             <AppTextarea
               isBgWhite
-              label="Catatan (opsional)"
+              label={governance.note}
               rows={3}
-              placeholder="Alasan keputusan ini - terbaca oleh pengaju"
+              placeholder={text.decisionNotePlaceholder}
               value={approvalComment}
               onChange={(e) => setApprovalComment(e.target.value.slice(0, 1000))}
               inputProps={{ maxLength: 1000 }}
@@ -1818,18 +1862,20 @@ export default function QuotationFormClient({ initialData }: QuotationFormClient
             isOpen={reviseOpen}
             onClose={() => setReviseOpen(false)}
             onConfirm={handleConfirmRevise}
-            title="Buat revisi"
-            description={`Buat draft baru dari quotation ${quotation?.quotation_number ?? ""}. Quotation ini berhenti berlaku dan tautan persetujuan pelanggannya dinonaktifkan. Satu quotation hanya bisa direvisi sekali.`}
-            confirmText="Buat revisi"
-            cancelText="Batal"
+            title={t.quotations.governance.revise.title}
+            description={formatText(text.reviseDescription, {
+              number: quotation?.quotation_number ?? "",
+            })}
+            confirmText={t.quotations.governance.revise.confirm}
+            cancelText={text.popupCancel}
             variant="warning"
             isLoading={governanceBusy === "revise"}
           >
             <AppTextarea
               isBgWhite
-              label="Alasan revisi (opsional)"
+              label={t.quotations.governance.revise.note}
               rows={3}
-              placeholder="mis. pelanggan minta penyesuaian volume"
+              placeholder={text.reviseReasonPlaceholder}
               value={reviseReason}
               onChange={(e) => setReviseReason(e.target.value.slice(0, 500))}
               inputProps={{ maxLength: 500 }}
@@ -1861,14 +1907,21 @@ export default function QuotationFormClient({ initialData }: QuotationFormClient
             isOpen={!!decision}
             onClose={() => setDecision(null)}
             onConfirm={handleConfirmDecision}
-            title={decision === "accepted" ? "Tandai diterima" : "Tandai ditolak"}
-            description={
+            title={
               decision === "accepted"
-                ? `Tandai quotation ${quotation?.quotation_number ?? ""} sebagai diterima pelanggan? Status tidak bisa diubah kembali.`
-                : `Tandai quotation ${quotation?.quotation_number ?? ""} sebagai ditolak pelanggan? Status tidak bisa diubah kembali.`
+                ? t.quotations.decision.acceptTitle
+                : t.quotations.decision.rejectTitle
             }
-            confirmText={decision === "accepted" ? "Tandai diterima" : "Tandai ditolak"}
-            cancelText="Batal"
+            description={formatText(
+              decision === "accepted"
+                ? t.quotations.decision.acceptDescription
+                : t.quotations.decision.rejectDescription,
+              { number: quotation?.quotation_number ?? "" }
+            )}
+            confirmText={
+              decision === "accepted" ? text.buttons.markAccepted : text.buttons.markRejected
+            }
+            cancelText={text.popupCancel}
             variant={decision === "accepted" ? "info" : "warning"}
             isLoading={isDeciding}
           />
@@ -1880,10 +1933,10 @@ export default function QuotationFormClient({ initialData }: QuotationFormClient
               if (pendingOrderRows) setItems(pendingOrderRows);
               setPendingOrderRows(null);
             }}
-            title="Ganti daftar produk?"
-            description="Klien ini punya pesanan dari deal tahap Proposal. Ganti baris di Products & Services dengan pesanan tersebut? Baris yang sudah diisi akan dihapus."
-            confirmText="Ganti dengan pesanan"
-            cancelText="Biarkan"
+            title={text.replaceRows.title}
+            description={text.replaceRows.description}
+            confirmText={text.replaceRows.confirm}
+            cancelText={text.replaceRows.cancel}
             variant="warning"
           />
         </div>

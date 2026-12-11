@@ -24,6 +24,11 @@ import { format } from "date-fns";
 import { useAuth } from "@/lib/context/AuthContext";
 import { fetchQuotationApprovals } from "@/lib/api/quotations";
 import { formatPercent } from "@/lib/helper/currency";
+import { useT } from "@/lib/hooks/useT";
+import { dateFnsLocale } from "@/lib/utils/dateFnsLocale";
+import { formatText } from "@/lib/utils/language";
+import type { Dictionary } from "@/lib/constants/i18n/en";
+import type { Language } from "@/lib/constants/i18n";
 import type {
   QuotationApproval,
   QuotationApprovalReason,
@@ -40,10 +45,14 @@ interface QuotationApprovalCardProps {
   refreshKey?: number;
 }
 
-function safeDateTime(value?: string | null): string {
+type CardText = Dictionary["quotationForm"]["approvalCard"];
+
+function safeDateTime(value: string | null | undefined, language: Language): string {
   if (!value) return "-";
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "-" : format(date, "dd MMM yyyy HH:mm");
+  return Number.isNaN(date.getTime())
+    ? "-"
+    : format(date, "dd MMM yyyy HH:mm", { locale: dateFnsLocale(language) });
 }
 
 type ChipMeta = {
@@ -52,44 +61,44 @@ type ChipMeta = {
   icon: React.ReactNode;
 };
 
-const STATUS_META: Record<QuotationApprovalStatus, ChipMeta> = {
-  pending: { label: "Menunggu keputusan", color: "warning", icon: <Clock size={16} /> },
-  approved: { label: "Disetujui", color: "success", icon: <CheckCircle2 size={16} /> },
-  rejected: { label: "Ditolak", color: "error", icon: <XCircle size={16} /> },
-  cancelled: { label: "Dibatalkan pengaju", color: "default", icon: <RotateCcw size={16} /> },
+const STATUS_META: Record<QuotationApprovalStatus, Omit<ChipMeta, "label">> = {
+  pending: { color: "warning", icon: <Clock size={16} /> },
+  approved: { color: "success", icon: <CheckCircle2 size={16} /> },
+  rejected: { color: "error", icon: <XCircle size={16} /> },
+  cancelled: { color: "default", icon: <RotateCcw size={16} /> },
 };
 
 /**
  * A17 (owner amendment, 5 Sep 2026). A self-approval must NOT wear the plain
- * green "Disetujui" chip: that chip claims a second pair of eyes, and the
+ * green "Approved" chip: that chip claims a second pair of eyes, and the
  * whole point of the amendment was to let a single-approver tenant proceed
  * WITH the fact recorded rather than implied away. `activity_logs` is
  * readable only through the backoffice, so this chip is the only place a
  * tenant user can ever see it.
  *
  * Only the APPROVED state is relabelled. A self-routed request that is still
- * pending is ordinary "Menunggu keputusan", and one the requester cancelled or
+ * pending is ordinary "Waiting for a decision", and one the requester cancelled or
  * rejected says exactly that.
  */
-function chipMeta(approval: QuotationApproval): ChipMeta {
-  const meta = STATUS_META[approval.status] ?? STATUS_META.pending;
+function chipMeta(approval: QuotationApproval, text: CardText): ChipMeta {
   if (approval.status === "approved" && approval.self_approved) {
     return {
-      label: "Disetujui sendiri (tidak ada penyetuju lain)",
+      label: text.selfApproved,
       color: "warning",
       icon: <UserCheck size={16} />,
     };
   }
-  return meta;
+  const status = STATUS_META[approval.status] ? approval.status : "pending";
+  return { ...STATUS_META[status], label: text.statuses[status] };
 }
 
 /** Which band of the policy fired (A1). The seller reads this to know what to
- *  change: the discount, the price, or both. */
-const REASON_LABEL: Record<QuotationApprovalReason, string> = {
-  discount_percent: "Diskon melewati ambang persetujuan",
-  margin: "Margin di bawah batas minimum",
-  both: "Diskon melewati ambang DAN margin di bawah batas",
-};
+ *  change: the discount, the price, or both. An unknown code prints as it is. */
+function reasonLabel(reason: QuotationApprovalReason, text: CardText): string {
+  return Object.prototype.hasOwnProperty.call(text.reasons, reason)
+    ? text.reasons[reason as keyof CardText["reasons"]]
+    : String(reason);
+}
 
 /**
  * A threshold out of the frozen snapshot. The keys are the four policy limits
@@ -106,7 +115,8 @@ function snapshotValue(
   return String(raw);
 }
 
-function ThresholdList({ approval }: { approval: QuotationApproval }) {
+function ThresholdList({ approval, text }: { approval: QuotationApproval; text: CardText }) {
+  const labels = text.thresholds;
   const snap = approval.policy_snapshot;
   const rows: { label: string; value: string }[] = [];
 
@@ -115,20 +125,20 @@ function ThresholdList({ approval }: { approval: QuotationApproval }) {
   const maxAmount = snapshotValue(snap, "max_discount_amount");
   const minMargin = snapshotValue(snap, "min_margin_percent");
 
-  if (approvalAbove) rows.push({ label: "Ambang persetujuan", value: `> ${formatPercent(approvalAbove)}%` });
-  if (maxPercent) rows.push({ label: "Batas diskon", value: `${formatPercent(maxPercent)}%` });
-  if (maxAmount) rows.push({ label: "Batas nilai diskon", value: maxAmount });
-  if (minMargin) rows.push({ label: "Margin minimum", value: `${formatPercent(minMargin)}%` });
+  if (approvalAbove) rows.push({ label: labels.approvalAbove, value: `> ${formatPercent(approvalAbove)}%` });
+  if (maxPercent) rows.push({ label: labels.maxPercent, value: `${formatPercent(maxPercent)}%` });
+  if (maxAmount) rows.push({ label: labels.maxAmount, value: maxAmount });
+  if (minMargin) rows.push({ label: labels.minMargin, value: `${formatPercent(minMargin)}%` });
 
   if (approval.requested_max_percent) {
     rows.push({
-      label: "Diskon terburuk saat diajukan",
+      label: labels.worstDiscount,
       value: `${formatPercent(approval.requested_max_percent)}%`,
     });
   }
   if (approval.requested_min_margin_percent) {
     rows.push({
-      label: "Margin terendah saat diajukan",
+      label: labels.lowestMargin,
       value: `${formatPercent(approval.requested_min_margin_percent)}%`,
     });
   }
@@ -151,6 +161,8 @@ export default function QuotationApprovalCard({
   quotationId,
   refreshKey = 0,
 }: QuotationApprovalCardProps) {
+  const { t, language } = useT();
+  const text = t.quotationForm.approvalCard;
   const { getToken } = useAuth();
   const [approvals, setApprovals] = useState<QuotationApproval[]>([]);
   const [loading, setLoading] = useState(true);
@@ -184,16 +196,16 @@ export default function QuotationApprovalCard({
     <section className="rounded-xl border border-gray-200 bg-white px-5 py-4">
       <header className="mb-3 flex items-center gap-2">
         <ShieldQuestion size={18} className="text-indigo-500" />
-        <h3 className="text-sm font-semibold text-gray-900">Riwayat persetujuan</h3>
+        <h3 className="text-sm font-semibold text-gray-900">{text.heading}</h3>
       </header>
 
-      {loading && <p className="text-sm text-gray-500">Memuat riwayat persetujuan...</p>}
+      {loading && <p className="text-sm text-gray-500">{text.loading}</p>}
 
       {failed && !loading && (
         <p className="text-sm text-gray-500">
-          Riwayat persetujuan tidak bisa dimuat saat ini.{" "}
+          {text.failed}{" "}
           <button type="button" className="text-indigo-600 underline" onClick={() => void load()}>
-            Coba lagi
+            {text.retry}
           </button>
         </p>
       )}
@@ -201,7 +213,7 @@ export default function QuotationApprovalCard({
       {!loading && !failed && (
         <ol className="space-y-4">
           {approvals.map((approval) => {
-            const meta = chipMeta(approval);
+            const meta = chipMeta(approval, text);
             return (
               <li key={approval.id} className="border-l-2 border-gray-200 pl-4">
                 <div className="flex flex-wrap items-center gap-2">
@@ -212,33 +224,31 @@ export default function QuotationApprovalCard({
                     icon={<span className="ml-1 flex items-center">{meta.icon}</span>}
                   />
                   <span className="text-xs text-gray-500">
-                    Diajukan {approval.requester_name || "pengguna"} &middot;{" "}
-                    {safeDateTime(approval.requested_at)}
+                    {formatText(text.requested, { name: approval.requester_name || text.someone })}{" "}
+                    &middot; {safeDateTime(approval.requested_at, language)}
                   </span>
                 </div>
 
                 <p className="mt-1 text-sm text-gray-700">
-                  {REASON_LABEL[approval.trigger_reason] ?? approval.trigger_reason}
+                  {reasonLabel(approval.trigger_reason, text)}
                 </p>
 
-                <ThresholdList approval={approval} />
+                <ThresholdList approval={approval} text={text} />
 
                 {approval.status !== "pending" && (
                   <p className="mt-2 text-xs text-gray-500">
                     {approval.status === "cancelled"
-                      ? "Dibatalkan oleh pengaju"
-                      : `${approval.status === "approved" ? "Disetujui" : "Ditolak"} oleh ${
-                          approval.approver_name || "penyetuju"
-                        }`}{" "}
-                    &middot; {safeDateTime(approval.decided_at)}
+                      ? text.cancelledBy
+                      : formatText(approval.status === "approved" ? text.approvedBy : text.rejectedBy, {
+                          name: approval.approver_name || text.approver,
+                        })}{" "}
+                    &middot; {safeDateTime(approval.decided_at, language)}
                   </p>
                 )}
 
                 {approval.self_approved && (
                   <p className="mt-1 text-xs text-amber-700">
-                    Diputuskan oleh pengajunya sendiri: saat pengajuan dibuat, tidak ada
-                    pengguna lain di workspace ini yang memegang hak &ldquo;Setujui
-                    quotation&rdquo;.
+                    {text.selfNote}
                   </p>
                 )}
 

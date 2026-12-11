@@ -9,6 +9,68 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.175.0] - 2026-12-11
+
+### Detail Versi 1.175.0
+
+#### ✨ Form Penawaran dan Dialognya dalam Bahasa Indonesia dan Inggris (M3g-b)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M3g-b, bagian kedua modul Quotation. Form tambah/detail penawaran (`/sales/quotation/add`, `/sales/quotation/[id]`) bercampur Inggris dan Indonesia di kedua mode: judul kartu dan label klien bahasa Inggris, sisanya (baris produk, ringkasan, banner, dialog Kirim, pratinjau PDF, riwayat persetujuan) bahasa Indonesia.
+  - **Perubahan:**
+    - **Header dan banner:** judul, breadcrumb, tombol kembali, banner status untuk tiap status (menunggu persetujuan, siap dikirim, pengiriman gagal, terkirim, diterima, ditolak, kedaluwarsa, digantikan revisi) dengan tanggal sesuai bahasa, tombol Kirim / Setujui / Tolak / Batalkan pengajuan / Revisi / Tandai diterima / Tandai ditolak.
+    - **Detail Klien:** label, placeholder, kanal penjualan, deal terkait, mata uang, kurs (kalimat dan tanggal kurs ikut bahasa), judul bawaan ("Penawaran untuk {nama}" / "Proposal Proyek Baru").
+    - **Produk & Layanan:** kolom, pencarian produk, isi paket, satuan, chip asal harga ("Harga dari Daftar Harga …"), promo, harga manual dan alasannya, catatan, diskon, Tambah baris, akhiran "/bulan" / "/tahun".
+    - **Ringkasan:** Subtotal, diskon baris/header, batas kebijakan diskon, pajak, Grand Total, catatan termasuk/belum termasuk PPN; kotak "butuh persetujuan"; "Harga sementara".
+    - **Panel "Daftar harga yang berlaku":** judul, penjelasan, tingkat (Kontak, Perusahaan, Segmen, …) dan alasan dicoret.
+    - **Syarat & ketentuan, Field tambahan, Template PDF** (pilihan, thumbnail, pratinjau besar, "Halaman x dari y").
+    - **Riwayat persetujuan:** status, pemicu, ambang, siapa mengajukan/memutuskan, tanggal.
+    - **Dialog Kirim:** kanal, nomor pengirim, nomor WhatsApp, penerima, tautan persetujuan, hasil dan riwayat pengiriman, pesan gagal, notifikasi.
+    - **Lihat PDF, dialog sukses setelah kirim, pop-up** setujui/tolak/revisi/tandai/ganti daftar produk, validasi sebelum simpan dan semua notifikasi form.
+    - Di mode Indonesia kata "quotation" di kalimat menjadi "penawaran".
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris, keputusan B):** semua teks Indonesia di form penawaran, dialog Kirim, pratinjau PDF, dialog sukses, riwayat persetujuan dan panel daftar harga kini bahasa Inggris. Pratinjau besar di Settings › Template Quotation juga memakai teks ini ("Close", deskripsi pratinjau).
+  - **Tidak berubah:** isi PDF dan halaman publik `/q` untuk pelanggan tetap bahasa Indonesia (helper yang dipakai PDF tetap berdefault Indonesia). Judul penawaran yang sudah tersimpan tidak berubah; judul bawaan hanya dipakai untuk penawaran baru.
+  - **Technical Notes:**
+    - Grup `quotationForm` di `lib/constants/i18n/en.ts` dan `id.ts`; pop-up setujui/tolak/revisi/tandai memakai `quotations.governance` / `quotations.decision` dari M3g-a
+    - `lib/utils/priceSource.ts`: `describePriceSource` menerima `options.text` (default `PRICE_SOURCE_TEXT_ID`), `billingPeriodSuffix(period, suffixes)`
+    - `lib/utils/quotationForm.ts`: `exchangeRateNote(..., text)` (default `EXCHANGE_RATE_NOTE_ID`, termasuk locale tanggal), `quotationCurrencyOptions(base, currencies, baseLabel)`
+    - `CANDIDATE_LEVEL_LABELS` / `CANDIDATE_REASON_LABELS` dihapus dari `lib/constants/price-list.ts` (hanya dipakai panel daftar harga, kini di kamus)
+    - Dialog Kirim menyimpan kegagalan sebagai jenis (`noEmail`, `pdf`, baris gagal, atau pesan API), teksnya dipilih saat tampil
+    - Tanggal di banner, riwayat persetujuan, riwayat pengiriman dan tanggal kedaluwarsa baca-saja memakai locale bahasa
+  - **Rilis:** aman, dengan perubahan teks bahasa Inggris di atas.
+
+- **🧪 Testing:** 4 tes baru untuk teks bahasa Inggris di `priceSource` dan `quotationForm` (tes lama dengan teks Indonesia tetap lulus tanpa diubah); seluruhnya 1319 dari 1321 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa masalah. Tes manual belum.
+
+---
+
+## [1.174.0] - 2026-12-11
+
+### Detail Versi 1.174.0
+
+#### ✨ Daftar Penawaran dan Persetujuan Penawaran dalam Bahasa Indonesia dan Inggris (M3g-a)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M3g-a, bagian pertama modul Quotation. Daftar penawaran (`/sales/quotation`) bercampur Inggris dan Indonesia di kedua mode; halaman Persetujuan (`/sales/quotation/approvals`) seluruhnya bahasa Indonesia, juga di mode Inggris.
+  - **Perubahan:**
+    - **Daftar penawaran:** judul, breadcrumb, tombol Buat Penawaran, kolom, tanggal (nama bulan), chip status (Draft / Menunggu Persetujuan / Terkirim / Diterima / Ditolak / Kedaluwarsa), filter Status dan Kedaluwarsa, kolom pencarian, tampilan kosong.
+    - **Menu aksi baris:** Lihat, Ubah, Ajukan persetujuan, Setujui, Tolak, Kirim, Revisi, Tandai diterima/ditolak, Unduh PDF, Hapus, beserta alasan saat aksi dinonaktifkan.
+    - **Pop-up dan notifikasi:** hapus, tandai diterima/ditolak, ajukan/setujui/tolak/revisi, gagal membuat PDF, gagal membuka pengiriman.
+    - **Persetujuan Penawaran:** judul, breadcrumb, kotak penjelasan, kolom, status (Menunggu / Disetujui / Ditolak / Dibatalkan / Disetujui sendiri), pemicu, filter, pencarian, alasan tombol nonaktif, tampilan kosong, pop-up keputusan dan catatan, notifikasi.
+    - **Detail penawaran yang tidak ditemukan:** judul, pesan, tombol kembali.
+    - Di mode Indonesia kata "quotation" di kalimat menjadi "penawaran", sama dengan nama menu.
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris, keputusan B):** semua teks Indonesia di daftar penawaran (status, aksi baris, pop-up, notifikasi, filter Kedaluwarsa, pencarian) dan seluruh halaman Persetujuan kini bahasa Inggris. Chip status di form penawaran ikut berbahasa Inggris.
+  - **Technical Notes:**
+    - Grup `quotations` di `lib/constants/i18n/en.ts` dan `id.ts`
+    - `lib/constants/quotation-status.ts`: `quotationStatusMeta` / `displayQuotationStatus` menerima `labels`, `quotation*BlockedReason` menerima `text`; default bahasa Inggris. Fungsi baru `quotationStatusOptions(labels)`. Label di `QUOTATION_STATUSES` kini bahasa Inggris
+    - `QuotationStatusChip` memakai `useT`, jadi chip di form penawaran juga ikut bahasa
+    - Halaman detail menyimpan pesan API atau "" saat gagal; teks cadangan dipilih saat tampil
+    - Form tambah/detail penawaran, dialog Kirim dan pratinjau PDF diterjemahkan di M3g-b (1.175.0)
+  - **Rilis:** aman, dengan perubahan teks bahasa Inggris di atas.
+
+- **🧪 Testing:** tes status penawaran memanggil teks Indonesia dari kamus (pesan sama dengan sebelumnya) + 2 tes baru untuk label dan alasan bahasa Inggris; seluruhnya 1315 dari 1317 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa masalah. Tes manual belum.
+
+---
+
 ## [1.173.0] - 2026-12-10
 
 ### Detail Versi 1.173.0

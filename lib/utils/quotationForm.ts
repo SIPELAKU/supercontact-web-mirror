@@ -24,6 +24,7 @@
 // endpoint's `Form` declaration are one change, not two.
 
 import { normalizeCurrencyCode } from "@/lib/helper/currency";
+import { formatText } from "@/lib/utils/language";
 
 /**
  * The COMPLETE key set of the publish request. One key. Anything added here is
@@ -53,11 +54,13 @@ export function buildPublishFormData(): FormData {
  */
 export function quotationCurrencyOptions(
   baseCurrency: string | null | undefined,
-  currencies: string[] | null | undefined
+  currencies: string[] | null | undefined,
+  /** The base entry's label, `{code}` being the currency. */
+  baseLabel = "{code} (mata uang perusahaan)"
 ): { value: string; label: string }[] {
   const base = normalizeCurrencyCode(baseCurrency);
   const seen = new Set<string>([base]);
-  const options = [{ value: base, label: `${base} (mata uang perusahaan)` }];
+  const options = [{ value: base, label: formatText(baseLabel, { code: base }) }];
   for (const raw of currencies ?? []) {
     // Blank entries are skipped BEFORE normalising. `normalizeCurrencyCode("")`
     // answers the DEFAULT currency, not "", so a blank that reached the
@@ -105,20 +108,42 @@ export function exchangeRateNote(
   rate: string | null | undefined,
   rateDate: string | null | undefined,
   baseCurrency: string | null | undefined,
-  formatBase: (value: string | number) => string
+  formatBase: (value: string | number) => string,
+  /**
+   * The sentence and the date locale. Indonesian by default, because the PDF
+   * prints this note; the quotation form passes its dictionary text.
+   */
+  text: ExchangeRateNoteText = EXCHANGE_RATE_NOTE_ID
 ): string {
   const code = normalizeCurrencyCode(currency);
   const base = normalizeCurrencyCode(baseCurrency);
   if (!rate || code === base) return "";
   const numeric = Number(rate);
   if (!Number.isFinite(numeric) || numeric <= 0) return "";
-  const head = `Kurs 1 ${code} = ${formatBase(rate)}`;
+  const head = formatText(text.rateNote, { code, value: formatBase(rate) });
   if (!rateDate) return head;
   const date = new Date(rateDate);
-  if (Number.isNaN(date.getTime())) return `${head} per ${rateDate}`;
-  return `${head} per ${date.toLocaleDateString("id-ID", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  })}`;
+  if (Number.isNaN(date.getTime())) return formatText(text.rateNoteDated, { note: head, date: rateDate });
+  return formatText(text.rateNoteDated, {
+    note: head,
+    date: date.toLocaleDateString(text.locale, {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+    }),
+  });
 }
+
+/** `exchangeRateNote`'s words: "Kurs 1 {code} = {value}", "{note} per {date}". */
+export interface ExchangeRateNoteText {
+  rateNote: string;
+  rateNoteDated: string;
+  /** The date locale, e.g. "id-ID". */
+  locale: string;
+}
+
+export const EXCHANGE_RATE_NOTE_ID: ExchangeRateNoteText = {
+  rateNote: "Kurs 1 {code} = {value}",
+  rateNoteDated: "{note} per {date}",
+  locale: "id-ID",
+};

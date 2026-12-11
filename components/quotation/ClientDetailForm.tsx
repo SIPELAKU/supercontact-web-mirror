@@ -15,6 +15,9 @@ import { useAuth } from "@/lib/context/AuthContext"
 import { fetchPipelines } from "@/lib/api/pipelines"
 import { fetchPipelineStages } from "@/lib/api/pipeline-stages"
 import type { PipelineStage } from "@/lib/types/PipelineStage"
+import { useT } from "@/lib/hooks/useT"
+import { dateFnsLocale } from "@/lib/utils/dateFnsLocale"
+import { formatText } from "@/lib/utils/language"
 
 interface ClientDetailsProps {
   clientData?: Record<string, any>
@@ -78,19 +81,21 @@ export default function ClientDetailsSection({
   currencyOptions = [],
   exchangeRateNote = "",
 }: ClientDetailsProps) {
+  const { t, language } = useT()
+  const text = t.quotationForm.client
   // `comm02seed` seeds four channels for EVERY company (spec A20), so this
   // picker is non-empty on day one for every tenant - it never renders as an
   // empty select that looks broken.
   const { data: channelPage } = useActiveSalesChannels();
   const channelOptions = useMemo(
     () => [
-      { value: "", label: "Tanpa kanal" },
+      { value: "", label: text.noChannel },
       ...(channelPage?.items ?? []).map((channel) => ({
         value: channel.id,
         label: channel.name,
       })),
     ],
-    [channelPage]
+    [channelPage, text.noChannel]
   );
 
   // ── Phase 4: the deal this acceptance will move (spec I10 / A16) ────────
@@ -155,9 +160,9 @@ export default function ClientDetailsSection({
     );
     const rows: any[] = pipelinesResponse?.data?.pipelines ?? [];
     const labelFor = (row: any) =>
-      `${row?.product?.product_name ?? "Deal"} - ${row?.deal_stage ?? ""}`;
+      `${row?.product?.product_name ?? text.dealFallback} - ${row?.deal_stage ?? ""}`;
     const options = [
-      { value: "", label: "Tanpa deal" },
+      { value: "", label: text.noDeal },
       ...rows
         .filter(
           (row) =>
@@ -184,12 +189,14 @@ export default function ClientDetailsSection({
       options.splice(1, 0, {
         value: linked,
         label: known
-          ? `${labelFor(known)}${foreign ? " (deal pelanggan lain)" : ""}`
-          : "Deal terkait tersimpan",
+          ? foreign
+            ? formatText(text.otherCustomerDeal, { label: labelFor(known) })
+            : labelFor(known)
+          : text.storedDeal,
       });
     }
     return options;
-  }, [stagesResponse, pipelinesResponse, contactId, clientData.pipeline_id]);
+  }, [stagesResponse, pipelinesResponse, contactId, clientData.pipeline_id, text]);
 
   // Did the USER pick the channel, or did `handleLeadChange` seed it a moment
   // ago? Reading `clientData.sales_channel_id` alone cannot tell the two
@@ -220,7 +227,7 @@ export default function ClientDetailsSection({
         officeLocation: selectedLead.office_location || "",
         phoneNumber: selectedLead.contact.phone_number,
         emailAddress: selectedLead.contact.email,
-        quotationTitle: `Quotation for ${selectedLead.contact.name}`,
+        quotationTitle: formatText(t.quotationForm.titleFor, { name: selectedLead.contact.name }),
         salesperson: selectedLead.user?.fullname || "",
         // Seed the channel from the lead's own unless the user picked one
         // by hand: `leads.sales_channel_id` is derived from `lead_source` on
@@ -258,7 +265,7 @@ export default function ClientDetailsSection({
         officeLocation: "",
         phoneNumber: "",
         emailAddress: "",
-        quotationTitle: "New Project Proposal",
+        quotationTitle: t.quotationForm.defaultTitle,
         salesperson: "",
         sales_channel_id: "",
         // Same reason as in handleLeadChange: the deal belongs to the customer
@@ -274,19 +281,19 @@ export default function ClientDetailsSection({
     debounceTimerRef.current = setTimeout(() => {
       onClientSearch(value);
     }, 300); // 300ms debounce
-  }, [onClientSearch, clientData, setClientData]);
+  }, [onClientSearch, clientData, setClientData, t.quotationForm.defaultTitle]);
 
   return (
     <div className="bg-white px-6 pt-6">
       <h2 className="mb-6 text-2xl font-bold text-gray-900">
-        Client Details
+        {text.heading}
       </h2>
 
       <div className="space-y-4">
         {/* Row 1: Client Name | Company Name | Office Location */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="space-y-2">
-            <Label className="text-sm font-medium text-gray-700">Client Name</Label>
+            <Label className="text-sm font-medium text-gray-700">{text.name}</Label>
             {isReadOnlyClient ? (
               <AppInput
                 value={clientData.clientName || ""}
@@ -318,7 +325,7 @@ export default function ClientDetailsSection({
                       officeLocation: "",
                       phoneNumber: "",
                       emailAddress: "",
-                      quotationTitle: "New Project Proposal",
+                      quotationTitle: t.quotationForm.defaultTitle,
                       salesperson: "",
                       pipeline_id: "",
                     });
@@ -338,7 +345,7 @@ export default function ClientDetailsSection({
                   return option.value === value.value;
                 }}
                 onInputChange={handleSearchInputChange}
-                placeholder={isLoadingLeads ? "Loading Leads..." : "Search client name..."}
+                placeholder={isLoadingLeads ? text.loadingLeads : text.searchClient}
                 isBgWhite
                 height="48px"
               />
@@ -346,9 +353,9 @@ export default function ClientDetailsSection({
           </div>
 
           <div className="space-y-2">
-            <Label className="text-sm font-medium text-gray-700">Company Name</Label>
+            <Label className="text-sm font-medium text-gray-700">{text.company}</Label>
             <AppInput
-              placeholder="Enter company name"
+              placeholder={text.companyPlaceholder}
               value={clientData.companyName || ""}
               onChange={(e) => handleChange("companyName", e.target.value)}
               disabled={true}
@@ -359,9 +366,9 @@ export default function ClientDetailsSection({
           </div>
 
           <div className="space-y-2">
-            <Label className="text-sm font-medium text-gray-700">Office Location</Label>
+            <Label className="text-sm font-medium text-gray-700">{text.office}</Label>
             <AppInput
-              placeholder="Enter office location"
+              placeholder={text.officePlaceholder}
               value={clientData.officeLocation || ""}
               onChange={(e) => handleChange("officeLocation", e.target.value)}
               disabled={true}
@@ -375,9 +382,9 @@ export default function ClientDetailsSection({
         {/* Row 2: Phone Number | Email Address */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
-            <Label className="text-sm font-medium text-gray-700">Phone Number</Label>
+            <Label className="text-sm font-medium text-gray-700">{text.phone}</Label>
             <AppInput
-              placeholder="Enter phone number"
+              placeholder={text.phonePlaceholder}
               type="tel"
               value={clientData.phoneNumber || ""}
               onChange={(e) => handleChange("phoneNumber", e.target.value)}
@@ -389,9 +396,9 @@ export default function ClientDetailsSection({
           </div>
 
           <div className="space-y-2">
-            <Label className="text-sm font-medium text-gray-700">Email Address</Label>
+            <Label className="text-sm font-medium text-gray-700">{text.email}</Label>
             <AppInput
-              placeholder="Enter email address"
+              placeholder={text.emailPlaceholder}
               type="email"
               value={clientData.emailAddress || ""}
               onChange={(e) => handleChange("emailAddress", e.target.value)}
@@ -406,9 +413,9 @@ export default function ClientDetailsSection({
         {/* Row 3: Quotation Title | Expiry Date */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
-            <Label className="text-sm font-medium text-gray-700">Quotation Title</Label>
+            <Label className="text-sm font-medium text-gray-700">{text.title}</Label>
             <AppInput
-              placeholder="Enter quotation title"
+              placeholder={text.titlePlaceholder}
               value={clientData.quotationTitle || ""}
               onChange={(e) => handleChange("quotationTitle", e.target.value)}
               isBgWhite
@@ -419,13 +426,13 @@ export default function ClientDetailsSection({
           </div>
 
           <div className="space-y-2">
-            <Label className="text-sm font-medium text-gray-700">Expiry Date</Label>
+            <Label className="text-sm font-medium text-gray-700">{text.expiry}</Label>
             {/* AppDatePicker has no disabled prop, so a read-only quotation
                 shows its expiry as a disabled field: out of reach for mouse,
                 keyboard and screen reader alike, like every other field. */}
             {readOnly ? (
               <AppInput
-                value={clientData.expiryDate ? format(new Date(clientData.expiryDate), "dd MMM yyyy") : "-"}
+                value={clientData.expiryDate ? format(new Date(clientData.expiryDate), "dd MMM yyyy", { locale: dateFnsLocale(language) }) : "-"}
                 disabled={true}
                 isBgWhite
                 height="48px"
@@ -447,7 +454,7 @@ export default function ClientDetailsSection({
             re-runs the preview. */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="space-y-2">
-            <Label className="text-sm font-medium text-gray-700">Kanal Penjualan</Label>
+            <Label className="text-sm font-medium text-gray-700">{text.channel}</Label>
             <AppSelect
               isBgWhite
               fullWidth
@@ -460,7 +467,7 @@ export default function ClientDetailsSection({
                 channelTouchedRef.current = true;
                 handleChange("sales_channel_id", String(e.target.value));
               }}
-              helperText="Dari mana penjualan ini datang. Bisa memengaruhi daftar harga yang dipakai."
+              helperText={text.channelHelper}
             />
           </div>
 
@@ -475,7 +482,7 @@ export default function ClientDetailsSection({
               so a form with neither is the one case that renders nothing. */}
           {dealPickerEnabled && (
             <div className="space-y-2">
-              <Label className="text-sm font-medium text-gray-700">Deal terkait</Label>
+              <Label className="text-sm font-medium text-gray-700">{text.deal}</Label>
               <AppSelect
                 isBgWhite
                 fullWidth
@@ -488,7 +495,7 @@ export default function ClientDetailsSection({
                 // Says exactly what acceptance does, and - just as important -
                 // what it does NOT do: the server never guesses a deal from
                 // the contact, so an empty picker means nothing moves.
-                helperText="Saat pelanggan menyetujui penawaran ini, deal tersebut dipindahkan ke tahap menang. Dikosongkan: tidak ada deal yang berpindah."
+                helperText={text.dealHelper}
               />
             </div>
           )}
@@ -509,7 +516,7 @@ export default function ClientDetailsSection({
         {currencyOptions.length > 0 && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label className="text-sm font-medium text-gray-700">Mata Uang</Label>
+              <Label className="text-sm font-medium text-gray-700">{text.currency}</Label>
               <AppSelect
                 isBgWhite
                 fullWidth
@@ -519,19 +526,19 @@ export default function ClientDetailsSection({
                 options={currencyOptions}
                 disabled={readOnly}
                 onChange={(e) => handleChange("currency", String(e.target.value))}
-                helperText="Mata uang dokumen ini. Harga tetap dihitung dalam mata uang perusahaan lalu dikonversi dengan kurs yang berlaku."
+                helperText={text.currencyHelper}
               />
             </div>
 
             <div className="space-y-2">
-              <Label className="text-sm font-medium text-gray-700">Kurs yang dipakai</Label>
+              <Label className="text-sm font-medium text-gray-700">{text.rate}</Label>
               <AppInput
                 isBgWhite
                 height="48px"
                 rounded="8px"
-                value={exchangeRateNote || "Mata uang perusahaan - tanpa konversi"}
+                value={exchangeRateNote || text.noConversion}
                 disabled
-                helperText="Kurs disimpan bersama quotation, jadi dokumen yang sudah keluar tidak berubah saat kurs diperbarui."
+                helperText={text.rateHelper}
               />
             </div>
           </div>

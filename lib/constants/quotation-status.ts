@@ -12,6 +12,12 @@
 //
 // The capability helpers mirror the API's own guards (E3 / D2.7) so the UI
 // is neither stricter nor looser than the server it talks to.
+//
+// Labels and blocked-action reasons take the dictionary text
+// (`t.quotations.statuses` / `t.quotations.blocked`); the default is English.
+
+import { en } from './i18n/en';
+import type { Dictionary } from './i18n/en';
 
 export const QUOTATION_STATUS = {
   DRAFT: 'draft',
@@ -24,6 +30,15 @@ export const QUOTATION_STATUS = {
 
 export type QuotationStatusValue =
   (typeof QUOTATION_STATUS)[keyof typeof QUOTATION_STATUS];
+
+/** A label per canonical value: `t.quotations.statuses`. */
+export type QuotationStatusLabels = Record<QuotationStatusValue, string>;
+
+/** The reasons a list action is disabled: `t.quotations.blocked`. */
+export type QuotationBlockedText = Dictionary['quotations']['blocked'];
+
+const STATUS_LABELS_EN: QuotationStatusLabels = en.quotations.statuses;
+const BLOCKED_EN: QuotationBlockedText = en.quotations.blocked;
 
 export type QuotationChipColor =
   | 'default'
@@ -39,19 +54,29 @@ export interface QuotationStatusMeta {
   color: QuotationChipColor;
 }
 
-/** Label and chip colour per canonical value, in filter-dropdown order. */
+/** Label (English) and chip colour per canonical value, in filter-dropdown order. */
 export const QUOTATION_STATUSES: Record<QuotationStatusValue, QuotationStatusMeta> = {
-  [QUOTATION_STATUS.DRAFT]: { value: 'draft', label: 'Draft', color: 'default' },
+  [QUOTATION_STATUS.DRAFT]: { value: 'draft', label: STATUS_LABELS_EN.draft, color: 'default' },
   [QUOTATION_STATUS.PENDING_APPROVAL]: {
     value: 'pending_approval',
-    label: 'Menunggu Persetujuan',
+    label: STATUS_LABELS_EN.pending_approval,
     color: 'warning',
   },
-  [QUOTATION_STATUS.SENT]: { value: 'sent', label: 'Terkirim', color: 'info' },
-  [QUOTATION_STATUS.ACCEPTED]: { value: 'accepted', label: 'Diterima', color: 'success' },
-  [QUOTATION_STATUS.REJECTED]: { value: 'rejected', label: 'Ditolak', color: 'error' },
-  [QUOTATION_STATUS.EXPIRED]: { value: 'expired', label: 'Kedaluwarsa', color: 'default' },
+  [QUOTATION_STATUS.SENT]: { value: 'sent', label: STATUS_LABELS_EN.sent, color: 'info' },
+  [QUOTATION_STATUS.ACCEPTED]: { value: 'accepted', label: STATUS_LABELS_EN.accepted, color: 'success' },
+  [QUOTATION_STATUS.REJECTED]: { value: 'rejected', label: STATUS_LABELS_EN.rejected, color: 'error' },
+  [QUOTATION_STATUS.EXPIRED]: { value: 'expired', label: STATUS_LABELS_EN.expired, color: 'default' },
 };
+
+/** The filter options with the labels of the app language. */
+export function quotationStatusOptions(
+  labels: QuotationStatusLabels = STATUS_LABELS_EN
+): QuotationStatusMeta[] {
+  return QUOTATION_STATUS_OPTIONS.map((meta) => ({
+    ...meta,
+    label: labels[meta.value as QuotationStatusValue],
+  }));
+}
 
 /** Every canonical value, in the order they make sense in a filter dropdown. */
 export const QUOTATION_STATUS_OPTIONS: QuotationStatusMeta[] = Object.values(QUOTATION_STATUSES);
@@ -85,9 +110,14 @@ export function normalizeQuotationStatus(value: string | null | undefined): stri
 }
 
 /** Tolerant lookup: unknown values keep their raw label and a neutral chip. */
-export function quotationStatusMeta(value: string | null | undefined): QuotationStatusMeta {
+export function quotationStatusMeta(
+  value: string | null | undefined,
+  labels: QuotationStatusLabels = STATUS_LABELS_EN
+): QuotationStatusMeta {
   const normalized = normalizeQuotationStatus(value);
-  if (isQuotationStatus(normalized)) return QUOTATION_STATUSES[normalized];
+  if (isQuotationStatus(normalized)) {
+    return { ...QUOTATION_STATUSES[normalized], label: labels[normalized] };
+  }
   return { value: normalized, label: normalized || '-', color: 'default' };
 }
 
@@ -104,13 +134,14 @@ function startOfDay(date: Date): number {
 export function displayQuotationStatus(
   status: string | null | undefined,
   expireDate?: string | Date | null,
-  now: Date = new Date()
+  now: Date = new Date(),
+  labels: QuotationStatusLabels = STATUS_LABELS_EN
 ): QuotationStatusMeta {
-  const meta = quotationStatusMeta(status);
+  const meta = quotationStatusMeta(status, labels);
   if (meta.value === QUOTATION_STATUS.SENT && expireDate) {
     const expiry = expireDate instanceof Date ? expireDate : new Date(expireDate);
     if (!Number.isNaN(expiry.getTime()) && expiry.getTime() < startOfDay(now)) {
-      return QUOTATION_STATUSES[QUOTATION_STATUS.EXPIRED];
+      return quotationStatusMeta(QUOTATION_STATUS.EXPIRED, labels);
     }
   }
   return meta;
@@ -293,24 +324,26 @@ export function canDeleteQuotation(status: string | null | undefined): boolean {
  * in place.
  */
 export function quotationEditBlockedReason(
-  status: string | null | undefined
+  status: string | null | undefined,
+  text: QuotationBlockedText = BLOCKED_EN
 ): string | undefined {
   if (canEditQuotation(status)) return undefined;
   if (normalizeQuotationStatus(status) === QUOTATION_STATUS.PENDING_APPROVAL) {
-    return 'Sedang menunggu persetujuan';
+    return text.editPending;
   }
-  return 'Hanya quotation berstatus Draft yang bisa diedit - pakai Revisi untuk versi baru';
+  return text.editNotDraft;
 }
 
 /** The same sentence for the delete control, which now carries the same guard. */
 export function quotationDeleteBlockedReason(
-  status: string | null | undefined
+  status: string | null | undefined,
+  text: QuotationBlockedText = BLOCKED_EN
 ): string | undefined {
   if (canDeleteQuotation(status)) return undefined;
   if (normalizeQuotationStatus(status) === QUOTATION_STATUS.PENDING_APPROVAL) {
-    return 'Sedang menunggu persetujuan - batalkan pengajuan dulu';
+    return text.deletePending;
   }
-  return 'Hanya draft yang bisa dihapus';
+  return text.deleteNotDraft;
 }
 
 /**
@@ -320,11 +353,12 @@ export function quotationDeleteBlockedReason(
  */
 export function quotationReviseBlockedReason(
   status: string | null | undefined,
-  hasRevision: boolean
+  hasRevision: boolean,
+  text: QuotationBlockedText = BLOCKED_EN
 ): string | undefined {
   if (canReviseQuotation(status, hasRevision)) return undefined;
-  if (hasRevision) return 'Quotation ini sudah punya revisi';
+  if (hasRevision) return text.reviseHasRevision;
   const value = normalizeQuotationStatus(status);
-  if (value === QUOTATION_STATUS.ACCEPTED) return 'Quotation yang sudah diterima tidak bisa direvisi';
-  return 'Hanya quotation terkirim, ditolak atau kedaluwarsa yang bisa direvisi';
+  if (value === QUOTATION_STATUS.ACCEPTED) return text.reviseAccepted;
+  return text.reviseOther;
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { assigneeId, profileContactId, visitorEmail } from "./workspaceHelpers";
+import { assigneeId, formatRelativeTime, getSlaTargetState, profileContactId, visitorEmail } from "./workspaceHelpers";
+import { id } from "@/lib/constants/i18n/id";
 
 describe("assigneeId", () => {
   it("a staff reply (ASG-1) shows from the refetched detail before the queue row polls", () => {
@@ -52,5 +53,40 @@ describe("profileContactId", () => {
 
   it("is null for a widget chat still handled by the bot", () => {
     expect(profileContactId({ contact_id: null }, { contact_id: null })).toBeNull();
+  });
+});
+
+describe("formatRelativeTime", () => {
+  const ago = (ms: number) => new Date(Date.now() - ms).toISOString();
+
+  it("writes compact English times by default", () => {
+    expect(formatRelativeTime(ago(10_000))).toBe("now");
+    expect(formatRelativeTime(ago(5 * 60_000))).toBe("5m");
+    expect(formatRelativeTime(ago(3 * 3_600_000))).toBe("3h");
+    expect(formatRelativeTime(ago(2 * 86_400_000))).toBe("2d");
+  });
+
+  it("writes them in Indonesian with the Indonesian words", () => {
+    const text = id.workspace.relativeTime;
+    expect(formatRelativeTime(ago(10_000), text, "id-ID")).toBe("baru saja");
+    expect(formatRelativeTime(ago(5 * 60_000), text, "id-ID")).toBe("5 mnt");
+    expect(formatRelativeTime(ago(2 * 86_400_000), text, "id-ID")).toBe("2 hr");
+  });
+});
+
+describe("getSlaTargetState", () => {
+  const now = Date.parse("2026-12-14T10:00:00Z");
+  const inTenMinutes = "2026-12-14T10:10:00Z";
+
+  it("labels the target in English by default", () => {
+    expect(getSlaTargetState(false, true, inTenMinutes, now).statusLabel).toBe("Breached");
+    expect(getSlaTargetState(true, false, inTenMinutes, now).statusLabel).toBe("Met");
+    expect(getSlaTargetState(false, false, inTenMinutes, now).statusLabel).toBe("Due in 10:00");
+  });
+
+  it("labels the target in Indonesian", () => {
+    const text = id.workspace.sla;
+    expect(getSlaTargetState(false, true, inTenMinutes, now, text).statusLabel).toBe("Lewat batas");
+    expect(getSlaTargetState(false, false, inTenMinutes, now, text).statusLabel).toBe("Sisa 10:00");
   });
 });

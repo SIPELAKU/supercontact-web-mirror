@@ -12,6 +12,8 @@ import {
   ConversationPriority,
   ConversationSlaSummary,
 } from "@/lib/types/omnichannel";
+import { en, type Dictionary } from "@/lib/constants/i18n/en";
+import { formatText } from "@/lib/utils/language";
 
 // Re-export the unified channel union so existing `import { ChannelType } from
 // "./workspaceHelpers"` sites keep working - the definition lives in
@@ -88,22 +90,31 @@ export function assigneeId(
   return item.assigned_user_id ?? null;
 }
 
-// Compact "2m / 5h / 3d / 12 Aug" relative time for the queue rows.
-export function formatRelativeTime(iso?: string | null): string {
+// Compact "2m / 5h / 3d / 12 Aug" relative time for the queue rows. `text`
+// and `locale` give the words and the month name in the app language
+// (English by default, as the Contact page still calls it).
+export function formatRelativeTime(
+  iso?: string | null,
+  text: Dictionary["workspace"]["relativeTime"] = en.workspace.relativeTime,
+  locale?: string,
+): string {
   if (!iso) return "";
   const then = new Date(iso).getTime();
   if (Number.isNaN(then)) return "";
   const diffMs = Date.now() - then;
   const min = Math.floor(diffMs / 60000);
-  if (min < 1) return "now";
-  if (min < 60) return `${min}m`;
+  if (min < 1) return text.now;
+  if (min < 60) return formatText(text.minute, { n: min });
   const hr = Math.floor(min / 60);
-  if (hr < 24) return `${hr}h`;
+  if (hr < 24) return formatText(text.hour, { n: hr });
   const day = Math.floor(hr / 24);
-  if (day < 7) return `${day}d`;
-  return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+  if (day < 7) return formatText(text.day, { n: day });
+  return new Date(iso).toLocaleDateString(locale, { day: "numeric", month: "short" });
 }
 
+// The English labels below are kept for the Contact page; the Workspace
+// takes its labels from the dictionary (workspace.statuses, .priorities,
+// .channels).
 export interface StatusMeta {
   label: string;
   pill: string; // Tailwind classes for the status pill
@@ -222,17 +233,18 @@ export function getSlaTargetState(
   met: boolean,
   breached: boolean,
   dueAt: string | null,
-  now: number
+  now: number,
+  text: Dictionary["workspace"]["sla"] = en.workspace.sla,
 ): SlaTargetState {
   const remainingMs = dueAt ? new Date(dueAt).getTime() - now : 0;
   if (breached) {
-    return { dueAt, remainingMs, tone: "breach", statusLabel: "Breached" };
+    return { dueAt, remainingMs, tone: "breach", statusLabel: text.breached };
   }
   if (met) {
-    return { dueAt, remainingMs, tone: "ok", statusLabel: "Met" };
+    return { dueAt, remainingMs, tone: "ok", statusLabel: text.met };
   }
   const tone: SlaTone = remainingMs < SLA_WARN_THRESHOLD_MS ? "warn" : "ok";
-  return { dueAt, remainingMs, tone, statusLabel: `Due in ${formatSlaRemaining(remainingMs)}` };
+  return { dueAt, remainingMs, tone, statusLabel: formatText(text.dueIn, { time: formatSlaRemaining(remainingMs) }) };
 }
 
 // mm:ss under an hour, H:mm at/over an hour, with a leading "-" once overdue.

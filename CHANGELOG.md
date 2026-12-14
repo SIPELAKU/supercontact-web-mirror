@@ -9,6 +9,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.180.0] - 2026-12-14
+
+### Detail Versi 1.180.0
+
+#### ✨ Workspace dan AI Copilot dalam Bahasa Indonesia dan Inggris (M4c)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M4c modul Support. Workspace agen (`/support/workspace`) dan drawer AI Copilot masih bahasa Inggris di mode Indonesia.
+  - **Perubahan:**
+    - **Rail kiri:** judul, status agen (Online / Sedang pergi / Offline), grup dan nama tampilan (Ditugaskan ke saya, Live & belum ditugaskan, Semua terbuka, Selesai, Ditunda), Tampilan tersimpan (kosong, hapus + konfirmasi, notifikasi), "Simpan tampilan ini", Ambil pekerjaan (Ambil berikutnya, Antrean kosong, Atur routing).
+    - **Dialog Simpan tampilan:** judul, keterangan, nama, chip filter (status/prioritas/kanal kini memakai label, bukan nilai mentah), bagikan ke tim, tombol, notifikasi.
+    - **Antrean:** judul tampilan, jumlah percakapan, pencarian, chip filter Status / Prioritas / Kanal dan pilihannya, baris (status, prioritas, kanal, waktu "5 mnt" / "2 hr", chip SLA "RP 05:23" dan tooltip-nya), tampilan kosong dan gagal.
+    - **Thread:** tampilan kosong, Tunda (pilihan 1 jam / 3 jam / Besok / Minggu depan / tanggal lain), Alihkan (dialog lengkap), Selesaikan, menu status (Buka lagi / Tutup / Arsipkan), tombol panel detail, notifikasi.
+    - **Kotak balasan:** tab Balas / Catatan internal, placeholder, tooltip lampiran/emoji/balasan cepat, daftar balasan cepat, "Draf tersimpan", "untuk kirim", tombol kirim.
+    - **Panel detail kanan:** Pelanggan (Nama, Kanal, Telepon/Pengunjung/ID, Email, Lihat profil lengkap), Percakapan (status + tombol, Prioritas, Ditugaskan ke, Tag, Review QA), Organisasi (statistik, percakapan lain), SLA (Respons pertama, Penyelesaian, tanggal ikut bahasa), Catatan internal.
+    - **AI Copilot** (dipakai juga di balasan tiket dan Omnichannel): judul, tab Ringkas / Saran balasan / Tulis ulang, nada, petunjuk, tombol, pesan AI tidak tersedia, "Berdasarkan", "Sisipkan ke draf".
+  - **Belum termasuk:** isi pesan, "sedang mengetik", "juga sedang melihat" dan penahan balasan widget (komponen Omnichannel), pencarian Basis Pengetahuan (M4e), dialog Review QA (M4d).
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):** hanya chip filter di dialog Save current view: "Status: open" menjadi "Status: Open", "Channel: web_widget" menjadi "Channel: Web widget". Teks Inggris lainnya tidak berubah.
+  - **Technical Notes:**
+    - Grup `workspace` dan `copilot` di `lib/constants/i18n/en.ts` dan `id.ts`
+    - `workspaceHelpers.ts`: `formatRelativeTime(iso, text, locale)` dan `getSlaTargetState(…, text)` dengan default bahasa Inggris (halaman Contact dan Semua Pekerjaan tetap sama); `STATUS_META`/`PRIORITY_META`/`CHANNEL_META` tetap menyimpan label Inggris untuk halaman Contact
+    - `workspaceViews.ts`: `label` dihapus, `group` jadi kode (`myWork`/`teamQueues`); label di kamus
+    - Peringatan lint `items` di `WorkspaceClient` sudah ada sebelumnya, tidak diubah
+  - **Rilis:** aman, dengan perubahan kecil teks bahasa Inggris di atas.
+
+- **🧪 Testing:** tes lama tetap lulus tanpa diubah; 4 tes baru (`formatRelativeTime` dan `getSlaTargetState` dalam bahasa Inggris dan Indonesia); seluruhnya 1335 dari 1337 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa masalah baru. Tes manual belum.
+
+---
+
 ## [1.179.0] - 2026-12-14
 
 ### Detail Versi 1.179.0

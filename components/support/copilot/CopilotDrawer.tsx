@@ -24,6 +24,7 @@ import {
 } from "@/lib/hooks/useCopilot";
 import type { CopilotTone } from "@/lib/api/ai-copilot";
 import { CopilotSuggestReply } from "./CopilotSuggestReply";
+import { useT } from "@/lib/hooks/useT";
 
 // How Copilot output lands in the composer draft:
 //   "append"  - suggested reply is inserted into the existing draft
@@ -56,21 +57,18 @@ export type CopilotComposerConfig = Pick<
 
 type Tab = "summarize" | "suggest" | "rewrite";
 
-const TONES: { value: CopilotTone; label: string }[] = [
-  { value: "friendly", label: "Friendly" },
-  { value: "formal", label: "Formal" },
-  { value: "concise", label: "Concise" },
-  { value: "empathetic", label: "Empathetic" },
-];
+// Labels: copilot.tones[value].
+const TONES: CopilotTone[] = ["friendly", "formal", "concise", "empathetic"];
 
 // Shared "AI unavailable" notice - shown when the backend returns a null result
 // (Groq unconfigured or the model call failed; it degrades gracefully rather
 // than erroring).
 function AiUnavailable() {
+  const { t } = useT();
   return (
     <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-[12.5px] text-amber-800">
       <Info className="mt-0.5 h-4 w-4 shrink-0" />
-      <span>AI assist is unavailable right now. You can keep writing your reply as usual.</span>
+      <span>{t.copilot.unavailable}</span>
     </div>
   );
 }
@@ -103,6 +101,8 @@ export function CopilotDrawer({
   onInsert,
   locale,
 }: CopilotDrawerProps) {
+  const { t } = useT();
+  const text = t.copilot;
   const hasConversation = !!conversationId;
   const [tab, setTab] = useState<Tab>(hasConversation ? "summarize" : "rewrite");
   const [tone, setTone] = useState<CopilotTone>("friendly");
@@ -156,11 +156,11 @@ export function CopilotDrawer({
 
   const tabs: { value: Tab; label: string; icon: typeof FileText }[] = hasConversation
     ? [
-        { value: "summarize", label: "Summarize", icon: FileText },
-        { value: "suggest", label: "Suggest reply", icon: MessageSquareText },
-        { value: "rewrite", label: "Rewrite", icon: Wand2 },
+        { value: "summarize", label: text.tabs.summarize, icon: FileText },
+        { value: "suggest", label: text.tabs.suggest, icon: MessageSquareText },
+        { value: "rewrite", label: text.tabs.rewrite, icon: Wand2 },
       ]
-    : [{ value: "rewrite", label: "Rewrite", icon: Wand2 }];
+    : [{ value: "rewrite", label: text.tabs.rewrite, icon: Wand2 }];
 
   return (
     <Drawer anchor="right" open={open} onClose={onClose}>
@@ -172,14 +172,14 @@ export function CopilotDrawer({
               <Sparkles className="h-[18px] w-[18px]" />
             </span>
             <div>
-              <p className="text-[14px] font-bold text-gray-900">AI Copilot</p>
-              <p className="text-[11px] text-gray-400">Drafts only — you always press Send</p>
+              <p className="text-[14px] font-bold text-gray-900">{text.title}</p>
+              <p className="text-[11px] text-gray-400">{text.subtitle}</p>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close Copilot"
+            aria-label={text.close}
             className="grid h-8 w-8 place-items-center rounded-lg text-gray-400 hover:bg-gray-100 hover:text-gray-600"
           >
             <X className="h-4 w-4" />
@@ -214,7 +214,7 @@ export function CopilotDrawer({
           {tab === "summarize" && hasConversation && (
             <div className="flex flex-col gap-3">
               <p className="text-[12.5px] text-gray-500">
-                Get a short summary of this conversation so far.
+                {text.summarizeHint}
               </p>
               <button
                 type="button"
@@ -223,10 +223,10 @@ export function CopilotDrawer({
                 className="inline-flex w-fit items-center gap-1.5 rounded-lg bg-[#5479EE] px-3.5 py-2 text-[12.5px] font-bold text-white transition-colors hover:bg-[#3F66E0] disabled:opacity-50"
               >
                 <FileText className="h-4 w-4" />
-                {summarizeIsCurrent ? "Regenerate summary" : "Summarize conversation"}
+                {summarizeIsCurrent ? text.regenerateSummary : text.summarize}
               </button>
 
-              {summarize.isPending && <LoadingRow label="Summarizing…" />}
+              {summarize.isPending && <LoadingRow label={text.summarizing} />}
               {summarize.isError && (
                 <ErrorNotice message={handleError(summarize.error, "Summarize")} />
               )}
@@ -245,7 +245,7 @@ export function CopilotDrawer({
           {tab === "suggest" && hasConversation && (
             <div className="flex flex-col gap-3">
               <p className="text-[12.5px] text-gray-500">
-                Draft a reply grounded in your Knowledge Base. Review it before sending.
+                {text.suggestHint}
               </p>
               <button
                 type="button"
@@ -254,10 +254,10 @@ export function CopilotDrawer({
                 className="inline-flex w-fit items-center gap-1.5 rounded-lg bg-[#5479EE] px-3.5 py-2 text-[12.5px] font-bold text-white transition-colors hover:bg-[#3F66E0] disabled:opacity-50"
               >
                 <MessageSquareText className="h-4 w-4" />
-                {suggestIsCurrent ? "Regenerate" : "Suggest a reply"}
+                {suggestIsCurrent ? text.regenerate : text.suggest}
               </button>
 
-              {suggest.isPending && <LoadingRow label="Drafting a reply…" />}
+              {suggest.isPending && <LoadingRow label={text.drafting} />}
               {suggest.isError && (
                 <ErrorNotice message={handleError(suggest.error, "Suggest reply")} />
               )}
@@ -278,27 +278,27 @@ export function CopilotDrawer({
           {tab === "rewrite" && (
             <div className="flex flex-col gap-3">
               <p className="text-[12.5px] text-gray-500">
-                Rewrite your current draft in a different tone.
+                {text.rewriteHint}
               </p>
 
               <div className="flex flex-col gap-1.5">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400">
-                  Tone
+                  {text.tone}
                 </span>
                 <div className="flex flex-wrap gap-1.5">
-                  {TONES.map((t) => (
+                  {TONES.map((value) => (
                     <button
-                      key={t.value}
+                      key={value}
                       type="button"
-                      onClick={() => setTone(t.value)}
+                      onClick={() => setTone(value)}
                       className={cn(
                         "rounded-full px-3 py-1.5 text-[12px] font-medium transition-colors",
-                        tone === t.value
+                        tone === value
                           ? "bg-[#5479EE] text-white"
                           : "bg-gray-100 text-gray-600 hover:bg-gray-200"
                       )}
                     >
-                      {t.label}
+                      {text.tones[value]}
                     </button>
                   ))}
                 </div>
@@ -307,7 +307,7 @@ export function CopilotDrawer({
               {draftIsEmpty && (
                 <div className="flex items-start gap-2 rounded-lg border border-gray-200 bg-gray-50 p-3 text-[12.5px] text-gray-500">
                   <Info className="mt-0.5 h-4 w-4 shrink-0" />
-                  <span>Type a draft in the composer first, then rewrite it here.</span>
+                  <span>{text.emptyDraft}</span>
                 </div>
               )}
 
@@ -322,7 +322,7 @@ export function CopilotDrawer({
                 ) : (
                   <RefreshCw className="h-4 w-4" />
                 )}
-                {rewriteIsCurrent ? "Rewrite again" : "Rewrite my draft"}
+                {rewriteIsCurrent ? text.rewriteAgain : text.rewrite}
               </button>
 
               {rewrite.isError && (
@@ -340,7 +340,7 @@ export function CopilotDrawer({
                       className="inline-flex w-fit items-center gap-1.5 rounded-lg bg-[#5479EE] px-3.5 py-2 text-[12.5px] font-bold text-white transition-colors hover:bg-[#3F66E0]"
                     >
                       <Replace className="h-4 w-4" />
-                      Replace draft
+                      {text.replace}
                     </button>
                   </div>
                 ) : (
@@ -366,18 +366,19 @@ export interface CopilotLauncherProps
 // whole feature is invisible to them.
 export function CopilotLauncher({ className, disabled, ...drawerProps }: CopilotLauncherProps) {
   const { can } = usePermission();
+  const { t } = useT();
   const [open, setOpen] = useState(false);
 
   if (!can("copilot:use")) return null;
 
   return (
     <>
-      <Tooltip title="AI Copilot" arrow>
+      <Tooltip title={t.copilot.title} arrow>
         <button
           type="button"
           onClick={() => setOpen(true)}
           disabled={disabled}
-          aria-label="Open AI Copilot"
+          aria-label={t.copilot.open}
           aria-haspopup="dialog"
           className={cn(
             "grid h-8 w-8 place-items-center rounded-lg transition-colors disabled:cursor-not-allowed disabled:opacity-40",

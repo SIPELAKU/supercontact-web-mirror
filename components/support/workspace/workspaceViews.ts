@@ -25,10 +25,13 @@ export function isSavedViewSelectionId(id: string): id is SavedViewSelectionId {
   return id.startsWith("saved:");
 }
 
+// Labels are in the dictionary: workspace.views[id] and
+// workspace.viewGroups[group].
+export type WorkspaceViewGroup = "myWork" | "teamQueues";
+
 export interface WorkspaceView {
   id: WorkspaceViewId;
-  label: string;
-  group: string;
+  group: WorkspaceViewGroup;
   // Highlights the view in an "urgent" treatment (Live & unassigned).
   live?: boolean;
   filters: {
@@ -41,33 +44,28 @@ export interface WorkspaceView {
 export const WORKSPACE_VIEWS: WorkspaceView[] = [
   {
     id: "assigned_to_me",
-    label: "Assigned to me",
-    group: "My work",
+    group: "myWork",
     filters: { assigned_to_me: true },
   },
   {
     id: "live_unassigned",
-    label: "Live & unassigned",
-    group: "Team queues",
+    group: "teamQueues",
     live: true,
     filters: { unassigned: true, status: "open" },
   },
   {
     id: "all_open",
-    label: "All open",
-    group: "Team queues",
+    group: "teamQueues",
     filters: { status: "open" },
   },
   {
     id: "solved",
-    label: "Solved",
-    group: "Team queues",
+    group: "teamQueues",
     filters: { status: "solved" },
   },
   {
     id: "snoozed",
-    label: "Snoozed",
-    group: "My work",
+    group: "myWork",
     filters: { status: "snoozed" },
   },
 ];

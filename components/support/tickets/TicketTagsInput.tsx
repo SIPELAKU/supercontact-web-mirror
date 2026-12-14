@@ -1,6 +1,7 @@
 import { Chip } from "@mui/material";
 import { AppAutocomplete } from "@/components/ui/app-autocomplete";
 import { useTicketTags } from "@/lib/hooks/useTicketTags";
+import { useT } from "@/lib/hooks/useT";
 
 interface TicketTagsInputProps {
     value: string[];
@@ -12,6 +13,7 @@ interface TicketTagsInputProps {
 // at ticket create/update time.
 export default function TicketTagsInput({ value, onChange }: TicketTagsInputProps) {
     const { data } = useTicketTags();
+    const { t } = useT();
     const existingTagNames = (data?.data?.data || []).map((t) => t.name);
 
     return (
@@ -38,7 +40,7 @@ export default function TicketTagsInput({ value, onChange }: TicketTagsInputProp
                     />
                 ))
             }
-            placeholder="Add tags..."
+            placeholder={t.tickets.form.tagsPlaceholder}
         />
     );
 }

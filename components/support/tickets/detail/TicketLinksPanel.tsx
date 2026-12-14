@@ -6,8 +6,9 @@ import { useTicketLinks, useDeleteTicketLink } from "@/lib/hooks/useTickets";
 import { usePermission } from "@/lib/hooks/usePermission";
 import { useConfirmationPopup } from "@/components/ui/confirmation-popup";
 import { notify } from "@/lib/notifications";
-import { TICKET_LINK_TYPE_LABELS } from "@/lib/types/Ticket";
 import { TicketStatusBadge } from "../TicketBadges";
+import { useT } from "@/lib/hooks/useT";
+import { valueLabel } from "@/lib/utils/language";
 
 interface TicketLinksPanelProps {
     ticketId: string;
@@ -20,21 +21,23 @@ export function TicketLinksPanel({ ticketId }: TicketLinksPanelProps) {
     const { can } = usePermission();
     const canWrite = can(["tickets:write:my", "tickets:write:team", "tickets"]);
     const { confirm, confirmationPopup } = useConfirmationPopup();
+    const { t } = useT();
+    const text = t.ticketDetail.links;
 
     if (links.length === 0) return null;
 
     const handleRemove = (linkId: string) => {
         confirm({
             variant: "danger",
-            title: "Remove Link",
-            description: "Remove this related-ticket link?",
-            confirmText: "Remove",
+            title: text.removeTitle,
+            description: text.removeDescription,
+            confirmText: text.removeConfirm,
             onConfirm: async () => {
                 try {
                     await deleteMutation.mutateAsync(linkId);
-                    notify.success("Link removed");
+                    notify.success(text.removed);
                 } catch (error: any) {
-                    notify.error("Error", { description: error.message || "Failed to remove link" });
+                    notify.error(t.tickets.toasts.error, { description: error.message || text.removeFailed });
                 }
             },
         });
@@ -42,7 +45,7 @@ export function TicketLinksPanel({ ticketId }: TicketLinksPanelProps) {
 
     return (
         <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-            <h4 className="mb-3 text-xs font-bold uppercase text-gray-400">Linked Tickets</h4>
+            <h4 className="mb-3 text-xs font-bold uppercase text-gray-400">{text.title}</h4>
             <div className="space-y-2">
                 {links.map((link) => (
                     <div
@@ -51,7 +54,7 @@ export function TicketLinksPanel({ ticketId }: TicketLinksPanelProps) {
                     >
                         <div className="min-w-0">
                             <span className="mr-2 shrink-0 rounded bg-gray-100 px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-gray-500">
-                                {TICKET_LINK_TYPE_LABELS[link.link_type] ?? link.link_type}
+                                {valueLabel(text.types, link.link_type)}
                             </span>
                             <Link
                                 href={`/support/tickets/${link.other_ticket.id}`}
@@ -66,7 +69,7 @@ export function TicketLinksPanel({ ticketId }: TicketLinksPanelProps) {
                                 <button
                                     onClick={() => handleRemove(link.id)}
                                     className="text-gray-400 hover:text-red-600"
-                                    aria-label="Remove link"
+                                    aria-label={text.remove}
                                 >
                                     <X size={14} />
                                 </button>

@@ -3,6 +3,7 @@
 import { Loader2, MessageCircleOff } from "lucide-react";
 import { useConversation } from "@/lib/hooks/useOmnichannel";
 import MessageList from "@/components/omnichannel/MessageList";
+import { useT } from "@/lib/hooks/useT";
 
 interface TicketConversationPanelProps {
     conversationId?: string | null;
@@ -14,12 +15,14 @@ interface TicketConversationPanelProps {
 // to see channel history.
 export function TicketConversationPanel({ conversationId }: TicketConversationPanelProps) {
     const { data: conversation, isLoading, error } = useConversation(conversationId || "");
+    const { t } = useT();
+    const text = t.ticketDetail.conversation;
 
     if (!conversationId) {
         return (
             <div className="flex flex-col items-center justify-center py-16 text-center text-gray-400">
                 <MessageCircleOff size={32} className="mb-2" />
-                <p className="text-sm">This ticket wasn&apos;t created from a conversation.</p>
+                <p className="text-sm">{text.notFromConversation}</p>
             </div>
         );
     }
@@ -35,7 +38,7 @@ export function TicketConversationPanel({ conversationId }: TicketConversationPa
     if (error || !conversation) {
         return (
             <div className="flex items-center justify-center py-16 text-sm text-red-500">
-                Failed to load the originating conversation.
+                {text.loadFailed}
             </div>
         );
     }

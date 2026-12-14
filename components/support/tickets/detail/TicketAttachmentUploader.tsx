@@ -3,6 +3,8 @@
 import { useRef, useState } from "react";
 import { Upload, X, FileText } from "lucide-react";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
+import { formatText, pluralText } from "@/lib/utils/language";
 
 const MAX_FILES = 10;
 const MAX_SIZE_BYTES = 10 * 1024 * 1024;
@@ -13,6 +15,8 @@ interface TicketAttachmentUploaderProps {
 }
 
 export function TicketAttachmentUploader({ onUpload, isUploading }: TicketAttachmentUploaderProps) {
+    const { t } = useT();
+    const text = t.ticketDetail.attachments;
     const [dragActive, setDragActive] = useState(false);
     const [pendingFiles, setPendingFiles] = useState<File[]>([]);
     const inputRef = useRef<HTMLInputElement>(null);
@@ -31,7 +35,7 @@ export function TicketAttachmentUploader({ onUpload, isUploading }: TicketAttach
         const incoming = Array.from(fileList);
         const oversized = incoming.filter((f) => f.size > MAX_SIZE_BYTES);
         if (oversized.length > 0) {
-            notify.error(`${oversized[0].name} exceeds the 10MB limit`);
+            notify.error(formatText(text.tooLarge, { name: oversized[0].name }));
         }
         const valid = incoming.filter((f) => f.size <= MAX_SIZE_BYTES);
         setPendingFiles((prev) => {
@@ -77,15 +81,15 @@ export function TicketAttachmentUploader({ onUpload, isUploading }: TicketAttach
                 onDrop={handleDrop}
             >
                 <Upload className="w-6 h-6 text-gray-500 mb-2" />
-                <p className="text-sm text-gray-600">Drag & drop files, or</p>
+                <p className="text-sm text-gray-600">{text.drop}</p>
                 <input ref={inputRef} type="file" multiple className="hidden" onChange={handleChange} />
                 <button
                     onClick={() => inputRef.current?.click()}
                     className="mt-2 px-4 py-1.5 border border-[#5479EE] text-[#5479EE] rounded-lg text-sm font-medium hover:bg-[#5479EE] hover:text-white transition-colors"
                 >
-                    Browse Files
+                    {text.browse}
                 </button>
-                <p className="text-[11px] text-gray-400 mt-2">Max {MAX_FILES} files, 10MB each</p>
+                <p className="text-[11px] text-gray-400 mt-2">{formatText(text.limit, { count: MAX_FILES })}</p>
             </div>
 
             {pendingFiles.length > 0 && (
@@ -100,7 +104,7 @@ export function TicketAttachmentUploader({ onUpload, isUploading }: TicketAttach
                             <button
                                 onClick={() => removePending(index)}
                                 className="text-gray-400 hover:text-red-600 shrink-0"
-                                aria-label="Remove file"
+                                aria-label={text.removeFile}
                             >
                                 <X className="w-4 h-4" />
                             </button>
@@ -111,7 +115,7 @@ export function TicketAttachmentUploader({ onUpload, isUploading }: TicketAttach
                         disabled={isUploading}
                         className="self-end px-4 py-1.5 bg-[#5479EE] text-white rounded-lg text-sm font-medium hover:bg-[#3F66E0] transition-colors disabled:opacity-50"
                     >
-                        {isUploading ? "Uploading..." : `Upload ${pendingFiles.length} file(s)`}
+                        {isUploading ? text.uploading : pluralText(text.upload, pendingFiles.length)}
                     </button>
                 </div>
             )}

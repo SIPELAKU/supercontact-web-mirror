@@ -20,12 +20,15 @@ import {
 } from "@/lib/hooks/useTicketSideConversations";
 import type { SideConversationState } from "@/lib/api/ticket-side-conversations";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
+import { dateLocale, pluralText } from "@/lib/utils/language";
 
 interface TicketSideConversationsPanelProps {
     ticketId: string;
 }
 
 function StateBadge({ state }: { state: SideConversationState }) {
+    const { t } = useT();
     const isOpen = state === "open";
     return (
         <span
@@ -33,20 +36,23 @@ function StateBadge({ state }: { state: SideConversationState }) {
                 isOpen ? "bg-emerald-50 text-emerald-700" : "bg-gray-100 text-gray-500"
             }`}
         >
-            {isOpen ? "Open" : "Closed"}
+            {isOpen ? t.ticketDetail.side.states.open : t.ticketDetail.side.states.closed}
         </span>
     );
 }
 
-function formatWhen(value?: string | null) {
+function formatWhen(value: string | null | undefined, locale: string) {
     if (!value) return "-";
     const d = new Date(value);
-    return Number.isNaN(d.getTime()) ? "-" : d.toLocaleString();
+    return Number.isNaN(d.getTime()) ? "-" : d.toLocaleString(locale);
 }
 
 export function TicketSideConversationsPanel({ ticketId }: TicketSideConversationsPanelProps) {
     const { can } = usePermission();
     const canWrite = can(["tickets:write:my", "tickets:write:team", "tickets"]);
+    const { t, language } = useT();
+    const text = t.ticketDetail.side;
+    const locale = dateLocale(language);
 
     const { data: sideConversations = [], isLoading } = useSideConversations(ticketId);
 
@@ -67,17 +73,17 @@ export function TicketSideConversationsPanel({ ticketId }: TicketSideConversatio
     const handleCreate = async () => {
         const subject = newSubject.trim();
         if (!subject) {
-            notify.warning("Subject required", { description: "Enter a subject for the side conversation." });
+            notify.warning(text.subjectRequired, { description: text.subjectRequiredDescription });
             return;
         }
         try {
             const created = await createMutation.mutateAsync(subject);
-            notify.success("Side conversation created");
+            notify.success(text.created);
             setNewSubject("");
             setShowNewForm(false);
             if (created?.id) setSelectedId(created.id);
         } catch (err: any) {
-            notify.error(err?.message || "Failed to create side conversation");
+            notify.error(err?.message || text.createFailed);
         }
     };
 
@@ -88,7 +94,7 @@ export function TicketSideConversationsPanel({ ticketId }: TicketSideConversatio
             await messageMutation.mutateAsync({ scId: selectedId, body });
             setReplyBody("");
         } catch (err: any) {
-            notify.error(err?.message || "Failed to send message");
+            notify.error(err?.message || text.sendFailed);
         }
     };
 
@@ -96,9 +102,9 @@ export function TicketSideConversationsPanel({ ticketId }: TicketSideConversatio
         if (!selectedId) return;
         try {
             await closeMutation.mutateAsync(selectedId);
-            notify.success("Side conversation closed");
+            notify.success(text.closedToast);
         } catch (err: any) {
-            notify.error(err?.message || "Failed to close side conversation");
+            notify.error(err?.message || text.closeFailed);
         }
     };
 
@@ -116,11 +122,11 @@ export function TicketSideConversationsPanel({ ticketId }: TicketSideConversatio
                             }}
                             className="mb-2 inline-flex items-center gap-1 text-xs font-medium text-gray-500 hover:text-gray-800"
                         >
-                            <ArrowLeft size={13} /> Back to side conversations
+                            <ArrowLeft size={13} /> {text.back}
                         </button>
                         <div className="flex items-center gap-2">
                             <h4 className="truncate text-sm font-semibold text-gray-900">
-                                {detail?.subject || "Side conversation"}
+                                {detail?.subject || text.fallbackSubject}
                             </h4>
                             {detail && <StateBadge state={detail.state} />}
                         </div>
@@ -131,21 +137,21 @@ export function TicketSideConversationsPanel({ ticketId }: TicketSideConversatio
                             onClick={handleClose}
                             disabled={closeMutation.isPending}
                         >
-                            Close
+                            {text.close}
                         </AppButton>
                     )}
                 </div>
 
                 {isDetailLoading ? (
                     <div className="flex items-center gap-2 py-6 text-sm text-gray-400">
-                        <Loader2 className="animate-spin" size={14} /> Loading...
+                        <Loader2 className="animate-spin" size={14} /> {text.loadingDetail}
                     </div>
                 ) : (
                     <div className="space-y-3">
                         <div className="max-h-80 space-y-3 overflow-y-auto pr-1">
                             {(detail?.messages || []).length === 0 && (
                                 <p className="py-4 text-center text-sm text-gray-400">
-                                    No messages yet.
+                                    {text.noMessages}
                                 </p>
                             )}
                             {(detail?.messages || []).map((m) => (
@@ -155,9 +161,9 @@ export function TicketSideConversationsPanel({ ticketId }: TicketSideConversatio
                                 >
                                     <div className="mb-1 flex items-center justify-between text-[11px] text-gray-400">
                                         <span className="font-medium text-gray-600">
-                                            {m.sender_name || "Unknown"}
+                                            {m.sender_name || text.unknown}
                                         </span>
-                                        <span>{formatWhen(m.created_at)}</span>
+                                        <span>{formatWhen(m.created_at, locale)}</span>
                                     </div>
                                     <p className="whitespace-pre-wrap text-sm text-gray-700">{m.body}</p>
                                 </div>
@@ -175,7 +181,7 @@ export function TicketSideConversationsPanel({ ticketId }: TicketSideConversatio
                                             handleSendMessage();
                                         }
                                     }}
-                                    placeholder="Write a reply... (Ctrl+Enter to send)"
+                                    placeholder={text.replyPlaceholder}
                                     rows={2}
                                     className={`${inputClass} resize-none`}
                                 />
@@ -184,13 +190,13 @@ export function TicketSideConversationsPanel({ ticketId }: TicketSideConversatio
                                     disabled={messageMutation.isPending || !replyBody.trim()}
                                     startIcon={<Send size={14} />}
                                 >
-                                    Send
+                                    {text.send}
                                 </AppButton>
                             </div>
                         )}
                         {isClosed && (
                             <p className="pt-2 text-xs text-gray-400">
-                                This side conversation is closed.
+                                {text.closed}
                             </p>
                         )}
                     </div>
@@ -203,13 +209,13 @@ export function TicketSideConversationsPanel({ ticketId }: TicketSideConversatio
     return (
         <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
             <div className="mb-3 flex items-center justify-between">
-                <h4 className="text-xs font-bold uppercase text-gray-400">Side Conversations</h4>
+                <h4 className="text-xs font-bold uppercase text-gray-400">{text.title}</h4>
                 {canWrite && (
                     <button
                         onClick={() => setShowNewForm((v) => !v)}
                         className="inline-flex items-center gap-1 text-xs font-medium text-[#5479EE] hover:underline"
                     >
-                        <MessageSquarePlus size={14} /> New side conversation
+                        <MessageSquarePlus size={14} /> {text.new}
                     </button>
                 )}
             </div>
@@ -226,7 +232,7 @@ export function TicketSideConversationsPanel({ ticketId }: TicketSideConversatio
                                 handleCreate();
                             }
                         }}
-                        placeholder="Subject..."
+                        placeholder={text.subjectPlaceholder}
                         className={inputClass}
                     />
                     <AppButton
@@ -234,17 +240,17 @@ export function TicketSideConversationsPanel({ ticketId }: TicketSideConversatio
                         disabled={createMutation.isPending || !newSubject.trim()}
                         startIcon={<Plus size={14} />}
                     >
-                        Create
+                        {text.create}
                     </AppButton>
                 </div>
             )}
 
             {isLoading ? (
-                <p className="text-sm text-gray-400">Loading side conversations...</p>
+                <p className="text-sm text-gray-400">{text.loading}</p>
             ) : sideConversations.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-8 text-center text-gray-400">
                     <MessagesSquare size={28} className="mb-2" />
-                    <p className="text-sm">No side conversations yet.</p>
+                    <p className="text-sm">{text.empty}</p>
                 </div>
             ) : (
                 <ul className="divide-y divide-gray-100">
@@ -262,11 +268,11 @@ export function TicketSideConversationsPanel({ ticketId }: TicketSideConversatio
                                         <StateBadge state={sc.state} />
                                     </div>
                                     <p className="mt-0.5 text-xs text-gray-400">
-                                        {sc.created_by_name || "Unknown"} · {formatWhen(sc.created_at)}
+                                        {sc.created_by_name || text.unknown} · {formatWhen(sc.created_at, locale)}
                                     </p>
                                 </div>
                                 <span className="shrink-0 rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-gray-600">
-                                    {sc.message_count} {sc.message_count === 1 ? "message" : "messages"}
+                                    {pluralText(text.messages, sc.message_count)}
                                 </span>
                             </button>
                         </li>

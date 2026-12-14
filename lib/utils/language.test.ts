@@ -13,6 +13,7 @@ import {
   pluralText,
   readStoredLanguage,
   siteLanguage,
+  valueLabel,
   writeStoredLanguage,
   type TextKey,
 } from "./language";
@@ -213,5 +214,15 @@ describe("pluralText", () => {
       label: "Contact",
       labels: "Contacts",
     })).toBe("Import 3 Contacts");
+  });
+});
+
+describe("valueLabel", () => {
+  it("labels an API value and falls back to the value itself", () => {
+    expect(valueLabel(DICTIONARIES.id.tickets.statuses, "In Progress")).toBe("Dikerjakan");
+    expect(valueLabel(DICTIONARIES.en.tickets.statuses, "On-hold")).toBe("On-hold");
+    expect(valueLabel(DICTIONARIES.id.tickets.statuses, "Escalated")).toBe("Escalated");
+    expect(valueLabel(DICTIONARIES.id.tickets.statuses, "toString")).toBe("toString");
+    expect(valueLabel(DICTIONARIES.id.tickets.statuses, null)).toBe("");
   });
 });

@@ -2,6 +2,7 @@
 
 import { Download, Paperclip, X } from "lucide-react";
 import { TicketAttachment } from "@/lib/types/Ticket";
+import { useT } from "@/lib/hooks/useT";
 
 function formatSize(bytes?: number | null): string {
     if (!bytes) return "";
@@ -16,6 +17,8 @@ interface TicketAttachmentListProps {
 }
 
 export function TicketAttachmentList({ attachments, onDelete }: TicketAttachmentListProps) {
+    const { t } = useT();
+    const text = t.ticketDetail.attachments;
     if (!attachments.length) return null;
 
     return (
@@ -45,7 +48,7 @@ export function TicketAttachmentList({ attachments, onDelete }: TicketAttachment
                         target="_blank"
                         rel="noopener noreferrer"
                         className="text-gray-400 hover:text-gray-700 shrink-0"
-                        aria-label="Download file"
+                        aria-label={text.download}
                     >
                         <Download className="w-4 h-4" />
                     </a>
@@ -53,7 +56,7 @@ export function TicketAttachmentList({ attachments, onDelete }: TicketAttachment
                         <button
                             onClick={() => onDelete(attachment.id)}
                             className="text-gray-400 hover:text-red-600 shrink-0"
-                            aria-label="Remove attachment"
+                            aria-label={text.remove}
                         >
                             <X className="w-4 h-4" />
                         </button>

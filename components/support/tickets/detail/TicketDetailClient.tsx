@@ -29,6 +29,8 @@ import { TicketConversationPanel } from "./TicketConversationPanel";
 import { MergeTicketModal } from "../modals/MergeTicketModal";
 import { LinkTicketModal } from "../modals/LinkTicketModal";
 import { QaReviewFormDialog } from "@/components/support/qa/QaReviewFormDialog";
+import { useT } from "@/lib/hooks/useT";
+import { dateLocale, formatText, pluralText } from "@/lib/utils/language";
 
 interface TicketDetailClientProps {
     id: string;
@@ -50,6 +52,8 @@ function withTab(pathname: string, current: URLSearchParams, tab: string) {
 export function TicketDetailClient({ id }: TicketDetailClientProps) {
     const router = useRouter();
     const searchParams = useSearchParams();
+    const { t, language, nav } = useT();
+    const text = t.ticketDetail;
     const { can } = usePermission();
     const { confirm, confirmationPopup } = useConfirmationPopup();
     const canWrite = can(["tickets:write:my", "tickets:write:team", "tickets"]);
@@ -93,16 +97,16 @@ export function TicketDetailClient({ id }: TicketDetailClientProps) {
         if (!ticket) return;
         confirm({
             variant: "danger",
-            title: "Delete Ticket",
-            description: `Are you sure you want to delete ticket #${ticket.ticket_code}? This action cannot be undone.`,
-            confirmText: "Delete",
+            title: t.tickets.deleteConfirm.title,
+            description: formatText(t.tickets.deleteConfirm.description, { code: ticket.ticket_code ?? "" }),
+            confirmText: t.tickets.deleteConfirm.confirm,
             onConfirm: async () => {
                 try {
                     await deleteMutation.mutateAsync(ticket.id);
-                    notify.success("Ticket deleted successfully!");
+                    notify.success(t.tickets.toasts.deleted);
                     router.push("/support/tickets");
                 } catch (err: any) {
-                    notify.error(err?.message || "Failed to delete ticket");
+                    notify.error(err?.message || t.tickets.toasts.deleteFailed);
                 }
             },
         });
@@ -111,24 +115,24 @@ export function TicketDetailClient({ id }: TicketDetailClientProps) {
     const handleUpload = async (files: File[]) => {
         try {
             await uploadMutation.mutateAsync(files);
-            notify.success("Attachment(s) uploaded");
+            notify.success(pluralText(text.toasts.uploaded, files.length));
         } catch (err: any) {
-            notify.error(err?.message || "Failed to upload attachment");
+            notify.error(err?.message || text.toasts.uploadFailed);
         }
     };
 
     const handleDeleteAttachment = (attachmentId: string) => {
         confirm({
             variant: "danger",
-            title: "Remove Attachment",
-            description: "Are you sure you want to remove this attachment?",
-            confirmText: "Remove",
+            title: text.removeAttachment.title,
+            description: text.removeAttachment.description,
+            confirmText: text.removeAttachment.confirm,
             onConfirm: async () => {
                 try {
                     await deleteAttachmentMutation.mutateAsync(attachmentId);
-                    notify.success("Attachment removed");
+                    notify.success(text.toasts.attachmentRemoved);
                 } catch (err: any) {
-                    notify.error(err?.message || "Failed to remove attachment");
+                    notify.error(err?.message || text.toasts.removeFailed);
                 }
             },
         });
@@ -137,7 +141,7 @@ export function TicketDetailClient({ id }: TicketDetailClientProps) {
     if (isLoading) {
         return (
             <div className="flex min-h-[50vh] items-center justify-center">
-                <div className="text-gray-600">Loading ticket...</div>
+                <div className="text-gray-600">{text.loading}</div>
             </div>
         );
     }
@@ -146,16 +150,14 @@ export function TicketDetailClient({ id }: TicketDetailClientProps) {
         return (
             <div className="flex min-h-[50vh] items-center justify-center">
                 <div className="text-center">
-                    <h1 className="text-2xl font-bold text-gray-900">Ticket Not Found</h1>
-                    <p className="mt-2 text-gray-600">
-                        The ticket you&apos;re looking for doesn&apos;t exist or you don&apos;t have access to it.
-                    </p>
+                    <h1 className="text-2xl font-bold text-gray-900">{text.notFoundTitle}</h1>
+                    <p className="mt-2 text-gray-600">{text.notFoundDescription}</p>
                     <AppButton
                         variantStyle="primary"
                         onClick={() => router.push("/support/tickets")}
                         className="mt-4"
                     >
-                        Back to Tickets
+                        {text.backToTickets}
                     </AppButton>
                 </div>
             </div>
@@ -163,30 +165,32 @@ export function TicketDetailClient({ id }: TicketDetailClientProps) {
     }
 
     const ticketLevelAttachments = (ticket.attachments || []).filter((a) => !a.comment_id);
+    // The merged notice with its link in the middle: "… merged into {link} and …".
+    const [mergedBefore, mergedAfter = ""] = text.mergedNotice.split("{link}");
 
     return (
         <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 space-y-6">
             <PageHeader
                 title={`#${ticket.ticket_code} - ${ticket.subject}`}
                 breadcrumbs={[
-                    { label: "Support" },
-                    { label: "Tickets", href: "/support/tickets" },
+                    { label: nav("Support") },
+                    { label: nav("Tickets"), href: "/support/tickets" },
                     { label: ticket.ticket_code || ticket.id },
                 ]}
                 backHref="/support/tickets"
-                backLabel="Back to Tickets"
+                backLabel={text.backToTickets}
             />
 
             {ticket.merged_into_ticket_id && (
                 <div className="rounded-lg bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-800">
-                    This ticket was merged into{" "}
+                    {mergedBefore}
                     <a
                         href={`/support/tickets/${ticket.merged_into_ticket_id}`}
                         className="font-medium underline"
                     >
-                        another ticket
-                    </a>{" "}
-                    and is now closed.
+                        {text.mergedLink}
+                    </a>
+                    {mergedAfter}
                 </div>
             )}
 
@@ -216,7 +220,7 @@ export function TicketDetailClient({ id }: TicketDetailClientProps) {
                             onClick={() => setIsQaOpen(true)}
                             startIcon={<ClipboardCheck size={14} />}
                         >
-                            QA review
+                            {text.buttons.qaReview}
                         </AppButton>
                     )}
                     {canWrite && <ApplyMacroButton ticketId={ticket.id} />}
@@ -226,7 +230,7 @@ export function TicketDetailClient({ id }: TicketDetailClientProps) {
                             onClick={() => setIsLinkOpen(true)}
                             startIcon={<Link2 size={14} />}
                         >
-                            Link
+                            {text.buttons.link}
                         </AppButton>
                     )}
                     {canWrite && !ticket.merged_into_ticket_id && (
@@ -235,7 +239,7 @@ export function TicketDetailClient({ id }: TicketDetailClientProps) {
                             onClick={() => setIsMergeOpen(true)}
                             startIcon={<GitMerge size={14} />}
                         >
-                            Merge
+                            {text.buttons.merge}
                         </AppButton>
                     )}
                     {canWrite && (
@@ -244,7 +248,7 @@ export function TicketDetailClient({ id }: TicketDetailClientProps) {
                             onClick={() => setIsEditOpen(true)}
                             startIcon={<Pencil size={14} />}
                         >
-                            Edit
+                            {text.buttons.edit}
                         </AppButton>
                     )}
                     {canDelete && (
@@ -253,7 +257,7 @@ export function TicketDetailClient({ id }: TicketDetailClientProps) {
                             onClick={handleDelete}
                             startIcon={<Trash2 size={14} />}
                         >
-                            Delete
+                            {text.buttons.delete}
                         </AppButton>
                     )}
                 </div>
@@ -263,48 +267,48 @@ export function TicketDetailClient({ id }: TicketDetailClientProps) {
                 value={activeTab}
                 onChange={handleTabChange}
                 tabs={[
-                    { value: "overview", label: "Overview" },
-                    { value: "activity", label: "Activity" },
-                    { value: "conversation", label: "Conversation" },
+                    { value: "overview", label: text.tabs.overview },
+                    { value: "activity", label: text.tabs.activity },
+                    { value: "conversation", label: text.tabs.conversation },
                 ]}
             />
 
             {activeTab === "overview" && (
                 <div className="space-y-6">
                     <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-                        <h4 className="mb-3 text-xs font-bold uppercase text-gray-400">Description</h4>
+                        <h4 className="mb-3 text-xs font-bold uppercase text-gray-400">{text.overview.description}</h4>
                         <p className="text-sm text-gray-700 whitespace-pre-wrap">{ticket.description}</p>
                     </div>
 
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
                         <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
-                            <h4 className="text-xs font-bold uppercase text-gray-400">Customer</h4>
+                            <h4 className="text-xs font-bold uppercase text-gray-400">{text.overview.customer}</h4>
                             <p className="mt-1 text-sm font-medium text-gray-900">{ticket.customer_name}</p>
                             <p className="text-xs text-gray-500">{ticket.customer_email}</p>
                         </div>
                         <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
-                            <h4 className="text-xs font-bold uppercase text-gray-400">Assigned Agent</h4>
+                            <h4 className="text-xs font-bold uppercase text-gray-400">{text.overview.agent}</h4>
                             <p className="mt-1 text-sm font-medium text-gray-900">
-                                {ticket.assigned_agent?.fullname || "Unassigned"}
+                                {ticket.assigned_agent?.fullname || t.tickets.unassigned}
                             </p>
                         </div>
                         <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
-                            <h4 className="text-xs font-bold uppercase text-gray-400">Created By</h4>
+                            <h4 className="text-xs font-bold uppercase text-gray-400">{text.overview.createdBy}</h4>
                             <p className="mt-1 text-sm font-medium text-gray-900">
                                 {ticket.created_by?.fullname || "-"}
                             </p>
                         </div>
                         <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
-                            <h4 className="text-xs font-bold uppercase text-gray-400">Last Updated</h4>
+                            <h4 className="text-xs font-bold uppercase text-gray-400">{text.overview.lastUpdated}</h4>
                             <p className="mt-1 text-sm font-medium text-gray-900">
-                                {ticket.updated_at ? new Date(ticket.updated_at).toLocaleString() : "-"}
+                                {ticket.updated_at ? new Date(ticket.updated_at).toLocaleString(dateLocale(language)) : "-"}
                             </p>
                         </div>
                     </div>
 
                     {ticket.custom_fields && Object.keys(ticket.custom_fields).length > 0 && (
                         <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-                            <h4 className="mb-3 text-xs font-bold uppercase text-gray-400">Custom Fields</h4>
+                            <h4 className="mb-3 text-xs font-bold uppercase text-gray-400">{text.overview.customFields}</h4>
                             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                                 {Object.entries(ticket.custom_fields).map(([key, value]) => (
                                     <div key={key}>
@@ -319,7 +323,7 @@ export function TicketDetailClient({ id }: TicketDetailClientProps) {
                     )}
 
                     <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-                        <h4 className="mb-3 text-xs font-bold uppercase text-gray-400">Attachments</h4>
+                        <h4 className="mb-3 text-xs font-bold uppercase text-gray-400">{text.overview.attachments}</h4>
                         <div className="space-y-3">
                             <TicketAttachmentList
                                 attachments={ticketLevelAttachments}

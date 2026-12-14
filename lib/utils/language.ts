@@ -100,3 +100,11 @@ export function dateLocale(language: Language): string {
 export function navLabel(dictionary: Dictionary, name: string): string {
   return Object.prototype.hasOwnProperty.call(dictionary.navLabels, name) ? dictionary.navLabels[name] : name;
 }
+
+/** The label of an API value ("In Progress" -> "Dikerjakan") from a
+ *  dictionary map keyed by the values; the value itself when the map has no
+ *  entry, so a value the API adds later still shows. */
+export function valueLabel(labels: Record<string, string>, value: string | null | undefined): string {
+  if (!value) return "";
+  return Object.prototype.hasOwnProperty.call(labels, value) ? labels[value] : value;
+}

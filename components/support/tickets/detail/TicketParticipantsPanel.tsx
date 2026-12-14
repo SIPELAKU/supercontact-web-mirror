@@ -13,6 +13,8 @@ import {
 } from "@/lib/hooks/useTicketCollab";
 import type { TicketParticipant } from "@/lib/api/ticket-collab";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 interface TicketParticipantsPanelProps {
     ticketId: string;
@@ -33,6 +35,8 @@ function useDebounced(value: string, delay = 300) {
 export function TicketParticipantsPanel({ ticketId }: TicketParticipantsPanelProps) {
     const { can } = usePermission();
     const canWrite = can(["tickets:write:my", "tickets:write:team", "tickets"]);
+    const { t } = useT();
+    const text = t.ticketDetail.participants;
 
     const { data: participants = [], isLoading } = useTicketParticipants(ticketId);
     const addMutation = useAddTicketParticipant(ticketId);
@@ -74,17 +78,17 @@ export function TicketParticipantsPanel({ ticketId }: TicketParticipantsPanelPro
     const handleAdd = async (payload: Parameters<typeof addMutation.mutateAsync>[0]) => {
         try {
             await addMutation.mutateAsync(payload);
-            notify.success(payload.role === "follower" ? "Follower added" : "CC added");
+            notify.success(payload.role === "follower" ? text.followerAdded : text.ccAdded);
             closeForm();
         } catch (err: any) {
-            notify.error(err?.message || "Failed to add participant");
+            notify.error(err?.message || text.addFailed);
         }
     };
 
     const handleAddCcEmail = () => {
         const email = ccEmail.trim();
         if (!EMAIL_RE.test(email)) {
-            notify.warning("Invalid email", { description: "Enter a valid email address." });
+            notify.warning(text.invalidEmail, { description: text.invalidEmailDescription });
             return;
         }
         handleAdd({ role: "cc", email });
@@ -94,7 +98,7 @@ export function TicketParticipantsPanel({ ticketId }: TicketParticipantsPanelPro
         try {
             await deleteMutation.mutateAsync(participant.id);
         } catch (err: any) {
-            notify.error(err?.message || "Failed to remove participant");
+            notify.error(err?.message || text.removeFailed);
         }
     };
 
@@ -112,7 +116,7 @@ export function TicketParticipantsPanel({ ticketId }: TicketParticipantsPanelPro
                 <button
                     onClick={() => handleRemove(participant)}
                     className="text-gray-400 hover:text-red-600"
-                    aria-label={`Remove ${label}`}
+                    aria-label={formatText(text.remove, { name: label })}
                 >
                     <X size={12} />
                 </button>
@@ -122,33 +126,33 @@ export function TicketParticipantsPanel({ ticketId }: TicketParticipantsPanelPro
 
     return (
         <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-            <h4 className="mb-3 text-xs font-bold uppercase text-gray-400">Followers &amp; CC</h4>
+            <h4 className="mb-3 text-xs font-bold uppercase text-gray-400">{text.title}</h4>
 
             {isLoading ? (
-                <p className="text-sm text-gray-400">Loading participants...</p>
+                <p className="text-sm text-gray-400">{text.loading}</p>
             ) : (
                 <div className="space-y-5">
                     {/* Followers */}
                     <div>
                         <div className="mb-2 flex items-center justify-between">
                             <span className="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                Followers
+                                {text.followers}
                             </span>
                             {canWrite && (
                                 <button
                                     onClick={() => setOpenForm(openForm === "follower" ? null : "follower")}
                                     className="inline-flex items-center gap-1 text-xs font-medium text-[#5479EE] hover:underline"
                                 >
-                                    <UserPlus size={13} /> Add follower
+                                    <UserPlus size={13} /> {text.addFollower}
                                 </button>
                             )}
                         </div>
                         <div className="flex flex-wrap gap-2">
                             {followers.length === 0 && (
-                                <span className="text-xs text-gray-400">No followers yet.</span>
+                                <span className="text-xs text-gray-400">{text.noFollowers}</span>
                             )}
                             {followers.map((p) =>
-                                renderChip(p, p.user_name || p.email || "Unknown", <User size={12} />)
+                                renderChip(p, p.user_name || p.email || text.unknown, <User size={12} />)
                             )}
                         </div>
 
@@ -163,18 +167,18 @@ export function TicketParticipantsPanel({ ticketId }: TicketParticipantsPanelPro
                                         autoFocus
                                         value={agentQuery}
                                         onChange={(e) => setAgentQuery(e.target.value)}
-                                        placeholder="Search agents by name..."
+                                        placeholder={text.searchAgents}
                                         className={searchInputClass}
                                     />
                                 </div>
                                 <div className="mt-2 max-h-48 overflow-y-auto">
                                     {agentsLoading && (
                                         <div className="flex items-center gap-2 px-1 py-2 text-xs text-gray-400">
-                                            <Loader2 className="animate-spin" size={12} /> Searching...
+                                            <Loader2 className="animate-spin" size={12} /> {text.searching}
                                         </div>
                                     )}
                                     {!agentsLoading && availableAgents.length === 0 && (
-                                        <p className="px-1 py-2 text-xs text-gray-400">No agents found.</p>
+                                        <p className="px-1 py-2 text-xs text-gray-400">{text.noAgents}</p>
                                     )}
                                     {availableAgents.map((agent) => (
                                         <button
@@ -200,25 +204,25 @@ export function TicketParticipantsPanel({ ticketId }: TicketParticipantsPanelPro
                     <div>
                         <div className="mb-2 flex items-center justify-between">
                             <span className="text-xs font-semibold uppercase tracking-wide text-gray-500">
-                                CC
+                                {text.cc}
                             </span>
                             {canWrite && (
                                 <button
                                     onClick={() => setOpenForm(openForm === "cc" ? null : "cc")}
                                     className="inline-flex items-center gap-1 text-xs font-medium text-[#5479EE] hover:underline"
                                 >
-                                    <Plus size={13} /> Add CC
+                                    <Plus size={13} /> {text.addCc}
                                 </button>
                             )}
                         </div>
                         <div className="flex flex-wrap gap-2">
                             {ccs.length === 0 && (
-                                <span className="text-xs text-gray-400">No one CC&apos;d yet.</span>
+                                <span className="text-xs text-gray-400">{text.noCc}</span>
                             )}
                             {ccs.map((p) =>
                                 renderChip(
                                     p,
-                                    p.contact_name || p.email || "Unknown",
+                                    p.contact_name || p.email || text.unknown,
                                     <Mail size={12} />
                                 )
                             )}
@@ -242,7 +246,7 @@ export function TicketParticipantsPanel({ ticketId }: TicketParticipantsPanelPro
                                                     handleAddCcEmail();
                                                 }
                                             }}
-                                            placeholder="Enter an email address..."
+                                            placeholder={text.emailPlaceholder}
                                             className={searchInputClass}
                                         />
                                     </div>
@@ -250,14 +254,14 @@ export function TicketParticipantsPanel({ ticketId }: TicketParticipantsPanelPro
                                         onClick={handleAddCcEmail}
                                         disabled={addMutation.isPending || !ccEmail.trim()}
                                     >
-                                        Add
+                                        {text.add}
                                     </AppButton>
                                 </div>
 
                                 {/* Or pick a contact */}
                                 <div>
                                     <p className="mb-1 text-[11px] uppercase tracking-wide text-gray-400">
-                                        or pick a contact
+                                        {text.orContact}
                                     </p>
                                     <div className="relative">
                                         <Search
@@ -267,21 +271,21 @@ export function TicketParticipantsPanel({ ticketId }: TicketParticipantsPanelPro
                                         <input
                                             value={contactQuery}
                                             onChange={(e) => setContactQuery(e.target.value)}
-                                            placeholder="Search contacts by name or email..."
+                                            placeholder={text.searchContacts}
                                             className={searchInputClass}
                                         />
                                     </div>
                                     <div className="mt-2 max-h-40 overflow-y-auto">
                                         {contactsLoading && (
                                             <div className="flex items-center gap-2 px-1 py-2 text-xs text-gray-400">
-                                                <Loader2 className="animate-spin" size={12} /> Searching...
+                                                <Loader2 className="animate-spin" size={12} /> {text.searching}
                                             </div>
                                         )}
                                         {!contactsLoading &&
                                             contactSearch.trim().length >= 2 &&
                                             contacts.length === 0 && (
                                                 <p className="px-1 py-2 text-xs text-gray-400">
-                                                    No contacts found.
+                                                    {text.noContacts}
                                                 </p>
                                             )}
                                         {contacts.map((contact: any) => (

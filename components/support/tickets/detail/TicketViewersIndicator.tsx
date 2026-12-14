@@ -1,6 +1,8 @@
 "use client";
 
 import { useTicketPresence } from "@/lib/hooks/useTicketPresence";
+import { useT } from "@/lib/hooks/useT";
+import { pluralText } from "@/lib/utils/language";
 
 const getInitials = (name: string) =>
     name
@@ -17,6 +19,7 @@ interface TicketViewersIndicatorProps {
 
 export function TicketViewersIndicator({ ticketId }: TicketViewersIndicatorProps) {
     const { viewers } = useTicketPresence(ticketId);
+    const { t } = useT();
 
     if (viewers.length === 0) return null;
 
@@ -33,9 +36,7 @@ export function TicketViewersIndicator({ ticketId }: TicketViewersIndicatorProps
                 ))}
             </div>
             <span className="text-xs text-gray-500">
-                {viewers.length === 1
-                    ? `${viewers[0].user.fullname} is also viewing`
-                    : `${viewers.length} others viewing`}
+                {pluralText(t.ticketDetail.viewers, viewers.length, undefined, { name: viewers[0].user.fullname })}
             </span>
         </div>
     );

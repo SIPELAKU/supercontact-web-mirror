@@ -24,8 +24,8 @@ import {
   placeholderSnippet,
   splitOwnPlaceholder,
 } from "@/lib/utils/kbPlaceholders";
-
-const WHERE_LABEL = { title: "Judul", excerpt: "Ringkasan", body: "Isi" } as const;
+import { useT } from "@/lib/hooks/useT";
+import { formatText, pluralText } from "@/lib/utils/language";
 
 export function KbArticlePlaceholderDialog({
   article,
@@ -63,6 +63,9 @@ function FillForm({
   const [values, setValues] = useState<Record<string, string>>({});
   const [applyToOthers, setApplyToOthers] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { t, language } = useT();
+  const text = t.knowledge.articleFill;
+  const fillText = t.knowledge.fillForm;
 
   const fields = articlePlaceholderFields(gaps, article.id);
   const others = otherArticlesSharing(gaps, article.id, fields.map((f) => f.key));
@@ -75,13 +78,13 @@ function FillForm({
     try {
       const report = await fill.mutateAsync(request);
       const left = fields.length - filled;
-      notify.success("Placeholder disimpan", {
+      notify.success(text.saved, {
         description:
           left > 0
-            ? `Artikel ini masih punya ${left} tanda kosong.`
+            ? pluralText(text.stillLeft, left, language)
             : applyToOthers
-              ? `Diterapkan ke ${report.articles_updated} artikel.`
-              : "Artikel ini sudah bersih dari placeholder.",
+              ? pluralText(text.appliedTo, report.articles_updated, language)
+              : text.clean,
       });
       onSaved();
     } catch (err: unknown) {
@@ -89,20 +92,26 @@ function FillForm({
     }
   };
 
+  const [introBefore, introAfter = ""] = text.intro.split("{mark}");
+  const [othersBefore, othersAfter = ""] = (others === 1 ? text.applyToOthers.one : text.applyToOthers.other).split(
+    "{count}"
+  );
+
   return (
     <DialogContent>
       <DialogHeader>
-        <DialogTitle>Isi placeholder — {article.title}</DialogTitle>
+        <DialogTitle>{formatText(text.title, { title: article.title })}</DialogTitle>
       </DialogHeader>
 
       <div className="flex flex-col gap-4 text-sm text-gray-700">
         <p>
-          Ganti tanda <code className="rounded bg-gray-100 px-1">{"{{…}}"}</code> di artikel ini dengan isi
-          sebenarnya. Kolom yang dikosongkan tetap tertinggal sebagai tanda.
+          {introBefore}
+          <code className="rounded bg-gray-100 px-1">{"{{…}}"}</code>
+          {introAfter}
         </p>
 
         {fields.length === 0 ? (
-          <p className="text-emerald-700">Artikel ini sudah tidak punya placeholder.</p>
+          <p className="text-emerald-700">{text.noneLeft}</p>
         ) : (
           <ul className="flex max-h-[50vh] flex-col gap-3 overflow-y-auto pr-1">
             {fields.map((field) => {
@@ -118,7 +127,7 @@ function FillForm({
                   ) : (
                     snippet && (
                       <p className="text-xs text-gray-500">
-                        <span className="font-medium text-gray-600">{WHERE_LABEL[snippet.where]}:</span>{" "}
+                        <span className="font-medium text-gray-600">{text.where[snippet.where]}:</span>{" "}
                         {splitOwnPlaceholder(snippet.text, field.key).map((piece, i) =>
                           piece.own ? (
                             <mark key={i} className="rounded bg-blue-50 px-0.5 font-semibold text-blue-700">
@@ -134,7 +143,11 @@ function FillForm({
                   <input
                     value={values[field.key] ?? ""}
                     onChange={(e) => setValues((prev) => ({ ...prev, [field.key]: e.target.value }))}
-                    placeholder={field.example ? `contoh: ${field.example}` : "isi nilai sebenarnya…"}
+                    placeholder={
+                      field.example
+                        ? formatText(fillText.examplePlaceholder, { example: field.example })
+                        : fillText.valuePlaceholder
+                    }
                     maxLength={500}
                     disabled={fill.isPending}
                     className="h-9 w-full rounded-md border border-gray-200 bg-white px-2.5 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
@@ -155,7 +168,9 @@ function FillForm({
               className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-blue-600"
             />
             <span>
-              Terapkan juga ke <strong>{others}</strong> artikel lain yang memakai tanda yang sama
+              {othersBefore}
+              <strong>{others}</strong>
+              {othersAfter}
             </span>
           </label>
         )}
@@ -165,7 +180,7 @@ function FillForm({
 
       <DialogFooter>
         <AppButton variantStyle="outline" color="gray" onClick={onClose} disabled={fill.isPending}>
-          Batal
+          {text.cancel}
         </AppButton>
         <AppButton
           variantStyle="primary"
@@ -173,7 +188,7 @@ function FillForm({
           disabled={filled === 0 || fill.isPending}
           startIcon={fill.isPending ? <Loader2 className="animate-spin" size={15} /> : undefined}
         >
-          Simpan{filled > 0 ? ` (${filled})` : ""}
+          {filled > 0 ? formatText(text.saveCount, { count: filled }) : text.save}
         </AppButton>
       </DialogFooter>
     </DialogContent>

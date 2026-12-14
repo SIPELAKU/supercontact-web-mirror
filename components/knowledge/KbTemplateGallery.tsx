@@ -49,9 +49,12 @@ import {
   useKbPermissions,
 } from "@/lib/hooks/useKnowledge";
 import type { KbTemplatePack, KbTemplateInstallResult } from "@/lib/types/knowledge";
+import { useT } from "@/lib/hooks/useT";
+import { formatText, pluralText } from "@/lib/utils/language";
 
 // ---- Shared bits -------------------------------------------------------------
 
+// Each language in its own name, as language pickers usually show them.
 const LOCALE_LABELS: Record<string, string> = {
   id: "Bahasa Indonesia",
   en: "English",
@@ -68,19 +71,12 @@ function IndustryChip({ industry }: { industry: string }) {
   );
 }
 
-function CountBadge({
-  icon: Icon,
-  count,
-  label,
-}: {
-  icon: typeof Folder;
-  count: number;
-  label: string;
-}) {
+/** An icon with a count already in words ("3 sections"). */
+function CountBadge({ icon: Icon, label }: { icon: typeof Folder; label: string }) {
   return (
     <span className="inline-flex items-center gap-1 rounded-md bg-gray-50 px-2 py-1 text-[11.5px] font-medium text-gray-600">
       <Icon className="h-3.5 w-3.5 text-gray-400" />
-      {count} {label}
+      {label}
     </span>
   );
 }
@@ -96,6 +92,9 @@ function KbTemplatePreviewDrawer({
   onClose: () => void;
   onInstall: (pack: KbTemplatePack) => void;
 }) {
+  const { t, language } = useT();
+  const text = t.kbTemplates.preview;
+  const counts = t.knowledge.categories;
   useEffect(() => {
     if (!pack) return;
     const onKey = (e: KeyboardEvent) => {
@@ -119,12 +118,12 @@ function KbTemplatePreviewDrawer({
               <h2 className="text-lg font-semibold text-gray-900">{pack.name}</h2>
               <IndustryChip industry={pack.industry} />
             </div>
-            <p className="mt-0.5 text-[11.5px] text-gray-400">Version {pack.version}</p>
+            <p className="mt-0.5 text-[11.5px] text-gray-400">{formatText(text.version, { version: pack.version })}</p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close preview"
+            aria-label={text.close}
             className="grid h-8 w-8 shrink-0 place-items-center rounded-lg text-gray-500 hover:bg-gray-100"
           >
             <X className="h-4 w-4" />
@@ -137,9 +136,9 @@ function KbTemplatePreviewDrawer({
 
           {/* Counts + locales */}
           <div className="flex flex-wrap items-center gap-2">
-            <CountBadge icon={Folder} count={pack.counts.categories} label="categories" />
-            <CountBadge icon={Layers} count={pack.counts.sections} label="sections" />
-            <CountBadge icon={FileText} count={pack.counts.articles} label="articles" />
+            <CountBadge icon={Folder} label={pluralText(counts.categoryCount, pack.counts.categories, language)} />
+            <CountBadge icon={Layers} label={pluralText(counts.sectionCount, pack.counts.sections, language)} />
+            <CountBadge icon={FileText} label={pluralText(counts.articleCount, pack.counts.articles, language)} />
             <span className="mx-1 h-4 w-px bg-gray-200" />
             {pack.locales.map((l) => (
               <span
@@ -156,7 +155,7 @@ function KbTemplatePreviewDrawer({
           {pack.variables.length > 0 && (
             <div>
               <h3 className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-gray-500">
-                Variables
+                {text.variables}
               </h3>
               <ul className="space-y-1.5">
                 {pack.variables.map((v) => (
@@ -170,14 +169,14 @@ function KbTemplatePreviewDrawer({
                     <span className="min-w-0 flex-1 truncate text-[13px] text-gray-700">{v.label}</span>
                     {v.example && (
                       <span className="truncate text-[11.5px] italic text-gray-400">
-                        e.g. {v.example}
+                        {formatText(text.example, { example: v.example })}
                       </span>
                     )}
                   </li>
                 ))}
               </ul>
               <p className="mt-1.5 text-[11.5px] text-gray-400">
-                Filled in during install; anything left blank stays as an editable placeholder.
+                {text.variablesHint}
               </p>
             </div>
           )}
@@ -185,10 +184,10 @@ function KbTemplatePreviewDrawer({
           {/* Structure tree */}
           <div>
             <h3 className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-gray-500">
-              Structure
+              {text.structure}
             </h3>
             {pack.preview.length === 0 ? (
-              <p className="text-sm text-gray-400">No preview available for this pack.</p>
+              <p className="text-sm text-gray-400">{text.noPreview}</p>
             ) : (
               <div className="space-y-2">
                 {pack.preview.map((cat) => (
@@ -197,7 +196,7 @@ function KbTemplatePreviewDrawer({
                       <Folder className="h-4 w-4 shrink-0 text-[#5479EE]" />
                       <span className="text-[13.5px] font-semibold text-gray-800">{cat.name}</span>
                       <span className="ml-auto text-[11.5px] text-gray-400">
-                        {cat.sections.length} sections
+                        {pluralText(counts.sectionCount, cat.sections.length, language)}
                       </span>
                     </div>
                     {cat.sections.length > 0 && (
@@ -220,10 +219,10 @@ function KbTemplatePreviewDrawer({
         {/* Footer */}
         <div className="flex items-center justify-end gap-2 border-t border-gray-100 px-5 py-4">
           <AppButton variantStyle="outline" color="gray" onClick={onClose}>
-            Close
+            {text.closeButton}
           </AppButton>
           <AppButton startIcon={<Package size={16} />} onClick={() => onInstall(pack)}>
-            Install this pack
+            {text.install}
           </AppButton>
         </div>
       </div>
@@ -234,14 +233,8 @@ function KbTemplatePreviewDrawer({
 
 // ---- Install wizard ----------------------------------------------------------
 
+// Labels: kbTemplates.wizard.steps.
 type WizardStepKey = "locale" | "variables" | "options" | "review";
-
-const STEP_LABELS: Record<WizardStepKey, string> = {
-  locale: "Locale",
-  variables: "Variables",
-  options: "Options",
-  review: "Review",
-};
 
 function totals(c: { categories: number; sections: number; articles: number }) {
   return c.categories + c.sections + c.articles;
@@ -257,6 +250,9 @@ function KbTemplateInstallWizard({
   const router = useRouter();
   const { canPublish } = useKbPermissions();
   const install = useInstallKbTemplate();
+  const { t } = useT();
+  const text = t.kbTemplates.wizard;
+  const toasts = t.kbTemplates.toasts;
 
   const [stepIndex, setStepIndex] = useState(0);
   const [locale, setLocale] = useState("");
@@ -316,32 +312,34 @@ function KbTemplateInstallWizard({
       setResult(res);
     } catch (err: any) {
       if (err?.message === "UNAUTHORIZED") {
-        notify.error("Session expired", { description: "Please sign in again." });
+        notify.error(toasts.sessionTitle, { description: toasts.session });
         return;
       }
       if (err?.status === 403) {
-        notify.error("Permission denied", {
-          description:
-            installAs === "published"
-              ? "Installing as Published requires the knowledge:publish permission. Switch to Draft, or ask an admin."
-              : "You don't have permission to install template packs (knowledge:manage required).",
+        notify.error(toasts.deniedTitle, {
+          description: installAs === "published" ? toasts.deniedPublished : toasts.denied,
         });
         return;
       }
-      notify.error("Install failed", {
-        description: getErrorMessage(err, "Failed to install template pack"),
+      notify.error(toasts.failedTitle, {
+        description: getErrorMessage(err, toasts.failed),
       });
     }
   };
 
   const allSkipped = result !== null && totals(result.created) === 0 && totals(result.skipped) > 0;
+  const [variablesBefore, variablesAfter = ""] = text.variablesHint.split("{placeholder}");
+  const [blankBefore, blankAfter = ""] = formatText(
+    unfilledKeys.length === 1 ? text.blankVariables.one : text.blankVariables.other,
+    { count: unfilledKeys.length }
+  ).split("{placeholder}");
 
   return (
     <Dialog open={!!pack} onOpenChange={(o) => !o && requestClose()} maxWidth="sm">
       <DialogContent>
         <DialogHeader>
           <DialogTitle>
-            {result ? "Install result" : `Install "${pack.name}"`}
+            {result ? text.resultTitle : formatText(text.title, { name: pack.name })}
           </DialogTitle>
         </DialogHeader>
 
@@ -352,23 +350,17 @@ function KbTemplateInstallWizard({
               <div className="flex items-start gap-3 rounded-xl border border-blue-100 bg-blue-50/60 p-4">
                 <Package className="mt-0.5 h-5 w-5 shrink-0 text-blue-500" />
                 <div>
-                  <p className="text-sm font-semibold text-blue-800">Pack ini sudah terpasang</p>
-                  <p className="mt-0.5 text-[12.5px] text-blue-700">
-                    Every category, section, and article in this pack already exists, so nothing
-                    was created. Re-running an install is safe — existing content is never
-                    overwritten.
-                  </p>
+                  <p className="text-sm font-semibold text-blue-800">{text.alreadyInstalledTitle}</p>
+                  <p className="mt-0.5 text-[12.5px] text-blue-700">{text.alreadyInstalled}</p>
                 </div>
               </div>
             ) : (
               <div className="flex items-start gap-3 rounded-xl border border-emerald-100 bg-emerald-50/60 p-4">
                 <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-500" />
                 <div>
-                  <p className="text-sm font-semibold text-emerald-800">Template installed</p>
+                  <p className="text-sm font-semibold text-emerald-800">{text.installedTitle}</p>
                   <p className="mt-0.5 text-[12.5px] text-emerald-700">
-                    {installAs === "draft"
-                      ? "Articles were created as drafts — review and publish them when ready."
-                      : "Articles were created and published."}
+                    {installAs === "draft" ? text.installedDraft : text.installedPublished}
                   </p>
                 </div>
               </div>
@@ -379,19 +371,19 @@ function KbTemplateInstallWizard({
               {(["created", "skipped"] as const).map((kind) => (
                 <div key={kind} className="rounded-xl border border-gray-100 bg-gray-50/50 p-3">
                   <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-gray-500">
-                    {kind}
+                    {text.resultKinds[kind]}
                   </p>
                   <ul className="space-y-1 text-[13px] text-gray-700">
                     <li className="flex justify-between">
-                      <span className="text-gray-500">Categories</span>
+                      <span className="text-gray-500">{text.categories}</span>
                       <span className="font-semibold">{result[kind].categories}</span>
                     </li>
                     <li className="flex justify-between">
-                      <span className="text-gray-500">Sections</span>
+                      <span className="text-gray-500">{text.sections}</span>
                       <span className="font-semibold">{result[kind].sections}</span>
                     </li>
                     <li className="flex justify-between">
-                      <span className="text-gray-500">Articles</span>
+                      <span className="text-gray-500">{text.articles}</span>
                       <span className="font-semibold">{result[kind].articles}</span>
                     </li>
                   </ul>
@@ -404,10 +396,8 @@ function KbTemplateInstallWizard({
               <div className="flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50/70 p-4">
                 <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-500" />
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-amber-800">Unfilled placeholders</p>
-                  <p className="mt-0.5 text-[12.5px] text-amber-700">
-                    Placeholder berikut masih mentah di artikel — isi variabel atau edit manual:
-                  </p>
+                  <p className="text-sm font-semibold text-amber-800">{text.unfilledTitle}</p>
+                  <p className="mt-0.5 text-[12.5px] text-amber-700">{text.unfilled}</p>
                   <div className="mt-2 flex flex-wrap gap-1.5">
                     {result.unsubstituted_variables.map((k) => (
                       <span
@@ -451,7 +441,7 @@ function KbTemplateInstallWizard({
                         active ? "text-gray-800" : "text-gray-400"
                       )}
                     >
-                      {STEP_LABELS[s]}
+                      {text.steps[s]}
                     </span>
                   </div>
                 );
@@ -461,11 +451,9 @@ function KbTemplateInstallWizard({
             {/* Step: locale */}
             {step === "locale" && (
               <div className="space-y-2">
-                <p className="text-[13px] text-gray-500">
-                  Choose the language variant of the pack to install.
-                </p>
+                <p className="text-[13px] text-gray-500">{text.localeHint}</p>
                 {pack.locales.length === 0 ? (
-                  <p className="text-sm text-red-500">This pack declares no locales.</p>
+                  <p className="text-sm text-red-500">{text.noLocales}</p>
                 ) : (
                   pack.locales.map((l) => {
                     const selected = locale === l;
@@ -502,10 +490,9 @@ function KbTemplateInstallWizard({
             {step === "variables" && (
               <div className="space-y-4">
                 <p className="text-[13px] text-gray-500">
-                  These values replace the pack's placeholders inside article bodies. All fields
-                  are optional — anything left blank stays as a{" "}
-                  <span className="font-mono text-[12px]">{"{{placeholder}}"}</span> you can edit
-                  later.
+                  {variablesBefore}
+                  <span className="font-mono text-[12px]">{"{{placeholder}}"}</span>
+                  {variablesAfter}
                 </p>
                 {pack.variables.map((v) => (
                   <div key={v.key}>
@@ -520,7 +507,9 @@ function KbTemplateInstallWizard({
                       onChange={(e) =>
                         setVarValues((prev) => ({ ...prev, [v.key]: e.target.value }))
                       }
-                      placeholder={v.example ? `e.g. ${v.example}` : undefined}
+                      placeholder={
+                        v.example ? formatText(t.kbTemplates.preview.example, { example: v.example }) : undefined
+                      }
                       isBgWhite
                     />
                   </div>
@@ -532,7 +521,7 @@ function KbTemplateInstallWizard({
             {step === "options" && (
               <div className="space-y-4">
                 <div>
-                  <p className="mb-2 text-sm font-medium text-gray-700">Install articles as</p>
+                  <p className="mb-2 text-sm font-medium text-gray-700">{text.installAs}</p>
                   <div className="space-y-2">
                     <button
                       type="button"
@@ -546,15 +535,12 @@ function KbTemplateInstallWizard({
                     >
                       <div className="flex-1">
                         <p className="text-sm font-semibold text-gray-800">
-                          Draft{" "}
+                          {t.knowledge.statuses.draft}{" "}
                           <span className="ml-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10.5px] font-semibold text-emerald-600">
-                            Recommended
+                            {text.recommended}
                           </span>
                         </p>
-                        <p className="mt-0.5 text-[12px] text-gray-500">
-                          Review and edit before anything goes live. Only published + public
-                          articles reach the help center and answer bot.
-                        </p>
+                        <p className="mt-0.5 text-[12px] text-gray-500">{text.draftHint}</p>
                       </div>
                       {installAs === "draft" && (
                         <Check className="mt-0.5 h-4 w-4 shrink-0 text-[#5479EE]" />
@@ -573,11 +559,9 @@ function KbTemplateInstallWizard({
                       )}
                     >
                       <div className="flex-1">
-                        <p className="text-sm font-semibold text-gray-800">Published</p>
+                        <p className="text-sm font-semibold text-gray-800">{t.knowledge.statuses.published}</p>
                         <p className="mt-0.5 text-[12px] text-gray-500">
-                          {canPublish
-                            ? "Articles go live immediately after install."
-                            : "Requires the knowledge:publish permission."}
+                          {canPublish ? text.publishedHint : text.publishNeedsPermission}
                         </p>
                       </div>
                       {installAs === "published" && (
@@ -589,11 +573,9 @@ function KbTemplateInstallWizard({
 
                 <div className="flex items-center justify-between rounded-xl border border-gray-200 bg-white px-4 py-3">
                   <div className="pr-3">
-                    <p className="text-sm font-medium text-gray-700">Keep pack's public flags</p>
+                    <p className="text-sm font-medium text-gray-700">{text.keepPublic}</p>
                     <p className="mt-0.5 text-[12px] text-gray-500">
-                      {keepPublicDefaults
-                        ? "Curated FAQs stay public in the help center; internal SOPs stay private."
-                        : "Everything installs as private, regardless of the pack's curation."}
+                      {keepPublicDefaults ? text.keepPublicOn : text.keepPublicOff}
                     </p>
                   </div>
                   <Switch checked={keepPublicDefaults} onCheckedChange={setKeepPublicDefaults} />
@@ -606,36 +588,42 @@ function KbTemplateInstallWizard({
               <div className="space-y-3">
                 <ul className="divide-y divide-gray-50 rounded-xl border border-gray-100 bg-gray-50/40 text-[13px]">
                   <li className="flex justify-between px-4 py-2.5">
-                    <span className="text-gray-500">Pack</span>
+                    <span className="text-gray-500">{text.review.pack}</span>
                     <span className="font-semibold text-gray-800">{pack.name}</span>
                   </li>
                   <li className="flex justify-between px-4 py-2.5">
-                    <span className="text-gray-500">Locale</span>
+                    <span className="text-gray-500">{text.review.locale}</span>
                     <span className="font-semibold text-gray-800">{localeLabel(locale)}</span>
                   </li>
                   <li className="flex justify-between px-4 py-2.5">
-                    <span className="text-gray-500">Install as</span>
-                    <span className="font-semibold capitalize text-gray-800">{installAs}</span>
+                    <span className="text-gray-500">{text.review.installAs}</span>
+                    <span className="font-semibold text-gray-800">{t.knowledge.statuses[installAs]}</span>
                   </li>
                   <li className="flex justify-between px-4 py-2.5">
-                    <span className="text-gray-500">Visibility</span>
+                    <span className="text-gray-500">{text.review.visibility}</span>
                     <span className="font-semibold text-gray-800">
-                      {keepPublicDefaults ? "Pack defaults" : "All private"}
+                      {keepPublicDefaults ? text.review.packDefaults : text.review.allPrivate}
                     </span>
                   </li>
                   {pack.variables.length > 0 && (
                     <li className="flex justify-between px-4 py-2.5">
-                      <span className="text-gray-500">Variables filled</span>
+                      <span className="text-gray-500">{text.review.variablesFilled}</span>
                       <span className="font-semibold text-gray-800">
-                        {Object.keys(filledVariables).length} of {pack.variables.length}
+                        {formatText(text.review.filledOf, {
+                          filled: Object.keys(filledVariables).length,
+                          total: pack.variables.length,
+                        })}
                       </span>
                     </li>
                   )}
                   <li className="flex justify-between px-4 py-2.5">
-                    <span className="text-gray-500">Will create (up to)</span>
+                    <span className="text-gray-500">{text.review.willCreate}</span>
                     <span className="font-semibold text-gray-800">
-                      {pack.counts.categories} cat · {pack.counts.sections} sec ·{" "}
-                      {pack.counts.articles} art
+                      {formatText(text.review.willCreateValue, {
+                        categories: pack.counts.categories,
+                        sections: pack.counts.sections,
+                        articles: pack.counts.articles,
+                      })}
                     </span>
                   </li>
                 </ul>
@@ -644,18 +632,14 @@ function KbTemplateInstallWizard({
                   <div className="flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50/70 px-4 py-3">
                     <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
                     <p className="text-[12.5px] text-amber-700">
-                      {unfilledKeys.length} variable{unfilledKeys.length > 1 ? "s" : ""} left
-                      blank — the raw{" "}
-                      <span className="font-mono text-[11.5px]">{"{{placeholder}}"}</span> text
-                      stays in those articles until you edit them.
+                      {blankBefore}
+                      <span className="font-mono text-[11.5px]">{"{{placeholder}}"}</span>
+                      {blankAfter}
                     </p>
                   </div>
                 )}
 
-                <p className="text-[12px] text-gray-400">
-                  Installing again later is safe: items that already exist are skipped, never
-                  overwritten.
-                </p>
+                <p className="text-[12px] text-gray-400">{text.rerunSafe}</p>
               </div>
             )}
           </div>
@@ -665,7 +649,7 @@ function KbTemplateInstallWizard({
           {result ? (
             <>
               <AppButton variantStyle="outline" color="gray" onClick={onClose}>
-                Close
+                {text.close}
               </AppButton>
               <AppButton
                 startIcon={<FileText size={16} />}
@@ -676,7 +660,7 @@ function KbTemplateInstallWizard({
                   );
                 }}
               >
-                Review articles
+                {text.reviewArticles}
               </AppButton>
             </>
           ) : (
@@ -688,7 +672,7 @@ function KbTemplateInstallWizard({
                 disabled={install.isPending}
                 startIcon={stepIndex > 0 ? <ArrowLeft size={16} /> : undefined}
               >
-                {stepIndex === 0 ? "Cancel" : "Back"}
+                {stepIndex === 0 ? text.cancel : text.back}
               </AppButton>
               {isLast ? (
                 <AppButton
@@ -697,7 +681,7 @@ function KbTemplateInstallWizard({
                   isLoading={install.isPending}
                   disabled={!locale}
                 >
-                  Install pack
+                  {text.installPack}
                 </AppButton>
               ) : (
                 <AppButton
@@ -705,7 +689,7 @@ function KbTemplateInstallWizard({
                   onClick={() => setStepIndex((i) => i + 1)}
                   disabled={step === "locale" && !locale}
                 >
-                  Next
+                  {text.next}
                 </AppButton>
               )}
             </>
@@ -720,6 +704,8 @@ function KbTemplateInstallWizard({
 
 export default function KbTemplateGallery() {
   const { data: packs = [], isLoading, isError, refetch } = useKbTemplates();
+  const { t, nav } = useT();
+  const text = t.kbTemplates;
 
   const [previewPack, setPreviewPack] = useState<KbTemplatePack | null>(null);
   const [installPack, setInstallPack] = useState<KbTemplatePack | null>(null);
@@ -732,33 +718,33 @@ export default function KbTemplateGallery() {
   return (
     <div className="mx-auto w-full max-w-full px-4 pb-16 pt-6 sm:px-6 md:px-8">
       <PageHeader
-        title="Template Gallery"
-        description="Industry starter packs — install a ready-made help center skeleton, then edit and publish."
+        title={text.title}
+        description={text.description}
         backHref="/knowledge-base"
         breadcrumbs={[
-          { label: "Support" },
-          { label: "Knowledge Base", href: "/knowledge-base" },
-          { label: "Template Gallery" },
+          { label: nav("Support") },
+          { label: nav("Knowledge Base"), href: "/knowledge-base" },
+          { label: text.title },
         ]}
       />
 
       {isLoading ? (
         <div className="flex items-center justify-center gap-2 py-16 text-sm text-gray-400">
           <Loader2 className="h-4 w-4 animate-spin" />
-          Loading template packs…
+          {text.loading}
         </div>
       ) : isError ? (
         <EmptyState
           icon={LayoutTemplate}
-          title="Couldn't load template packs"
-          description="Something went wrong while fetching the gallery."
-          action={{ label: "Retry", onClick: () => refetch() }}
+          title={text.loadFailedTitle}
+          description={text.loadFailed}
+          action={{ label: text.retry, onClick: () => refetch() }}
         />
       ) : packs.length === 0 ? (
         <EmptyState
           icon={LayoutTemplate}
-          title="No template packs available"
-          description="Starter packs ship with platform releases. Check back after the next update."
+          title={text.emptyTitle}
+          description={text.empty}
         />
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -785,9 +771,9 @@ export default function KbTemplateGallery() {
                 <p className="mt-1 line-clamp-2 text-[12.5px] text-gray-500">{pack.description}</p>
               )}
               <div className="mt-3 flex flex-wrap gap-1.5">
-                <CountBadge icon={Folder} count={pack.counts.categories} label="cat" />
-                <CountBadge icon={Layers} count={pack.counts.sections} label="sec" />
-                <CountBadge icon={FileText} count={pack.counts.articles} label="art" />
+                <CountBadge icon={Folder} label={formatText(text.short.categories, { count: pack.counts.categories })} />
+                <CountBadge icon={Layers} label={formatText(text.short.sections, { count: pack.counts.sections })} />
+                <CountBadge icon={FileText} label={formatText(text.short.articles, { count: pack.counts.articles })} />
               </div>
               <div className="mt-auto flex items-center justify-between pt-4">
                 <span className="inline-flex items-center gap-1 text-[11.5px] text-gray-400">
@@ -802,7 +788,7 @@ export default function KbTemplateGallery() {
                   }}
                   className="rounded-lg bg-[#EEF2FD] px-3 py-1.5 text-[12.5px] font-semibold text-[#3E63D8] transition-colors hover:bg-[#DDE4FC]"
                 >
-                  Install
+                  {text.install}
                 </button>
               </div>
             </div>

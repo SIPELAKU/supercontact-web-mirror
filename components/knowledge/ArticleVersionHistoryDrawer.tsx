@@ -7,6 +7,8 @@ import { cn } from "@/lib/utils";
 import { useKbArticleVersions } from "@/lib/hooks/useKnowledge";
 import { renderMarkdown } from "@/lib/utils/markdown";
 import type { KbArticleVersion } from "@/lib/types/knowledge";
+import { useT } from "@/lib/hooks/useT";
+import { dateLocale, formatText } from "@/lib/utils/language";
 
 interface ArticleVersionHistoryDrawerProps {
   articleId: string;
@@ -14,11 +16,11 @@ interface ArticleVersionHistoryDrawerProps {
   onClose: () => void;
 }
 
-function formatDateTime(iso: string): string {
+function formatDateTime(iso: string, locale: string): string {
   if (!iso) return "-";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "-";
-  return d.toLocaleString(undefined, {
+  return d.toLocaleString(locale, {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -32,6 +34,9 @@ function formatDateTime(iso: string): string {
 export function ArticleVersionHistoryDrawer({ articleId, open, onClose }: ArticleVersionHistoryDrawerProps) {
   const { data: versions = [], isLoading, isError } = useKbArticleVersions(articleId, open);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const { t, language } = useT();
+  const text = t.knowledgeEditor.versions;
+  const locale = dateLocale(language);
 
   // Default the selection to the newest version once the list resolves.
   useEffect(() => {
@@ -61,12 +66,12 @@ export function ArticleVersionHistoryDrawer({ articleId, open, onClose }: Articl
         <div className="flex items-center justify-between border-b border-gray-100 px-5 py-4">
           <div className="flex items-center gap-2">
             <History className="h-5 w-5 text-[#5479EE]" />
-            <h2 className="text-lg font-semibold text-gray-900">Version history</h2>
+            <h2 className="text-lg font-semibold text-gray-900">{text.title}</h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Close version history"
+            aria-label={text.close}
             className="grid h-8 w-8 place-items-center rounded-lg text-gray-500 hover:bg-gray-100"
           >
             <X className="h-4 w-4" />
@@ -79,12 +84,12 @@ export function ArticleVersionHistoryDrawer({ articleId, open, onClose }: Articl
             {isLoading ? (
               <div className="flex items-center justify-center gap-2 py-10 text-sm text-gray-400">
                 <Loader2 className="h-4 w-4 animate-spin" />
-                Loading…
+                {t.knowledge.loading}
               </div>
             ) : isError ? (
-              <p className="px-4 py-10 text-center text-sm text-red-500">Failed to load versions.</p>
+              <p className="px-4 py-10 text-center text-sm text-red-500">{text.loadFailed}</p>
             ) : versions.length === 0 ? (
-              <p className="px-4 py-10 text-center text-sm text-gray-400">No versions yet.</p>
+              <p className="px-4 py-10 text-center text-sm text-gray-400">{text.empty}</p>
             ) : (
               <ul className="py-1">
                 {versions.map((v) => {
@@ -102,12 +107,12 @@ export function ArticleVersionHistoryDrawer({ articleId, open, onClose }: Articl
                         )}
                       >
                         <span className="text-[13px] font-semibold text-gray-800">
-                          Version {v.version_number}
+                          {formatText(text.version, { n: v.version_number })}
                         </span>
-                        <span className="text-[11.5px] text-gray-500">{formatDateTime(v.created_at)}</span>
+                        <span className="text-[11.5px] text-gray-500">{formatDateTime(v.created_at, locale)}</span>
                         {v.edited_by_id && (
                           <span className="truncate text-[11px] text-gray-400">
-                            by {v.edited_by_id.slice(0, 8)}
+                            {formatText(text.by, { name: v.edited_by_id.slice(0, 8) })}
                           </span>
                         )}
                       </button>
@@ -125,7 +130,8 @@ export function ArticleVersionHistoryDrawer({ articleId, open, onClose }: Articl
                 <div className="mb-4 border-b border-gray-100 pb-3">
                   <h3 className="text-xl font-bold text-gray-900">{selected.title}</h3>
                   <p className="mt-1 text-[12px] text-gray-400">
-                    Version {selected.version_number} · {formatDateTime(selected.created_at)}
+                    {formatText(text.version, { n: selected.version_number })} ·{" "}
+                    {formatDateTime(selected.created_at, locale)}
                   </p>
                   {selected.excerpt && (
                     <p className="mt-2 text-sm italic text-gray-500">{selected.excerpt}</p>
@@ -137,7 +143,7 @@ export function ArticleVersionHistoryDrawer({ articleId, open, onClose }: Articl
                 />
               </>
             ) : (
-              <p className="text-sm text-gray-400">Select a version to preview it.</p>
+              <p className="text-sm text-gray-400">{text.select}</p>
             )}
           </div>
         </div>

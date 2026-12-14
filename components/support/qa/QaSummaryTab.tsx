@@ -3,11 +3,14 @@
 import { AlertCircle, Users } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useQaSummary } from "@/lib/hooks/useQa";
+import { useT } from "@/lib/hooks/useT";
 import { PctBadge, ScoreBar } from "./qaShared";
 
 /** Per-agent QA aggregate: review count + average score percentage. */
 export function QaSummaryTab() {
     const { data: rows = [], isLoading, isError, refetch } = useQaSummary();
+    const { t } = useT();
+    const text = t.qa.summary;
 
     if (isLoading) {
         return (
@@ -27,13 +30,13 @@ export function QaSummaryTab() {
         return (
             <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-gray-200 bg-white px-4 py-16 text-center shadow-sm">
                 <AlertCircle className="h-8 w-8 text-red-400" />
-                <p className="text-sm text-gray-600">Failed to load the QA summary.</p>
+                <p className="text-sm text-gray-600">{text.loadFailed}</p>
                 <button
                     type="button"
                     onClick={() => refetch()}
                     className="rounded-lg bg-[#5479EE] px-4 py-2 text-sm font-medium text-white hover:bg-[#3F66E0]"
                 >
-                    Retry
+                    {t.qa.retry}
                 </button>
             </div>
         );
@@ -43,8 +46,8 @@ export function QaSummaryTab() {
         return (
             <EmptyState
                 icon={Users}
-                title="No QA data yet"
-                description="Published reviews aggregate here into a per-agent quality score."
+                title={text.emptyTitle}
+                description={text.emptyDescription}
             />
         );
     }
@@ -54,9 +57,9 @@ export function QaSummaryTab() {
             <table className="w-full min-w-[36rem] text-sm">
                 <thead>
                     <tr className="border-b border-gray-100 text-left text-[11px] font-bold uppercase tracking-wider text-gray-400">
-                        <th className="px-4 py-3">Agent</th>
-                        <th className="px-4 py-3 text-right">Reviews</th>
-                        <th className="w-1/2 px-4 py-3">Average score</th>
+                        <th className="px-4 py-3">{text.agent}</th>
+                        <th className="px-4 py-3 text-right">{text.reviews}</th>
+                        <th className="w-1/2 px-4 py-3">{text.averageScore}</th>
                     </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100">
@@ -65,7 +68,7 @@ export function QaSummaryTab() {
                         return (
                             <tr key={row.agent_id} className="hover:bg-gray-50/60">
                                 <td className="px-4 py-3 font-medium text-gray-900">
-                                    {row.agent_name || "Unknown agent"}
+                                    {row.agent_name || text.unknownAgent}
                                 </td>
                                 <td className="px-4 py-3 text-right tabular-nums text-gray-700">
                                     {row.review_count}

@@ -13,6 +13,8 @@ import Link from "next/link";
 import { CheckCircle2, Loader2 } from "lucide-react";
 import PageHeader from "@/components/ui/page-header";
 import { usePermission } from "@/lib/hooks/usePermission";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 import { useContentGaps } from "@/lib/hooks/useBotPlayground";
 import { articlesFromGaps } from "@/lib/utils/kbPlaceholders";
 import type { KbArticleStatus } from "@/lib/types/knowledge";
@@ -23,13 +25,13 @@ const SHOWN_PER_ARTICLE = 8;
 
 type View = "placeholder" | "article";
 
-const VIEWS: { value: View; label: string }[] = [
-  { value: "placeholder", label: "By placeholder" },
-  { value: "article", label: "By article" },
-];
+// Labels: knowledge.placeholders.views.
+const VIEWS: View[] = ["placeholder", "article"];
 
 export default function KnowledgePlaceholdersClient() {
   const { can } = usePermission();
+  const { t, nav } = useT();
+  const text = t.knowledge.placeholders;
   // Content Gaps is gated on omnichannel:setup, filling on knowledge:publish.
   const allowed = can("omnichannel:setup") && can("knowledge:publish");
   const [view, setView] = useState<View>("placeholder");
@@ -37,47 +39,42 @@ export default function KnowledgePlaceholdersClient() {
   return (
     <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 pb-16">
       <PageHeader
-        title="Fill placeholders"
-        description="Replace the {{…}} left in your articles with real values."
+        title={text.title}
+        description={text.description}
         backHref="/knowledge-base"
         breadcrumbs={[
-          { label: "Support" },
-          { label: "Knowledge Base", href: "/knowledge-base" },
-          { label: "Fill placeholders" },
+          { label: nav("Support") },
+          { label: nav("Knowledge Base"), href: "/knowledge-base" },
+          { label: text.title },
         ]}
       />
 
       {!allowed ? (
         <p className="rounded-xl border border-gray-200 bg-white p-6 text-center text-sm text-gray-500">
-          Filling placeholders needs the Knowledge Base publish and Omnichannel setup permissions.
+          {text.noPermission}
         </p>
       ) : (
         <div className="flex flex-col gap-4">
           <div className="inline-flex w-fit gap-1 rounded-xl border border-gray-200 bg-white p-1">
             {VIEWS.map((v) => (
               <button
-                key={v.value}
+                key={v}
                 type="button"
-                onClick={() => setView(v.value)}
+                onClick={() => setView(v)}
                 className={
-                  view === v.value
+                  view === v
                     ? "rounded-lg bg-blue-50 px-3 py-1.5 text-sm font-semibold text-blue-700"
                     : "rounded-lg px-3 py-1.5 text-sm font-medium text-gray-500 hover:bg-gray-50"
                 }
               >
-                {v.label}
+                {text.views[v]}
               </button>
             ))}
           </div>
 
           {view === "placeholder" ? (
             <KbPlaceholderFillForm
-              intro={
-                <>
-                  Each value is applied to every article that uses that placeholder. Leave a field empty
-                  to keep its placeholder for now. Articles that still contain one cannot be published.
-                </>
-              }
+              intro={text.intro}
             />
           ) : (
             <ArticleGaps />
@@ -92,6 +89,8 @@ export default function KnowledgePlaceholdersClient() {
 function ArticleGaps() {
   const { data: gaps, isLoading } = useContentGaps();
   const articles = articlesFromGaps(gaps);
+  const { t } = useT();
+  const text = t.knowledge.placeholders;
 
   if (isLoading || !gaps) {
     return (
@@ -103,14 +102,19 @@ function ArticleGaps() {
   if (articles.length === 0) {
     return (
       <p className="inline-flex items-center justify-center gap-1.5 py-8 text-center text-sm text-emerald-700">
-        <CheckCircle2 size={16} /> All articles are clean — no placeholders left.
+        <CheckCircle2 size={16} /> {text.allClean}
       </p>
     );
   }
+  const [leftBefore, leftAfter = ""] = (articles.length === 1 ? text.articlesLeft.one : text.articlesLeft.other).split(
+    "{count}"
+  );
   return (
     <>
       <p className="text-sm text-gray-700">
-        <strong>{articles.length}</strong> article{articles.length === 1 ? "" : "s"} still contain placeholders.
+        {leftBefore}
+        <strong>{articles.length}</strong>
+        {leftAfter}
       </p>
       <ul className="flex flex-col divide-y divide-gray-100 rounded-xl border border-gray-200 bg-white">
         {articles.map((a) => (
@@ -124,7 +128,7 @@ function ArticleGaps() {
                 href={`/knowledge-base/articles/${a.id}`}
                 className="shrink-0 text-xs font-medium text-blue-600 hover:underline"
               >
-                Edit
+                {text.edit}
               </Link>
             </div>
             <p className="text-xs text-gray-500">
@@ -133,7 +137,7 @@ function ArticleGaps() {
                 .map((p) => `{{${p}}}`)
                 .join(", ")}
               {a.placeholders.length > SHOWN_PER_ARTICLE &&
-                ` +${a.placeholders.length - SHOWN_PER_ARTICLE} more`}
+                ` ${formatText(text.more, { count: a.placeholders.length - SHOWN_PER_ARTICLE })}`}
             </p>
           </li>
         ))}

@@ -1,15 +1,20 @@
 "use client";
 
 // Shared bits for the QA review surface (Phase 8D): status pill, score bar,
-// pct tone mapping, and the reviewed-agent picker (reuses the same
-// /tickets/assignable-agents source the participants panel uses).
+// pct tone mapping, the score check of both review dialogs, and the
+// reviewed-agent picker (reuses the same /tickets/assignable-agents source the
+// participants panel uses).
 
 import { useState } from "react";
 import { AppAutocomplete } from "@/components/ui/app-autocomplete";
 import { useAssignableAgents } from "@/lib/hooks/useTickets";
 import { useDebounce } from "@/lib/hooks/useDebounce";
 import { cn } from "@/lib/utils";
-import type { QaReviewStatus } from "@/lib/api/qa";
+import { useT } from "@/lib/hooks/useT";
+import { notify } from "@/lib/notifications";
+import { formatText } from "@/lib/utils/language";
+import type { Dictionary } from "@/lib/constants/i18n/en";
+import type { QaCriterion, QaReviewStatus } from "@/lib/api/qa";
 
 // ---------------------------------------------------------------------------
 // Score helpers
@@ -50,29 +55,61 @@ export function PctBadge({ value }: { value: number }) {
     );
 }
 
-const STATUS_META: Record<QaReviewStatus, { label: string; pill: string }> = {
-    draft: { label: "Draft", pill: "bg-gray-100 text-gray-600" },
-    published: { label: "Published", pill: "bg-emerald-50 text-emerald-700" },
+// Labels: qa.statuses.
+const STATUS_PILL: Record<QaReviewStatus, string> = {
+    draft: "bg-gray-100 text-gray-600",
+    published: "bg-emerald-50 text-emerald-700",
 };
 
 export function ReviewStatusPill({ status }: { status: QaReviewStatus }) {
-    const meta = STATUS_META[status] ?? STATUS_META.draft;
+    const { t } = useT();
+    const known = Object.prototype.hasOwnProperty.call(STATUS_PILL, status) ? status : "draft";
     return (
         <span
             className={cn(
                 "inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold",
-                meta.pill
+                STATUS_PILL[known]
             )}
         >
-            {meta.label}
+            {t.qa.statuses[known]}
         </span>
     );
 }
 
-export const SUBJECT_TYPE_LABEL: Record<string, string> = {
-    ticket: "Ticket",
-    conversation: "Conversation",
-};
+// ---------------------------------------------------------------------------
+// Scores
+// ---------------------------------------------------------------------------
+/** The typed scores as numbers, or null after a warning toast. Draft: any
+ *  subset of criteria may be scored. Publish (requireAll): all must be. */
+export function collectQaScores(
+    criteria: QaCriterion[],
+    scores: Record<string, string>,
+    requireAll: boolean,
+    text: Dictionary["qa"]["toasts"],
+): Record<string, number> | null {
+    const out: Record<string, number> = {};
+    for (const c of criteria) {
+        const raw = scores[c.key];
+        if (raw === undefined || raw === "") {
+            if (requireAll) {
+                notify.warning(text.validationTitle, {
+                    description: formatText(text.scoreAll, { label: c.label }),
+                });
+                return null;
+            }
+            continue;
+        }
+        const value = Number(raw);
+        if (!Number.isFinite(value) || value < 0 || value > c.max_points) {
+            notify.warning(text.validationTitle, {
+                description: formatText(text.outOfRange, { label: c.label, max: c.max_points }),
+            });
+            return null;
+        }
+        out[c.key] = value;
+    }
+    return out;
+}
 
 // ---------------------------------------------------------------------------
 // Agent picker
@@ -93,7 +130,7 @@ interface AutocompleteOption {
 export function QaAgentPicker({
     value,
     onChange,
-    placeholder = "Select an agent",
+    placeholder,
     disabled,
 }: {
     value: QaAgentOption | null;
@@ -101,6 +138,7 @@ export function QaAgentPicker({
     placeholder?: string;
     disabled?: boolean;
 }) {
+    const { t } = useT();
     const [query, setQuery] = useState("");
     const search = useDebounce(query, 300);
     const { data: agentData, isFetching } = useAssignableAgents(search);
@@ -115,7 +153,7 @@ export function QaAgentPicker({
         <AppAutocomplete
             isBgWhite
             options={options}
-            placeholder={placeholder}
+            placeholder={placeholder ?? t.qa.selectAgent}
             value={currentValue}
             onChange={(_e: unknown, newValue: unknown) => {
                 const opt = newValue as AutocompleteOption | null;

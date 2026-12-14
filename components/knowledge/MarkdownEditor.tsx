@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Eye, Pencil } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { renderMarkdown } from "@/lib/utils/markdown";
+import { useT } from "@/lib/hooks/useT";
 
 interface MarkdownEditorProps {
   value: string;
@@ -26,6 +27,8 @@ export function MarkdownEditor({
   minHeightClassName = "min-h-[420px]",
 }: MarkdownEditorProps) {
   const [tab, setTab] = useState<"write" | "preview">("write");
+  const { t } = useT();
+  const text = t.knowledgeEditor.markdown;
 
   return (
     <div className="rounded-xl border border-gray-200 bg-white">
@@ -39,7 +42,7 @@ export function MarkdownEditor({
           )}
         >
           <Pencil className="h-3.5 w-3.5" />
-          Write
+          {text.write}
         </button>
         <button
           type="button"
@@ -50,9 +53,9 @@ export function MarkdownEditor({
           )}
         >
           <Eye className="h-3.5 w-3.5" />
-          Preview
+          {text.preview}
         </button>
-        <span className="ml-auto pr-2 text-[11px] text-gray-400">Markdown supported</span>
+        <span className="ml-auto pr-2 text-[11px] text-gray-400">{text.supported}</span>
       </div>
 
       {tab === "write" ? (
@@ -60,7 +63,7 @@ export function MarkdownEditor({
           value={value}
           onChange={(e) => onChange(e.target.value)}
           disabled={disabled}
-          placeholder={placeholder ?? "Write the article body in Markdown…"}
+          placeholder={placeholder ?? text.placeholder}
           className={cn(
             "w-full resize-y bg-transparent px-4 py-3 font-mono text-[13.5px] leading-relaxed text-gray-800 outline-none placeholder:text-gray-400 disabled:cursor-not-allowed disabled:opacity-60",
             minHeightClassName
@@ -74,7 +77,7 @@ export function MarkdownEditor({
               dangerouslySetInnerHTML={{ __html: renderMarkdown(value) }}
             />
           ) : (
-            <p className="text-sm text-gray-400">Nothing to preview yet.</p>
+            <p className="text-sm text-gray-400">{text.empty}</p>
           )}
         </div>
       )}

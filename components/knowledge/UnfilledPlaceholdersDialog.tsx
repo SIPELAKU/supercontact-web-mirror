@@ -11,6 +11,8 @@ import Link from "next/link";
 import { AppButton } from "@/components/ui/app-button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { ArticleWithPlaceholders } from "@/lib/utils/kbPlaceholders";
+import { useT } from "@/lib/hooks/useT";
+import { formatText, pluralText } from "@/lib/utils/language";
 
 const SHOWN_PER_ARTICLE = 6;
 
@@ -26,20 +28,22 @@ export function UnfilledPlaceholdersDialog({
    *  is already on, and the advice is to fix the Body right here. */
   inEditor?: boolean;
 }) {
+  const { t, language } = useT();
+  const text = t.knowledge.unfilled;
+  const [bodyBefore, bodyAfter = ""] = formatText(text.body, {
+    subject: pluralText(text.subject, articles.length, language),
+  }).split("{example}");
   return (
     <Dialog open={articles.length > 0} onOpenChange={(next) => (next ? undefined : onClose())} maxWidth="sm">
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Artikel belum bisa diterbitkan</DialogTitle>
+          <DialogTitle>{text.title}</DialogTitle>
         </DialogHeader>
         <div className="flex flex-col gap-3 text-sm text-gray-700">
           <p>
-            {articles.length === 1 ? "Artikel ini" : `${articles.length} artikel ini`} masih berisi isian
-            kosong seperti <code className="rounded bg-gray-100 px-1">{"{{ALAMAT_PUSAT}}"}</code>. Answer bot
-            akan membacakannya apa adanya ke pengunjung, jadi tidak ada yang diterbitkan.{" "}
-            {inEditor
-              ? "Ganti tandanya di Body dengan isi sebenarnya, Save, lalu Publish lagi."
-              : "Isi dulu setiap artikel (Edit, ganti tandanya, Save), lalu terbitkan lagi."}
+            {bodyBefore}
+            <code className="rounded bg-gray-100 px-1">{"{{ALAMAT_PUSAT}}"}</code>
+            {bodyAfter} {inEditor ? text.fixInEditor : text.fixInList}
           </p>
           <ul className="flex max-h-72 flex-col divide-y divide-gray-100 overflow-y-auto rounded-lg border border-gray-200">
             {articles.map((a) => (
@@ -51,7 +55,7 @@ export function UnfilledPlaceholdersDialog({
                       href={`/knowledge-base/articles/${a.id}`}
                       className="shrink-0 text-xs font-medium text-blue-600 hover:underline"
                     >
-                      Edit
+                      {text.edit}
                     </Link>
                   )}
                 </div>
@@ -61,7 +65,7 @@ export function UnfilledPlaceholdersDialog({
                     .map((p) => `{{${p}}}`)
                     .join(", ")}
                   {a.placeholders.length > SHOWN_PER_ARTICLE &&
-                    ` +${a.placeholders.length - SHOWN_PER_ARTICLE} lainnya`}
+                    ` ${formatText(text.more, { count: a.placeholders.length - SHOWN_PER_ARTICLE })}`}
                 </p>
               </li>
             ))}
@@ -69,7 +73,7 @@ export function UnfilledPlaceholdersDialog({
         </div>
         <DialogFooter>
           <AppButton variantStyle="primary" onClick={onClose}>
-            Tutup
+            {text.close}
           </AppButton>
         </DialogFooter>
       </DialogContent>

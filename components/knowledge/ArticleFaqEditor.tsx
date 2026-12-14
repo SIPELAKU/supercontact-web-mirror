@@ -16,6 +16,8 @@ import {
   newFaqRow,
   type FaqRow,
 } from "@/lib/utils/kbFaq";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 // "Questions & answers" on a KB article: as many rows as needed, each a
 // question with its answer. AI can suggest questions from the article and
@@ -23,11 +25,6 @@ import {
 
 const AI_BUTTON =
   "inline-flex items-center gap-1.5 rounded-lg border border-[#5479EE]/30 bg-[#5479EE]/5 px-2.5 py-1 text-[12px] font-semibold text-[#3E63D8] hover:bg-[#5479EE]/10 disabled:cursor-not-allowed disabled:opacity-60";
-
-const notifyAiUnavailable = () =>
-  notify.error("AI not available", {
-    description: "This workspace doesn't have an AI provider configured yet.",
-  });
 
 interface ArticleFaqEditorProps {
   rows: FaqRow[];
@@ -47,6 +44,11 @@ export function ArticleFaqEditor({ rows, setRows, errors, required, readOnly, so
   const { confirm, confirmationPopup } = useConfirmationPopup();
   // Rows whose answer is being written, so only those buttons spin.
   const [answering, setAnswering] = useState<Set<string>>(new Set());
+  const { t } = useT();
+  const text = t.knowledgeEditor.faq;
+  const errorTitle = t.knowledgeEditor.toasts.errorTitle;
+  const notifyAiUnavailable = () =>
+    notify.error(t.knowledgeEditor.ai.unavailableTitle, { description: t.knowledgeEditor.ai.unavailable });
 
   const hasSource = !!source.title.trim() && !!source.body.trim();
   const updateRow = (key: string, patch: Partial<FaqRow>) =>
@@ -72,15 +74,13 @@ export function ArticleFaqEditor({ rows, setRows, errors, required, readOnly, so
       // React runs a state updater later, so count on the rows as they are now;
       // the updater re-applies on the latest rows in case one was typed meanwhile.
       if (appendFaqQuestions(rows, questions).added === 0) {
-        notify.info("No new questions", { description: "The AI only suggested questions this article already has." });
+        notify.info(text.noNewTitle, { description: text.noNew });
         return;
       }
       setRows((prev) => appendFaqQuestions(prev, questions).rows);
-      notify.success("Questions added", {
-        description: "Review them, add the answers, then Save the article.",
-      });
+      notify.success(text.addedTitle, { description: text.added });
     } catch (err) {
-      notify.error("Error", { description: getErrorMessage(err, "Failed to generate questions") });
+      notify.error(errorTitle, { description: getErrorMessage(err, text.questionsFailed) });
     }
   };
 
@@ -91,14 +91,12 @@ export function ArticleFaqEditor({ rows, setRows, errors, required, readOnly, so
       if (!result.available) return notifyAiUnavailable();
       const answer = (result.answer ?? "").trim();
       if (!answer || result.reason === "not_in_article") {
-        notify.warning("Not in this article", {
-          description: "The article doesn't cover this question yet. Add it to the Body, or write the answer yourself.",
-        });
+        notify.warning(text.notInArticleTitle, { description: text.notInArticle });
         return;
       }
       updateRow(row.key, { answer: answer.slice(0, FAQ_ANSWER_MAX) });
     } catch (err) {
-      notify.error("Error", { description: getErrorMessage(err, "Failed to generate an answer") });
+      notify.error(errorTitle, { description: getErrorMessage(err, text.answerFailed) });
     } finally {
       setAnswering((prev) => {
         const next = new Set(prev);
@@ -112,9 +110,9 @@ export function ArticleFaqEditor({ rows, setRows, errors, required, readOnly, so
     if (!row.answer.trim()) return void writeAnswer(row);
     confirm({
       variant: "warning",
-      title: "Replace this answer?",
-      description: "The AI will write a new answer from the article in place of the one you have.",
-      confirmText: "Replace",
+      title: text.replaceTitle,
+      description: text.replaceDescription,
+      confirmText: text.replace,
       onConfirm: () => void writeAnswer(row),
     });
   };
@@ -123,11 +121,11 @@ export function ArticleFaqEditor({ rows, setRows, errors, required, readOnly, so
     <div>
       <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
         <label className="block text-sm font-medium text-gray-600">
-          Questions &amp; answers{" "}
+          {text.label}{" "}
           {required ? (
             <span className="text-red-500">*</span>
           ) : (
-            <span className="font-normal text-gray-400">(optional)</span>
+            <span className="font-normal text-gray-400">{text.optional}</span>
           )}
         </label>
         {!readOnly && (
@@ -135,7 +133,7 @@ export function ArticleFaqEditor({ rows, setRows, errors, required, readOnly, so
             type="button"
             onClick={generateQuestions}
             disabled={!hasSource || questionsMutation.isPending || rows.length >= FAQ_MAX_ITEMS}
-            title={hasSource ? undefined : "Fill in Title and Body first"}
+            title={hasSource ? undefined : text.needSource}
             className={AI_BUTTON}
           >
             {questionsMutation.isPending ? (
@@ -143,14 +141,13 @@ export function ArticleFaqEditor({ rows, setRows, errors, required, readOnly, so
             ) : (
               <Sparkles className="h-3.5 w-3.5" />
             )}
-            Generate questions with AI
+            {text.generateQuestions}
           </button>
         )}
       </div>
       <p className="mb-2 text-[12px] text-gray-500">
-        Questions visitors often ask about this article, with their answers. They appear as buttons on the
-        widget&apos;s product card in this order, and a click sends the answer as written here.
-        {required && " At least one is needed because this article has page URLs."}
+        {text.hint}
+        {required && text.requiredHint}
       </p>
 
       <div className="space-y-2">
@@ -160,14 +157,16 @@ export function ArticleFaqEditor({ rows, setRows, errors, required, readOnly, so
           return (
             <div key={row.key} className="space-y-2 rounded-xl border border-gray-200 bg-white p-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[12px] font-semibold text-gray-500">Question {index + 1}</span>
+                <span className="text-[12px] font-semibold text-gray-500">
+                  {formatText(text.question, { n: index + 1 })}
+                </span>
                 {!readOnly && (
                   <div className="flex items-center gap-1 text-gray-400">
                     <button
                       type="button"
                       onClick={() => move(index, -1)}
                       disabled={index === 0}
-                      aria-label="Move up"
+                      aria-label={text.moveUp}
                       className="rounded p-1 hover:bg-gray-100 hover:text-gray-600 disabled:opacity-30"
                     >
                       <ChevronUp className="h-3.5 w-3.5" />
@@ -176,7 +175,7 @@ export function ArticleFaqEditor({ rows, setRows, errors, required, readOnly, so
                       type="button"
                       onClick={() => move(index, 1)}
                       disabled={index === rows.length - 1}
-                      aria-label="Move down"
+                      aria-label={text.moveDown}
                       className="rounded p-1 hover:bg-gray-100 hover:text-gray-600 disabled:opacity-30"
                     >
                       <ChevronDown className="h-3.5 w-3.5" />
@@ -184,7 +183,7 @@ export function ArticleFaqEditor({ rows, setRows, errors, required, readOnly, so
                     <button
                       type="button"
                       onClick={() => setRows((prev) => prev.filter((r) => r.key !== row.key))}
-                      aria-label={`Delete question ${index + 1}`}
+                      aria-label={formatText(text.deleteQuestion, { n: index + 1 })}
                       className="rounded p-1 hover:bg-red-50 hover:text-red-500"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -198,13 +197,13 @@ export function ArticleFaqEditor({ rows, setRows, errors, required, readOnly, so
                 onChange={(e) => updateRow(row.key, { question: e.target.value })}
                 disabled={readOnly}
                 maxLength={FAQ_QUESTION_MAX}
-                placeholder="e.g. How much does it cost?"
-                aria-label={`Question ${index + 1}`}
+                placeholder={text.questionPlaceholder}
+                aria-label={formatText(text.question, { n: index + 1 })}
                 className={`w-full rounded-lg border bg-white px-3 py-2 text-sm outline-none focus:border-[#5479EE] disabled:cursor-not-allowed disabled:opacity-60 ${
                   error === "question" ? "border-red-300" : "border-gray-200"
                 }`}
               />
-              {error === "question" && <p className="text-[12px] text-red-600">Add the question for this answer.</p>}
+              {error === "question" && <p className="text-[12px] text-red-600">{text.missingQuestion}</p>}
 
               <textarea
                 value={row.answer}
@@ -212,13 +211,13 @@ export function ArticleFaqEditor({ rows, setRows, errors, required, readOnly, so
                 disabled={readOnly || busy}
                 maxLength={FAQ_ANSWER_MAX}
                 rows={2}
-                placeholder="The answer the bot sends when a visitor picks this question."
-                aria-label={`Answer ${index + 1}`}
+                placeholder={text.answerPlaceholder}
+                aria-label={formatText(text.answer, { n: index + 1 })}
                 className={`w-full resize-y rounded-lg border bg-white px-3 py-2 text-sm outline-none focus:border-[#5479EE] disabled:cursor-not-allowed disabled:opacity-60 ${
                   error === "answer" ? "border-red-300" : "border-gray-200"
                 }`}
               />
-              {error === "answer" && <p className="text-[12px] text-red-600">Add the answer to this question.</p>}
+              {error === "answer" && <p className="text-[12px] text-red-600">{text.missingAnswer}</p>}
 
               {!readOnly && (
                 <button
@@ -226,12 +225,12 @@ export function ArticleFaqEditor({ rows, setRows, errors, required, readOnly, so
                   onClick={() => askToWriteAnswer(row)}
                   disabled={!hasSource || !row.question.trim() || busy}
                   title={
-                    !hasSource ? "Fill in Title and Body first" : !row.question.trim() ? "Write the question first" : undefined
+                    !hasSource ? text.needSource : !row.question.trim() ? text.needQuestion : undefined
                   }
                   className={AI_BUTTON}
                 >
                   {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5" />}
-                  Generate answer with AI
+                  {text.generateAnswer}
                 </button>
               )}
             </div>
@@ -247,7 +246,7 @@ export function ArticleFaqEditor({ rows, setRows, errors, required, readOnly, so
           className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-gray-300 py-2 text-[13px] font-semibold text-gray-500 hover:border-[#5479EE] hover:text-[#3E63D8] disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Plus className="h-3.5 w-3.5" />
-          {rows.length >= FAQ_MAX_ITEMS ? `Up to ${FAQ_MAX_ITEMS} questions` : "Add question"}
+          {rows.length >= FAQ_MAX_ITEMS ? formatText(text.max, { max: FAQ_MAX_ITEMS }) : text.add}
         </button>
       )}
       {confirmationPopup}

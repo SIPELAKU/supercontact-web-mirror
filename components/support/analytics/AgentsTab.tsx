@@ -17,29 +17,33 @@ import {
 import { Star } from "lucide-react";
 import { useAgentsPerformance } from "@/lib/hooks/useSupportAnalytics";
 import { AgentPerformanceItem, SupportAnalyticsParams } from "@/lib/api/support-analytics";
+import { useT } from "@/lib/hooks/useT";
+import { en } from "@/lib/constants/i18n/en";
 import { DASH, formatMinutes } from "./shared";
 
 type SortKey = Exclude<keyof AgentPerformanceItem, "agent_id">;
 type SortDir = "asc" | "desc";
 
+// The sortable columns; labels: supportAnalytics.agents.columns.
+type ColumnKey = keyof typeof en.supportAnalytics.agents.columns;
+
 interface ColumnDef {
-    key: SortKey;
-    label: string;
+    key: ColumnKey;
     align: "left" | "right";
 }
 
 const COLUMNS: ColumnDef[] = [
-    { key: "agent_name", label: "Agent", align: "left" },
-    { key: "tickets_total", label: "Tickets", align: "right" },
-    { key: "tickets_resolved", label: "Resolved", align: "right" },
-    { key: "avg_resolution_minutes", label: "Avg Resolution", align: "right" },
-    { key: "avg_ticket_frt_minutes", label: "Ticket FRT", align: "right" },
-    { key: "tickets_reopened", label: "Reopens", align: "right" },
-    { key: "conversations_total", label: "Convos", align: "right" },
-    { key: "conversations_closed", label: "Convos Closed", align: "right" },
-    { key: "avg_conversation_frt_minutes", label: "Convo FRT", align: "right" },
-    { key: "csat_avg", label: "CSAT", align: "right" },
-    { key: "qa_avg_pct", label: "QA Score", align: "right" },
+    { key: "agent_name", align: "left" },
+    { key: "tickets_total", align: "right" },
+    { key: "tickets_resolved", align: "right" },
+    { key: "avg_resolution_minutes", align: "right" },
+    { key: "avg_ticket_frt_minutes", align: "right" },
+    { key: "tickets_reopened", align: "right" },
+    { key: "conversations_total", align: "right" },
+    { key: "conversations_closed", align: "right" },
+    { key: "avg_conversation_frt_minutes", align: "right" },
+    { key: "csat_avg", align: "right" },
+    { key: "qa_avg_pct", align: "right" },
 ];
 
 // Nulls always sort last regardless of direction, so "no data" agents
@@ -62,9 +66,6 @@ function num(value: number | null | undefined): React.ReactNode {
     return value === null || value === undefined ? DASH : value;
 }
 
-function mins(value: number | null | undefined): React.ReactNode {
-    return formatMinutes(value) ?? DASH;
-}
 
 function qaBarColor(pct: number): string {
     return pct >= 90 ? "#16a34a" : pct >= 70 ? "#ea580c" : "#dc2626";
@@ -72,6 +73,10 @@ function qaBarColor(pct: number): string {
 
 export function AgentsTab({ params }: { params: SupportAnalyticsParams }) {
     const { data, isLoading } = useAgentsPerformance(params);
+    const { t } = useT();
+    const text = t.supportAnalytics.agents;
+    const mins = (value: number | null | undefined): React.ReactNode =>
+        formatMinutes(value, t.supportAnalytics.duration) ?? DASH;
     const [sortKey, setSortKey] = useState<SortKey>("tickets_total");
     const [sortDir, setSortDir] = useState<SortDir>("desc");
 
@@ -93,7 +98,7 @@ export function AgentsTab({ params }: { params: SupportAnalyticsParams }) {
     return (
         <Paper sx={{ borderRadius: "12px", boxShadow: "0px 4px 20px rgba(0, 0, 0, 0.05)", overflow: "hidden" }}>
             <Typography variant="subtitle1" sx={{ fontWeight: 600, px: 3, pt: 3, pb: 1 }}>
-                Agent Performance
+                {text.title}
             </Typography>
             <TableContainer sx={{ overflowX: "auto" }}>
                 <Table size="small" sx={{ minWidth: 980 }}>
@@ -110,7 +115,7 @@ export function AgentsTab({ params }: { params: SupportAnalyticsParams }) {
                                         direction={sortKey === col.key ? sortDir : "desc"}
                                         onClick={() => handleSort(col.key)}
                                     >
-                                        {col.label}
+                                        {text.columns[col.key]}
                                     </TableSortLabel>
                                 </TableCell>
                             ))}
@@ -127,7 +132,7 @@ export function AgentsTab({ params }: { params: SupportAnalyticsParams }) {
                             <TableRow>
                                 <TableCell colSpan={COLUMNS.length} align="center" sx={{ py: 6 }}>
                                     <Typography variant="body2" sx={{ color: "text.disabled" }}>
-                                        No agent activity for this period
+                                        {text.empty}
                                     </Typography>
                                 </TableCell>
                             </TableRow>

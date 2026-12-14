@@ -8,19 +8,18 @@ import { cn } from "@/lib/utils";
 import { useQaReviews } from "@/lib/hooks/useQa";
 import type { QaReviewListItem, QaSubjectType } from "@/lib/api/qa";
 import { QaReviewDetailDialog } from "./QaReviewDetailDialog";
-import { PctBadge, QaAgentPicker, ReviewStatusPill, SUBJECT_TYPE_LABEL, pct, type QaAgentOption } from "./qaShared";
+import { useT } from "@/lib/hooks/useT";
+import { dateLocale, formatText, pluralText, valueLabel } from "@/lib/utils/language";
+import { PctBadge, QaAgentPicker, ReviewStatusPill, pct, type QaAgentOption } from "./qaShared";
 
 const PAGE_SIZE = 20;
 
-const SUBJECT_FILTER_OPTIONS: { value: string; label: string }[] = [
-    { value: "", label: "All subjects" },
-    { value: "ticket", label: "Tickets" },
-    { value: "conversation", label: "Conversations" },
-];
 
 /** Paginated review list with agent + subject-type filters. A row opens the
  *  review detail dialog (editable while draft for support:qa:review holders). */
 export function QaReviewsTab() {
+    const { t, language } = useT();
+    const text = t.qa.list;
     const [agent, setAgent] = useState<QaAgentOption | null>(null);
     const [subjectType, setSubjectType] = useState<string>("");
     const [page, setPage] = useState(0);
@@ -53,7 +52,7 @@ export function QaReviewsTab() {
                                 setAgent(next);
                                 setPage(0);
                             }}
-                            placeholder="Filter by agent"
+                            placeholder={text.filterAgent}
                         />
                     </div>
                     <div className="w-full sm:w-48">
@@ -61,7 +60,11 @@ export function QaReviewsTab() {
                             isBgWhite
                             fullWidth
                             value={subjectType}
-                            options={SUBJECT_FILTER_OPTIONS}
+                            options={[
+                                { value: "", label: text.subjects.all },
+                                { value: "ticket", label: text.subjects.ticket },
+                                { value: "conversation", label: text.subjects.conversation },
+                            ]}
                             onChange={(e) => {
                                 setSubjectType(e.target.value as string);
                                 setPage(0);
@@ -86,20 +89,20 @@ export function QaReviewsTab() {
                 ) : isError ? (
                     <div className="flex flex-col items-center justify-center gap-3 px-4 py-16 text-center">
                         <AlertCircle className="h-8 w-8 text-red-400" />
-                        <p className="text-sm text-gray-600">Failed to load QA reviews.</p>
+                        <p className="text-sm text-gray-600">{text.loadFailed}</p>
                         <button
                             type="button"
                             onClick={() => refetch()}
                             className="rounded-lg bg-[#5479EE] px-4 py-2 text-sm font-medium text-white hover:bg-[#3F66E0]"
                         >
-                            Retry
+                            {t.qa.retry}
                         </button>
                     </div>
                 ) : items.length === 0 ? (
                     <EmptyState
                         icon={ClipboardCheck}
-                        title="No reviews found"
-                        description="Try clearing filters, or create the first review with the New review button."
+                        title={text.emptyTitle}
+                        description={text.emptyDescription}
                         className="border-0"
                     />
                 ) : (
@@ -115,7 +118,7 @@ export function QaReviewsTab() {
             {!isLoading && !isError && total > 0 && (
                 <div className="flex items-center justify-between text-sm text-gray-600">
                     <span>
-                        {total} review{total === 1 ? "" : "s"} · Page {page + 1} of {totalPages}
+                        {pluralText(text.pageInfo, total, dateLocale(language), { page: page + 1, pages: totalPages })}
                     </span>
                     <div className="flex items-center gap-2">
                         <button
@@ -124,7 +127,7 @@ export function QaReviewsTab() {
                             disabled={page === 0}
                             className="rounded-lg border border-gray-200 px-3 py-1.5 font-medium disabled:cursor-not-allowed disabled:opacity-40 enabled:hover:bg-gray-50"
                         >
-                            Previous
+                            {text.previous}
                         </button>
                         <button
                             type="button"
@@ -132,7 +135,7 @@ export function QaReviewsTab() {
                             disabled={page + 1 >= totalPages}
                             className="rounded-lg border border-gray-200 px-3 py-1.5 font-medium disabled:cursor-not-allowed disabled:opacity-40 enabled:hover:bg-gray-50"
                         >
-                            Next
+                            {text.next}
                         </button>
                     </div>
                 </div>
@@ -144,6 +147,7 @@ export function QaReviewsTab() {
 }
 
 function ReviewRow({ item, onOpen }: { item: QaReviewListItem; onOpen: () => void }) {
+    const { t, language } = useT();
     const scorePct = pct(item.total_score, item.max_score);
     return (
         <button
@@ -157,11 +161,14 @@ function ReviewRow({ item, onOpen }: { item: QaReviewListItem; onOpen: () => voi
                         {item.scorecard_name}
                     </span>
                     <span className="shrink-0 rounded-full bg-gray-100 px-2 py-0.5 text-[10.5px] font-semibold text-gray-500">
-                        {SUBJECT_TYPE_LABEL[item.subject_type] || item.subject_type}
+                        {valueLabel(t.qa.subjectTypes, item.subject_type)}
                     </span>
                 </div>
                 <p className="mt-0.5 truncate text-xs text-gray-400">
-                    Agent: {item.reviewed_agent_name || "—"} · Reviewer: {item.reviewer_name || "—"}
+                    {formatText(t.qa.list.byline, {
+                        agent: item.reviewed_agent_name || "—",
+                        reviewer: item.reviewer_name || "—",
+                    })}
                 </p>
             </div>
             <div className="flex shrink-0 items-center gap-2">
@@ -171,7 +178,7 @@ function ReviewRow({ item, onOpen }: { item: QaReviewListItem; onOpen: () => voi
                 <PctBadge value={scorePct} />
                 <ReviewStatusPill status={item.status} />
                 <span className="w-20 text-right text-xs text-gray-400">
-                    {item.created_at ? new Date(item.created_at).toLocaleDateString() : ""}
+                    {item.created_at ? new Date(item.created_at).toLocaleDateString(dateLocale(language)) : ""}
                 </span>
             </div>
         </button>

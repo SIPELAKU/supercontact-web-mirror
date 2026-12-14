@@ -22,6 +22,8 @@ import {
   getSlaChipState,
   getInitials,
 } from "./workspaceHelpers";
+import { useT } from "@/lib/hooks/useT";
+import { dateLocale, formatText, pluralText, valueLabel } from "@/lib/utils/language";
 
 const CHANNEL_ICON: Record<ChannelType, React.ElementType> = {
   whatsapp: MessageCircle,
@@ -96,32 +98,10 @@ function FilterChip({
   );
 }
 
-const STATUS_OPTIONS: FilterOption[] = [
-  { value: "all", label: "Any status" },
-  { value: "open", label: "Open" },
-  { value: "snoozed", label: "Snoozed" },
-  { value: "solved", label: "Solved" },
-  { value: "closed", label: "Closed" },
-  { value: "archived", label: "Archived" },
-];
-
-const PRIORITY_OPTIONS: FilterOption[] = [
-  { value: "all", label: "Any priority" },
-  { value: "urgent", label: "Urgent" },
-  { value: "high", label: "High" },
-  { value: "normal", label: "Normal" },
-  { value: "low", label: "Low" },
-];
-
-const CHANNEL_OPTIONS: FilterOption[] = [
-  { value: "all", label: "Any channel" },
-  { value: "web_widget", label: "Web widget" },
-  { value: "whatsapp", label: "WhatsApp" },
-  { value: "email", label: "Email" },
-  { value: "sms", label: "SMS" },
-  { value: "messenger", label: "Messenger" },
-  { value: "instagram", label: "Instagram" },
-];
+// "Any …" first, then every value of the dictionary map in its order.
+function filterOptions(anyLabel: string, labels: Record<string, string>): FilterOption[] {
+  return [{ value: "all", label: anyLabel }, ...Object.entries(labels).map(([value, label]) => ({ value, label }))];
+}
 
 interface ConversationQueueListProps {
   viewLabel: string;
@@ -158,6 +138,8 @@ export function ConversationQueueList({
   channelFilter,
   onChannelChange,
 }: ConversationQueueListProps) {
+  const { t } = useT();
+  const text = t.workspace;
   // Local, debounced search input so keystrokes don't refire the query on
   // every character (committed upward after 350ms).
   const [searchInput, setSearchInput] = useState(search);
@@ -187,7 +169,7 @@ export function ConversationQueueList({
         <div className="flex items-center justify-between">
           <h2 className="truncate text-[15px] font-bold text-gray-900">{viewLabel}</h2>
           <span className="shrink-0 text-xs font-semibold text-gray-500">
-            {isLoading ? "…" : `${total} ${total === 1 ? "conversation" : "conversations"}`}
+            {isLoading ? "…" : pluralText(text.queue.count, total)}
           </span>
         </div>
 
@@ -197,8 +179,8 @@ export function ConversationQueueList({
           <input
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="Search conversations…"
-            aria-label="Search conversations"
+            placeholder={text.queue.search}
+            aria-label={text.queue.searchLabel}
             className="w-full bg-transparent text-[13px] text-gray-800 outline-none placeholder:text-gray-400"
           />
         </label>
@@ -206,34 +188,34 @@ export function ConversationQueueList({
         {/* Filter chips */}
         <div className="mt-2 flex flex-wrap gap-1.5">
           <FilterChip
-            label="Status"
+            label={text.queue.filters.status}
             value={statusFilter}
-            options={STATUS_OPTIONS}
+            options={filterOptions(text.queue.anyStatus, text.statuses)}
             onChange={(v) => onStatusChange(v as StatusValue)}
           />
           <FilterChip
-            label="Priority"
+            label={text.queue.filters.priority}
             value={priorityFilter}
-            options={PRIORITY_OPTIONS}
+            options={filterOptions(text.queue.anyPriority, text.priorities)}
             onChange={(v) => onPriorityChange(v as PriorityValue)}
           />
           <FilterChip
-            label="Channel"
+            label={text.queue.filters.channel}
             value={channelFilter}
-            options={CHANNEL_OPTIONS}
+            options={filterOptions(text.queue.anyChannel, text.channels)}
             onChange={(v) => onChannelChange(v as ChannelValue)}
           />
         </div>
       </div>
 
       {/* Rows */}
-      <div className="flex-1 overflow-y-auto" role="list" aria-label="Conversation queue">
+      <div className="flex-1 overflow-y-auto" role="list" aria-label={text.queue.listLabel}>
         {isError ? (
           <div className="p-4">
             <EmptyState
               icon={Inbox}
-              title="Couldn't load conversations"
-              description="Something went wrong fetching the queue. It will retry automatically."
+              title={text.queue.errorTitle}
+              description={text.queue.errorDescription}
             />
           </div>
         ) : isLoading && items.length === 0 ? (
@@ -242,8 +224,8 @@ export function ConversationQueueList({
           <div className="p-4">
             <EmptyState
               icon={Inbox}
-              title="No conversations"
-              description="Nothing matches this view and filters right now."
+              title={text.queue.emptyTitle}
+              description={text.queue.emptyDescription}
             />
           </div>
         ) : (
@@ -273,7 +255,9 @@ function QueueRow({
   onSelect: () => void;
   now: number;
 }) {
-  const name = item.external_contact_name || item.external_contact_identifier || "Unknown contact";
+  const { t, language } = useT();
+  const text = t.workspace;
+  const name = item.external_contact_name || item.external_contact_identifier || text.queue.unknownContact;
   const status = STATUS_META[item.status] ?? STATUS_META.open;
   const priority = item.priority ? PRIORITY_META[item.priority] : null;
   const channel = CHANNEL_META[item.channel_type];
@@ -313,12 +297,12 @@ function QueueRow({
             {name}
           </span>
           <span className="shrink-0 text-[11px] font-medium text-gray-400">
-            {formatRelativeTime(item.last_message_at)}
+            {formatRelativeTime(item.last_message_at, text.relativeTime, dateLocale(language))}
           </span>
         </div>
 
         <p className={cn("mt-0.5 truncate text-[12.5px]", unread ? "text-gray-700" : "text-gray-500")}>
-          {item.last_message_preview || item.subject || "No messages yet"}
+          {item.last_message_preview || item.subject || text.queue.noMessages}
         </p>
 
         <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
@@ -329,19 +313,19 @@ function QueueRow({
             )}
           >
             <span className={cn("h-1.5 w-1.5 rounded-full", status.dot)} />
-            {status.label}
+            {valueLabel(text.statuses, item.status)}
           </span>
 
           {priority && item.priority && item.priority !== "normal" && (
             <span className={cn("inline-flex items-center gap-0.5 text-[10.5px] font-bold", priority.className)}>
               <Flag className="h-3 w-3" fill="currentColor" />
-              {priority.label}
+              {valueLabel(text.priorities, item.priority)}
             </span>
           )}
 
           <span
             className={cn("flex h-[15px] w-[15px] items-center justify-center rounded-[4px]", channel.badge)}
-            title={channel.label}
+            title={valueLabel(text.channels, item.channel_type)}
           >
             <ChannelIcon className="h-2.5 w-2.5 text-white" />
           </span>
@@ -352,12 +336,13 @@ function QueueRow({
                 "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-bold tabular-nums",
                 SLA_TONE_META[sla.tone].chip
               )}
-              title={`SLA ${sla.label === "FR" ? "first response" : "resolution"}${
-                sla.tone === "breach" ? " breached" : ` due in ${formatSlaRemaining(sla.remainingMs)}`
-              }`}
+              title={formatText(sla.tone === "breach" ? text.queue.slaBreachedTitle : text.queue.slaDueTitle, {
+                target: sla.label === "FR" ? text.queue.slaFirstResponseTitle : text.queue.slaResolutionTitle,
+                time: formatSlaRemaining(sla.remainingMs),
+              })}
             >
               <Clock className="h-3 w-3" />
-              {sla.label} {formatSlaRemaining(sla.remainingMs)}
+              {sla.label === "FR" ? text.queue.slaFirstResponse : text.queue.slaResolution} {formatSlaRemaining(sla.remainingMs)}
             </span>
           )}
         </div>

@@ -21,6 +21,8 @@ import { handleError } from "@/lib/utils/errorHandler";
 import { KbSearchPopover } from "@/components/knowledge/KbSearchPopover";
 import { CopilotLauncher } from "@/components/support/copilot/CopilotDrawer";
 import { WidgetReplyGate } from "@/components/omnichannel/WidgetReplyGate";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 type ComposerMode = "reply" | "note";
 
@@ -44,6 +46,8 @@ export function WorkspaceComposer({
   disabled,
   onReplySent,
 }: WorkspaceComposerProps) {
+  const { t } = useT();
+  const words = t.workspace.composer;
   const [mode, setMode] = useState<ComposerMode>("reply");
   const [text, setText] = useState("");
   // Only the Reply tab waits for Accept: a note never reaches the customer.
@@ -248,7 +252,7 @@ export function WorkspaceComposer({
       }
       setText("");
     } catch (error) {
-      notify.error("Error", {
+      notify.error(t.workspace.thread.error, {
         description: handleError(error, mode === "reply" ? "Send Reply" : "Add Note"),
       });
     }
@@ -307,6 +311,8 @@ export function WorkspaceComposer({
           onHover={setActiveIndex}
           onSelect={insertCannedReply}
           previewOf={applyPlaceholders}
+          title={words.canned}
+          emptyText={words.noCanned}
         />
       )}
 
@@ -321,7 +327,7 @@ export function WorkspaceComposer({
           )}
         >
           <MessageSquare className="h-3.5 w-3.5" />
-          Reply
+          {words.reply}
         </button>
         <button
           type="button"
@@ -332,7 +338,7 @@ export function WorkspaceComposer({
           )}
         >
           <StickyNote className="h-3.5 w-3.5" />
-          Internal note
+          {words.note}
         </button>
       </div>
 
@@ -357,8 +363,8 @@ export function WorkspaceComposer({
           rows={2}
           placeholder={
             isNote
-              ? "Add an internal note (only your team can see this)…"
-              : `Reply to ${contactFirstName || "the customer"}…  (type / for canned replies)`
+              ? words.notePlaceholder
+              : formatText(words.replyPlaceholder, { name: contactFirstName || words.theCustomer })
           }
           role="combobox"
           aria-expanded={pickerOpen}
@@ -373,13 +379,13 @@ export function WorkspaceComposer({
         <div className="flex items-center gap-1 px-2 py-1.5">
           {/* Attach - render but DISABLED.
               TODO(Support Desk Phase 2): wire attachments via useUploadMedia. */}
-          <Tooltip title="Coming soon" arrow>
+          <Tooltip title={words.comingSoon} arrow>
             <span>
               <button
                 type="button"
                 disabled
                 className="grid h-8 w-8 cursor-not-allowed place-items-center rounded-lg text-gray-300"
-                aria-label="Attach file (coming soon)"
+                aria-label={words.attach}
               >
                 <Paperclip className="h-[17px] w-[17px]" />
               </button>
@@ -388,13 +394,13 @@ export function WorkspaceComposer({
 
           {/* Emoji - render but DISABLED.
               TODO(Support Desk Phase 2): emoji picker. */}
-          <Tooltip title="Coming soon" arrow>
+          <Tooltip title={words.comingSoon} arrow>
             <span>
               <button
                 type="button"
                 disabled
                 className="grid h-8 w-8 cursor-not-allowed place-items-center rounded-lg text-gray-300"
-                aria-label="Insert emoji (coming soon)"
+                aria-label={words.emoji}
               >
                 <Smile className="h-[17px] w-[17px]" />
               </button>
@@ -402,11 +408,11 @@ export function WorkspaceComposer({
           </Tooltip>
 
           {/* Canned replies - toggles the picker (also opens by typing "/"). */}
-          <Tooltip title="Canned replies (type /)" arrow>
+          <Tooltip title={words.cannedTooltip} arrow>
             <button
               type="button"
               onClick={toggleCannedButton}
-              aria-label="Canned replies"
+              aria-label={words.canned}
               aria-haspopup="listbox"
               aria-expanded={pickerOpen && !slashMode}
               className={cn(
@@ -446,12 +452,12 @@ export function WorkspaceComposer({
               {draftStatus === "saving" ? (
                 <>
                   <Loader2 className="h-3 w-3 animate-spin" />
-                  Saving…
+                  {words.saving}
                 </>
               ) : (
                 <>
                   <Check className="h-3 w-3 text-emerald-500" />
-                  Draft saved
+                  {words.draftSaved}
                 </>
               )}
             </span>
@@ -461,7 +467,7 @@ export function WorkspaceComposer({
             <kbd className="rounded border border-gray-200 bg-gray-50 px-1.5 py-0.5 font-mono text-[10.5px]">
               ⏎
             </kbd>{" "}
-            to send
+            {words.toSend}
           </span>
 
           <button
@@ -474,7 +480,7 @@ export function WorkspaceComposer({
             )}
           >
             {isSending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
-            {isNote ? "Add note" : "Send reply"}
+            {isNote ? words.addNote : words.sendReply}
           </button>
         </div>
       </div>
@@ -491,29 +497,33 @@ function CannedReplyPopover({
   onHover,
   onSelect,
   previewOf,
+  title,
+  emptyText,
 }: {
   replies: CannedReply[];
   activeIndex: number;
   onHover: (index: number) => void;
   onSelect: (reply: CannedReply) => void;
   previewOf: (body: string) => string;
+  title: string;
+  emptyText: string;
 }) {
   return (
     <div className="absolute bottom-full left-4 right-4 z-30 mb-2">
       <div className="overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg">
         <div className="flex items-center gap-1.5 border-b border-gray-100 px-3 py-2 text-[11px] font-bold uppercase tracking-wider text-gray-400">
           <Zap className="h-3.5 w-3.5" />
-          Canned replies
+          {title}
         </div>
         {replies.length === 0 ? (
           <div className="px-3 py-4 text-center text-[12.5px] text-gray-400">
-            No matching canned replies.
+            {emptyText}
           </div>
         ) : (
           <ul
             id="canned-reply-listbox"
             role="listbox"
-            aria-label="Canned replies"
+            aria-label={title}
             className="max-h-64 overflow-y-auto py-1"
           >
             {replies.map((reply, index) => {

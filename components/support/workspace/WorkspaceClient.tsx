@@ -33,6 +33,7 @@ import { WorkspaceViewsRail } from "./WorkspaceViewsRail";
 import { ConversationQueueList } from "./ConversationQueueList";
 import { WorkspaceThread } from "./WorkspaceThread";
 import { WorkspaceContextPanel } from "./WorkspaceContextPanel";
+import { useT } from "@/lib/hooks/useT";
 
 type StatusValue = ConversationStatus | "all";
 type PriorityValue = ConversationPriority | "all";
@@ -65,13 +66,15 @@ function claimedToListItem(c: ConversationWithMessages): ConversationListItem {
 
 export default function WorkspaceClient() {
   const { can } = usePermission();
+  const { t } = useT();
+  const text = t.workspace;
   const queryClient = useQueryClient();
   const searchParams = useSearchParams();
 
   // Views rail preset -> base filters (status + assignment). activeViewId spans
   // both built-in preset ids and the `saved:<uuid>` namespace for custom views.
   const [activeViewId, setActiveViewId] = useState<WorkspaceActiveId>("assigned_to_me");
-  // Name of the active custom view (built-ins get their label from WORKSPACE_VIEWS).
+  // Name of the active custom view (built-ins get their label from the dictionary).
   const [savedViewName, setSavedViewName] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<StatusValue>("all");
   const [assignedToMe, setAssignedToMe] = useState(true);
@@ -207,7 +210,7 @@ export default function WorkspaceClient() {
   };
 
   const activeView = WORKSPACE_VIEWS.find((v) => v.id === activeViewId);
-  const viewLabel = activeView?.label ?? savedViewName ?? "Conversations";
+  const viewLabel = activeView ? text.views[activeView.id] : savedViewName ?? text.conversationsFallback;
 
   // Defensive gate mirroring the sidebar entry (omnichannel:use). The link is
   // already hidden for users without the permission; this covers direct nav.
@@ -216,8 +219,8 @@ export default function WorkspaceClient() {
       <div className="flex h-[calc(100vh-52px)] items-center justify-center p-8">
         <EmptyState
           icon={Lock}
-          title="No access to the workspace"
-          description="You don't have permission to use the agent workspace. Contact your administrator if you think this is a mistake."
+          title={text.noAccessTitle}
+          description={text.noAccessDescription}
         />
       </div>
     );

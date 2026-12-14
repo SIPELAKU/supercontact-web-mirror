@@ -46,17 +46,20 @@ import {
   profileContactId,
   assigneeId,
 } from "./workspaceHelpers";
+import { useT } from "@/lib/hooks/useT";
+import { dateFnsLocale } from "@/lib/utils/dateFnsLocale";
+import { dateLocale, valueLabel } from "@/lib/utils/language";
 
-// Icon + human label for the customer's channel identifier row.
-const IDENTIFIER_META: Record<ChannelType, { icon: React.ElementType; label: string }> = {
-  sms: { icon: Phone, label: "Phone" },
-  email: { icon: Mail, label: "Email" },
-  whatsapp: { icon: Phone, label: "Phone" },
-  web_widget: { icon: Globe, label: "Visitor" },
-  // A PSID is an opaque page-scoped id, not a phone/email.
-  messenger: { icon: Facebook, label: "Messenger ID" },
-  // Same for an IGSID (Instagram-scoped user id).
-  instagram: { icon: Instagram, label: "Instagram ID" },
+// Icon for the customer's channel identifier row; its label is
+// workspace.context.identifiers[channel] (a PSID / IGSID is an opaque
+// page-scoped id, not a phone/email).
+const IDENTIFIER_ICON: Record<ChannelType, React.ElementType> = {
+  sms: Phone,
+  email: Mail,
+  whatsapp: Phone,
+  web_widget: Globe,
+  messenger: Facebook,
+  instagram: Instagram,
 };
 
 interface WorkspaceContextPanelProps {
@@ -72,12 +75,15 @@ export function WorkspaceContextPanel({ selectedItem, conversation, onSelectConv
   const { can } = usePermission();
   const canQaReview = can("support:qa:review");
   const [isQaOpen, setIsQaOpen] = useState(false);
+  const { t } = useT();
+  const text = t.workspace;
+  const ctx = text.context;
 
   if (!selectedItem) {
     return (
       <aside className="flex h-full w-full flex-col items-center justify-center border-l border-gray-200 bg-white px-6 text-center">
         <User className="mb-2 h-6 w-6 text-gray-300" />
-        <p className="text-sm text-gray-400">Customer &amp; conversation details appear here.</p>
+        <p className="text-sm text-gray-400">{ctx.empty}</p>
       </aside>
     );
   }
@@ -89,13 +95,14 @@ export function WorkspaceContextPanel({ selectedItem, conversation, onSelectConv
     selectedItem.external_contact_name ||
     conversation?.external_contact_identifier ||
     selectedItem.external_contact_identifier ||
-    "Unknown contact";
+    text.queue.unknownContact;
   const identifier =
     conversation?.external_contact_identifier || selectedItem.external_contact_identifier || "—";
   // Fallback keeps the panel rendering even if the backend ships a channel
   // value this build doesn't know yet.
-  const idMeta = IDENTIFIER_META[channelType] ?? IDENTIFIER_META.web_widget;
-  const IdIcon = idMeta.icon;
+  const IdIcon = IDENTIFIER_ICON[channelType] ?? IDENTIFIER_ICON.web_widget;
+  const idLabel = valueLabel(ctx.identifiers, channelType in IDENTIFIER_ICON ? channelType : "web_widget");
+  const channelLabel = valueLabel(text.channels, channelType);
   const color = avatarColor(identifier || conversationId);
   const isWebWidget = channelType === "web_widget";
   const email = visitorEmail(conversation, selectedItem);
@@ -119,22 +126,22 @@ export function WorkspaceContextPanel({ selectedItem, conversation, onSelectConv
             {getInitials(name)}
           </div>
           <h3 className="truncate text-base font-extrabold text-gray-900">{name}</h3>
-          <p className="mt-0.5 text-xs text-gray-500">{CHANNEL_META[channelType].label}</p>
+          <p className="mt-0.5 text-xs text-gray-500">{channelLabel}</p>
         </div>
 
         {/* Customer essentials */}
-        <Section title="Customer">
-          <KV icon={<User className="h-[15px] w-[15px]" />} k="Name" v={name} />
-          <KV icon={<Hash className="h-[15px] w-[15px]" />} k="Channel" v={CHANNEL_META[channelType].label} />
-          <KV icon={<IdIcon className="h-[15px] w-[15px]" />} k={idMeta.label} v={identifier} />
-          {isWebWidget && <KV icon={<Mail className="h-[15px] w-[15px]" />} k="Email" v={email || "—"} />}
+        <Section title={ctx.customer}>
+          <KV icon={<User className="h-[15px] w-[15px]" />} k={ctx.name} v={name} />
+          <KV icon={<Hash className="h-[15px] w-[15px]" />} k={ctx.channel} v={channelLabel} />
+          <KV icon={<IdIcon className="h-[15px] w-[15px]" />} k={idLabel} v={identifier} />
+          {isWebWidget && <KV icon={<Mail className="h-[15px] w-[15px]" />} k={ctx.email} v={email || "—"} />}
           {contactId && (
             <Link
               href={`/contact/detail/${contactId}?tab=conversations`}
               className="mt-1 inline-flex items-center gap-1.5 text-xs font-semibold text-[#3E63D8] hover:underline"
             >
               <ExternalLink className="h-3.5 w-3.5" />
-              View full profile
+              {ctx.viewProfile}
             </Link>
           )}
         </Section>
@@ -151,7 +158,7 @@ export function WorkspaceContextPanel({ selectedItem, conversation, onSelectConv
         )}
 
         {/* Conversation properties - all fully functional */}
-        <Section title="Conversation">
+        <Section title={ctx.conversation}>
           <StatusControl conversationId={conversationId} status={conversation?.status} />
           <PriorityControl conversationId={conversationId} priority={conversation?.priority} />
           <AssigneeControl
@@ -171,7 +178,7 @@ export function WorkspaceContextPanel({ selectedItem, conversation, onSelectConv
               onClick={() => setIsQaOpen(true)}
               startIcon={<ClipboardCheck size={14} />}
             >
-              QA review
+              {ctx.qaReview}
             </AppButton>
           )}
         </Section>
@@ -198,7 +205,7 @@ export function WorkspaceContextPanel({ selectedItem, conversation, onSelectConv
             ownerId
               ? {
                   id: ownerId,
-                  name: conversation?.assigned_user_fullname || "Assigned agent",
+                  name: conversation?.assigned_user_fullname || ctx.assignedAgent,
                 }
               : null
           }
@@ -244,6 +251,8 @@ function OrganizationSection({
   currentConversationId: string;
   onSelectConversation?: (item: ConversationListItem) => void;
 }) {
+  const { t, language } = useT();
+  const text = t.workspace.context;
   const { data: org, isLoading, isError } = useOrganization(crmCompanyId);
   const { data: conversations = [], isLoading: isLoadingConvos } =
     useOrganizationConversations(crmCompanyId);
@@ -259,10 +268,10 @@ function OrganizationSection({
   if (isError && !fallbackName) return null;
   if (!org && !isLoading && !fallbackName) return null;
 
-  const name = org?.name || fallbackName || "Organization";
+  const name = org?.name || fallbackName || text.organization;
 
   return (
-    <Section title="Organization">
+    <Section title={text.organization}>
       {isLoading && !org ? (
         <OrgSkeleton />
       ) : (
@@ -286,30 +295,30 @@ function OrganizationSection({
           {(org?.industry || org?.location) && (
             <div className="space-y-3">
               {org?.industry && (
-                <KV icon={<Briefcase className="h-[15px] w-[15px]" />} k="Industry" v={org.industry} />
+                <KV icon={<Briefcase className="h-[15px] w-[15px]" />} k={text.industry} v={org.industry} />
               )}
               {org?.location && (
-                <KV icon={<MapPin className="h-[15px] w-[15px]" />} k="Location" v={org.location} />
+                <KV icon={<MapPin className="h-[15px] w-[15px]" />} k={text.location} v={org.location} />
               )}
             </div>
           )}
 
           {org && (
             <div className="grid grid-cols-3 gap-2">
-              <OrgStat label="Contacts" value={org.contact_count} />
-              <OrgStat label="Convos" value={org.conversation_count} />
-              <OrgStat label="Open" value={org.open_conversation_count} />
+              <OrgStat label={text.contacts} value={org.contact_count} locale={dateLocale(language)} />
+              <OrgStat label={text.convos} value={org.conversation_count} locale={dateLocale(language)} />
+              <OrgStat label={text.open} value={org.open_conversation_count} locale={dateLocale(language)} />
             </div>
           )}
 
           <div>
             <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-gray-400">
-              Other conversations
+              {text.otherConversations}
             </div>
             {isLoadingConvos && otherConversations.length === 0 ? (
-              <p className="text-[12px] text-gray-400">Loading…</p>
+              <p className="text-[12px] text-gray-400">{text.loading}</p>
             ) : otherConversations.length === 0 ? (
-              <p className="text-[12px] text-gray-400">No other conversations from this organization.</p>
+              <p className="text-[12px] text-gray-400">{text.noOtherConversations}</p>
             ) : (
               <div className="space-y-1">
                 {otherConversations.map((c) => (
@@ -324,10 +333,10 @@ function OrganizationSection({
   );
 }
 
-function OrgStat({ label, value }: { label: string; value: number }) {
+function OrgStat({ label, value, locale }: { label: string; value: number; locale: string }) {
   return (
     <div className="rounded-lg border border-gray-100 bg-gray-50 px-2 py-1.5 text-center">
-      <div className="text-[15px] font-extrabold tabular-nums text-gray-900">{value}</div>
+      <div className="text-[15px] font-extrabold tabular-nums text-gray-900">{value.toLocaleString(locale)}</div>
       <div className="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-gray-400">{label}</div>
     </div>
   );
@@ -340,7 +349,9 @@ function OrgConversationRow({
   item: ConversationListItem;
   onSelect: () => void;
 }) {
-  const name = item.external_contact_name || item.external_contact_identifier || "Unknown contact";
+  const { t, language } = useT();
+  const text = t.workspace;
+  const name = item.external_contact_name || item.external_contact_identifier || text.queue.unknownContact;
   const status = STATUS_META[item.status] ?? STATUS_META.open;
   const channel = CHANNEL_META[item.channel_type];
 
@@ -350,17 +361,17 @@ function OrgConversationRow({
       onClick={onSelect}
       className="flex w-full items-center gap-2 rounded-lg border border-gray-100 px-2.5 py-2 text-left transition-colors hover:border-gray-200 hover:bg-gray-50"
     >
-      <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", status.dot)} title={status.label} />
+      <span className={cn("h-1.5 w-1.5 shrink-0 rounded-full", status.dot)} title={valueLabel(text.statuses, item.status)} />
       <div className="min-w-0 flex-1">
         <div className="truncate text-[12.5px] font-semibold text-gray-800">
           {item.subject || item.last_message_preview || name}
         </div>
         <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-gray-400">
-          <span className={cn("h-2.5 w-2.5 shrink-0 rounded-[3px]", channel.badge)} title={channel.label} />
+          <span className={cn("h-2.5 w-2.5 shrink-0 rounded-[3px]", channel?.badge)} title={valueLabel(text.channels, item.channel_type)} />
           <span className="truncate">{name}</span>
         </div>
       </div>
-      <span className="shrink-0 text-[10.5px] text-gray-400">{formatRelativeTime(item.last_message_at)}</span>
+      <span className="shrink-0 text-[10.5px] text-gray-400">{formatRelativeTime(item.last_message_at, text.relativeTime, dateLocale(language))}</span>
     </button>
   );
 }
@@ -389,6 +400,8 @@ function OrgSkeleton() {
 // tone (green met/on-track, amber approaching, red breached). Rendered only when
 // the conversation has a matching SLA policy (caller guards on `sla != null`).
 function SlaSection({ sla }: { sla: ConversationSlaSummary }) {
+  const { t } = useT();
+  const text = t.workspace;
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
@@ -399,19 +412,21 @@ function SlaSection({ sla }: { sla: ConversationSlaSummary }) {
     sla.first_response_met,
     sla.first_response_breached,
     sla.first_response_due_at,
-    now
+    now,
+    text.sla
   );
   const resolution = getSlaTargetState(
     sla.resolution_met,
     sla.resolution_breached,
     sla.resolution_due_at,
-    now
+    now,
+    text.sla
   );
 
   return (
-    <Section title="SLA">
-      <SlaRow label="First response" state={firstResponse} />
-      <SlaRow label="Resolution" state={resolution} />
+    <Section title={text.context.sla}>
+      <SlaRow label={text.context.firstResponse} state={firstResponse} />
+      <SlaRow label={text.context.resolution} state={resolution} />
     </Section>
   );
 }
@@ -423,13 +438,16 @@ function SlaRow({
   label: string;
   state: ReturnType<typeof getSlaTargetState>;
 }) {
+  const { t, language } = useT();
   return (
     <div className="flex items-center justify-between gap-2">
       <div className="min-w-0">
         <div className="text-[12.5px] font-semibold text-gray-800">{label}</div>
         <div className="mt-0.5 flex items-center gap-1 text-[11px] text-gray-400">
           <Clock className="h-3 w-3" />
-          {state.dueAt ? format(new Date(state.dueAt), "dd MMM, HH:mm") : "No due time"}
+          {state.dueAt
+            ? format(new Date(state.dueAt), "dd MMM, HH:mm", { locale: dateFnsLocale(language) })
+            : t.workspace.context.noDueTime}
         </div>
       </div>
       <span
@@ -448,14 +466,12 @@ function SlaRow({
 // Recipes ported from components/omnichannel/ConversationDetailSidebar.tsx so
 // the workspace behaves identically to the existing inbox's property editors.
 
-const STATUS_ACTIONS: { label: string; value: SettableConversationStatus }[] = [
-  { label: "Solve", value: "solved" },
-  { label: "Close", value: "closed" },
-  { label: "Archive", value: "archived" },
-  { label: "Reopen", value: "open" },
-];
+// Labels: workspace.statusActions[value].
+const STATUS_ACTIONS: SettableConversationStatus[] = ["solved", "closed", "archived", "open"];
 
 function StatusControl({ conversationId, status }: { conversationId: string; status?: ConversationStatus }) {
+  const { t } = useT();
+  const text = t.workspace;
   const statusMutation = useSetConversationStatus();
   const current: ConversationStatus = status ?? "open";
   const meta = STATUS_META[current];
@@ -463,27 +479,29 @@ function StatusControl({ conversationId, status }: { conversationId: string; sta
   const setStatus = (next: SettableConversationStatus) =>
     statusMutation.mutate(
       { conversationId, data: { status: next } },
-      { onError: (error) => notify.error("Error", { description: handleError(error, "Update Status") }) }
+      { onError: (error) => notify.error(text.context.error, { description: handleError(error, "Update Status") }) }
     );
 
   return (
     <div>
       <div className="mb-1.5 flex items-center justify-between">
-        <label className="text-[11.5px] font-semibold text-gray-500">Status</label>
-        <span className={cn("rounded-full px-2 py-0.5 text-[10.5px] font-bold", meta.pill)}>{meta.label}</span>
+        <label className="text-[11.5px] font-semibold text-gray-500">{text.context.status}</label>
+        <span className={cn("rounded-full px-2 py-0.5 text-[10.5px] font-bold", meta.pill)}>
+          {valueLabel(text.statuses, current)}
+        </span>
       </div>
       <div className="grid grid-cols-2 gap-2">
         {STATUS_ACTIONS.map((action) => (
           <AppButton
-            key={action.value}
+            key={action}
             variantStyle="outline"
             color="gray"
             size="small"
             className="text-xs"
-            disabled={statusMutation.isPending || current === action.value}
-            onClick={() => setStatus(action.value)}
+            disabled={statusMutation.isPending || current === action}
+            onClick={() => setStatus(action)}
           >
-            {action.label}
+            {text.statusActions[action]}
           </AppButton>
         ))}
       </div>
@@ -491,14 +509,13 @@ function StatusControl({ conversationId, status }: { conversationId: string; sta
   );
 }
 
-const PRIORITY_OPTIONS: { value: ConversationPriority; label: string }[] = [
-  { value: "low", label: "Low" },
-  { value: "normal", label: "Normal" },
-  { value: "high", label: "High" },
-  { value: "urgent", label: "Urgent" },
-];
+// Lowest first; labels: workspace.priorities[value].
+const PRIORITY_VALUES: ConversationPriority[] = ["low", "normal", "high", "urgent"];
 
 function PriorityControl({ conversationId, priority }: { conversationId: string; priority?: ConversationPriority }) {
+  const { t } = useT();
+  const text = t.workspace;
+  const priorityOptions = PRIORITY_VALUES.map((value) => ({ value, label: text.priorities[value] }));
   const priorityMutation = useSetConversationPriority();
   const current: ConversationPriority = priority ?? "normal";
 
@@ -506,16 +523,16 @@ function PriorityControl({ conversationId, priority }: { conversationId: string;
     if (next === current) return;
     priorityMutation.mutate(
       { conversationId, data: { priority: next as ConversationPriority } },
-      { onError: (error) => notify.error("Error", { description: handleError(error, "Update Priority") }) }
+      { onError: (error) => notify.error(text.context.error, { description: handleError(error, "Update Priority") }) }
     );
   };
 
   return (
     <div>
-      <label className="mb-1.5 block text-[11.5px] font-semibold text-gray-500">Priority</label>
+      <label className="mb-1.5 block text-[11.5px] font-semibold text-gray-500">{text.context.priority}</label>
       <AppSelect
         isBgWhite
-        options={PRIORITY_OPTIONS}
+        options={priorityOptions}
         value={current}
         onChange={(e) => handleChange(e.target.value as string)}
         disabled={priorityMutation.isPending}
@@ -538,6 +555,8 @@ function AssigneeControl({
   currentUserId?: string;
   currentUserFullname?: string;
 }) {
+  const { t } = useT();
+  const text = t.workspace.context;
   const [search, setSearch] = useState("");
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const handleSearchChange = useCallback((_event: any, value: string) => {
@@ -556,24 +575,24 @@ function AssigneeControl({
   const currentValue: UserOption | null = currentUserId
     ? userOptions.find((opt) => opt.value === currentUserId) || {
         value: currentUserId,
-        label: currentUserFullname || "Assigned user",
+        label: currentUserFullname || text.assignedUser,
       }
     : null;
 
   const handleAssignChange = (newValue: UserOption | null) => {
     assignMutation.mutate(
       { conversationId, data: { assigned_user_id: newValue?.value ?? null } },
-      { onError: (error) => notify.error("Error", { description: handleError(error, "Assign Conversation") }) }
+      { onError: (error) => notify.error(text.error, { description: handleError(error, "Assign Conversation") }) }
     );
   };
 
   return (
     <div>
-      <label className="mb-1.5 block text-[11.5px] font-semibold text-gray-500">Assignee</label>
+      <label className="mb-1.5 block text-[11.5px] font-semibold text-gray-500">{text.assignee}</label>
       <AppAutocomplete
         isBgWhite
         options={userOptions}
-        placeholder="Assign to a user"
+        placeholder={text.assignPlaceholder}
         value={currentValue}
         onChange={(_e, newValue) => handleAssignChange(newValue as UserOption | null)}
         onInputChange={handleSearchChange}
@@ -586,6 +605,8 @@ function AssigneeControl({
 
 // Every change sends the full tag-name set (PUT /tags is a full replace).
 function TagsControl({ conversationId, tags }: { conversationId: string; tags: ConversationTag[] }) {
+  const { t } = useT();
+  const text = t.workspace.context;
   const { data: tagSuggestions } = useConversationTags();
   const suggestionNames = (tagSuggestions?.tags || []).map((t) => t.name);
   const currentTagNames = tags.map((t) => t.name);
@@ -595,12 +616,12 @@ function TagsControl({ conversationId, tags }: { conversationId: string; tags: C
   const handleTagsChange = (newValue: string[]) =>
     setTagsMutation.mutate(
       { conversationId, data: { tags: newValue } },
-      { onError: (error) => notify.error("Error", { description: handleError(error, "Update Tags") }) }
+      { onError: (error) => notify.error(text.error, { description: handleError(error, "Update Tags") }) }
     );
 
   return (
     <div>
-      <label className="mb-1.5 block text-[11.5px] font-semibold text-gray-500">Tags</label>
+      <label className="mb-1.5 block text-[11.5px] font-semibold text-gray-500">{text.tags}</label>
       <AppAutocomplete
         isBgWhite
         multiple
@@ -625,13 +646,15 @@ function TagsControl({ conversationId, tags }: { conversationId: string; tags: C
             />
           ))
         }
-        placeholder="Add tags..."
+        placeholder={text.tagsPlaceholder}
       />
     </div>
   );
 }
 
 function NotesSection({ notes }: { notes: ConversationNote[] }) {
+  const { t, language } = useT();
+  const text = t.workspace.context;
   const sortedNotes = useMemo(
     () => [...notes].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()),
     [notes]
@@ -639,7 +662,7 @@ function NotesSection({ notes }: { notes: ConversationNote[] }) {
 
   return (
     <div className="px-4 py-3.5">
-      <div className="mb-2.5 text-[11px] font-bold uppercase tracking-wider text-gray-400">Internal notes</div>
+      <div className="mb-2.5 text-[11px] font-bold uppercase tracking-wider text-gray-400">{text.notes}</div>
       {sortedNotes.length > 0 ? (
         <div className="space-y-2">
           {sortedNotes.map((n) => (
@@ -647,7 +670,7 @@ function NotesSection({ notes }: { notes: ConversationNote[] }) {
               <div className="mb-1 flex items-center justify-between gap-2">
                 <span className="truncate text-xs font-bold text-amber-800">{n.user_fullname}</span>
                 <span className="shrink-0 text-[10px] text-amber-600">
-                  {format(new Date(n.created_at), "dd MMM, HH:mm")}
+                  {format(new Date(n.created_at), "dd MMM, HH:mm", { locale: dateFnsLocale(language) })}
                 </span>
               </div>
               <p className="whitespace-pre-wrap break-words text-sm text-amber-900">{n.note}</p>
@@ -655,9 +678,7 @@ function NotesSection({ notes }: { notes: ConversationNote[] }) {
           ))}
         </div>
       ) : (
-        <p className="text-xs text-gray-400">
-          No notes yet. Use the composer&apos;s Internal note tab to add one.
-        </p>
+        <p className="text-xs text-gray-400">{text.noNotes}</p>
       )}
     </div>
   );

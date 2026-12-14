@@ -9,6 +9,127 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.188.0] - 2026-12-14
+
+### Detail Versi 1.188.0
+
+#### ✨ WhatsApp Marketing › form Buat Template dalam Bahasa Indonesia dan Inggris (M5d)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M5d, langkah terakhir modul WhatsApp Marketing, lanjutan M5a–M5c (1.185.0–1.187.0) di branch yang sama. Form Buat Template dan form Ubah di halaman detail Template masih campuran bahasa Inggris dan Indonesia di kedua mode.
+  - **Perubahan:**
+    - **Halaman Buat Template (`/whatsapp-marketing/template-broadcasting/create`):** judul, breadcrumb, tombol kembali, pilihan Akun WhatsApp, tombol Buat / Batal, semua notifikasi (nama wajib, akun wajib, berhasil, gagal).
+    - **Kartu Informasi Umum:** judul, keterangan, label, placeholder, aturan nama template, pilihan bahasa ("Inggris" / "Indonesia").
+    - **Kartu Jenis Konten:** judul dan tanda "Belum tersedia".
+    - **Pengaturan Konten, untuk ke-12 jenis konten:** label, placeholder contoh pesan, tombol Tambah (Aksi, Item, Tombol, Kartu, Komponen, Halaman), "+ Tambah Variabel" dan tooltip-nya, contoh isi variabel, tipe tombol (URL / Nomor Telepon / Balasan Cepat; label tombol carousel tetap memakai kode tipe seperti sebelumnya), batas WhatsApp, semua catatan penjelasan (carousel, autentikasi, Flows, katalog), label aksesibilitas tombol naik / turun / hapus, Teks Cadangan.
+    - **Unggah media:** tombol Unggah, pesan error (tipe tidak didukung, berkas terlalu besar, gagal unggah; ikut bahasa walau bahasa diganti saat pesan tampil), catatan batas ukuran.
+    - **Pratinjau Pesan:** judul, "Nomor telepon Anda", "HARI INI", contoh isi pesan saat Body masih kosong, teks autentikasi ("123456 adalah kode verifikasi Anda", dst.), "Lihat katalog", "MEMBUKA DAFTAR / N LAYAR", "+N lainnya".
+    - **Modal Tambahkan contoh untuk variabel:** judul, penjelasan, nama bagian (Isi pesan, Judul, URL, …), label, placeholder, tombol.
+  - **Belum termasuk:** isi yang diketik pengguna (data); nama jenis konten (Text, Media, Card, Carousel, …), tipe komponen dan input Flows, "Flow ID", "Flow token", "Retailer ID", "Catalog ID (Meta)" (istilah Twilio/Meta); contoh variabel bawaan "Variable N" ikut tersimpan ke server, jadi tetap.
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):**
+    - Semua teks yang tadinya bahasa Indonesia di form menjadi bahasa Inggris: catatan carousel, autentikasi, Flows, katalog; label "Kode berlaku (menit)", "Label tombol salin", "Card media (wajib)", "ID (dikirim balik saat ditekan/dipilih)", "Options (satu per baris: id|judul)"; placeholder contoh pesan Quick Reply, List Picker, Card, Carousel, WhatsApp Card, Flows, katalog; "Batas WhatsApp N tercapai"; "N dipilih — minimal 1"; "Dikembalikan di webhook…"; tombol "Unggah" dan pesan error unggah; catatan ukuran media; "Belum tersedia".
+    - Pratinjau Pesan: contoh isi pesan, teks kode verifikasi, "Salin kode", "Mulai", "Lihat pilihan", "Lihat katalog", "MEMBUKA DAFTAR / N LAYAR", "+N lainnya" menjadi bahasa Inggris.
+    - Quick Reply: judul baris "Reply Button 1" dan tombol "Add Reply Button" (dulu "Reply Button 1" / "Add Reply Button" dari memotong huruf "s", sekarang teks tetap; hasil sama).
+    - Breadcrumb "Whatsapp Marketing › Template Broadcasting" menjadi "WhatsApp Marketing › Templates"; "Give your template unique name" menjadi "Give your template a unique name"; "Enter Sample data" menjadi "Enter sample data".
+  - **Technical Notes:**
+    - Grup `waTemplateForm` (page, general, contentType, samples, media, preview, form) di `lib/constants/i18n/en.ts` dan `id.ts`
+    - `ActionsEditor` punya prop `itemLabel` (nama satu baris) menggantikan `label.replace(/s$/, '')`
+    - `MediaUploadField` menyimpan jenis error, bukan kalimat; prop `label` default dari kamus
+    - `AddVariableSamplesModal` menamai bagian dari kamus `samples.fields` (kunci field template), kunci lain tetap ditulis seperti sebelumnya
+  - **Rilis:** aman, dengan perubahan teks bahasa Inggris di atas.
+
+- **🧪 Testing:** tidak ada tes baru (tidak ada logika baru di luar komponen); seluruhnya 1339 dari 1341 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih. Lint: 2 warning lama di baris yang tidak diubah (dependensi useEffect di `AddVariableSamplesModal`, alt ikon `Image` di `ContentTypeSelector`). Tes manual belum.
+
+---
+
+## [1.187.0] - 2026-12-14
+
+### Detail Versi 1.187.0
+
+#### ✨ WhatsApp Marketing › daftar dan detail Template dalam Bahasa Indonesia dan Inggris (M5c)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M5c modul WhatsApp Marketing, lanjutan M5a–M5b (1.185.0–1.186.0) di branch yang sama. Daftar Template dan halaman detail Template masih bahasa Inggris di mode Indonesia.
+  - **Perubahan:**
+    - **Daftar Template (`/whatsapp-marketing/template-broadcasting`):** judul, breadcrumb, pilihan Akun WhatsApp, kolom tabel, tanggal ikut bahasa, pencarian, label filter Status Persetujuan dan Bahasa (pilihan bahasa "Inggris" / "Indonesia"), tombol Buat Template, aksi massal dan alasan tombol Hapus dinonaktifkan (template sudah disetujui), menu ⋮, tampilan kosong, pesan gagal muat, konfirmasi hapus, semua notifikasi.
+    - **Detail Template (`/whatsapp-marketing/template-broadcasting/[id]`):** judul (Detail / Ubah Template), breadcrumb, tombol kembali, kartu Informasi Umum (label, tombol Perbarui Status / Ubah, peringatan "WhatsApp menolak template ini", bahasa, tanggal), mode ubah: Kategori WhatsApp, tombol Simpan / Ajukan Persetujuan / Batal, semua notifikasi.
+  - **Belum termasuk:** nama template, SID, isi pesan, alasan penolakan dari WhatsApp, pesan error dari server (data); status persetujuan (Approved, Rejected, …, juga pilihan filternya) dan kode bahasa di kolom daftar (`en` / `id`) adalah nilai dari API yang di kode lama tampil apa adanya, jadi tetap; kategori (Marketing / Utility / Authentication), jenis konten, dan nama kanal adalah istilah WhatsApp, tidak diterjemahkan; contoh variabel bawaan "Variable N" ikut tersimpan ke server, jadi tetap. Form isi template (bagian konten, pratinjau, modal contoh variabel) menyusul di M5d.
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):**
+    - Pencarian "Cari nama template atau SID" menjadi "Search template name or SID".
+    - Kolom pertama "Campaign Name" menjadi "Template Name" (isinya nama template).
+    - Breadcrumb "Whatsapp Marketing" menjadi "WhatsApp Marketing"; "Broadcast Template" / "Template Broadcasting" di breadcrumb menjadi "Templates" (nama menu).
+    - Bentuk jamak diperbaiki: "1 template(s) duplicated/deleted", "delete 1 selected template(s)?".
+    - "Failed to duplicate/delete template(s)." menjadi "Failed to duplicate/delete the templates."
+  - **Technical Notes:**
+    - Grup `waTemplates` di `lib/constants/i18n/en.ts` dan `id.ts`
+    - `bulkDeleteBlockReason(rows, forms?, locale?)` di `templateDeletion.ts`: teks default bahasa Inggris; konstanta `APPROVED_DELETE_REASON` dihapus (tidak dipakai lagi)
+  - **Rilis:** aman, dengan perubahan kecil teks bahasa Inggris di atas.
+
+- **🧪 Testing:** 1 tes baru di `templateDeletion.test.ts` (alasan hapus massal dalam bahasa Indonesia); tes bahasa Inggris lama tidak berubah. Seluruhnya 1339 dari 1341 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint bersih. Tes manual belum.
+
+---
+
+## [1.186.0] - 2026-12-14
+
+### Detail Versi 1.186.0
+
+#### ✨ WhatsApp Marketing › Grup Broadcast dan Penerima dalam Bahasa Indonesia dan Inggris (M5b)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M5b modul WhatsApp Marketing, lanjutan M5a (1.185.0) di branch yang sama. Halaman Grup Broadcast, detail grup, dan Penerima masih bahasa Inggris di mode Indonesia, dengan beberapa teks bahasa Indonesia di mode Inggris.
+  - **Perubahan:**
+    - **Grup Broadcast (`/whatsapp-marketing/group-broadcasting`):** judul, breadcrumb, tombol Tambah Grup, kolom tabel, tanggal dan angka ikut bahasa, pencarian, menu ⋮, aksi massal, tampilan kosong, konfirmasi hapus (satu / banyak), semua notifikasi.
+      - **Modal Tambah / Ubah Grup:** judul, label, placeholder, pesan wajib diisi, tombol, konfirmasi buang isian/perubahan.
+    - **Detail grup (`/whatsapp-marketing/group-broadcasting/[id]`):** breadcrumb, tombol kembali, chip "N Penerima", tab Penerima / Broadcast (kampanye) terkirim, kolom kedua tabel, tombol Riwayat Impor / Impor / Tambah Penerima, tampilan kosong, menu Lihat.
+      - **Modal Statistik Kampanye:** judul, tooltip muat ulang, Status, Tanggal Kirim / "Belum dikirim", Total Target "N penerima", empat kartu, Detail Kampanye, Sumber Penerima, Variabel, Tutup.
+    - **Penerima (`/whatsapp-marketing/recipients`):** judul, breadcrumb, kolom tabel, pencarian, tombol Riwayat Impor / Impor / Tambah Penerima (juga ikon di layar kecil), aksi massal (Simpan Sebagai, Duplikat, Hapus, Hapus Semua Data), menu ⋮, tampilan kosong, konfirmasi hapus dan hapus semua, semua notifikasi.
+    - **Modal Tambah / Ubah Penerima** (juga dibuka dari detail grup dan statistik broadcast): judul, keterangan, pilihan Buat Manual / Impor dari Kontak, semua label dan placeholder, pilihan kontak, pilihan grup broadcast, pesan validasi (ikut bahasa walau bahasa diganti saat pesan tampil), tombol, notifikasi, konfirmasi buang.
+  - **Belum termasuk:** nama grup, kampanye, penerima, ID akun/template, nama variabel, pesan error dari server (data); status kampanye dan sumber penerima adalah nilai dari API, tampil apa adanya. Modal Impor dan Riwayat Impor sudah diterjemahkan sebelumnya.
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):**
+    - Teks yang tadinya bahasa Indonesia: pencarian ("Cari nama grup", "Cari nomor atau nama", "Cari nomor, nama, atau perusahaan"), dan pilihan "Buat Manual" / "Import dari Kontak" di modal Tambah Penerima menjadi "Create manually" / "Import from Contacts".
+    - Tombol hapus massal Penerima "Deletes (N)" menjadi "Delete (N)"; breadcrumb "Whatsapp Marketing" menjadi "WhatsApp Marketing".
+    - Bentuk jamak diperbaiki: "1 group(s)", "1 recipient(s)", "1 Recipients", "1 recipients".
+    - Tabel kampanye di detail grup sekarang menyebut "campaign" (dulu memakai nama bawaan tabel).
+  - **Technical Notes:**
+    - Grup `waGroups` dan `waRecipients` di `lib/constants/i18n/en.ts` dan `id.ts`
+    - Konfirmasi hapus grup menyimpan nama grup (bukan kalimat jadi) supaya teks ikut bahasa
+    - `AddRecipientModal` dan modal grup menyimpan kunci error, bukan kalimat
+  - **Rilis:** aman, dengan perubahan kecil teks bahasa Inggris di atas.
+
+- **🧪 Testing:** tidak ada tes baru (tidak ada logika baru di luar komponen); seluruhnya 1338 dari 1340 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih. Lint: 1 warning lama (dependensi useEffect di `AddRecipientModal`). Tes manual belum.
+
+---
+
+## [1.185.0] - 2026-12-14
+
+### Detail Versi 1.185.0
+
+#### ✨ WhatsApp Marketing › Broadcast dalam Bahasa Indonesia dan Inggris (M5a)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah pertama modul WhatsApp Marketing (M5a dari M5a–M5d). Halaman Broadcast masih bahasa Inggris di mode Indonesia, dengan beberapa teks bahasa Indonesia di mode Inggris.
+  - **Perubahan:**
+    - **Daftar broadcast (`/whatsapp-marketing/broadcasting-wa`):** judul, breadcrumb, tombol Buat Broadcast, kolom tabel, chip status (Draf / Dalam antrean / Sedang dikirim / Terkirim / Gagal), label filter Status, kolom Statistik Pengiriman (huruf singkat + keterangan saat kursor diarahkan), tanggal ikut bahasa, pencarian, menu ⋮ (Lihat, Duplikat, Ubah, Hapus) dan alasan tombolnya nonaktif, tampilan kosong.
+      - **Aksi massal:** tombol Duplikat (N) / Hapus (N), konfirmasi hapus banyak, notifikasi berhasil/gagal/dilewati dengan bentuk tunggal/jamak.
+      - **Konfirmasi hapus satu broadcast** dan notifikasinya.
+    - **Modal Buat / Ubah Broadcast:** judul, semua label dan placeholder, pilihan penerima (Kontak Satu per Satu / Grup Broadcast), "N penerima" di pilihan grup, isian variabel template, petunjuk placeholder dinamis, peringatan belum pilih template, semua pesan validasi, tombol, notifikasi.
+    - **Modal Detail & Statistik:** judul, Muat Ulang Data, Dibuat, Status, empat kartu (Terkirim / Sampai / Dibaca / Gagal) dengan tooltip dan menu ekspor, notifikasi ekspor, Konfigurasi, Pratinjau Pesan, tabel Status Penerima (kolom, label filter, pencarian, tampilan kosong), tombol Tutup.
+    - Helper `richText` (kalimat dengan bagian tebal/berwarna/kode) dipindah dari panel Flows ke `lib/utils/richText.tsx` agar bisa dipakai ulang.
+  - **Belum termasuk:** nama broadcast, template, kontak, grup, pesan error dari server (data); nilai dari API yang di kode lama tampil apa adanya tetap apa adanya: pilihan filter status broadcast, status penerima (chip dan filter), sumber penerima, status persetujuan template. **Isi file ekspor** (nama file, nama sheet, judul kolom) tetap bahasa Inggris, sama seperti ekspor Email Marketing dan template impor.
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):**
+    - Pencarian "Cari nama broadcast" / "Cari nomor penerima" menjadi "Search broadcast name" / "Search recipient number".
+    - Chip status penerima yang kosong tadinya "unknown", sekarang "Unknown" (status lain tetap kode API apa adanya).
+    - Bentuk jamak diperbaiki: "1 broadcasts duplicated", "1 broadcast(s) deleted", "Delete 1 broadcast(s)?", "(1 recipients)" menjadi bentuk tunggal/jamak yang benar.
+  - **Technical Notes:**
+    - Grup `waBroadcasts` di `lib/constants/i18n/en.ts` dan `id.ts`
+    - `StatCard` menerima `exportLabel`; `recipientExport.ts` tidak berubah
+    - `broadcastStatusChip(status, labels)` dengan default bahasa Inggris (tes lama tidak berubah)
+  - **Rilis:** aman, dengan perubahan kecil teks bahasa Inggris di atas.
+
+- **🧪 Testing:** 1 tes baru (`broadcastStatusChip` dalam bahasa Indonesia), tes lama tetap lulus tanpa diubah; seluruhnya 1338 dari 1340 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih. Lint: 4 error + 4 warning lama di modal Buat/Ubah (`key` di `renderTags`, dependensi useEffect), tidak berasal dari perubahan ini. Tes manual belum.
+
+---
+
 ## [1.184.0] - 2026-12-14
 
 ### Detail Versi 1.184.0

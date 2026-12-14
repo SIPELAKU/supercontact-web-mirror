@@ -7,6 +7,8 @@ import { BROADCAST_STATUSES, BroadcastCampaign } from "@/lib/types/whatsapp-mark
 import { format } from "date-fns";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Copy, Eye, Megaphone, Pencil, Plus, Trash2 } from "lucide-react";
+import { useT } from "@/lib/hooks/useT";
+import { dateFnsLocale } from "@/lib/utils/dateFnsLocale";
 import { broadcastStatusChip } from "./broadcastStatus";
 
 interface BroadcastingWATableProps {
@@ -46,11 +48,13 @@ export default function BroadcastingWATable({
   renderTopLeftToolbar,
   renderBulkActions,
 }: BroadcastingWATableProps) {
+  const { t, language } = useT();
+  const text = t.waBroadcasts;
   const columns = useMemo<MRT_ColumnDef<BroadcastCampaign>[]>(() => [
     {
       id: "name",
       accessorKey: "name",
-      header: "Broadcast Name",
+      header: text.columns.name,
       Cell: ({ row }) => (
         <Typography variant="body2" className="font-medium text-gray-900 truncate" sx={{ maxWidth: 200 }}>
           {row.original.name}
@@ -60,22 +64,22 @@ export default function BroadcastingWATable({
     {
       id: "status",
       accessorKey: "status",
-      header: "Status",
-      Cell: ({ row }) => <Chip size="small" {...broadcastStatusChip(row.original.status)} />,
+      header: text.columns.status,
+      Cell: ({ row }) => <Chip size="small" {...broadcastStatusChip(row.original.status, text.statuses)} />,
     },
     {
       id: "stats",
-      header: "Delivery Stats",
+      header: text.columns.stats,
       enableColumnFilter: false,
       enableSorting: false,
       Cell: ({ row }) => {
         const { sent, delivered, read, failed } = row.original.stats || { sent: 0, delivered: 0, read: 0, failed: 0 };
         return (
           <Stack direction="row" spacing={1} sx={{ fontSize: '0.75rem' }}>
-            <Box><span className="text-gray-500">S:</span> {sent}</Box>
-            <Box><span className="text-blue-500">D:</span> {delivered}</Box>
-            <Box><span className="text-green-500">R:</span> {read}</Box>
-            <Box><span className="text-red-500">F:</span> {failed}</Box>
+            <Box title={text.metrics.sent}><span className="text-gray-500">{text.statsShort.sent}</span> {sent}</Box>
+            <Box title={text.metrics.delivered}><span className="text-blue-500">{text.statsShort.delivered}</span> {delivered}</Box>
+            <Box title={text.metrics.read}><span className="text-green-500">{text.statsShort.read}</span> {read}</Box>
+            <Box title={text.metrics.failed}><span className="text-red-500">{text.statsShort.failed}</span> {failed}</Box>
           </Stack>
         );
       },
@@ -83,24 +87,24 @@ export default function BroadcastingWATable({
     {
       id: "total_target",
       accessorKey: "total_target",
-      header: "Target",
+      header: text.columns.target,
       enableColumnFilter: false,
       Cell: ({ cell }) => cell.getValue<number>(),
     },
     {
       id: "created_at",
       accessorKey: "created_at",
-      header: "Created",
+      header: text.columns.created,
       enableColumnFilter: false,
       Cell: ({ row }) => (
         <Typography variant="caption">
           {row.original.created_at
-            ? format(new Date(row.original.created_at), "dd MMM yyyy, HH:mm")
+            ? format(new Date(row.original.created_at), "dd MMM yyyy, HH:mm", { locale: dateFnsLocale(language) })
             : "-"}
         </Typography>
       ),
     },
-  ], []);
+  ], [text, language]);
 
   return (
     <Box sx={{ width: "100%" }} className="super-table-container">
@@ -121,11 +125,11 @@ export default function BroadcastingWATable({
         renderEmptyState={() => (
           <EmptyState
             icon={Megaphone}
-            title="No broadcasts found"
-            description="Create a WhatsApp broadcast to message your recipients."
+            title={text.emptyTitle}
+            description={text.emptyDescription}
             action={
               onAdd
-                ? { label: "Create Broadcast", onClick: onAdd, icon: <Plus size={16} /> }
+                ? { label: text.create, onClick: onAdd, icon: <Plus size={16} /> }
                 : undefined
             }
           />
@@ -138,48 +142,49 @@ export default function BroadcastingWATable({
         rowActions={[
           {
             id: "view",
-            label: "View",
+            label: text.actions.view,
             icon: <Eye size={16} />,
             hidden: () => !onView,
             onClick: (row) => onView?.(row),
           },
           {
             id: "duplicate",
-            label: "Duplicate",
+            label: text.actions.duplicate,
             icon: <Copy size={16} />,
             hidden: () => !onDuplicate,
             onClick: (row) => onDuplicate?.(row),
           },
           {
             id: "edit",
-            label: "Edit",
+            label: text.actions.edit,
             icon: <Pencil size={16} />,
             disabled: (row) =>
               row.status.toLowerCase() === "draft"
                 ? false
-                : "Only Draft broadcasts can be edited",
+                : text.actions.editDraftOnly,
             onClick: (row) => onEdit(row),
           },
           {
             id: "delete",
-            label: "Delete",
+            label: text.actions.delete,
             icon: <Trash2 size={16} />,
             destructive: true,
             disabled: (row) =>
               row.status.toLowerCase() === "draft"
                 ? false
-                : "Only Draft broadcasts can be deleted",
+                : text.actions.deleteDraftOnly,
             onClick: (row) => onDelete(row),
           },
         ]}
-        entityLabel="broadcast"
-        searchPlaceholder="Cari nama broadcast"
+        entityLabel={text.entity}
+        searchPlaceholder={text.searchPlaceholder}
         filters={[
           {
             id: "status",
-            label: "Status",
+            label: text.columns.status,
             type: "select",
             // The API's own statuses; "Sending" is not one, so it matched nothing.
+            // Shown raw, as before (not translated).
             options: BROADCAST_STATUSES.map((v) => ({
               value: v,
               label: v,

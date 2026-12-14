@@ -14,6 +14,14 @@ import {
   formatBytes,
   STORAGE_MAX_BYTES,
 } from '@/lib/constants/whatsapp-limits';
+import { useT } from '@/lib/hooks/useT';
+import { formatText } from '@/lib/utils/language';
+
+/** Kept as a kind, not a sentence, so it follows a language switch. */
+type UploadError =
+  | { kind: 'unsupported' }
+  | { kind: 'tooLarge'; limit: number }
+  | { kind: 'upload'; message?: string };
 
 interface MediaUploadFieldProps {
   value: string;
@@ -34,14 +42,27 @@ interface MediaUploadFieldProps {
 export default function MediaUploadField({
   value,
   onChange,
-  label = 'Media',
+  label: labelProp,
   isReadOnly,
   children,
 }: MediaUploadFieldProps) {
+  const { t } = useT();
+  const text = t.waTemplateForm.media;
+  const label = labelProp ?? text.label;
   const { getToken } = useAuth();
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<UploadError | null>(null);
+
+  const errorText = (e: UploadError) => {
+    if (e.kind === 'unsupported') return text.unsupported;
+    if (e.kind === 'tooLarge') {
+      return formatText(e.limit === STORAGE_MAX_BYTES ? text.tooLargeStorage : text.tooLarge, {
+        size: formatBytes(e.limit),
+      });
+    }
+    return e.message || text.uploadFailed;
+  };
 
   const handleFile = async (file: File) => {
     setError(null);
@@ -50,15 +71,11 @@ export default function MediaUploadField({
     // The server checks again - the browser is not the only way in.
     const limit = maxBytesFor(file.type);
     if (!MEDIA_MIME_ALLOWED.includes(file.type)) {
-      setError('Tipe berkas tidak didukung WhatsApp.');
+      setError({ kind: 'unsupported' });
       return;
     }
     if (file.size > limit) {
-      const note =
-        limit === STORAGE_MAX_BYTES
-          ? ' (batas penyimpanan, lebih ketat dari WhatsApp)'
-          : '';
-      setError(`Berkas melebihi ${formatBytes(limit)}${note}.`);
+      setError({ kind: 'tooLarge', limit });
       return;
     }
 
@@ -68,7 +85,7 @@ export default function MediaUploadField({
       const result = await uploadTemplateMedia(token, file);
       onChange(result.url);
     } catch (e: any) {
-      setError(e?.message || 'Gagal mengunggah berkas');
+      setError({ kind: 'upload', message: e?.message });
     } finally {
       setUploading(false);
       if (inputRef.current) inputRef.current.value = '';
@@ -105,13 +122,13 @@ export default function MediaUploadField({
               disabled={uploading}
               onClick={() => inputRef.current?.click()}
             >
-              {uploading ? 'Mengunggah…' : 'Unggah'}
+              {uploading ? text.uploading : text.upload}
             </AppButton>
           </Box>
         )}
         {!isReadOnly && value ? (
           <Box sx={{ pt: '26px' }}>
-            <IconButton size="small" onClick={() => onChange('')} aria-label="Hapus media">
+            <IconButton size="small" onClick={() => onChange('')} aria-label={text.remove}>
               <X size={16} />
             </IconButton>
           </Box>
@@ -131,7 +148,7 @@ export default function MediaUploadField({
 
       {error ? (
         <Typography variant="caption" color="error" display="block" mt={0.5}>
-          {error}
+          {errorText(error)}
         </Typography>
       ) : null}
 
@@ -139,8 +156,7 @@ export default function MediaUploadField({
         <Stack direction="row" spacing={0.5} alignItems="center" mt={0.5}>
           <Link2 size={12} color="#6B7280" />
           <Typography variant="caption" color="text.secondary">
-            Gambar maks 5 MB; video &amp; dokumen maks 10 MB. URL harus tetap bisa
-            diakses publik — Twilio mengambilnya saat approval dan setiap kirim.
+            {text.hint}
           </Typography>
         </Stack>
       ) : null}

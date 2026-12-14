@@ -10,6 +10,8 @@ import { BroadcastTemplate } from '@/lib/types/whatsapp-marketing';
 import { useSyncTemplateApprovalStatus } from '@/lib/hooks/useBroadcastTemplates';
 import { TemplateApprovalStatusBadge, TemplateCategoryBadge } from '../TemplateApprovalBadge';
 import { primaryContentType } from '@/lib/utils/whatsapp-template';
+import { useT } from '@/lib/hooks/useT';
+import { dateFnsLocale } from '@/lib/utils/dateFnsLocale';
 
 interface GeneralInfoDetailProps {
   template: BroadcastTemplate;
@@ -23,28 +25,33 @@ export default function GeneralInfoDetail({
   onSynced,
 }: GeneralInfoDetailProps) {
   const syncMutation = useSyncTemplateApprovalStatus();
+  const { t, language } = useT();
+  const text = t.waTemplates.detail.info;
 
   const handleRefreshStatus = async () => {
     try {
       await syncMutation.mutateAsync(template.id);
-      notify.success('Approval status refreshed');
+      notify.success(t.waTemplates.detail.toasts.refreshed);
       onSynced();
     } catch (err: any) {
-      notify.error(err.message || 'Failed to refresh approval status');
+      notify.error(err.message || t.waTemplates.detail.toasts.refreshFailed);
     }
   };
 
   const infoItems = [
-    { label: 'Template name', value: template.friendly_name },
-    { label: 'Content template SID', value: template.provider_content_sid },
-    { label: 'Template language', value: template.language === 'en' ? 'English' : template.language },
-    { label: 'Content type', value: primaryContentType(template.types) || '-' },
+    { label: text.name, value: template.friendly_name },
+    { label: text.sid, value: template.provider_content_sid },
+    // Only 'en' was mapped to a name before; other codes show raw.
+    { label: text.language, value: template.language === 'en' ? t.waTemplates.languages.en : template.language },
+    { label: text.contentType, value: primaryContentType(template.types) || '-' },
     {
-      label: 'Last Updated at',
-      value: template.updated_at ? format(new Date(template.updated_at), 'MMMM d, yyyy HH:mm') : '-'
+      label: text.updatedAt,
+      value: template.updated_at
+        ? format(new Date(template.updated_at), 'MMMM d, yyyy HH:mm', { locale: dateFnsLocale(language) })
+        : '-'
     },
     {
-      label: 'Channel eligibility',
+      label: text.channels,
       value: template.channel_eligibility?.length ? template.channel_eligibility.join(', ') : '-',
     },
   ];
@@ -55,10 +62,10 @@ export default function GeneralInfoDetail({
         <Stack direction="row" justifyContent="space-between" alignItems="flex-start" mb={3}>
           <Box>
             <Typography variant="h6" fontWeight="bold" gutterBottom>
-              General Information
+              {text.title}
             </Typography>
             <Typography variant="body2" color="text.secondary">
-              Review and manage your template metadata
+              {text.subtitle}
             </Typography>
           </Box>
           <Stack direction="row" spacing={1}>
@@ -68,14 +75,14 @@ export default function GeneralInfoDetail({
               onClick={handleRefreshStatus}
               disabled={syncMutation.isPending}
             >
-              {syncMutation.isPending ? 'Refreshing...' : 'Refresh Status'}
+              {syncMutation.isPending ? text.refreshing : text.refresh}
             </AppButton>
             <AppButton
               variantStyle="soft"
               startIcon={<Edit3 size={16} />}
               onClick={onEdit}
             >
-              Edit
+              {text.edit}
             </AppButton>
           </Stack>
         </Stack>
@@ -88,10 +95,10 @@ export default function GeneralInfoDetail({
         {template.whatsapp_approval_status === 'Rejected' && (
           <Alert severity="error" sx={{ mb: 3 }}>
             <Typography variant="body2" fontWeight="medium">
-              WhatsApp rejected this template
+              {text.rejectedTitle}
             </Typography>
             <Typography variant="body2">
-              {template.whatsapp_rejection_reason || 'No reason was provided by WhatsApp.'}
+              {template.whatsapp_rejection_reason || text.noReason}
             </Typography>
           </Alert>
         )}

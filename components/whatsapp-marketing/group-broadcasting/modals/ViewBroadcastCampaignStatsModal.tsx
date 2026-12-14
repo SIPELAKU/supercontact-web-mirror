@@ -18,7 +18,9 @@ import {
 } from '@mui/material';
 import { format } from 'date-fns';
 import { Activity, CheckCircle2, Mail, RefreshCcw, Smartphone, XCircle } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useT } from '@/lib/hooks/useT';
+import { dateFnsLocale } from '@/lib/utils/dateFnsLocale';
+import { dateLocale, pluralText } from '@/lib/utils/language';
 
 interface ViewBroadcastCampaignStatsModalProps {
     open: boolean;
@@ -71,6 +73,10 @@ const ViewBroadcastCampaignStatsModal = ({
     onRefresh,
     isRefreshing = false
 }: ViewBroadcastCampaignStatsModalProps) => {
+    const { t, language } = useT();
+    const text = t.waGroups.campaignStats;
+    const broadcastText = t.waBroadcasts;
+    const locale = dateLocale(language);
     if (!campaign) return null;
 
     const stats = campaign.stats || {
@@ -94,14 +100,14 @@ const ViewBroadcastCampaignStatsModal = ({
                 <DialogTitle sx={{ pb: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                     <Box>
                         <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                            Broadcast Campaign Statistics
+                            {text.title}
                         </Typography>
                         <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
                             {campaign.name}
                         </Typography>
                     </Box>
                     {onRefresh && (
-                        <Tooltip title="Refresh statistics">
+                        <Tooltip title={text.refresh}>
                             <IconButton
                                 onClick={onRefresh}
                                 disabled={isRefreshing}
@@ -138,7 +144,7 @@ const ViewBroadcastCampaignStatsModal = ({
                                 >
                                     <Box>
                                         <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
-                                            Status
+                                            {text.status}
                                         </Typography>
                                         <Typography variant="body2" sx={{ fontWeight: 600, textTransform: 'capitalize' }}>
                                             {campaign.status.replace('_', ' ')}
@@ -146,18 +152,20 @@ const ViewBroadcastCampaignStatsModal = ({
                                     </Box>
                                     <Box>
                                         <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
-                                            Sent Date
+                                            {text.sentDate}
                                         </Typography>
                                         <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                                            {campaign.sent_at ? format(new Date(campaign.sent_at), 'dd MMM yyyy, HH:mm') : 'Not sent yet'}
+                                            {campaign.sent_at
+                                                ? format(new Date(campaign.sent_at), 'dd MMM yyyy, HH:mm', { locale: dateFnsLocale(language) })
+                                                : text.notSent}
                                         </Typography>
                                     </Box>
                                     <Box>
                                         <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
-                                            Total Target
+                                            {text.totalTarget}
                                         </Typography>
                                         <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                                            {campaign.total_target.toLocaleString()} recipients
+                                            {pluralText(text.recipients, campaign.total_target, locale)}
                                         </Typography>
                                     </Box>
                                 </Box>
@@ -165,32 +173,32 @@ const ViewBroadcastCampaignStatsModal = ({
                                 <Grid container spacing={2}>
                                     <Grid item xs={12} sm={6}>
                                         <StatCard
-                                            title="Sent"
-                                            value={stats.sent.toLocaleString()}
+                                            title={broadcastText.metrics.sent}
+                                            value={stats.sent.toLocaleString(locale)}
                                             icon={Smartphone}
                                             color="#6366f1"
                                         />
                                     </Grid>
                                     <Grid item xs={12} sm={6}>
                                         <StatCard
-                                            title="Delivered"
-                                            value={stats.delivered.toLocaleString()}
+                                            title={broadcastText.metrics.delivered}
+                                            value={stats.delivered.toLocaleString(locale)}
                                             icon={CheckCircle2}
                                             color="#10b981"
                                         />
                                     </Grid>
                                     <Grid item xs={12} sm={6}>
                                         <StatCard
-                                            title="Read"
-                                            value={stats.read.toLocaleString()}
+                                            title={broadcastText.metrics.read}
+                                            value={stats.read.toLocaleString(locale)}
                                             icon={Mail}
                                             color="#0ea5e9"
                                         />
                                     </Grid>
                                     <Grid item xs={12} sm={6}>
                                         <StatCard
-                                            title="Failed"
-                                            value={stats.failed.toLocaleString()}
+                                            title={broadcastText.metrics.failed}
+                                            value={stats.failed.toLocaleString(locale)}
                                             icon={XCircle}
                                             color="#ef4444"
                                         />
@@ -202,12 +210,12 @@ const ViewBroadcastCampaignStatsModal = ({
                         {/* Right Column: Campaign Details */}
                         <Grid item xs={12} md={6} sx={{ p: 3, bgcolor: '#F9FAFB' }}>
                             <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 2 }}>
-                                Campaign Details
+                                {text.details}
                             </Typography>
                             <Stack spacing={2}>
                                 <Paper elevation={0} sx={{ p: 2, border: '1px solid #E5E7EB', borderRadius: 2 }}>
                                     <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
-                                        Account (Device) ID
+                                        {text.account}
                                     </Typography>
                                     <Typography variant="body2" sx={{ fontFamily: 'monospace' }}>
                                         {campaign.account_id}
@@ -216,7 +224,7 @@ const ViewBroadcastCampaignStatsModal = ({
 
                                 <Paper elevation={0} sx={{ p: 2, border: '1px solid #E5E7EB', borderRadius: 2 }}>
                                     <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
-                                        Template ID
+                                        {text.template}
                                     </Typography>
                                     <Typography variant="body2">
                                         {campaign.template_id}
@@ -225,7 +233,7 @@ const ViewBroadcastCampaignStatsModal = ({
 
                                 <Paper elevation={0} sx={{ p: 2, border: '1px solid #E5E7EB', borderRadius: 2 }}>
                                     <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
-                                        Recipient Source
+                                        {text.source}
                                     </Typography>
                                     <Typography variant="body2" sx={{ textTransform: 'capitalize' }}>
                                         {campaign.recipient_source.replace('_', ' ')}
@@ -235,7 +243,7 @@ const ViewBroadcastCampaignStatsModal = ({
                                 {campaign.variables && Object.keys(campaign.variables).length > 0 && (
                                     <Paper elevation={0} sx={{ p: 2, border: '1px solid #E5E7EB', borderRadius: 2 }}>
                                         <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
-                                            Variables
+                                            {text.variables}
                                         </Typography>
                                         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
                                             {Object.entries(campaign.variables).map(([key, value]) => (
@@ -256,7 +264,7 @@ const ViewBroadcastCampaignStatsModal = ({
 
                 <DialogActions sx={{ p: 2 }}>
                     <AppButton onClick={onClose} variantStyle="outline">
-                        Close
+                        {text.close}
                     </AppButton>
                 </DialogActions>
             </Dialog>

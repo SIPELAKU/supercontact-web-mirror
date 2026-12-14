@@ -32,6 +32,9 @@ import {
   QUICK_REPLY_MAX_ACTIONS,
   buttonTextMax,
 } from '@/lib/constants/whatsapp-limits';
+import { useT } from '@/lib/hooks/useT';
+import { formatText } from '@/lib/utils/language';
+import { richText } from '@/lib/utils/richText';
 
 interface TemplateFormContentProps {
   type: BroadcastTemplateType;
@@ -48,6 +51,8 @@ interface AddVariableButtonProps {
 }
 
 const AddVariableButton = ({ onAdd, isReadOnly }: AddVariableButtonProps) => {
+  const { t } = useT();
+  const text = t.waTemplateForm.form;
   if (isReadOnly) return null;
   return (
     <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 0.5 }}>
@@ -62,17 +67,17 @@ const AddVariableButton = ({ onAdd, isReadOnly }: AddVariableButtonProps) => {
           }}
           onClick={onAdd}
         >
-          + Add Variable
+          {text.addVariable}
         </Typography>
         <Tooltip
           arrow
           title={
             <Box sx={{ p: 0.5 }}>
               <Typography variant="caption" display="block" fontWeight="bold">
-                Click here to add content variables to this field.
+                {text.variableTipTitle}
               </Typography>
               <Typography variant="caption" display="block">
-                Variables allow you to personalize messages. With variables, you can customize a URL or input a customer's name at time of send.
+                {text.variableTip}
               </Typography>
             </Box>
           }
@@ -94,6 +99,8 @@ interface RenderVariableSamplesProps {
 }
 
 const RenderVariableSamples = ({ text, variables, onVariablesChange, isReadOnly }: RenderVariableSamplesProps) => {
+  const { t } = useT();
+  const labels = t.waTemplateForm.form;
   if (!variables) return null;
   const matches = (text || '').match(/{{(\d+)}}/g);
   if (!matches) return null;
@@ -111,11 +118,11 @@ const RenderVariableSamples = ({ text, variables, onVariablesChange, isReadOnly 
             mb={0.5} 
             color="text.primary"
           >
-            Sample content for variable &#123;&#123;{v}&#125;&#125;
+            {formatText(labels.sampleFor, { variable: `{{${v}}}` })}
           </Typography>
           <AppInput 
             isBgWhite
-            placeholder={`Enter sample for {{${v}}}`}
+            placeholder={formatText(labels.samplePlaceholder, { variable: `{{${v}}}` })}
             value={variables[v] || ''}
             onChange={(e) => {
               if (onVariablesChange) {
@@ -140,16 +147,13 @@ interface ActionsEditorProps {
   allowedTypes: ActionKind[];
   max: number;
   isReadOnly?: boolean;
+  /** The list's heading (plural); defaults to "Actions". */
   label?: string;
+  /** One row's name (singular), for "Action 1" and "Add Action". */
+  itemLabel?: string;
   /** Shown under the header - used to explain the carousel's uniformity rule. */
   hint?: string;
 }
-
-const ACTION_TYPE_LABEL: Record<ActionKind, string> = {
-  URL: 'URL',
-  PHONE_NUMBER: 'Phone Number',
-  QUICK_REPLY: 'Quick Reply',
-};
 
 /**
  * One repeater for every type that carries buttons: call-to-action, card,
@@ -165,9 +169,14 @@ const ActionsEditor = ({
   allowedTypes,
   max,
   isReadOnly,
-  label = 'Actions',
+  label: labelProp,
+  itemLabel: itemLabelProp,
   hint,
 }: ActionsEditorProps) => {
+  const { t } = useT();
+  const text = t.waTemplateForm.form;
+  const label = labelProp ?? text.actions;
+  const itemLabel = itemLabelProp ?? text.action;
   const list = actions || [];
   const atMax = list.length >= max;
 
@@ -201,13 +210,13 @@ const ActionsEditor = ({
             <Stack spacing={2}>
               <Stack direction="row" justifyContent="space-between" alignItems="center">
                 <Typography variant="body2" fontWeight="bold">
-                  {label.replace(/s$/, '')} {index + 1}
+                  {formatText(text.numbered, { name: itemLabel, n: index + 1 })}
                 </Typography>
                 {!isReadOnly && (
                   <IconButton
                     size="small"
                     color="error"
-                    aria-label={`Hapus ${label} ${index + 1}`}
+                    aria-label={formatText(text.removeNamed, { name: itemLabel, n: index + 1 })}
                     onClick={() => onChange(list.filter((_: any, i: number) => i !== index))}
                   >
                     <Trash2 size={16} />
@@ -218,13 +227,13 @@ const ActionsEditor = ({
               {allowedTypes.length > 1 && (
                 <Box>
                   {isReadOnly && (
-                    <Typography variant="caption" fontWeight="medium" mb={0.5} display="block" color="text.secondary">Type</Typography>
+                    <Typography variant="caption" fontWeight="medium" mb={0.5} display="block" color="text.secondary">{text.type}</Typography>
                   )}
                   <AppSelect
-                    label={isReadOnly ? undefined : 'Type'}
+                    label={isReadOnly ? undefined : text.type}
                     size="small"
                     isBgWhite
-                    options={allowedTypes.map((t) => ({ label: ACTION_TYPE_LABEL[t], value: t }))}
+                    options={allowedTypes.map((kind) => ({ label: text.actionTypes[kind], value: kind }))}
                     value={action.type || allowedTypes[0]}
                     onChange={(e) => update(index, { type: e.target.value })}
                     disabled={isReadOnly}
@@ -234,10 +243,10 @@ const ActionsEditor = ({
 
               <Box>
                 {isReadOnly && (
-                  <Typography variant="caption" fontWeight="medium" mb={0.5} display="block" color="text.secondary">Title</Typography>
+                  <Typography variant="caption" fontWeight="medium" mb={0.5} display="block" color="text.secondary">{text.fieldTitle}</Typography>
                 )}
                 <AppInput
-                  label={isReadOnly ? undefined : 'Title'}
+                  label={isReadOnly ? undefined : text.fieldTitle}
                   size="small"
                   isBgWhite
                   value={action.title || ''}
@@ -256,7 +265,7 @@ const ActionsEditor = ({
 
               {(action.type || allowedTypes[0]) === 'URL' && (
                 <AppInput
-                  label={isReadOnly ? undefined : 'URL'}
+                  label={isReadOnly ? undefined : text.url}
                   size="small"
                   isBgWhite
                   placeholder="https://example.com/{{1}}"
@@ -267,7 +276,7 @@ const ActionsEditor = ({
               )}
               {(action.type || allowedTypes[0]) === 'PHONE_NUMBER' && (
                 <AppInput
-                  label={isReadOnly ? undefined : 'Phone Number'}
+                  label={isReadOnly ? undefined : text.phone}
                   size="small"
                   isBgWhite
                   value={action.phone || ''}
@@ -277,7 +286,7 @@ const ActionsEditor = ({
               )}
               {(action.type || allowedTypes[0]) === 'QUICK_REPLY' && (
                 <AppInput
-                  label={isReadOnly ? undefined : 'ID (dikirim balik saat ditekan)'}
+                  label={isReadOnly ? undefined : text.quickReplyId}
                   size="small"
                   isBgWhite
                   value={action.id || ''}
@@ -301,11 +310,11 @@ const ActionsEditor = ({
               onChange([...list, { type: allowedTypes[0], title: '' }])
             }
           >
-            Add {label.replace(/s$/, '')}
+            {formatText(text.addNamed, { name: itemLabel })}
           </AppButton>
           {atMax && (
             <Typography variant="caption" color="text.secondary" display="block" mt={0.5}>
-              Batas WhatsApp {max} tercapai.
+              {formatText(text.limitReached, { max })}
             </Typography>
           )}
         </Box>
@@ -322,6 +331,9 @@ export default function TemplateFormContent({
   onVariablesChange,
   isReadOnly = false,
 }: TemplateFormContentProps) {
+  const { t } = useT();
+  const text = t.waTemplateForm.form;
+  const placeholders = text.placeholders;
   const updateField = (field: string, value: any) => {
     onChange({ ...formData, [field]: value });
   };
@@ -342,13 +354,13 @@ export default function TemplateFormContent({
   const renderTextForm = () => (
     <Box sx={{ display: 'flex', flexDirection: 'column' }}>
       {isReadOnly && (
-        <Typography variant="body2" fontWeight="medium" mb={0.5}>Body</Typography>
+        <Typography variant="body2" fontWeight="medium" mb={0.5}>{text.body}</Typography>
       )}
       <Box sx={{ position: 'relative' }}>
         <AppTextarea
           isBgWhite
-          label={isReadOnly ? undefined : "Body"}
-          placeholder="Hi {{1}}, how can I help you today?"
+          label={isReadOnly ? undefined : text.body}
+          placeholder={placeholders.text}
           required
           minRows={4}
           value={formData.body || ''}
@@ -379,10 +391,9 @@ export default function TemplateFormContent({
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
       <Box>
         {isReadOnly && (
-          <Typography variant="body2" fontWeight="medium" mb={0.5}>Media URL</Typography>
+          <Typography variant="body2" fontWeight="medium" mb={0.5}>{text.mediaUrl}</Typography>
         )}
         <MediaUploadField
-          label="Media"
           value={formData.media?.[0] || ''}
           onChange={(url) => updateField('media', [url])}
           isReadOnly={isReadOnly}
@@ -392,13 +403,13 @@ export default function TemplateFormContent({
       </Box>
       <Box sx={{ position: 'relative' }}>
         {isReadOnly && (
-          <Typography variant="body2" fontWeight="medium" mb={0.5}>Body</Typography>
+          <Typography variant="body2" fontWeight="medium" mb={0.5}>{text.body}</Typography>
         )}
         <Box sx={{ position: 'relative' }}>
           <AppTextarea
             isBgWhite
-            label={isReadOnly ? undefined : "Body"}
-            placeholder="Thank you for your order {{1}}"
+            label={isReadOnly ? undefined : text.body}
+            placeholder={placeholders.media}
             required
             minRows={4}
             value={formData.body || ''}
@@ -430,13 +441,13 @@ export default function TemplateFormContent({
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Box sx={{ position: 'relative' }}>
         {isReadOnly && (
-          <Typography variant="body2" fontWeight="medium" mb={0.5}>Body</Typography>
+          <Typography variant="body2" fontWeight="medium" mb={0.5}>{text.body}</Typography>
         )}
         <Box sx={{ position: 'relative' }}>
           <AppTextarea
             isBgWhite
-            label={isReadOnly ? undefined : "Body"}
-            placeholder="Flight {{1}} to {{2}} departs at {{3}}"
+            label={isReadOnly ? undefined : text.body}
+            placeholder={placeholders.cta}
             required
             minRows={4}
             value={formData.body || ''}
@@ -462,12 +473,12 @@ export default function TemplateFormContent({
         <RenderVariableSamples text={formData.body} />
       </Box>
 
-      <Typography variant="subtitle2" fontWeight="bold">Actions</Typography>
+      <Typography variant="subtitle2" fontWeight="bold">{text.actions}</Typography>
       {(formData.actions || []).map((action: any, index: number) => (
         <Card key={index} variant="outlined" sx={{ p: 2, bgcolor: isReadOnly ? 'transparent' : 'action.hover' }}>
           <Stack spacing={2}>
             <Stack direction="row" justifyContent="space-between" alignItems="center">
-              <Typography variant="body2" fontWeight="bold">Action {index + 1}</Typography>
+              <Typography variant="body2" fontWeight="bold">{formatText(text.actionN, { n: index + 1 })}</Typography>
               {!isReadOnly && (
                 <IconButton size="small" color="error" onClick={() => {
                   const newActions = [...formData.actions];
@@ -481,15 +492,15 @@ export default function TemplateFormContent({
 
             <Box>
               {isReadOnly && (
-                <Typography variant="caption" fontWeight="medium" mb={0.5} display="block" color="text.secondary">Type</Typography>
+                <Typography variant="caption" fontWeight="medium" mb={0.5} display="block" color="text.secondary">{text.type}</Typography>
               )}
               <AppSelect
-                label={isReadOnly ? undefined : "Type"}
+                label={isReadOnly ? undefined : text.type}
                 size="small"
                 isBgWhite
                 options={[
-                  { label: 'URL', value: 'URL' },
-                  { label: 'Phone Number', value: 'PHONE_NUMBER' },
+                  { label: text.actionTypes.URL, value: 'URL' },
+                  { label: text.actionTypes.PHONE_NUMBER, value: 'PHONE_NUMBER' },
                 ]}
                 value={action.type || 'URL'}
                 onChange={(e) => {
@@ -503,10 +514,10 @@ export default function TemplateFormContent({
 
             <Box>
               {isReadOnly && (
-                <Typography variant="caption" fontWeight="medium" mb={0.5} display="block" color="text.secondary">Title</Typography>
+                <Typography variant="caption" fontWeight="medium" mb={0.5} display="block" color="text.secondary">{text.fieldTitle}</Typography>
               )}
               <AppInput
-                label={isReadOnly ? undefined : "Title"}
+                label={isReadOnly ? undefined : text.fieldTitle}
                 size="small"
                 isBgWhite
                 value={action.title || ''}
@@ -529,10 +540,10 @@ export default function TemplateFormContent({
             {action.type === 'URL' ? (
               <Box>
                 {isReadOnly && (
-                  <Typography variant="caption" fontWeight="medium" mb={0.5} display="block" color="text.secondary">URL</Typography>
+                  <Typography variant="caption" fontWeight="medium" mb={0.5} display="block" color="text.secondary">{text.url}</Typography>
                 )}
                 <AppInput
-                  label={isReadOnly ? undefined : "URL"}
+                  label={isReadOnly ? undefined : text.url}
                   size="small"
                   isBgWhite
                   value={action.url || ''}
@@ -554,10 +565,10 @@ export default function TemplateFormContent({
             ) : (
               <Box>
                 {isReadOnly && (
-                  <Typography variant="caption" fontWeight="medium" mb={0.5} display="block" color="text.secondary">Phone Number</Typography>
+                  <Typography variant="caption" fontWeight="medium" mb={0.5} display="block" color="text.secondary">{text.phone}</Typography>
                 )}
                 <AppInput
-                  label={isReadOnly ? undefined : "Phone Number"}
+                  label={isReadOnly ? undefined : text.phone}
                   size="small"
                   isBgWhite
                   value={action.phone || ''}
@@ -584,7 +595,7 @@ export default function TemplateFormContent({
             updateField('actions', newActions);
           }}
         >
-          Add Action
+          {text.addAction}
         </AppButton>
       )}
     </Box>
@@ -599,11 +610,11 @@ export default function TemplateFormContent({
   ) => (
     <Box>
       {isReadOnly && (
-        <Typography variant="body2" fontWeight="medium" mb={0.5}>Body</Typography>
+        <Typography variant="body2" fontWeight="medium" mb={0.5}>{text.body}</Typography>
       )}
       <AppTextarea
         isBgWhite
-        label={isReadOnly ? undefined : 'Body'}
+        label={isReadOnly ? undefined : text.body}
         placeholder={placeholder}
         required
         minRows={4}
@@ -626,15 +637,16 @@ export default function TemplateFormContent({
 
   const renderQuickReplyForm = () => (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-      {bodyField('Halo {{1}}, apakah pesanan Anda sudah diterima?', QUICK_REPLY_BODY_MAX)}
+      {bodyField(placeholders.quickReply, QUICK_REPLY_BODY_MAX)}
       <ActionsEditor
         actions={formData.actions || []}
         onChange={(a) => updateField('actions', a)}
         allowedTypes={['QUICK_REPLY']}
         max={QUICK_REPLY_MAX_ACTIONS}
         isReadOnly={isReadOnly}
-        label="Reply Buttons"
-        hint={`Sampai ${QUICK_REPLY_MAX_ACTIONS} tombol pada template. (Batas 3 hanya berlaku untuk pesan dalam sesi tanpa approval.)`}
+        label={text.replyButtons}
+        itemLabel={text.replyButton}
+        hint={formatText(text.quickReplyHint, { max: QUICK_REPLY_MAX_ACTIONS })}
       />
     </Box>
   );
@@ -649,18 +661,18 @@ export default function TemplateFormContent({
     };
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-        {bodyField('Pilih layanan yang Anda butuhkan', LIST_PICKER_BODY_MAX)}
+        {bodyField(placeholders.listPicker, LIST_PICKER_BODY_MAX)}
         <AppInput
           isBgWhite
-          label={isReadOnly ? undefined : 'Button Text'}
-          placeholder="Lihat pilihan"
+          label={isReadOnly ? undefined : text.buttonText}
+          placeholder={placeholders.listButton}
           value={formData.button || ''}
           onChange={(e) => updateField('button', e.target.value)}
           disabled={isReadOnly}
         />
         <Box>
           <Stack direction="row" alignItems="baseline" spacing={1} mb={1}>
-            <Typography variant="subtitle2" fontWeight="bold">Items</Typography>
+            <Typography variant="subtitle2" fontWeight="bold">{text.items}</Typography>
             <Typography variant="caption" color="text.secondary">
               {items.length}/{LIST_PICKER_MAX_ITEMS}
             </Typography>
@@ -670,9 +682,9 @@ export default function TemplateFormContent({
               <Card key={index} variant="outlined" sx={{ p: 2, bgcolor: isReadOnly ? 'transparent' : 'action.hover' }}>
                 <Stack spacing={2}>
                   <Stack direction="row" justifyContent="space-between" alignItems="center">
-                    <Typography variant="body2" fontWeight="bold">Item {index + 1}</Typography>
+                    <Typography variant="body2" fontWeight="bold">{formatText(text.itemN, { n: index + 1 })}</Typography>
                     {!isReadOnly && (
-                      <IconButton size="small" color="error" aria-label={`Hapus item ${index + 1}`}
+                      <IconButton size="small" color="error" aria-label={formatText(text.removeItem, { n: index + 1 })}
                         onClick={() => updateField('items', items.filter((_: any, i: number) => i !== index))}>
                         <Trash2 size={16} />
                       </IconButton>
@@ -680,7 +692,7 @@ export default function TemplateFormContent({
                   </Stack>
                   <Box>
                     <AppInput
-                      label={isReadOnly ? undefined : 'Item'}
+                      label={isReadOnly ? undefined : text.item}
                       size="small"
                       isBgWhite
                       value={item.item || ''}
@@ -698,7 +710,7 @@ export default function TemplateFormContent({
                   </Box>
                   <Box>
                     <AppInput
-                      label={isReadOnly ? undefined : 'Description'}
+                      label={isReadOnly ? undefined : text.description}
                       size="small"
                       isBgWhite
                       value={item.description || ''}
@@ -715,7 +727,7 @@ export default function TemplateFormContent({
                     </Typography>
                   </Box>
                   <AppInput
-                    label={isReadOnly ? undefined : 'ID (dikirim balik saat dipilih)'}
+                    label={isReadOnly ? undefined : text.itemId}
                     size="small"
                     isBgWhite
                     value={item.id || ''}
@@ -735,11 +747,11 @@ export default function TemplateFormContent({
                 disabled={atMax}
                 onClick={() => updateField('items', [...items, { item: '', description: '', id: '' }])}
               >
-                Add Item
+                {text.addItem}
               </AppButton>
               {atMax && (
                 <Typography variant="caption" color="text.secondary" display="block" mt={0.5}>
-                  Batas WhatsApp {LIST_PICKER_MAX_ITEMS} tercapai.
+                  {formatText(text.limitReached, { max: LIST_PICKER_MAX_ITEMS })}
                 </Typography>
               )}
             </Box>
@@ -753,8 +765,8 @@ export default function TemplateFormContent({
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <AppInput
         isBgWhite
-        label={isReadOnly ? undefined : 'Title'}
-        placeholder="Promo akhir bulan"
+        label={isReadOnly ? undefined : text.fieldTitle}
+        placeholder={placeholders.cardTitle}
         value={formData.title || ''}
         onChange={(e) => updateField('title', e.target.value)}
         disabled={isReadOnly}
@@ -762,7 +774,7 @@ export default function TemplateFormContent({
       <Box>
         <AppInput
           isBgWhite
-          label={isReadOnly ? undefined : 'Subtitle'}
+          label={isReadOnly ? undefined : text.subtitleField}
           value={formData.subtitle || ''}
           onChange={(e) => updateField('subtitle', e.target.value)}
           disabled={isReadOnly}
@@ -777,12 +789,11 @@ export default function TemplateFormContent({
         </Typography>
       </Box>
       <MediaUploadField
-        label="Media"
         value={formData.media?.[0] || ''}
         onChange={(url) => updateField('media', url ? [url] : [])}
         isReadOnly={isReadOnly}
       />
-      {bodyField('Rincian penawaran {{1}}', CARD_TITLE_MAX)}
+      {bodyField(placeholders.cardBody, CARD_TITLE_MAX)}
       <ActionsEditor
         actions={formData.actions || []}
         onChange={(a) => updateField('actions', a)}
@@ -823,16 +834,14 @@ export default function TemplateFormContent({
 
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-        {bodyField('Lihat pilihan kami minggu ini', QUICK_REPLY_BODY_MAX)}
+        {bodyField(placeholders.carousel, QUICK_REPLY_BODY_MAX)}
 
         <Card variant="outlined" sx={{ p: 2, bgcolor: isReadOnly ? 'transparent' : 'action.hover' }}>
           <Typography variant="subtitle2" fontWeight="bold" gutterBottom>
-            Button layout
+            {text.buttonLayout}
           </Typography>
           <Typography variant="caption" color="text.secondary" display="block" mb={1.5}>
-            Berlaku untuk SEMUA kartu. WhatsApp menolak carousel yang kartunya
-            punya tipe tombol berbeda atau urutannya tidak sama, jadi tata
-            letaknya diatur sekali di sini.
+            {text.buttonLayoutHint}
           </Typography>
           <Stack spacing={1.5}>
             {layout.map((t, i) => (
@@ -842,9 +851,9 @@ export default function TemplateFormContent({
                     size="small"
                     isBgWhite
                     options={[
-                      { label: 'URL', value: 'URL' },
-                      { label: 'Phone Number', value: 'PHONE_NUMBER' },
-                      { label: 'Quick Reply', value: 'QUICK_REPLY' },
+                      { label: text.actionTypes.URL, value: 'URL' },
+                      { label: text.actionTypes.PHONE_NUMBER, value: 'PHONE_NUMBER' },
+                      { label: text.actionTypes.QUICK_REPLY, value: 'QUICK_REPLY' },
                     ]}
                     value={t}
                     onChange={(e) => setLayout(layout.map((x, j) => (j === i ? String(e.target.value) : x)))}
@@ -852,7 +861,7 @@ export default function TemplateFormContent({
                   />
                 </Box>
                 {!isReadOnly && layout.length > 1 && (
-                  <IconButton size="small" color="error" aria-label={`Hapus tombol ${i + 1}`}
+                  <IconButton size="small" color="error" aria-label={formatText(text.removeButton, { n: i + 1 })}
                     onClick={() => setLayout(layout.filter((_, j) => j !== i))}>
                     <Trash2 size={16} />
                   </IconButton>
@@ -864,7 +873,7 @@ export default function TemplateFormContent({
             <Box mt={1.5}>
               <AppButton variantStyle="outline" size="small" startIcon={<Plus size={16} />}
                 onClick={() => setLayout([...layout, 'URL'])}>
-                Add Button
+                {text.addButton}
               </AppButton>
             </Box>
           )}
@@ -872,15 +881,14 @@ export default function TemplateFormContent({
 
         <Box>
           <Stack direction="row" alignItems="baseline" spacing={1} mb={1}>
-            <Typography variant="subtitle2" fontWeight="bold">Cards</Typography>
+            <Typography variant="subtitle2" fontWeight="bold">{text.cards}</Typography>
             <Typography variant="caption" color={cards.length < CAROUSEL_MIN_CARDS ? 'error' : 'text.secondary'}>
               {cards.length}/{CAROUSEL_MAX_CARDS}
-              {cards.length < CAROUSEL_MIN_CARDS ? ` — minimal ${CAROUSEL_MIN_CARDS}` : ''}
+              {cards.length < CAROUSEL_MIN_CARDS ? formatText(text.cardsMin, { min: CAROUSEL_MIN_CARDS }) : ''}
             </Typography>
           </Stack>
           <Typography variant="caption" color="text.secondary" display="block" mb={1.5}>
-            Jumlah kartu dikunci saat approval: template yang disetujui akan
-            selalu mengirim sebanyak kartu yang diajukan.
+            {text.cardsLocked}
           </Typography>
 
           <Stack spacing={2}>
@@ -890,10 +898,10 @@ export default function TemplateFormContent({
                 <Card key={index} variant="outlined" sx={{ p: 2 }}>
                   <Stack spacing={2}>
                     <Stack direction="row" justifyContent="space-between" alignItems="center">
-                      <Typography variant="body2" fontWeight="bold">Card {index + 1}</Typography>
+                      <Typography variant="body2" fontWeight="bold">{formatText(text.cardN, { n: index + 1 })}</Typography>
                       {!isReadOnly && (
                         <Stack direction="row" spacing={0.5}>
-                          <IconButton size="small" disabled={index === 0} aria-label="Naikkan kartu"
+                          <IconButton size="small" disabled={index === 0} aria-label={text.moveCardUp}
                             onClick={() => {
                               const next = [...cards];
                               [next[index - 1], next[index]] = [next[index], next[index - 1]];
@@ -901,7 +909,7 @@ export default function TemplateFormContent({
                             }}>
                             <ArrowUp size={16} />
                           </IconButton>
-                          <IconButton size="small" disabled={index === cards.length - 1} aria-label="Turunkan kartu"
+                          <IconButton size="small" disabled={index === cards.length - 1} aria-label={text.moveCardDown}
                             onClick={() => {
                               const next = [...cards];
                               [next[index + 1], next[index]] = [next[index], next[index + 1]];
@@ -909,7 +917,7 @@ export default function TemplateFormContent({
                             }}>
                             <ArrowDown size={16} />
                           </IconButton>
-                          <IconButton size="small" color="error" aria-label={`Hapus kartu ${index + 1}`}
+                          <IconButton size="small" color="error" aria-label={formatText(text.removeCard, { n: index + 1 })}
                             onClick={() => updateField('cards', cards.filter((_: any, i: number) => i !== index))}>
                             <Trash2 size={16} />
                           </IconButton>
@@ -921,13 +929,13 @@ export default function TemplateFormContent({
                         unlike twilio/media. Twilio rejects the array form with
                         a generic 400 that names nothing. */}
                     <MediaUploadField
-                      label="Card media (wajib)"
+                      label={text.cardMedia}
                       value={typeof card.media === 'string' ? card.media : (card.media?.[0] || '')}
                       onChange={(url) => updateCard(index, { media: url })}
                       isReadOnly={isReadOnly}
                     />
                     <AppInput
-                      label={isReadOnly ? undefined : 'Card title'}
+                      label={isReadOnly ? undefined : text.cardTitle}
                       size="small"
                       isBgWhite
                       value={card.title || ''}
@@ -936,7 +944,7 @@ export default function TemplateFormContent({
                     />
                     <Box>
                       <AppTextarea
-                        label={isReadOnly ? undefined : 'Card body'}
+                        label={isReadOnly ? undefined : text.cardBody}
                         isBgWhite
                         minRows={2}
                         value={card.body || ''}
@@ -949,18 +957,18 @@ export default function TemplateFormContent({
                         textAlign="right"
                         color={combined > CAROUSEL_CARD_TITLE_BODY_COMBINED_MAX ? 'error' : 'text.secondary'}
                       >
-                        title + body {combined}/{CAROUSEL_CARD_TITLE_BODY_COMBINED_MAX}
+                        {formatText(text.titleBody, { count: combined, max: CAROUSEL_CARD_TITLE_BODY_COMBINED_MAX })}
                       </Typography>
                     </Box>
 
                     <Stack spacing={1.5}>
                       <Typography variant="caption" fontWeight="bold" color="text.secondary">
-                        Buttons (tipe mengikuti layout di atas)
+                        {text.cardButtons}
                       </Typography>
-                      {layout.map((t, i) => (
+                      {layout.map((kind, i) => (
                         <Stack key={i} spacing={1}>
                           <AppInput
-                            label={isReadOnly ? undefined : `${t} — title`}
+                            label={isReadOnly ? undefined : formatText(text.layoutTitle, { type: kind })}
                             size="small"
                             isBgWhite
                             value={card.actions?.[i]?.title || ''}
@@ -974,9 +982,9 @@ export default function TemplateFormContent({
                             }}
                             disabled={isReadOnly}
                           />
-                          {t === 'URL' && (
+                          {kind === 'URL' && (
                             <AppInput
-                              label={isReadOnly ? undefined : 'URL'}
+                              label={isReadOnly ? undefined : text.url}
                               size="small"
                               isBgWhite
                               value={card.actions?.[i]?.url || ''}
@@ -1014,7 +1022,7 @@ export default function TemplateFormContent({
                   ])
                 }
               >
-                Add Card
+                {text.addCard}
               </AppButton>
             </Box>
           )}
@@ -1027,12 +1035,12 @@ export default function TemplateFormContent({
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Box>
         {isReadOnly && (
-          <Typography variant="body2" fontWeight="medium" mb={0.5}>Header text</Typography>
+          <Typography variant="body2" fontWeight="medium" mb={0.5}>{text.headerText}</Typography>
         )}
         <AppInput
           isBgWhite
-          label={isReadOnly ? undefined : 'Header text'}
-          placeholder="Kode promo Anda"
+          label={isReadOnly ? undefined : text.headerText}
+          placeholder={placeholders.whatsappCardHeader}
           value={formData.header_text || ''}
           onChange={(e) => updateField('header_text', e.target.value)}
           disabled={isReadOnly}
@@ -1040,7 +1048,7 @@ export default function TemplateFormContent({
         <AddVariableButton onAdd={() => handleAddVariable(formData.header_text, 'header_text')} isReadOnly={isReadOnly} />
         <RenderVariableSamples text={formData.header_text} variables={variables} onVariablesChange={onVariablesChange} isReadOnly={isReadOnly} />
       </Box>
-      {bodyField('Gunakan {{1}} sebelum akhir bulan', CARD_TITLE_MAX)}
+      {bodyField(placeholders.whatsappCardBody, CARD_TITLE_MAX)}
     </Box>
   );
 
@@ -1048,17 +1056,14 @@ export default function TemplateFormContent({
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
       <Box sx={{ p: 2, bgcolor: 'action.hover', borderRadius: 1 }}>
         <Typography variant="caption" color="text.secondary">
-          WhatsApp menulis sendiri isi pesan untuk template autentikasi — tidak
-          ada kolom Body di sini, dan menambahkannya akan ditolak saat review.
-          Yang bisa diatur hanya masa berlaku kode, catatan keamanan, dan label
-          tombol salin.
+          {text.authNote}
         </Typography>
       </Box>
 
       <AppInput
         isBgWhite
         type="number"
-        label={isReadOnly ? undefined : 'Kode berlaku (menit)'}
+        label={isReadOnly ? undefined : text.codeExpiry}
         value={formData.code_expiration_minutes || ''}
         onChange={(e) => updateField('code_expiration_minutes', e.target.value)}
         disabled={isReadOnly}
@@ -1074,15 +1079,15 @@ export default function TemplateFormContent({
         }
         label={
           <Typography variant="body2">
-            Tampilkan anjuran keamanan (&ldquo;jangan bagikan kode ini&rdquo;)
+            {text.securityTip}
           </Typography>
         }
       />
 
       <AppInput
         isBgWhite
-        label={isReadOnly ? undefined : 'Label tombol salin'}
-        placeholder="Salin kode verifikasi"
+        label={isReadOnly ? undefined : text.copyLabel}
+        placeholder={placeholders.copyCode}
         value={formData.actions?.[0]?.copy_code_text || ''}
         onChange={(e) =>
           updateField('actions', [{ type: 'COPY_CODE', copy_code_text: e.target.value }])
@@ -1094,11 +1099,11 @@ export default function TemplateFormContent({
 
   const renderWhatsAppFlowsForm = () => (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-      {bodyField('Isi survei singkat kami', QUICK_REPLY_BODY_MAX)}
+      {bodyField(placeholders.whatsappFlows, QUICK_REPLY_BODY_MAX)}
       <AppInput
         isBgWhite
-        label={isReadOnly ? undefined : 'Button text'}
-        placeholder="Mulai"
+        label={isReadOnly ? undefined : text.buttonTextLower}
+        placeholder={placeholders.start}
         value={formData.button_text || ''}
         onChange={(e) => updateField('button_text', e.target.value)}
         disabled={isReadOnly}
@@ -1106,7 +1111,7 @@ export default function TemplateFormContent({
       <Box>
         <AppInput
           isBgWhite
-          label={isReadOnly ? undefined : 'Flow ID'}
+          label={isReadOnly ? undefined : text.flowId}
           placeholder="1232445823264765"
           required
           value={formData.flow_id || ''}
@@ -1114,14 +1119,13 @@ export default function TemplateFormContent({
           disabled={isReadOnly}
         />
         <Typography variant="caption" color="text.secondary" display="block" mt={0.5}>
-          ID Flow yang sudah dipublikasikan di Meta Business Manager. Tipe ini
-          merujuk Flow yang sudah ada — bukan membuatnya di sini.
+          {text.flowIdHint}
         </Typography>
       </Box>
       <Box>
         <AppInput
           isBgWhite
-          label={isReadOnly ? undefined : 'Flow token'}
+          label={isReadOnly ? undefined : text.flowToken}
           placeholder="{{1}}"
           value={formData.flow_token || ''}
           onChange={(e) => updateField('flow_token', e.target.value)}
@@ -1150,11 +1154,11 @@ export default function TemplateFormContent({
 
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-        {bodyField('Bantu kami mengenal kebutuhan Anda', QUICK_REPLY_BODY_MAX)}
+        {bodyField(placeholders.flows, QUICK_REPLY_BODY_MAX)}
         <AppInput
           isBgWhite
-          label={isReadOnly ? undefined : 'Button text'}
-          placeholder="Mulai"
+          label={isReadOnly ? undefined : text.buttonTextLower}
+          placeholder={placeholders.start}
           value={formData.button_text || ''}
           onChange={(e) => updateField('button_text', e.target.value)}
           disabled={isReadOnly}
@@ -1162,16 +1166,13 @@ export default function TemplateFormContent({
 
         <Box sx={{ p: 2, bgcolor: 'action.hover', borderRadius: 1 }}>
           <Typography variant="caption" color="text.secondary">
-            Tipe ini membawa layarnya sendiri di dalam template — berbeda dari
-            <strong> whatsapp/flows</strong>, yang hanya merujuk Flow yang sudah
-            dipublikasikan di Meta. Ini juga bukan Flow Studio, yang mengatur
-            otomasi untuk pesan MASUK.
+            {richText(text.flowsNote, { type: <strong>whatsapp/flows</strong> })}
           </Typography>
         </Box>
 
         <Box>
           <Stack direction="row" alignItems="baseline" spacing={1} mb={1}>
-            <Typography variant="subtitle2" fontWeight="bold">Pages</Typography>
+            <Typography variant="subtitle2" fontWeight="bold">{text.pages}</Typography>
             <Typography variant="caption" color="text.secondary">
               {pages.length}/{FLOWS_MAX_PAGES}
             </Typography>
@@ -1184,10 +1185,10 @@ export default function TemplateFormContent({
                 <Card key={pi} variant="outlined" sx={{ p: 2 }}>
                   <Stack spacing={2}>
                     <Stack direction="row" justifyContent="space-between" alignItems="center">
-                      <Typography variant="body2" fontWeight="bold">Page {pi + 1}</Typography>
+                      <Typography variant="body2" fontWeight="bold">{formatText(text.pageN, { n: pi + 1 })}</Typography>
                       {!isReadOnly && (
                         <Stack direction="row" spacing={0.5}>
-                          <IconButton size="small" disabled={pi === 0} aria-label="Naikkan halaman"
+                          <IconButton size="small" disabled={pi === 0} aria-label={text.movePageUp}
                             onClick={() => {
                               const next = [...pages];
                               [next[pi - 1], next[pi]] = [next[pi], next[pi - 1]];
@@ -1195,7 +1196,7 @@ export default function TemplateFormContent({
                             }}>
                             <ArrowUp size={16} />
                           </IconButton>
-                          <IconButton size="small" disabled={pi === pages.length - 1} aria-label="Turunkan halaman"
+                          <IconButton size="small" disabled={pi === pages.length - 1} aria-label={text.movePageDown}
                             onClick={() => {
                               const next = [...pages];
                               [next[pi + 1], next[pi]] = [next[pi], next[pi + 1]];
@@ -1203,7 +1204,7 @@ export default function TemplateFormContent({
                             }}>
                             <ArrowDown size={16} />
                           </IconButton>
-                          <IconButton size="small" color="error" aria-label={`Hapus halaman ${pi + 1}`}
+                          <IconButton size="small" color="error" aria-label={formatText(text.removePage, { n: pi + 1 })}
                             onClick={() => updateField('pages', pages.filter((_: any, i: number) => i !== pi))}>
                             <Trash2 size={16} />
                           </IconButton>
@@ -1213,7 +1214,7 @@ export default function TemplateFormContent({
 
                     <Box>
                       <AppInput
-                        label={isReadOnly ? undefined : 'Page ID'}
+                        label={isReadOnly ? undefined : text.pageId}
                         size="small"
                         isBgWhite
                         placeholder="page1"
@@ -1222,11 +1223,11 @@ export default function TemplateFormContent({
                         disabled={isReadOnly}
                       />
                       <Typography variant="caption" color="text.secondary" display="block">
-                        Dikembalikan di webhook. Maks {FLOWS_PAGE_ID_MAX} karakter.
+                        {formatText(text.pageIdHint, { max: FLOWS_PAGE_ID_MAX })}
                       </Typography>
                     </Box>
                     <AppInput
-                      label={isReadOnly ? undefined : 'Title'}
+                      label={isReadOnly ? undefined : text.fieldTitle}
                       size="small"
                       isBgWhite
                       value={page.title || ''}
@@ -1234,7 +1235,7 @@ export default function TemplateFormContent({
                       disabled={isReadOnly}
                     />
                     <AppInput
-                      label={isReadOnly ? undefined : 'Subtitle'}
+                      label={isReadOnly ? undefined : text.subtitleField}
                       size="small"
                       isBgWhite
                       value={page.subtitle || ''}
@@ -1244,7 +1245,7 @@ export default function TemplateFormContent({
 
                     <Divider />
                     <Typography variant="caption" fontWeight="bold" color="text.secondary">
-                      Components
+                      {text.components}
                     </Typography>
 
                     <Stack spacing={1.5}>
@@ -1266,7 +1267,7 @@ export default function TemplateFormContent({
                                   />
                                 </Box>
                                 {!isReadOnly && (
-                                  <IconButton size="small" color="error" aria-label={`Hapus komponen ${ci + 1}`}
+                                  <IconButton size="small" color="error" aria-label={formatText(text.removeComponent, { n: ci + 1 })}
                                     onClick={() => updatePage(pi, { layout: layout.filter((_: any, i: number) => i !== ci) })}>
                                     <Trash2 size={16} />
                                   </IconButton>
@@ -1275,7 +1276,7 @@ export default function TemplateFormContent({
 
                               {shape.text && (
                                 <AppInput
-                                  label={isReadOnly ? undefined : 'Text'}
+                                  label={isReadOnly ? undefined : text.text}
                                   size="small"
                                   isBgWhite
                                   value={component.text || ''}
@@ -1285,7 +1286,7 @@ export default function TemplateFormContent({
                               )}
                               {shape.label && (
                                 <AppInput
-                                  label={isReadOnly ? undefined : 'Label'}
+                                  label={isReadOnly ? undefined : text.label}
                                   size="small"
                                   isBgWhite
                                   value={component.label || ''}
@@ -1295,7 +1296,7 @@ export default function TemplateFormContent({
                               )}
                               {shape.inputType && (
                                 <AppSelect
-                                  label={isReadOnly ? undefined : 'Input type'}
+                                  label={isReadOnly ? undefined : text.inputType}
                                   size="small"
                                   isBgWhite
                                   options={FLOWS_INPUT_TYPES.map((t) => ({ label: t, value: t }))}
@@ -1307,10 +1308,10 @@ export default function TemplateFormContent({
                               {shape.options && (
                                 <Box>
                                   <AppTextarea
-                                    label={isReadOnly ? undefined : 'Options (satu per baris: id|judul)'}
+                                    label={isReadOnly ? undefined : text.options}
                                     isBgWhite
                                     minRows={2}
-                                    placeholder={'a|Pilihan A\nb|Pilihan B'}
+                                    placeholder={placeholders.options}
                                     value={component.__optionsText ?? ''}
                                     onChange={(e) => {
                                       const raw = e.target.value;
@@ -1348,7 +1349,7 @@ export default function TemplateFormContent({
                           startIcon={<Plus size={16} />}
                           onClick={() => updatePage(pi, { layout: [...layout, { type: 'TEXT_BODY', text: '' }] })}
                         >
-                          Add Component
+                          {text.addComponent}
                         </AppButton>
                       </Box>
                     )}
@@ -1372,7 +1373,7 @@ export default function TemplateFormContent({
                   ])
                 }
               >
-                Add Page
+                {text.addPage}
               </AppButton>
             </Box>
           )}
@@ -1393,15 +1394,13 @@ export default function TemplateFormContent({
       <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
         <Box sx={{ p: 2, bgcolor: 'action.hover', borderRadius: 1 }}>
           <Typography variant="caption" color="text.secondary">
-            Tipe ini menunjuk katalog commerce di Meta, bukan konten yang kita
-            simpan. Harga dan stok tetap milik katalog, jadi tidak ikut basi
-            seperti kalau ditulis di dalam template.
+            {text.catalogNote}
           </Typography>
         </Box>
         <Box>
           <AppInput
             isBgWhite
-            label={isReadOnly ? undefined : 'Catalog ID (Meta)'}
+            label={isReadOnly ? undefined : text.catalogId}
             placeholder="1017234312776586"
             required
             value={formData.id || ''}
@@ -1409,25 +1408,24 @@ export default function TemplateFormContent({
             disabled={isReadOnly}
           />
           <Typography variant="caption" color="text.secondary" display="block" mt={0.5}>
-            Disiapkan oleh SmartSales saat onboarding. Kalau kosong, hubungi tim
-            kami — katalog harus terhubung ke akun WhatsApp Anda lebih dulu.
+            {text.catalogIdHint}
           </Typography>
         </Box>
         <AppInput
           isBgWhite
-          label={isReadOnly ? undefined : 'Title'}
+          label={isReadOnly ? undefined : text.fieldTitle}
           placeholder="Menu {{1}}"
           value={formData.title || ''}
           onChange={(e) => updateField('title', e.target.value)}
           disabled={isReadOnly}
         />
-        {bodyField('Lihat katalog kami {{1}}', CARD_TITLE_MAX)}
+        {bodyField(placeholders.catalogBody, CARD_TITLE_MAX)}
 
         <Box>
           <Stack direction="row" alignItems="baseline" spacing={1} mb={1}>
-            <Typography variant="subtitle2" fontWeight="bold">Items</Typography>
+            <Typography variant="subtitle2" fontWeight="bold">{text.items}</Typography>
             <Typography variant="caption" color={items.length ? 'text.secondary' : 'error'}>
-              {items.length} dipilih{items.length ? '' : ' — minimal 1'}
+              {formatText(text.selected, { count: items.length })}{items.length ? '' : text.selectedMin}
             </Typography>
           </Stack>
           <Stack spacing={1.5}>
@@ -1435,7 +1433,7 @@ export default function TemplateFormContent({
               <Stack key={i} direction="row" spacing={1} alignItems="center">
                 <Box sx={{ flexGrow: 1 }}>
                   <AppInput
-                    label={isReadOnly ? undefined : `Retailer ID ${i + 1}`}
+                    label={isReadOnly ? undefined : formatText(text.retailerId, { n: i + 1 })}
                     size="small"
                     isBgWhite
                     value={item.id || ''}
@@ -1444,7 +1442,7 @@ export default function TemplateFormContent({
                   />
                 </Box>
                 {!isReadOnly && (
-                  <IconButton size="small" color="error" aria-label={`Hapus item ${i + 1}`}
+                  <IconButton size="small" color="error" aria-label={formatText(text.removeItem, { n: i + 1 })}
                     onClick={() => updateField('items', items.filter((_: any, j: number) => j !== i))}>
                     <Trash2 size={16} />
                   </IconButton>
@@ -1456,7 +1454,7 @@ export default function TemplateFormContent({
             <Box mt={1.5}>
               <AppButton variantStyle="outline" size="small" startIcon={<Plus size={16} />}
                 onClick={() => updateField('items', [...items, { id: '' }])}>
-                Add Item
+                {text.addItem}
               </AppButton>
             </Box>
           )}
@@ -1497,7 +1495,7 @@ export default function TemplateFormContent({
         // kind we do not model yet).
         return (
           <Typography color="text.secondary">
-            Editor untuk {type} belum tersedia.
+            {formatText(text.editorUnavailable, { type })}
           </Typography>
         );
     }
@@ -1509,10 +1507,10 @@ export default function TemplateFormContent({
     <Card variant="outlined" sx={{ borderRadius: 2 }}>
       <CardContent sx={{ p: 3 }}>
         <Typography variant="h6" fontWeight="bold" gutterBottom>
-          Content Configuration
+          {text.title}
         </Typography>
         <Typography variant="body2" color="text.secondary" mb={3}>
-          Customize your template content for {type}
+          {formatText(text.subtitle, { type })}
         </Typography>
 
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
@@ -1522,12 +1520,12 @@ export default function TemplateFormContent({
             <>
               <Divider sx={{ my: 1 }} />
               {isReadOnly && (
-                <Typography variant="body2" fontWeight="bold" mb={-2}>Fallback Text (Best Practice)</Typography>
+                <Typography variant="body2" fontWeight="bold" mb={-2}>{text.fallbackReadOnly}</Typography>
               )}
               <AppTextarea
                 isBgWhite
-                label={isReadOnly ? undefined : "Text Fallback"}
-                placeholder="Message summary for non-supporting devices"
+                label={isReadOnly ? undefined : text.fallback}
+                placeholder={text.fallbackPlaceholder}
                 minRows={3}
                 value={formData.fallback_text || ''}
                 onChange={(e) => updateField('fallback_text', e.target.value)}

@@ -17,6 +17,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { BroadcastTemplateType } from '@/lib/types/whatsapp-marketing';
+import { useT } from '@/lib/hooks/useT';
 
 interface ContentTypeOption {
   id: BroadcastTemplateType;
@@ -33,6 +34,7 @@ interface ContentTypeOption {
   unavailable?: boolean;
 }
 
+// Twilio/WhatsApp content type names: not translated.
 const OPTIONS: ContentTypeOption[] = [
   { id: 'twilio/text', label: 'Text', icon: <Type size={20} /> },
   { id: 'twilio/media', label: 'Media', icon: <Image size={20} /> },
@@ -57,11 +59,13 @@ export default function ContentTypeSelector({
   selectedType,
   onChange,
 }: ContentTypeSelectorProps) {
+  const { t } = useT();
+  const text = t.waTemplateForm.contentType;
   return (
     <Card variant="outlined" sx={{ borderRadius: 2 }}>
       <CardContent sx={{ p: 3 }}>
         <Typography variant="h6" fontWeight="bold" gutterBottom>
-          Content Type
+          {text.title}
         </Typography>
 
         <Grid container spacing={2}>
@@ -113,7 +117,7 @@ export default function ContentTypeSelector({
                       </Typography>
                       {option.unavailable && (
                         <Typography variant="caption" color="text.secondary">
-                          Belum tersedia
+                          {text.unavailable}
                         </Typography>
                       )}
                     </Box>

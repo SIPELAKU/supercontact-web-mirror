@@ -26,8 +26,14 @@ import {
   type WaRecipientsParams,
 } from '@/lib/types/whatsapp-marketing';
 import { toApiSort } from '@/lib/utils/apiSort';
+import { useT } from '@/lib/hooks/useT';
+import { dateLocale, pluralText } from '@/lib/utils/language';
+import { richText } from '@/lib/utils/richText';
 
 export default function RecipientsClient() {
+  const { t, language, nav } = useT();
+  const text = t.waRecipients;
+  const locale = dateLocale(language);
   // Pagination, search & sorting state
   // (limit matches the table's default pageSize of 10)
   const [page, setPage] = useState(1);
@@ -114,9 +120,9 @@ export default function RecipientsClient() {
         } else {
           await bulkDeleteMutation.mutateAsync(selectedToDelete);
         }
-        notify.success(`${selectedToDelete.length} recipient(s) deleted successfully.`);
+        notify.success(pluralText(text.toasts.deleted, selectedToDelete.length, locale));
       } catch (err: any) {
-        notify.error(err.message || 'Failed to delete recipient(s).');
+        notify.error(err.message || text.toasts.deleteFailed);
       } finally {
         setConfirmOpen(false);
         setSelectedToDelete(null);
@@ -129,9 +135,9 @@ export default function RecipientsClient() {
     listRefresh.run(async () => {
       try {
         await deleteAllMutation.mutateAsync();
-        notify.success('All recipients deleted successfully.');
+        notify.success(text.toasts.deletedAll);
       } catch (err: any) {
-        notify.error(err.message || 'Failed to delete all recipients.');
+        notify.error(err.message || text.toasts.deleteAllFailed);
       } finally {
         setConfirmAllOpen(false);
       }
@@ -142,10 +148,10 @@ export default function RecipientsClient() {
     listRefresh.run(async () => {
       try {
         await duplicateMutation.mutateAsync({ ids, target });
-        notify.success(`${ids.length} recipient(s) duplicated successfully.`);
+        notify.success(pluralText(text.toasts.duplicated, ids.length, locale));
         await listRefresh.refresh();
       } catch (err: any) {
-        notify.error(err.message || 'Failed to duplicate recipient(s).');
+        notify.error(err.message || text.toasts.duplicateFailed);
       }
     });
 
@@ -169,10 +175,10 @@ export default function RecipientsClient() {
   return (
     <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 space-y-6">
       <PageHeader
-        title="Recipients"
+        title={text.title}
         breadcrumbs={[
-          { label: 'Whatsapp Marketing' },
-          { label: 'Recipients' },
+          { label: nav('WhatsApp Marketing') },
+          { label: nav('Recipients') },
         ]}
       />
 
@@ -229,10 +235,10 @@ export default function RecipientsClient() {
         isOpen={confirmOpen}
         onClose={() => setConfirmOpen(false)}
         onConfirm={handleConfirmDelete}
-        title="Confirm Deletion"
-        description={`Are you sure you want to delete ${selectedToDelete?.length} selected recipient(s)? This action cannot be undone.`}
-        confirmText="Delete"
-        cancelText="Cancel"
+        title={text.deleteConfirm.title}
+        description={pluralText(text.deleteConfirm.description, selectedToDelete?.length ?? 0, locale)}
+        confirmText={text.deleteConfirm.confirm}
+        cancelText={text.deleteConfirm.cancel}
         variant="danger"
         isLoading={deleteMutation.isPending || bulkDeleteMutation.isPending}
       />
@@ -242,10 +248,10 @@ export default function RecipientsClient() {
         isOpen={confirmAllOpen}
         onClose={() => setConfirmAllOpen(false)}
         onConfirm={handleConfirmDeleteAll}
-        title="Confirm Delete All"
-        description={<>Are you sure you want to delete <strong>all recipients</strong>? This action cannot be undone and will clear all data from this table.</>}
-        confirmText="Delete All"
-        cancelText="Cancel"
+        title={text.deleteAllConfirm.title}
+        description={<>{richText(text.deleteAllConfirm.description, { all: <strong>{text.deleteAllConfirm.all}</strong> })}</>}
+        confirmText={text.deleteAllConfirm.confirm}
+        cancelText={text.deleteAllConfirm.cancel}
         variant="danger"
         isLoading={deleteAllMutation.isPending}
       />

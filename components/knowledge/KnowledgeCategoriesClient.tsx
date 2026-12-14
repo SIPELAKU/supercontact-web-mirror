@@ -42,39 +42,43 @@ import {
   toggleOne,
   type DeleteImpact,
 } from "@/lib/utils/kbCategories";
+import { useT } from "@/lib/hooks/useT";
+import { formatText, pluralText } from "@/lib/utils/language";
 
 const SHOWN_IN_CONFIRM = 8;
 
 /** What goes with the deleted categories, spelled out for the confirm dialog. */
 function DeleteImpactText({ impact }: { impact: DeleteImpact }) {
+  const { t, language } = useT();
+  const text = t.knowledge.categories;
   const shown = impact.categories.slice(0, SHOWN_IN_CONFIRM);
   const more = impact.categories.length - shown.length;
   return (
     <div className="flex flex-col gap-2">
       {impact.countsKnown ? (
         <p>
-          Ikut terhapus permanen: <strong>{impact.sections} section</strong> dan{" "}
-          <strong>{impact.articles} artikel</strong>
+          {text.impact.alsoDeleted} <strong>{pluralText(text.sectionCount, impact.sections, language)}</strong>{" "}
+          {text.impact.and} <strong>{pluralText(text.articleCount, impact.articles, language)}</strong>
           {impact.published > 0 && (
             <>
               {" "}
-              (<strong>{impact.published} di antaranya Published</strong> dan dipakai answer bot)
+              (<strong>{formatText(text.impact.published, { count: impact.published })}</strong>{" "}
+              {text.impact.usedByBot})
             </>
           )}
-          . Tindakan ini tidak bisa dibatalkan.
+          . {text.impact.cannotUndo}
         </p>
       ) : (
-        <p>
-          Semua section dan artikel di dalamnya ikut terhapus permanen. Tindakan ini tidak bisa
-          dibatalkan.
-        </p>
+        <p>{text.impact.unknown}</p>
       )}
       {impact.categories.length > 1 && (
         <p className="text-gray-500">
           {shown
-            .map((c) => (c.articles === null ? c.name : `${c.name} (${c.articles} artikel)`))
+            .map((c) =>
+              c.articles === null ? c.name : `${c.name} (${pluralText(text.articleCount, c.articles, language)})`
+            )
             .join(" · ")}
-          {more > 0 && ` · +${more} lainnya`}
+          {more > 0 && ` · ${formatText(text.impact.more, { count: more })}`}
         </p>
       )}
     </div>
@@ -138,6 +142,10 @@ const emptyCategory: CategoryForm = {
 export default function KnowledgeCategoriesClient() {
   const { canManage } = useKbPermissions();
   const { confirm, confirmationPopup } = useConfirmationPopup();
+  const { t, language, nav } = useT();
+  const text = t.knowledge.categories;
+  const toasts = text.toasts;
+  const form = text.form;
 
   const { data: categories = [], isLoading } = useKbCategories();
   const { data: sections = [] } = useKbSections();
@@ -160,6 +168,9 @@ export default function KnowledgeCategoriesClient() {
   const allIds = useMemo(() => categories.map((c) => c.id), [categories]);
   const selected = useMemo(() => keepExisting(picked, allIds), [picked, allIds]);
   const allState = selectAllState(selected, allIds);
+  const [selectedBefore, selectedAfter = ""] = (selected.size === 1 ? text.selected.one : text.selected.other).split(
+    "{count}"
+  );
 
   const sectionsByCategory = useMemo(() => {
     const map = new Map<string, KbSection[]>();
@@ -195,7 +206,7 @@ export default function KnowledgeCategoriesClient() {
 
   const submitCategory = async () => {
     if (!categoryForm || !categoryForm.name.trim()) {
-      notify.error("Name required");
+      notify.error(toasts.nameRequired);
       return;
     }
     const payload = {
@@ -208,30 +219,30 @@ export default function KnowledgeCategoriesClient() {
     try {
       if (categoryForm.id) {
         await updateCategory.mutateAsync({ id: categoryForm.id, data: payload });
-        notify.success("Category updated");
+        notify.success(toasts.categoryUpdated);
       } else {
         await createCategory.mutateAsync(payload);
-        notify.success("Category created");
+        notify.success(toasts.categoryCreated);
       }
       setCategoryForm(null);
     } catch (err) {
-      notify.error("Error", { description: getErrorMessage(err, "Failed to save category") });
+      notify.error(toasts.errorTitle, { description: getErrorMessage(err, toasts.saveCategoryFailed) });
     }
   };
 
   const removeCategory = (c: KbCategory) => {
     confirm({
       variant: "danger",
-      title: `Hapus kategori "${c.name}"?`,
+      title: formatText(text.deleteOneTitle, { name: c.name }),
       description: <DeleteImpactText impact={deleteImpact(categories, new Set([c.id]))} />,
-      confirmText: "Hapus permanen",
+      confirmText: text.deletePermanent,
       onConfirm: async () => {
         try {
           await deleteCategory.mutateAsync(c.id);
           setPicked((prev) => keepExisting(prev, allIds.filter((id) => id !== c.id)));
-          notify.success("Kategori dihapus");
+          notify.success(toasts.categoryDeleted);
         } catch (err) {
-          notify.error("Error", { description: getErrorMessage(err, "Failed to delete category") });
+          notify.error(toasts.errorTitle, { description: getErrorMessage(err, toasts.deleteCategoryFailed) });
         }
       },
     });
@@ -243,19 +254,22 @@ export default function KnowledgeCategoriesClient() {
     if (ids.length === 0) return;
     confirm({
       variant: "danger",
-      title: `Hapus ${ids.length} kategori?`,
+      title: pluralText(text.deleteManyTitle, ids.length, language),
       description: <DeleteImpactText impact={deleteImpact(categories, selected)} />,
-      confirmText: "Hapus permanen",
+      confirmText: text.deletePermanent,
       onConfirm: async () => {
         try {
           const report = await bulkDelete.mutateAsync(ids);
           setPicked(new Set());
           notify.success(
-            `${report.deleted_categories} kategori dihapus (${report.deleted_articles} artikel)`
+            formatText(toasts.bulkDeleted, {
+              categories: pluralText(text.categoryCount, report.deleted_categories, language),
+              articles: pluralText(text.articleCount, report.deleted_articles, language),
+            })
           );
         } catch (err) {
-          notify.error("Gagal menghapus kategori", {
-            description: `${getErrorMessage(err, "Failed to delete categories")} Tidak ada kategori yang dihapus.`,
+          notify.error(toasts.bulkFailedTitle, {
+            description: `${getErrorMessage(err, toasts.bulkFailed)} ${toasts.nothingDeleted}`,
           });
         }
       },
@@ -277,11 +291,11 @@ export default function KnowledgeCategoriesClient() {
 
   const submitSection = async () => {
     if (!sectionForm || !sectionForm.name.trim()) {
-      notify.error("Name required");
+      notify.error(toasts.nameRequired);
       return;
     }
     if (!sectionForm.category_id) {
-      notify.error("Category required");
+      notify.error(toasts.categoryRequired);
       return;
     }
     try {
@@ -295,7 +309,7 @@ export default function KnowledgeCategoriesClient() {
             position: Number(sectionForm.position) || 0,
           },
         });
-        notify.success("Section updated");
+        notify.success(toasts.sectionUpdated);
       } else {
         await createSection.mutateAsync({
           category_id: sectionForm.category_id,
@@ -303,26 +317,26 @@ export default function KnowledgeCategoriesClient() {
           description: sectionForm.description.trim() || null,
           position: Number(sectionForm.position) || 0,
         });
-        notify.success("Section created");
+        notify.success(toasts.sectionCreated);
       }
       setSectionForm(null);
     } catch (err) {
-      notify.error("Error", { description: getErrorMessage(err, "Failed to save section") });
+      notify.error(toasts.errorTitle, { description: getErrorMessage(err, toasts.saveSectionFailed) });
     }
   };
 
   const removeSection = (s: KbSection) => {
     confirm({
       variant: "danger",
-      title: "Delete section",
-      description: `Delete "${s.name}"? This cannot be undone.`,
-      confirmText: "Delete",
+      title: text.deleteSectionTitle,
+      description: formatText(text.deleteSectionDescription, { name: s.name }),
+      confirmText: text.delete,
       onConfirm: async () => {
         try {
           await deleteSection.mutateAsync(s.id);
-          notify.success("Section deleted");
+          notify.success(toasts.sectionDeleted);
         } catch (err) {
-          notify.error("Error", { description: getErrorMessage(err, "Failed to delete section") });
+          notify.error(toasts.errorTitle, { description: getErrorMessage(err, toasts.deleteSectionFailed) });
         }
       },
     });
@@ -334,18 +348,18 @@ export default function KnowledgeCategoriesClient() {
   return (
     <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 pb-16">
       <PageHeader
-        title="Categories & sections"
-        description="Organize your help center content."
+        title={text.title}
+        description={text.description}
         backHref="/knowledge-base"
         breadcrumbs={[
-          { label: "Support" },
-          { label: "Knowledge Base", href: "/knowledge-base" },
-          { label: "Categories & sections" },
+          { label: nav("Support") },
+          { label: nav("Knowledge Base"), href: "/knowledge-base" },
+          { label: text.title },
         ]}
         actions={
           canManage ? (
             <AppButton startIcon={<Plus size={16} />} onClick={openNewCategory}>
-              New category
+              {text.newCategory}
             </AppButton>
           ) : undefined
         }
@@ -354,14 +368,14 @@ export default function KnowledgeCategoriesClient() {
       {isLoading ? (
         <div className="flex items-center justify-center gap-2 py-16 text-sm text-gray-400">
           <Loader2 className="h-4 w-4 animate-spin" />
-          Loading…
+          {t.knowledge.loading}
         </div>
       ) : categories.length === 0 ? (
         <EmptyState
           icon={FolderPlus}
-          title="No categories yet"
-          description="Categories group your help center sections and articles."
-          action={canManage ? { label: "New category", onClick: openNewCategory, icon: <Plus size={16} /> } : undefined}
+          title={text.emptyTitle}
+          description={text.emptyDescription}
+          action={canManage ? { label: text.newCategory, onClick: openNewCategory, icon: <Plus size={16} /> } : undefined}
         />
       ) : (
         <div className="space-y-3">
@@ -371,15 +385,17 @@ export default function KnowledgeCategoriesClient() {
                 <SelectBox
                   state={allState}
                   onChange={() => setPicked(toggleAll(selected, allIds))}
-                  label="Pilih semua kategori"
+                  label={text.selectAllLabel}
                   disabled={bulkDelete.isPending}
                 />
                 {selected.size > 0 ? (
                   <span>
-                    <span className="font-semibold">{selected.size}</span> kategori dipilih
+                    {selectedBefore}
+                    <span className="font-semibold">{selected.size}</span>
+                    {selectedAfter}
                   </span>
                 ) : (
-                  <span>Pilih semua</span>
+                  <span>{text.selectAll}</span>
                 )}
               </label>
               {selected.size > 0 && (
@@ -392,7 +408,7 @@ export default function KnowledgeCategoriesClient() {
                     disabled={bulkDelete.isPending}
                     onClick={removeSelected}
                   >
-                    Hapus ({selected.size})
+                    {formatText(text.deleteSelected, { count: selected.size })}
                   </AppButton>
                   <AppButton
                     variantStyle="outline"
@@ -400,7 +416,7 @@ export default function KnowledgeCategoriesClient() {
                     disabled={bulkDelete.isPending}
                     onClick={() => setPicked(new Set())}
                   >
-                    Batal pilih
+                    {text.clearSelection}
                   </AppButton>
                 </div>
               )}
@@ -416,7 +432,7 @@ export default function KnowledgeCategoriesClient() {
                     <SelectBox
                       state={selected.has(c.id) ? "all" : "none"}
                       onChange={() => setPicked(toggleOne(selected, c.id))}
-                      label={`Pilih kategori ${c.name}`}
+                      label={formatText(text.selectOneLabel, { name: c.name })}
                       disabled={bulkDelete.isPending}
                     />
                   )}
@@ -424,7 +440,7 @@ export default function KnowledgeCategoriesClient() {
                     type="button"
                     onClick={() => toggle(c.id)}
                     className="grid h-7 w-7 place-items-center rounded-md text-gray-400 hover:bg-gray-100"
-                    aria-label={isOpen ? "Collapse" : "Expand"}
+                    aria-label={isOpen ? text.collapse : text.expand}
                   >
                     <ChevronRight className={cn("h-4 w-4 transition-transform", isOpen && "rotate-90")} />
                   </button>
@@ -436,7 +452,7 @@ export default function KnowledgeCategoriesClient() {
                       </span>
                       {!c.is_public && (
                         <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-medium text-gray-500">
-                          Private
+                          {text.private}
                         </span>
                       )}
                     </div>
@@ -445,15 +461,16 @@ export default function KnowledgeCategoriesClient() {
                     )}
                   </div>
                   <span className="text-[12px] text-gray-400">
-                    {catSections.length} sections
-                    {typeof c.article_count === "number" && ` · ${c.article_count} articles`}
+                    {pluralText(text.sectionCount, catSections.length, language)}
+                    {typeof c.article_count === "number" &&
+                      ` · ${pluralText(text.articleCount, c.article_count, language)}`}
                   </span>
                   {canManage && (
                     <div className="flex items-center gap-1">
                       <button
                         type="button"
                         onClick={() => openNewSection(c.id)}
-                        title="Add section"
+                        title={text.addSection}
                         className="grid h-8 w-8 place-items-center rounded-lg text-gray-500 hover:bg-gray-100"
                       >
                         <FolderPlus className="h-4 w-4" />
@@ -461,7 +478,7 @@ export default function KnowledgeCategoriesClient() {
                       <button
                         type="button"
                         onClick={() => openEditCategory(c)}
-                        title="Edit category"
+                        title={text.editCategory}
                         className="grid h-8 w-8 place-items-center rounded-lg text-gray-500 hover:bg-gray-100"
                       >
                         <Pencil className="h-4 w-4" />
@@ -469,7 +486,7 @@ export default function KnowledgeCategoriesClient() {
                       <button
                         type="button"
                         onClick={() => removeCategory(c)}
-                        title="Delete category"
+                        title={text.deleteCategory}
                         className="grid h-8 w-8 place-items-center rounded-lg text-red-500 hover:bg-red-50"
                       >
                         <Trash2 className="h-4 w-4" />
@@ -481,7 +498,7 @@ export default function KnowledgeCategoriesClient() {
                 {isOpen && (
                   <div className="border-t border-gray-100 bg-gray-50/50 px-4 py-3">
                     {catSections.length === 0 ? (
-                      <p className="py-2 text-[13px] text-gray-400">No sections in this category.</p>
+                      <p className="py-2 text-[13px] text-gray-400">{text.noSections}</p>
                     ) : (
                       <ul className="space-y-1.5">
                         {catSections.map((s) => (
@@ -506,7 +523,7 @@ export default function KnowledgeCategoriesClient() {
                                 <button
                                   type="button"
                                   onClick={() => openEditSection(s)}
-                                  title="Edit section"
+                                  title={text.editSection}
                                   className="grid h-7 w-7 place-items-center rounded-md text-gray-500 hover:bg-gray-100"
                                 >
                                   <Pencil className="h-3.5 w-3.5" />
@@ -514,7 +531,7 @@ export default function KnowledgeCategoriesClient() {
                                 <button
                                   type="button"
                                   onClick={() => removeSection(s)}
-                                  title="Delete section"
+                                  title={text.deleteSection}
                                   className="grid h-7 w-7 place-items-center rounded-md text-red-500 hover:bg-red-50"
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
@@ -537,19 +554,19 @@ export default function KnowledgeCategoriesClient() {
       <Dialog open={!!categoryForm} onOpenChange={(o) => !o && setCategoryForm(null)} maxWidth="sm">
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{categoryForm?.id ? "Edit category" : "New category"}</DialogTitle>
+            <DialogTitle>{categoryForm?.id ? text.editCategory : text.newCategory}</DialogTitle>
           </DialogHeader>
           {categoryForm && (
             <div className="space-y-4">
               <AppInput
-                label="Name"
+                label={form.name}
                 required
                 value={categoryForm.name}
                 onChange={(e) => setCategoryForm({ ...categoryForm, name: e.target.value })}
                 isBgWhite
               />
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-gray-600">Description</label>
+                <label className="mb-1.5 block text-sm font-medium text-gray-600">{form.description}</label>
                 <textarea
                   value={categoryForm.description}
                   onChange={(e) => setCategoryForm({ ...categoryForm, description: e.target.value })}
@@ -559,14 +576,14 @@ export default function KnowledgeCategoriesClient() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <AppInput
-                  label="Icon"
+                  label={form.icon}
                   value={categoryForm.icon}
                   onChange={(e) => setCategoryForm({ ...categoryForm, icon: e.target.value })}
-                  placeholder="e.g. book"
+                  placeholder={form.iconPlaceholder}
                   isBgWhite
                 />
                 <AppInput
-                  label="Position"
+                  label={form.position}
                   type="number"
                   value={categoryForm.position}
                   onChange={(e) => setCategoryForm({ ...categoryForm, position: e.target.value })}
@@ -575,8 +592,8 @@ export default function KnowledgeCategoriesClient() {
               </div>
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-medium text-gray-700">Public</p>
-                  <p className="text-[11.5px] text-gray-400">Visible in the public help center.</p>
+                  <p className="text-sm font-medium text-gray-700">{form.public}</p>
+                  <p className="text-[11.5px] text-gray-400">{form.publicHint}</p>
                 </div>
                 <Switch
                   checked={categoryForm.is_public}
@@ -587,10 +604,10 @@ export default function KnowledgeCategoriesClient() {
           )}
           <DialogFooter>
             <AppButton variantStyle="outline" color="gray" onClick={() => setCategoryForm(null)}>
-              Cancel
+              {form.cancel}
             </AppButton>
             <AppButton onClick={submitCategory} isLoading={savingCategory}>
-              {categoryForm?.id ? "Save" : "Create"}
+              {categoryForm?.id ? form.save : form.create}
             </AppButton>
           </DialogFooter>
         </DialogContent>
@@ -600,27 +617,27 @@ export default function KnowledgeCategoriesClient() {
       <Dialog open={!!sectionForm} onOpenChange={(o) => !o && setSectionForm(null)} maxWidth="sm">
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{sectionForm?.id ? "Edit section" : "New section"}</DialogTitle>
+            <DialogTitle>{sectionForm?.id ? text.editSection : form.newSection}</DialogTitle>
           </DialogHeader>
           {sectionForm && (
             <div className="space-y-4">
               <AppSelect
-                label="Category"
+                label={form.category}
                 value={sectionForm.category_id}
-                placeholder="Select category"
+                placeholder={form.selectCategory}
                 onChange={(e) => setSectionForm({ ...sectionForm, category_id: String(e.target.value) })}
                 options={categoryOptions}
                 isBgWhite
               />
               <AppInput
-                label="Name"
+                label={form.name}
                 required
                 value={sectionForm.name}
                 onChange={(e) => setSectionForm({ ...sectionForm, name: e.target.value })}
                 isBgWhite
               />
               <div>
-                <label className="mb-1.5 block text-sm font-medium text-gray-600">Description</label>
+                <label className="mb-1.5 block text-sm font-medium text-gray-600">{form.description}</label>
                 <textarea
                   value={sectionForm.description}
                   onChange={(e) => setSectionForm({ ...sectionForm, description: e.target.value })}
@@ -629,7 +646,7 @@ export default function KnowledgeCategoriesClient() {
                 />
               </div>
               <AppInput
-                label="Position"
+                label={form.position}
                 type="number"
                 value={sectionForm.position}
                 onChange={(e) => setSectionForm({ ...sectionForm, position: e.target.value })}
@@ -639,10 +656,10 @@ export default function KnowledgeCategoriesClient() {
           )}
           <DialogFooter>
             <AppButton variantStyle="outline" color="gray" onClick={() => setSectionForm(null)}>
-              Cancel
+              {form.cancel}
             </AppButton>
             <AppButton onClick={submitSection} isLoading={savingSection}>
-              {sectionForm?.id ? "Save" : "Create"}
+              {sectionForm?.id ? form.save : form.create}
             </AppButton>
           </DialogFooter>
         </DialogContent>

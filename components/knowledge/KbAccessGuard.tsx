@@ -3,6 +3,7 @@
 import { Loader2, Lock } from "lucide-react";
 import { useAuth } from "@/lib/context/AuthContext";
 import { useKbPermissions } from "@/lib/hooks/useKnowledge";
+import { useT } from "@/lib/hooks/useT";
 
 // Page-level read gate for the Knowledge Base authoring app. Nav visibility
 // already hides the section from users without `knowledge:read`, but this stops
@@ -18,6 +19,8 @@ export function KbAccessGuard({
   requireManage?: boolean;
 }) {
   const { loading } = useAuth();
+  const { t } = useT();
+  const text = t.knowledge;
   const { canRead, canManage } = useKbPermissions();
   const allowed = requireManage ? canManage : canRead;
 
@@ -25,7 +28,7 @@ export function KbAccessGuard({
     return (
       <div className="flex items-center justify-center gap-2 py-24 text-sm text-gray-400">
         <Loader2 className="h-4 w-4 animate-spin" />
-        Loading…
+        {text.loading}
       </div>
     );
   }
@@ -36,11 +39,9 @@ export function KbAccessGuard({
         <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-gray-100 text-gray-400">
           <Lock className="h-5 w-5" />
         </div>
-        <h1 className="text-lg font-semibold text-gray-800">No access</h1>
+        <h1 className="text-lg font-semibold text-gray-800">{text.access.title}</h1>
         <p className="mt-1 text-sm text-gray-500">
-          {requireManage
-            ? "You don't have permission to manage the Knowledge Base."
-            : "You don't have permission to view the Knowledge Base."}
+          {requireManage ? text.access.manage : text.access.read}
         </p>
       </div>
     );

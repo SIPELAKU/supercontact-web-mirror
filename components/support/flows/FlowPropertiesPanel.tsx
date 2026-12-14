@@ -6,15 +6,18 @@
 // when the trigger node is selected. All edits mutate studio-local state;
 // nothing is persisted until "Save draft" in the toolbar.
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { Plus, Trash2, X } from "lucide-react";
 import { AppButton } from "@/components/ui/app-button";
 import { AppSelect } from "@/components/ui/app-select";
 import { AppTextarea } from "@/components/ui/app-textarea";
 import { AppInput } from "@/components/ui/app-input";
 import { useConversationQueues } from "@/lib/hooks/useAgents";
+import { useT } from "@/lib/hooks/useT";
+import { formatText, valueLabel } from "@/lib/utils/language";
 import type {
     ConditionKind,
+    FlowChannel,
     FlowEdgeBranch,
     FlowStatus,
     FlowTriggerConfig,
@@ -24,38 +27,21 @@ import type {
     TicketPriority,
 } from "@/lib/api/flows";
 import {
-    BRANCH_LABEL,
+    branchLabel,
     branchesForNodeType,
     type StudioEdge,
     type StudioNode,
     type StudioNodeData,
 } from "./flowGraph";
 
-export const TRIGGER_TYPE_OPTIONS: { value: FlowTriggerType; label: string }[] = [
-    { value: "inbound_first", label: "First inbound message" },
-    { value: "keyword", label: "Keyword match" },
-    { value: "off_hours", label: "Outside business hours" },
-    { value: "no_agent_online", label: "No agent online" },
-];
+// The API values; their labels come from the dictionary (t.flows.*).
+export const TRIGGER_TYPES: FlowTriggerType[] = ["inbound_first", "keyword", "off_hours", "no_agent_online"];
 
-const CONDITION_KIND_OPTIONS: { value: ConditionKind; label: string }[] = [
-    { value: "keyword", label: "Keyword match" },
-    { value: "business_hours", label: "Within business hours" },
-    { value: "channel", label: "Channel" },
-];
+const CONDITION_KINDS: ConditionKind[] = ["keyword", "business_hours", "channel"];
 
-const TICKET_ACTION_OPTIONS: { value: TicketActionKind; label: string }[] = [
-    { value: "create_ticket", label: "Create ticket" },
-    { value: "set_priority", label: "Set priority" },
-    { value: "add_tag", label: "Add tag" },
-];
+const TICKET_ACTIONS: TicketActionKind[] = ["create_ticket", "set_priority", "add_tag"];
 
-const TICKET_PRIORITY_OPTIONS: { value: TicketPriority; label: string }[] = [
-    { value: "Urgent", label: "Urgent" },
-    { value: "High", label: "High" },
-    { value: "Medium", label: "Medium" },
-    { value: "Low", label: "Low" },
-];
+const TICKET_PRIORITIES: TicketPriority[] = ["Urgent", "High", "Medium", "Low"];
 
 const MENU_MIN_OPTIONS = 2;
 const MENU_MAX_OPTIONS = 5;
@@ -67,26 +53,22 @@ const DELAY_MAX_MINUTES = 1440;
 
 const VARIABLE_HINTS = ["{{contact_name}}", "{{company_name}}"];
 
-export const CHANNEL_LABELS: Record<string, string> = {
-    whatsapp: "WhatsApp",
-    web_widget: "Web widget",
-    email: "Email",
-    sms: "SMS",
-    messenger: "Messenger",
-    instagram: "Instagram",
-};
+// Every channel the FlowEngine runs on (F3 completed the set). These are also
+// the raw channel strings a channel-condition compares the inbound channel
+// against. Labels: t.flows.channels.
+export const FLOW_CHANNELS: FlowChannel[] = ["whatsapp", "web_widget", "email", "sms", "messenger", "instagram"];
 
-// The channels a channel-condition can branch on. Values are the raw channel
-// strings the engine compares the inbound channel against. F3 widened this
-// from the F1 pair to every channel the engine now runs on.
-const CONDITION_CHANNEL_OPTIONS: { value: string; label: string }[] = [
-    { value: "whatsapp", label: CHANNEL_LABELS.whatsapp },
-    { value: "web_widget", label: CHANNEL_LABELS.web_widget },
-    { value: "email", label: CHANNEL_LABELS.email },
-    { value: "sms", label: CHANNEL_LABELS.sms },
-    { value: "messenger", label: CHANNEL_LABELS.messenger },
-    { value: "instagram", label: CHANNEL_LABELS.instagram },
-];
+/** A sentence with {tokens} replaced by elements (coloured branch names). */
+function richText(text: string, tokens: Record<string, React.ReactNode>): React.ReactNode {
+    return text.split(/(\{\w+\})/).map((part, index) => {
+        const key = part.slice(1, -1);
+        return /^\{\w+\}$/.test(part) && Object.prototype.hasOwnProperty.call(tokens, key) ? (
+            <Fragment key={index}>{tokens[key]}</Fragment>
+        ) : (
+            part
+        );
+    });
+}
 
 /** Chip-style multi-keyword editor (Enter or comma adds, X removes). */
 export function KeywordsInput({
@@ -98,6 +80,7 @@ export function KeywordsInput({
     onChange: (next: string[]) => void;
     placeholder?: string;
 }) {
+    const text = useT().t.flows.keywords;
     const [draft, setDraft] = useState("");
 
     const commit = () => {
@@ -121,7 +104,7 @@ export function KeywordsInput({
                             {kw}
                             <button
                                 type="button"
-                                aria-label={`Remove keyword ${kw}`}
+                                aria-label={formatText(text.remove, { keyword: kw })}
                                 onClick={() => onChange(value.filter((v) => v !== kw))}
                                 className="text-[#3f5fd0]/60 hover:text-[#3f5fd0]"
                             >
@@ -134,7 +117,7 @@ export function KeywordsInput({
             <AppInput
                 isBgWhite
                 fullWidth
-                placeholder={placeholder ?? "Type a keyword, press Enter"}
+                placeholder={placeholder ?? text.placeholder}
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
                 onKeyDown={(e) => {
@@ -189,7 +172,24 @@ export default function FlowPropertiesPanel({
     onDeleteNode,
     onDeleteEdge,
 }: FlowPropertiesPanelProps) {
+    const { t } = useT();
+    const flows = t.flows;
+    const text = flows.panel;
     const { data: queues, isError: queuesError } = useConversationQueues(false);
+    const yesLabel = <span className="font-semibold text-green-700">{flows.branches.yes}</span>;
+    const noLabel = <span className="font-semibold text-red-600">{flows.branches.no}</span>;
+    const foundLabel = <span className="font-semibold text-green-700">{flows.branches.found}</span>;
+    const notFoundLabel = <span className="font-semibold text-red-600">{flows.branches.not_found}</span>;
+    const deleteNodeButton = (nodeId: string) => (
+        <AppButton
+            variantStyle="danger"
+            fullWidth
+            startIcon={<Trash2 size={14} />}
+            onClick={() => onDeleteNode(nodeId)}
+        >
+            {text.deleteNode}
+        </AppButton>
+    );
 
     // ---- Edge selected -----------------------------------------------------
     if (!selectedNode && selectedEdge) {
@@ -208,15 +208,15 @@ export default function FlowPropertiesPanel({
             : [];
         return (
             <div className="space-y-6 p-4">
-                <PanelSection title="Connection">
+                <PanelSection title={text.connection.title}>
                     {branchChoices.length > 0 ? (
                         <>
                             <p className="text-sm text-gray-600">
                                 {isMenuSource
-                                    ? "Which menu option does this connection follow?"
+                                    ? text.connection.menuQuestion
                                     : selectedEdgeSourceType === "kb_answer"
-                                      ? "Which outcome of the KB answer does this connection follow?"
-                                      : "Which branch of the condition does this connection follow?"}
+                                      ? text.connection.kbQuestion
+                                      : text.connection.conditionQuestion}
                             </p>
                             <div className={isMenuSource ? "flex flex-col gap-2" : "flex gap-2"}>
                                 {branchChoices.map((b, index) => {
@@ -241,22 +241,17 @@ export default function FlowPropertiesPanel({
                                         >
                                             {isMenuSource
                                                 ? `${b}${menuLabel ? ` · ${menuLabel}` : ""}`
-                                                : BRANCH_LABEL[b]}
+                                                : branchLabel(b, flows.branches)}
                                         </button>
                                     );
                                 })}
                             </div>
                             {isMenuSource && (
-                                <p className="text-xs text-gray-400">
-                                    Balasan pelanggan dicocokkan ke kunci opsi ini. Opsi tanpa
-                                    koneksi berarti percakapan selesai di situ.
-                                </p>
+                                <p className="text-xs text-gray-400">{text.connection.menuHint}</p>
                             )}
                         </>
                     ) : (
-                        <p className="text-sm text-gray-600">
-                            A simple connection - the flow continues along it unconditionally.
-                        </p>
+                        <p className="text-sm text-gray-600">{text.connection.simple}</p>
                     )}
                 </PanelSection>
                 <AppButton
@@ -265,7 +260,7 @@ export default function FlowPropertiesPanel({
                     startIcon={<Trash2 size={14} />}
                     onClick={() => onDeleteEdge(selectedEdge.id)}
                 >
-                    Delete connection
+                    {text.connection.delete}
                 </AppButton>
             </div>
         );
@@ -275,27 +270,30 @@ export default function FlowPropertiesPanel({
     if (!selectedNode) {
         return (
             <div className="space-y-6 p-4">
-                <PanelSection title="Flow">
+                <PanelSection title={text.flow.title}>
                     <div className="space-y-2 text-sm text-gray-600">
                         <p>
-                            Channels:{" "}
+                            {text.flow.channels}{" "}
                             <span className="font-medium text-gray-800">
                                 {channelScope.length > 0
-                                    ? channelScope.map((c) => CHANNEL_LABELS[c] ?? c).join(", ")
-                                    : "None"}
+                                    ? channelScope.map((c) => valueLabel(flows.channels, c)).join(", ")
+                                    : text.flow.none}
                             </span>
                         </p>
                         <p>
-                            Status: <span className="font-medium text-gray-800">{status}</span>
+                            {text.flow.status}{" "}
+                            <span className="font-medium text-gray-800">
+                                {valueLabel(flows.statuses, status)}
+                            </span>
                         </p>
                     </div>
                 </PanelSection>
-                <PanelSection title="Tips">
+                <PanelSection title={text.tips.title}>
                     <ul className="list-disc space-y-1.5 pl-4 text-xs text-gray-500">
-                        <li>Select a node or connection to edit it here.</li>
-                        <li>Drag from the left palette (or click an item) to add a step.</li>
-                        <li>Connect nodes by dragging between their round handles.</li>
-                        <li>Press Delete to remove the selected node or connection.</li>
+                        <li>{text.tips.select}</li>
+                        <li>{text.tips.add}</li>
+                        <li>{text.tips.connect}</li>
+                        <li>{text.tips.delete}</li>
                     </ul>
                 </PanelSection>
             </div>
@@ -309,17 +307,14 @@ export default function FlowPropertiesPanel({
         const keywords = Array.isArray(triggerConfig.keywords) ? triggerConfig.keywords : [];
         return (
             <div className="space-y-6 p-4">
-                <PanelSection title="Trigger">
-                    <p className="text-xs text-gray-500">
-                        The trigger decides when this flow starts for an inbound conversation on the
-                        flow&apos;s channels.
-                    </p>
+                <PanelSection title={flows.nodes.trigger.name}>
+                    <p className="text-xs text-gray-500">{text.trigger.intro}</p>
                     <AppSelect
                         isBgWhite
                         fullWidth
-                        label="Trigger type"
+                        label={text.trigger.type}
                         value={triggerConfig.type ?? "inbound_first"}
-                        options={TRIGGER_TYPE_OPTIONS}
+                        options={TRIGGER_TYPES.map((value) => ({ value, label: flows.triggers[value] }))}
                         onChange={(e) =>
                             onTriggerConfigChange({
                                 ...triggerConfig,
@@ -329,7 +324,7 @@ export default function FlowPropertiesPanel({
                     />
                     {triggerConfig.type === "keyword" && (
                         <div>
-                            <p className="mb-1.5 text-sm font-medium text-gray-600">Keywords</p>
+                            <p className="mb-1.5 text-sm font-medium text-gray-600">{text.trigger.keywords}</p>
                             <KeywordsInput
                                 value={keywords}
                                 onChange={(next) =>
@@ -339,30 +334,28 @@ export default function FlowPropertiesPanel({
                         </div>
                     )}
                 </PanelSection>
-                <p className="text-xs text-gray-400">
-                    The trigger node cannot be deleted - every flow starts from it.
-                </p>
+                <p className="text-xs text-gray-400">{text.trigger.undeletable}</p>
             </div>
         );
     }
 
     // ---- Send Message node -------------------------------------------------
     if (selectedNode.type === "send_message") {
-        const text = typeof data.text === "string" ? data.text : "";
+        const messageText = typeof data.text === "string" ? data.text : "";
         return (
             <div className="space-y-6 p-4">
-                <PanelSection title="Send Message">
+                <PanelSection title={flows.nodes.send_message.name}>
                     <AppTextarea
                         isBgWhite
                         fullWidth
-                        label="Message text"
+                        label={text.sendMessage.text}
                         rows={5}
-                        placeholder="Halo {{contact_name}}, terima kasih sudah menghubungi kami!"
-                        value={text}
+                        placeholder={text.sendMessage.placeholder}
+                        value={messageText}
                         onChange={(e) => onNodeDataChange(selectedNode.id, { text: e.target.value })}
                     />
                     <div>
-                        <p className="mb-1.5 text-xs text-gray-500">Insert a variable:</p>
+                        <p className="mb-1.5 text-xs text-gray-500">{text.sendMessage.insertVariable}</p>
                         <div className="flex flex-wrap gap-1.5">
                             {VARIABLE_HINTS.map((v) => (
                                 <button
@@ -370,7 +363,7 @@ export default function FlowPropertiesPanel({
                                     type="button"
                                     onClick={() =>
                                         onNodeDataChange(selectedNode.id, {
-                                            text: text ? `${text} ${v}` : v,
+                                            text: messageText ? `${messageText} ${v}` : v,
                                         })
                                     }
                                     className="rounded-full border border-[#5479EE]/30 bg-[#5479EE]/5 px-2.5 py-1 font-mono text-[11px] text-[#3f5fd0] hover:bg-[#5479EE]/15"
@@ -381,14 +374,7 @@ export default function FlowPropertiesPanel({
                         </div>
                     </div>
                 </PanelSection>
-                <AppButton
-                    variantStyle="danger"
-                    fullWidth
-                    startIcon={<Trash2 size={14} />}
-                    onClick={() => onDeleteNode(selectedNode.id)}
-                >
-                    Delete node
-                </AppButton>
+                {deleteNodeButton(selectedNode.id)}
             </div>
         );
     }
@@ -401,13 +387,13 @@ export default function FlowPropertiesPanel({
         const channels = Array.isArray(data.channels) ? (data.channels as string[]) : [];
         return (
             <div className="space-y-6 p-4">
-                <PanelSection title="Condition">
+                <PanelSection title={flows.nodes.condition.name}>
                     <AppSelect
                         isBgWhite
                         fullWidth
-                        label="Condition type"
+                        label={text.condition.type}
                         value={kind}
-                        options={CONDITION_KIND_OPTIONS}
+                        options={CONDITION_KINDS.map((value) => ({ value, label: flows.conditionKinds[value] }))}
                         onChange={(e) =>
                             onNodeDataChange(selectedNode.id, {
                                 kind: e.target.value as ConditionKind,
@@ -417,7 +403,8 @@ export default function FlowPropertiesPanel({
                     {kind === "keyword" && (
                         <div>
                             <p className="mb-1.5 text-sm font-medium text-gray-600">
-                                Keywords <span className="font-normal text-gray-400">(match any)</span>
+                                {text.condition.keywords}{" "}
+                                <span className="font-normal text-gray-400">{text.condition.matchAny}</span>
                             </p>
                             <KeywordsInput
                                 value={keywords}
@@ -430,21 +417,22 @@ export default function FlowPropertiesPanel({
                     {kind === "channel" && (
                         <div>
                             <p className="mb-1.5 text-sm font-medium text-gray-600">
-                                Channels <span className="font-normal text-gray-400">(match any)</span>
+                                {text.condition.channels}{" "}
+                                <span className="font-normal text-gray-400">{text.condition.matchAny}</span>
                             </p>
                             <div className="flex flex-wrap gap-1.5">
-                                {CONDITION_CHANNEL_OPTIONS.map((option) => {
-                                    const selected = channels.includes(option.value);
+                                {FLOW_CHANNELS.map((channel) => {
+                                    const selected = channels.includes(channel);
                                     return (
                                         <button
-                                            key={option.value}
+                                            key={channel}
                                             type="button"
                                             aria-pressed={selected}
                                             onClick={() =>
                                                 onNodeDataChange(selectedNode.id, {
                                                     channels: selected
-                                                        ? channels.filter((c) => c !== option.value)
-                                                        : [...channels, option.value],
+                                                        ? channels.filter((c) => c !== channel)
+                                                        : [...channels, channel],
                                                 })
                                             }
                                             className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
@@ -453,31 +441,21 @@ export default function FlowPropertiesPanel({
                                                     : "border-gray-200 bg-white text-gray-500 hover:bg-gray-50"
                                             }`}
                                         >
-                                            {option.label}
+                                            {flows.channels[channel]}
                                         </button>
                                     );
                                 })}
                             </div>
                             <p className="mt-1.5 text-xs text-gray-500">
-                                Ya when the conversation is on one of the selected channels. At least
-                                one channel is required to publish.
+                                {richText(text.condition.channelHint, { yes: yesLabel })}
                             </p>
                         </div>
                     )}
                     <p className="text-xs text-gray-500">
-                        Connect the <span className="font-semibold text-green-700">Ya</span> handle for
-                        when the condition matches, and{" "}
-                        <span className="font-semibold text-red-600">Tidak</span> for when it doesn&apos;t.
+                        {richText(text.condition.branchHint, { yes: yesLabel, no: noLabel })}
                     </p>
                 </PanelSection>
-                <AppButton
-                    variantStyle="danger"
-                    fullWidth
-                    startIcon={<Trash2 size={14} />}
-                    onClick={() => onDeleteNode(selectedNode.id)}
-                >
-                    Delete node
-                </AppButton>
+                {deleteNodeButton(selectedNode.id)}
             </div>
         );
     }
@@ -487,20 +465,20 @@ export default function FlowPropertiesPanel({
         const queueId = typeof data.queue_id === "string" ? data.queue_id : "";
         const note = typeof data.note === "string" ? data.note : "";
         const queueOptions = [
-            { value: "", label: "Default (no specific queue)" },
+            { value: "", label: text.handoff.defaultQueue },
             ...(queues ?? []).map((q) => ({ value: q.id, label: q.name })),
         ];
         return (
             <div className="space-y-6 p-4">
-                <PanelSection title="Handoff to human">
+                <PanelSection title={text.handoff.title}>
                     {queuesError ? (
                         // Queue listing needs omnichannel:use; fall back to a
                         // raw id field so the node stays editable regardless.
                         <AppInput
                             isBgWhite
                             fullWidth
-                            label="Queue ID (optional)"
-                            placeholder="Paste a conversation-queue UUID"
+                            label={text.handoff.queueId}
+                            placeholder={text.handoff.queueIdPlaceholder}
                             value={queueId}
                             onChange={(e) =>
                                 onNodeDataChange(selectedNode.id, {
@@ -512,7 +490,7 @@ export default function FlowPropertiesPanel({
                         <AppSelect
                             isBgWhite
                             fullWidth
-                            label="Assign to queue"
+                            label={text.handoff.queue}
                             value={queueId}
                             options={queueOptions}
                             onChange={(e) =>
@@ -525,21 +503,14 @@ export default function FlowPropertiesPanel({
                     <AppTextarea
                         isBgWhite
                         fullWidth
-                        label="Note for the agent"
+                        label={text.handoff.note}
                         rows={3}
-                        placeholder="Context the agent should see when they pick this up"
+                        placeholder={text.handoff.notePlaceholder}
                         value={note}
                         onChange={(e) => onNodeDataChange(selectedNode.id, { note: e.target.value })}
                     />
                 </PanelSection>
-                <AppButton
-                    variantStyle="danger"
-                    fullWidth
-                    startIcon={<Trash2 size={14} />}
-                    onClick={() => onDeleteNode(selectedNode.id)}
-                >
-                    Delete node
-                </AppButton>
+                {deleteNodeButton(selectedNode.id)}
             </div>
         );
     }
@@ -554,26 +525,23 @@ export default function FlowPropertiesPanel({
         // articles (visitors must never see internal-only content).
         const widgetScoped = channelScope.includes("web_widget");
         const groundingOptions = [
-            { value: "public", label: "Publik (artikel publik saja)" },
+            { value: "public", label: text.kbAnswer.groundingPublic },
             {
                 value: "internal",
-                label: "Internal (semua artikel published)",
+                label: text.kbAnswer.groundingInternal,
                 disabled: widgetScoped,
             },
         ];
         return (
             <div className="space-y-6 p-4">
-                <PanelSection title="KB Answer">
+                <PanelSection title={flows.nodes.kb_answer.name}>
                     <p className="text-xs text-gray-500">
-                        Answers from the knowledge base. Follow the{" "}
-                        <span className="font-semibold text-green-700">Ketemu</span> handle when an
-                        article is found, and <span className="font-semibold text-red-600">Tidak</span>{" "}
-                        when nothing relevant is found.
+                        {richText(text.kbAnswer.intro, { found: foundLabel, notFound: notFoundLabel })}
                     </p>
                     <AppSelect
                         isBgWhite
                         fullWidth
-                        label="Grounding"
+                        label={text.kbAnswer.grounding}
                         value={grounding}
                         options={groundingOptions}
                         onChange={(e) =>
@@ -584,22 +552,20 @@ export default function FlowPropertiesPanel({
                     />
                     {widgetScoped && (
                         <p className="text-xs text-gray-500">
-                            Flow ini mencakup channel <span className="font-medium">Web widget</span>,
-                            jadi grounding wajib <span className="font-medium">Publik</span> - pengunjung
-                            widget tidak boleh melihat artikel internal.
+                            {richText(text.kbAnswer.widgetRule, {
+                                channel: <span className="font-medium">{flows.channels.web_widget}</span>,
+                                public: <span className="font-medium">{flows.nodes.kb_answer.public}</span>,
+                            })}
                         </p>
                     )}
                     {widgetScoped && grounding === "internal" && (
-                        <p className="text-xs font-medium text-amber-600">
-                            Grounding saat ini &quot;Internal&quot; tetapi flow mencakup Web widget - publish
-                            akan ditolak. Ubah ke Publik.
-                        </p>
+                        <p className="text-xs font-medium text-amber-600">{text.kbAnswer.widgetConflict}</p>
                     )}
                     <AppInput
                         isBgWhite
                         fullWidth
                         type="number"
-                        label="Max articles (1-5)"
+                        label={text.kbAnswer.maxArticles}
                         inputProps={{ min: 1, max: 5, step: 1 }}
                         value={maxArticles ?? ""}
                         onChange={(e) => {
@@ -613,7 +579,7 @@ export default function FlowPropertiesPanel({
                         isBgWhite
                         fullWidth
                         type="number"
-                        label="Min confidence (0-1)"
+                        label={text.kbAnswer.minConfidence}
                         inputProps={{ min: 0, max: 1, step: 0.05 }}
                         value={minConfidence ?? ""}
                         onChange={(e) => {
@@ -626,27 +592,19 @@ export default function FlowPropertiesPanel({
                     <AppTextarea
                         isBgWhite
                         fullWidth
-                        label="Fallback text"
+                        label={text.kbAnswer.fallback}
                         rows={3}
-                        placeholder="Maaf, kami belum menemukan jawabannya. Tim kami akan segera membantu."
+                        placeholder={text.kbAnswer.fallbackPlaceholder}
                         value={fallbackText}
                         onChange={(e) =>
                             onNodeDataChange(selectedNode.id, { fallback_text: e.target.value })
                         }
                     />
                     <p className="text-xs text-gray-500">
-                        Fallback text dikirim ketika tidak ada artikel yang cukup relevan (cabang
-                        Tidak).
+                        {formatText(text.kbAnswer.fallbackHint, { notFound: flows.branches.not_found })}
                     </p>
                 </PanelSection>
-                <AppButton
-                    variantStyle="danger"
-                    fullWidth
-                    startIcon={<Trash2 size={14} />}
-                    onClick={() => onDeleteNode(selectedNode.id)}
-                >
-                    Delete node
-                </AppButton>
+                {deleteNodeButton(selectedNode.id)}
             </div>
         );
     }
@@ -680,19 +638,19 @@ export default function FlowPropertiesPanel({
 
         return (
             <div className="space-y-6 p-4">
-                <PanelSection title="Menu / Quick reply">
+                <PanelSection title={text.menu.title}>
                     <AppTextarea
                         isBgWhite
                         fullWidth
-                        label="Prompt"
+                        label={text.menu.prompt}
                         rows={3}
-                        placeholder="Silakan pilih topik bantuan:"
+                        placeholder={text.menu.promptPlaceholder}
                         value={prompt}
                         onChange={(e) => onNodeDataChange(selectedNode.id, { prompt: e.target.value })}
                     />
                     <div>
                         <p className="mb-1.5 text-sm font-medium text-gray-600">
-                            Options{" "}
+                            {text.menu.options}{" "}
                             <span className="font-normal text-gray-400">
                                 ({MENU_MIN_OPTIONS}-{MENU_MAX_OPTIONS})
                             </span>
@@ -704,7 +662,7 @@ export default function FlowPropertiesPanel({
                                         <AppInput
                                             isBgWhite
                                             fullWidth
-                                            aria-label={`Option ${index + 1} key`}
+                                            aria-label={formatText(text.menu.optionKey, { n: index + 1 })}
                                             placeholder="1"
                                             value={option.key}
                                             onChange={(e) =>
@@ -720,8 +678,8 @@ export default function FlowPropertiesPanel({
                                         <AppInput
                                             isBgWhite
                                             fullWidth
-                                            aria-label={`Option ${index + 1} label`}
-                                            placeholder="Label opsi"
+                                            aria-label={formatText(text.menu.optionLabel, { n: index + 1 })}
+                                            placeholder={text.menu.optionLabelPlaceholder}
                                             value={option.label}
                                             onChange={(e) =>
                                                 setOptions(
@@ -734,7 +692,7 @@ export default function FlowPropertiesPanel({
                                     </div>
                                     <button
                                         type="button"
-                                        aria-label={`Remove option ${index + 1}`}
+                                        aria-label={formatText(text.menu.removeOption, { n: index + 1 })}
                                         disabled={options.length <= MENU_MIN_OPTIONS}
                                         onClick={() => setOptions(options.filter((_, i) => i !== index))}
                                         className="shrink-0 rounded-md p-1.5 text-gray-400 transition-colors hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-gray-400"
@@ -752,27 +710,17 @@ export default function FlowPropertiesPanel({
                                 disabled={options.length >= MENU_MAX_OPTIONS}
                                 onClick={addOption}
                             >
-                                Add option
+                                {text.menu.addOption}
                             </AppButton>
                         </div>
                     </div>
                     <div className="rounded-lg bg-sky-50 px-3 py-2 text-xs text-sky-800">
-                        Setelah prompt + opsi terkirim, run{" "}
-                        <span className="font-semibold">menunggu balasan</span> pelanggan, lalu
-                        dirutekan lewat koneksi milik opsi yang dipilih. Tarik garis dari titik
-                        biru di bawah kartu (satu per opsi) ke langkah berikutnya. Opsi tanpa
-                        koneksi berarti percakapan selesai di situ. Balasan yang tidak dikenali
-                        dikirimi ulang menu satu kali; kalau tetap tidak cocok, run berhenti.
+                        {richText(text.menu.help, {
+                            waits: <span className="font-semibold">{text.menu.waits}</span>,
+                        })}
                     </div>
                 </PanelSection>
-                <AppButton
-                    variantStyle="danger"
-                    fullWidth
-                    startIcon={<Trash2 size={14} />}
-                    onClick={() => onDeleteNode(selectedNode.id)}
-                >
-                    Delete node
-                </AppButton>
+                {deleteNodeButton(selectedNode.id)}
             </div>
         );
     }
@@ -790,13 +738,13 @@ export default function FlowPropertiesPanel({
         const tag = typeof data.tag === "string" ? data.tag : "";
         return (
             <div className="space-y-6 p-4">
-                <PanelSection title="Ticket Action">
+                <PanelSection title={flows.nodes.ticket_action.name}>
                     <AppSelect
                         isBgWhite
                         fullWidth
-                        label="Action"
+                        label={text.ticketAction.action}
                         value={action}
-                        options={TICKET_ACTION_OPTIONS}
+                        options={TICKET_ACTIONS.map((value) => ({ value, label: flows.ticketActions[value] }))}
                         onChange={(e) =>
                             onNodeDataChange(selectedNode.id, {
                                 action: e.target.value as TicketActionKind,
@@ -807,9 +755,9 @@ export default function FlowPropertiesPanel({
                         <AppSelect
                             isBgWhite
                             fullWidth
-                            label="Priority"
+                            label={text.ticketAction.priority}
                             value={priority}
-                            options={TICKET_PRIORITY_OPTIONS}
+                            options={TICKET_PRIORITIES.map((value) => ({ value, label: t.tickets.priorities[value] }))}
                             onChange={(e) =>
                                 onNodeDataChange(selectedNode.id, {
                                     priority: e.target.value as TicketPriority,
@@ -821,30 +769,17 @@ export default function FlowPropertiesPanel({
                         <AppInput
                             isBgWhite
                             fullWidth
-                            label="Tag"
-                            placeholder="mis. vip, komplain, follow-up"
+                            label={text.ticketAction.tag}
+                            placeholder={text.ticketAction.tagPlaceholder}
                             value={tag}
                             onChange={(e) =>
                                 onNodeDataChange(selectedNode.id, { tag: e.target.value })
                             }
                         />
                     )}
-                    <p className="text-xs text-gray-500">
-                        {action === "create_ticket"
-                            ? "Membuat tiket dari percakapan ini, lalu lanjut ke langkah berikutnya."
-                            : action === "set_priority"
-                              ? "Mengubah prioritas tiket percakapan ini, lalu lanjut ke langkah berikutnya."
-                              : "Menambahkan tag ke tiket percakapan ini, lalu lanjut ke langkah berikutnya."}
-                    </p>
+                    <p className="text-xs text-gray-500">{text.ticketAction.descriptions[action]}</p>
                 </PanelSection>
-                <AppButton
-                    variantStyle="danger"
-                    fullWidth
-                    startIcon={<Trash2 size={14} />}
-                    onClick={() => onDeleteNode(selectedNode.id)}
-                >
-                    Delete node
-                </AppButton>
+                {deleteNodeButton(selectedNode.id)}
             </div>
         );
     }
@@ -854,12 +789,12 @@ export default function FlowPropertiesPanel({
         const minutes = Number.isFinite(rawMinutes) ? Math.round(rawMinutes) : 15;
         return (
             <div className="space-y-6 p-4">
-                <PanelSection title="Delay">
+                <PanelSection title={flows.nodes.delay.name}>
                     <AppInput
                         isBgWhite
                         fullWidth
                         type="number"
-                        label="Wait (minutes)"
+                        label={text.delay.wait}
                         value={String(minutes)}
                         onChange={(e) => {
                             const raw = e.target.value.trim();
@@ -877,27 +812,12 @@ export default function FlowPropertiesPanel({
                         }}
                     />
                     <p className="text-xs text-gray-400">
-                        {DELAY_MIN_MINUTES}–{DELAY_MAX_MINUTES} menit (maks 24 jam). Nilai di
-                        luar rentang otomatis disesuaikan.
+                        {formatText(text.delay.range, { min: DELAY_MIN_MINUTES, max: DELAY_MAX_MINUTES })}
                     </p>
-                    <p className="text-xs text-gray-500">
-                        Alur berhenti di node ini, lalu dilanjutkan otomatis setelah waktunya
-                        tiba. Saat dilanjutkan, alur akan dibatalkan jika percakapan sudah
-                        dipegang agen, akun dikembalikan ke bot bawaan, atau flow ini tidak lagi
-                        published — jadi bot tidak pernah menyela.
-                    </p>
-                    <p className="text-xs text-gray-400">
-                        Jatah kirim pesan per-run tetap dihitung lintas delay, tidak di-reset.
-                    </p>
+                    <p className="text-xs text-gray-500">{text.delay.body}</p>
+                    <p className="text-xs text-gray-400">{text.delay.quota}</p>
                 </PanelSection>
-                <AppButton
-                    variantStyle="danger"
-                    fullWidth
-                    startIcon={<Trash2 size={14} />}
-                    onClick={() => onDeleteNode(selectedNode.id)}
-                >
-                    Delete node
-                </AppButton>
+                {deleteNodeButton(selectedNode.id)}
             </div>
         );
     }
@@ -905,20 +825,12 @@ export default function FlowPropertiesPanel({
     // ---- Unknown node type -------------------------------------------------
     return (
         <div className="space-y-6 p-4">
-            <PanelSection title={`Node: ${selectedNode.type ?? "unknown"}`}>
-                <p className="text-sm text-gray-600">
-                    This node type isn&apos;t editable in this version of the studio. Its configuration is
-                    preserved unchanged when you save.
-                </p>
-            </PanelSection>
-            <AppButton
-                variantStyle="danger"
-                fullWidth
-                startIcon={<Trash2 size={14} />}
-                onClick={() => onDeleteNode(selectedNode.id)}
+            <PanelSection
+                title={formatText(text.unknown.title, { type: selectedNode.type ?? flows.nodes.fallback.name })}
             >
-                Delete node
-            </AppButton>
+                <p className="text-sm text-gray-600">{text.unknown.body}</p>
+            </PanelSection>
+            {deleteNodeButton(selectedNode.id)}
         </div>
     );
 }

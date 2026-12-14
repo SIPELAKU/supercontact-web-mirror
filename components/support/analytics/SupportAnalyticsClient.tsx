@@ -6,6 +6,7 @@ import PageHeader from "@/components/ui/page-header";
 import { AppSelect } from "@/components/ui/app-select";
 import { AppTabs } from "@/components/ui/app-tabs";
 import { usePermission } from "@/lib/hooks/usePermission";
+import { useT } from "@/lib/hooks/useT";
 import { SupportAnalyticsParams } from "@/lib/api/support-analytics";
 import { TicketDashboardPanel } from "@/components/support/tickets/dashboard/TicketDashboardClient";
 import { ConversationsTab } from "./ConversationsTab";
@@ -15,27 +16,22 @@ import { CsatTab } from "./CsatTab";
 type TabValue = "tickets" | "conversations" | "agents" | "csat";
 
 // Per-tab permission gates (any-of). A tab a user cannot see is hidden
-// entirely - the page never renders a 403.
-const TAB_DEFS: { value: TabValue; label: string; permission: string[] }[] = [
-    { value: "tickets", label: "Tickets", permission: ["tickets:reports:view", "tickets"] },
+// entirely - the page never renders a 403. Labels: supportAnalytics.tabs.
+const TAB_DEFS: { value: TabValue; permission: string[] }[] = [
+    { value: "tickets", permission: ["tickets:reports:view", "tickets"] },
     {
         value: "conversations",
-        label: "Conversations",
         permission: ["conversations:reports:view", "omnichannel:use", "omnichannel:setup"],
     },
     {
         value: "agents",
-        label: "Agents",
         permission: ["tickets:reports:view", "conversations:reports:view", "omnichannel:use"],
     },
-    { value: "csat", label: "CSAT", permission: ["support:csat:view"] },
+    { value: "csat", permission: ["support:csat:view"] },
 ];
 
-const RANGE_OPTIONS = [
-    { value: "7", label: "Last 7 days" },
-    { value: "30", label: "Last 30 days" },
-    { value: "90", label: "Last 90 days" },
-];
+// Days; labels: supportAnalytics.ranges.
+const RANGE_DAYS = ["7", "30", "90"] as const;
 
 // Local-date ISO (YYYY-MM-DD) - toISOString() would shift the calendar day
 // for anyone east of UTC.
@@ -48,6 +44,8 @@ function toIsoDate(d: Date): string {
 
 export function SupportAnalyticsClient() {
     const { can } = usePermission();
+    const { t, nav } = useT();
+    const text = t.supportAnalytics;
     const visibleTabs = TAB_DEFS.filter((tab) => can(tab.permission));
 
     const [selectedTab, setSelectedTab] = useState<TabValue | null>(null);
@@ -70,15 +68,14 @@ export function SupportAnalyticsClient() {
     return (
         <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 space-y-6">
             <PageHeader
-                title="Support Analytics"
-                breadcrumbs={[{ label: "Support" }, { label: "Analytics" }]}
+                title={text.title}
+                breadcrumbs={[{ label: nav("Support") }, { label: nav("Analytics") }]}
             />
 
             {visibleTabs.length === 0 ? (
                 <Paper sx={{ p: 4, borderRadius: "12px", boxShadow: "0px 4px 20px rgba(0, 0, 0, 0.05)" }}>
                     <Typography variant="body2" sx={{ color: "text.secondary" }}>
-                        You don&apos;t have access to any analytics reports. Ask an administrator for a
-                        reporting permission.
+                        {text.noAccess}
                     </Typography>
                 </Paper>
             ) : (
@@ -86,7 +83,7 @@ export function SupportAnalyticsClient() {
                     <AppTabs<TabValue>
                         value={activeTab as TabValue}
                         onChange={setSelectedTab}
-                        tabs={visibleTabs.map(({ value, label }) => ({ value, label }))}
+                        tabs={visibleTabs.map(({ value }) => ({ value, label: text.tabs[value] }))}
                     />
 
                     {/* The Tickets tab keeps the existing dashboard's own scope
@@ -98,7 +95,7 @@ export function SupportAnalyticsClient() {
                                     isBgWhite
                                     fullWidth
                                     value={rangeDays}
-                                    options={RANGE_OPTIONS}
+                                    options={RANGE_DAYS.map((days) => ({ value: days, label: text.ranges[days] }))}
                                     onChange={(e) => setRangeDays(e.target.value as string)}
                                 />
                             </div>

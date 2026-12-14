@@ -9,6 +9,8 @@ import { useDebounce } from "@/lib/hooks/useDebounce";
 import { useKbSearch } from "@/lib/hooks/useKnowledge";
 import { stripHtml } from "@/lib/utils/markdown";
 import type { KbSearchHit } from "@/lib/types/knowledge";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 interface KbSearchPopoverProps {
   // Called with the Markdown snippet to insert into the composer. The composer
@@ -38,6 +40,8 @@ type Coords = { left: number; top?: number; bottom?: number };
 // <body> with fixed positioning so an `overflow-hidden` composer box (Workspace)
 // can't clip it.
 export function KbSearchPopover({ onInsert, direction = "up", disabled }: KbSearchPopoverProps) {
+  const { t } = useT();
+  const text = t.knowledge.search;
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [coords, setCoords] = useState<Coords | null>(null);
@@ -101,14 +105,14 @@ export function KbSearchPopover({ onInsert, direction = "up", disabled }: KbSear
 
   return (
     <>
-      <Tooltip title="Insert from Knowledge Base" arrow>
+      <Tooltip title={text.tooltip} arrow>
         <span>
           <button
             ref={buttonRef}
             type="button"
             onClick={() => setOpen((v) => !v)}
             disabled={disabled}
-            aria-label="Search the knowledge base"
+            aria-label={text.button}
             aria-haspopup="dialog"
             aria-expanded={open}
             className={cn(
@@ -126,7 +130,7 @@ export function KbSearchPopover({ onInsert, direction = "up", disabled }: KbSear
           <div
             ref={dropdownRef}
             role="dialog"
-            aria-label="Knowledge base search"
+            aria-label={text.dialog}
             style={{
               position: "fixed",
               left: coords.left,
@@ -151,14 +155,14 @@ export function KbSearchPopover({ onInsert, direction = "up", disabled }: KbSear
                     if (hits.length > 0) handleSelect(hits[0]);
                   }
                 }}
-                placeholder="Search knowledge base…"
+                placeholder={text.placeholder}
                 className="w-full bg-transparent text-[13px] text-gray-800 outline-none placeholder:text-gray-400"
               />
               {query && (
                 <button
                   type="button"
                   onClick={() => setQuery("")}
-                  aria-label="Clear search"
+                  aria-label={text.clear}
                   className="text-gray-400 hover:text-gray-600"
                 >
                   <X className="h-3.5 w-3.5" />
@@ -169,20 +173,20 @@ export function KbSearchPopover({ onInsert, direction = "up", disabled }: KbSear
             <div className="max-h-72 overflow-y-auto py-1">
               {showHint ? (
                 <p className="px-3 py-4 text-center text-[12.5px] text-gray-400">
-                  Type at least 2 characters to search.
+                  {text.hint}
                 </p>
               ) : isFetching ? (
                 <p className="flex items-center justify-center gap-2 px-3 py-4 text-[12.5px] text-gray-400">
                   <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  Searching…
+                  {text.searching}
                 </p>
               ) : isError ? (
                 <p className="px-3 py-4 text-center text-[12.5px] text-red-500">
-                  Search failed. Try again.
+                  {text.failed}
                 </p>
               ) : hits.length === 0 ? (
                 <p className="px-3 py-4 text-center text-[12.5px] text-gray-400">
-                  No articles found for “{trimmed}”.
+                  {formatText(text.empty, { query: trimmed })}
                 </p>
               ) : (
                 <ul>

@@ -49,6 +49,8 @@ import {
   unfilledPlaceholders,
   type ArticleWithPlaceholders,
 } from "@/lib/utils/kbPlaceholders";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 interface KnowledgeArticleEditorClientProps {
   articleId?: string;
@@ -56,6 +58,10 @@ interface KnowledgeArticleEditorClientProps {
 
 export default function KnowledgeArticleEditorClient({ articleId }: KnowledgeArticleEditorClientProps) {
   const router = useRouter();
+  const { t, nav } = useT();
+  const text = t.knowledgeEditor;
+  const fields = text.fields;
+  const toasts = text.toasts;
   const isNew = !articleId;
   const { canWrite, canPublish, canManage } = useKbPermissions();
   const readOnly = !canWrite;
@@ -134,12 +140,12 @@ export default function KnowledgeArticleEditorClient({ articleId }: KnowledgeArt
     publishMutation.isPending || unpublishMutation.isPending || archiveMutation.isPending;
 
   const categoryOptions = useMemo(
-    () => [{ value: "", label: "No category" }, ...categories.map((c) => ({ value: c.id, label: c.name }))],
-    [categories]
+    () => [{ value: "", label: fields.noCategory }, ...categories.map((c) => ({ value: c.id, label: c.name }))],
+    [categories, fields]
   );
   const sectionOptions = useMemo(
-    () => [{ value: "", label: "No section" }, ...sections.map((s) => ({ value: s.id, label: s.name }))],
-    [sections]
+    () => [{ value: "", label: fields.noSection }, ...sections.map((s) => ({ value: s.id, label: s.name }))],
+    [sections, fields]
   );
 
   const addLabel = () => {
@@ -167,28 +173,28 @@ export default function KnowledgeArticleEditorClient({ articleId }: KnowledgeArt
   const faqProblem = (): string | null => {
     if (!pageDetectionReady) return null;
     setFaqChecked(true);
-    if (Object.keys(faqRowErrors(faqRows)).length > 0) return "Each question needs its answer, and each answer its question.";
+    if (Object.keys(faqRowErrors(faqRows)).length > 0) return toasts.faqHalfFilled;
     if (faqRequired && faqItemsForSave(faqRows).length === 0) {
-      return "Articles with page URLs need at least one question and answer for the widget's product card.";
+      return toasts.faqRequired;
     }
     return null;
   };
 
   const handleSave = async () => {
     if (!title.trim()) {
-      notify.error("Title required", { description: "Give the article a title before saving." });
+      notify.error(toasts.titleRequired, { description: toasts.titleRequiredDescription });
       return;
     }
     const problem = faqProblem();
     if (problem) {
-      notify.error("Questions & answers incomplete", { description: problem });
+      notify.error(toasts.faqIncomplete, { description: problem });
       return;
     }
     setUrlConflict(null);
     try {
       if (isNew) {
         const created = await createMutation.mutateAsync(buildPayload());
-        notify.success("Draft saved", { description: "Your article has been created." });
+        notify.success(toasts.draftSaved, { description: toasts.draftSavedDescription });
         router.replace(`/knowledge-base/articles/${created.id}`);
       } else {
         const saved = await updateMutation.mutateAsync({ id: articleId!, data: buildPayload() });
@@ -198,18 +204,18 @@ export default function KnowledgeArticleEditorClient({ articleId }: KnowledgeArt
           const rows = faqRowsFromItems(saved.faq_items);
           setFaqRows(rows.length > 0 ? rows : [newFaqRow()]);
         }
-        notify.success("Saved", { description: "Your changes have been saved." });
+        notify.success(toasts.saved, { description: toasts.savedDescription });
       }
     } catch (err) {
       const conflict = pageMarkerConflict(err);
       if (conflict) {
         setUrlConflict({ value: conflict.value, articleTitle: conflict.articleTitle });
-        notify.error("URL already in use", {
-          description: `A page URL on this article is already used on "${conflict.articleTitle}".`,
+        notify.error(toasts.urlTaken, {
+          description: formatText(toasts.urlTakenDescription, { title: conflict.articleTitle }),
         });
         return;
       }
-      notify.error("Error", { description: getErrorMessage(err, "Failed to save article") });
+      notify.error(toasts.errorTitle, { description: getErrorMessage(err, toasts.saveFailed) });
     }
   };
 
@@ -218,14 +224,12 @@ export default function KnowledgeArticleEditorClient({ articleId }: KnowledgeArt
     try {
       const result = await aiAdaptMutation.mutateAsync(articleId);
       if (!result.available || !result.suggested_body) {
-        notify.error("AI not available", {
-          description: "This workspace doesn't have an AI provider configured yet.",
-        });
+        notify.error(text.ai.unavailableTitle, { description: text.ai.unavailable });
         return;
       }
       setAiSuggestion(result.suggested_body);
     } catch (err) {
-      notify.error("Error", { description: getErrorMessage(err, "Failed to generate a suggestion") });
+      notify.error(toasts.errorTitle, { description: getErrorMessage(err, toasts.suggestionFailed) });
     }
   };
 
@@ -233,7 +237,7 @@ export default function KnowledgeArticleEditorClient({ articleId }: KnowledgeArt
     if (!aiSuggestion) return;
     setBody(aiSuggestion);
     setAiSuggestion(null);
-    notify.success("Suggestion applied", { description: "Review it below, then Save to keep it." });
+    notify.success(toasts.suggestionApplied, { description: toasts.suggestionAppliedDescription });
   };
 
   const runStatus = async (
@@ -249,7 +253,7 @@ export default function KnowledgeArticleEditorClient({ articleId }: KnowledgeArt
         setBlockedPublish(blocked);
         return;
       }
-      notify.error("Error", { description: getErrorMessage(err, "Action failed") });
+      notify.error(toasts.errorTitle, { description: getErrorMessage(err, toasts.actionFailed) });
     }
   };
 
@@ -257,16 +261,16 @@ export default function KnowledgeArticleEditorClient({ articleId }: KnowledgeArt
     if (!articleId) return;
     confirm({
       variant: "danger",
-      title: "Delete article",
-      description: "Are you sure you want to delete this article? This action cannot be undone.",
-      confirmText: "Delete",
+      title: text.deleteConfirm.title,
+      description: text.deleteConfirm.description,
+      confirmText: text.deleteConfirm.confirm,
       onConfirm: async () => {
         try {
           await deleteMutation.mutateAsync(articleId);
-          notify.success("Article deleted");
+          notify.success(toasts.deleted);
           router.push("/knowledge-base");
         } catch (err) {
-          notify.error("Error", { description: getErrorMessage(err, "Failed to delete article") });
+          notify.error(toasts.errorTitle, { description: getErrorMessage(err, toasts.deleteFailed) });
         }
       },
     });
@@ -276,7 +280,7 @@ export default function KnowledgeArticleEditorClient({ articleId }: KnowledgeArt
     return (
       <div className="flex items-center justify-center gap-2 py-24 text-sm text-gray-400">
         <Loader2 className="h-4 w-4 animate-spin" />
-        Loading article…
+        {text.loading}
       </div>
     );
   }
@@ -284,13 +288,13 @@ export default function KnowledgeArticleEditorClient({ articleId }: KnowledgeArt
   if (!isNew && isError) {
     return (
       <div className="mx-auto max-w-2xl px-4 py-24 text-center">
-        <p className="text-sm text-red-500">Couldn&apos;t load this article.</p>
+        <p className="text-sm text-red-500">{text.loadFailed}</p>
         <button
           type="button"
           onClick={() => router.push("/knowledge-base")}
           className="mt-3 text-sm font-semibold text-[#3E63D8] hover:underline"
         >
-          Back to Knowledge Base
+          {text.backToList}
         </button>
       </div>
     );
@@ -303,25 +307,29 @@ export default function KnowledgeArticleEditorClient({ articleId }: KnowledgeArt
       <PageHeader
         title={
           <span className="inline-flex flex-wrap items-center gap-2 align-middle">
-            {isNew ? "New article" : "Edit article"}
+            {isNew ? text.newArticle : text.editArticle}
             {status && <KbStatusBadge status={status} />}
             {readOnly && (
               <span className="rounded-full bg-gray-100 px-2 py-0.5 text-[11px] font-semibold tracking-normal text-gray-500">
-                Read only
+                {text.readOnly}
               </span>
             )}
           </span>
         }
         description={
           !isNew && article
-            ? `${article.view_count} views · ${article.helpful_count} helpful · ${article.not_helpful_count} not helpful`
+            ? formatText(text.stats, {
+                views: article.view_count,
+                helpful: article.helpful_count,
+                notHelpful: article.not_helpful_count,
+              })
             : undefined
         }
         backHref="/knowledge-base"
         breadcrumbs={[
-          { label: "Support" },
-          { label: "Knowledge Base", href: "/knowledge-base" },
-          { label: isNew ? "New article" : "Edit article" },
+          { label: nav("Support") },
+          { label: nav("Knowledge Base"), href: "/knowledge-base" },
+          { label: isNew ? text.newArticle : text.editArticle },
         ]}
         actions={
           <>
@@ -332,7 +340,7 @@ export default function KnowledgeArticleEditorClient({ articleId }: KnowledgeArt
                 startIcon={<History size={16} />}
                 onClick={() => setShowVersions(true)}
               >
-                History
+                {text.buttons.history}
               </AppButton>
             )}
 
@@ -349,10 +357,10 @@ export default function KnowledgeArticleEditorClient({ articleId }: KnowledgeArt
                     setBlockedPublish([{ id: articleId!, title: article?.title || title, placeholders: left }]);
                     return;
                   }
-                  runStatus(() => publishMutation.mutateAsync(articleId!), "Article published");
+                  runStatus(() => publishMutation.mutateAsync(articleId!), toasts.published);
                 }}
               >
-                Publish
+                {text.buttons.publish}
               </AppButton>
             )}
             {!isNew && canPublish && status === "published" && (
@@ -360,9 +368,9 @@ export default function KnowledgeArticleEditorClient({ articleId }: KnowledgeArt
                 variantStyle="outline"
                 startIcon={<Undo2 size={16} />}
                 disabled={statusChanging}
-                onClick={() => runStatus(() => unpublishMutation.mutateAsync(articleId!), "Article unpublished")}
+                onClick={() => runStatus(() => unpublishMutation.mutateAsync(articleId!), toasts.unpublished)}
               >
-                Unpublish
+                {text.buttons.unpublish}
               </AppButton>
             )}
             {!isNew && canPublish && status !== "archived" && (
@@ -371,9 +379,9 @@ export default function KnowledgeArticleEditorClient({ articleId }: KnowledgeArt
                 color="gray"
                 startIcon={<Archive size={16} />}
                 disabled={statusChanging}
-                onClick={() => runStatus(() => archiveMutation.mutateAsync(articleId!), "Article archived")}
+                onClick={() => runStatus(() => archiveMutation.mutateAsync(articleId!), toasts.archived)}
               >
-                Archive
+                {text.buttons.archive}
               </AppButton>
             )}
 
@@ -383,7 +391,7 @@ export default function KnowledgeArticleEditorClient({ articleId }: KnowledgeArt
                 isLoading={savingDraft}
                 onClick={handleSave}
               >
-                {isNew ? "Save draft" : "Save"}
+                {isNew ? text.buttons.saveDraft : text.buttons.save}
               </AppButton>
             )}
 
@@ -394,7 +402,7 @@ export default function KnowledgeArticleEditorClient({ articleId }: KnowledgeArt
                 startIcon={<Trash2 size={16} />}
                 onClick={handleDelete}
               >
-                Delete
+                {text.buttons.delete}
               </AppButton>
             )}
           </>
@@ -405,18 +413,18 @@ export default function KnowledgeArticleEditorClient({ articleId }: KnowledgeArt
         {/* Main column */}
         <div className="space-y-4 lg:col-span-2">
           <AppInput
-            label="Title"
+            label={fields.title}
             required
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Article title"
+            placeholder={fields.titlePlaceholder}
             disabled={readOnly}
             isBgWhite
           />
 
           <div>
             <div className="mb-1.5 flex items-center justify-between">
-              <label className="block text-sm font-medium text-gray-600">Body</label>
+              <label className="block text-sm font-medium text-gray-600">{fields.body}</label>
               {!isNew && canWrite && (
                 <button
                   type="button"
@@ -429,7 +437,7 @@ export default function KnowledgeArticleEditorClient({ articleId }: KnowledgeArt
                   ) : (
                     <Sparkles className="h-3.5 w-3.5" />
                   )}
-                  Generate with AI
+                  {text.ai.generate}
                 </button>
               )}
             </div>
@@ -440,12 +448,12 @@ export default function KnowledgeArticleEditorClient({ articleId }: KnowledgeArt
                 <div className="mb-2 flex items-center justify-between">
                   <p className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#3E63D8]">
                     <Sparkles className="h-3.5 w-3.5" />
-                    AI-personalized draft — review before applying
+                    {text.ai.suggestionTitle}
                   </p>
                   <button
                     type="button"
                     onClick={() => setAiSuggestion(null)}
-                    aria-label="Dismiss suggestion"
+                    aria-label={text.ai.dismiss}
                     className="text-gray-400 hover:text-gray-600"
                   >
                     <X className="h-3.5 w-3.5" />
@@ -455,26 +463,26 @@ export default function KnowledgeArticleEditorClient({ articleId }: KnowledgeArt
                   {aiSuggestion}
                 </div>
                 <p className="mt-2 text-[11.5px] text-gray-400">
-                  This only fills the Body field below — nothing is saved until you click Save.
+                  {text.ai.suggestionHint}
                 </p>
                 <div className="mt-2 flex justify-end gap-2">
                   <AppButton variantStyle="outline" color="gray" onClick={() => setAiSuggestion(null)}>
-                    Discard
+                    {text.ai.discard}
                   </AppButton>
-                  <AppButton onClick={applyAiSuggestion}>Use this draft</AppButton>
+                  <AppButton onClick={applyAiSuggestion}>{text.ai.use}</AppButton>
                 </div>
               </div>
             )}
           </div>
 
           <div>
-            <label className="mb-1.5 block text-sm font-medium text-gray-600">Excerpt</label>
+            <label className="mb-1.5 block text-sm font-medium text-gray-600">{fields.excerpt}</label>
             <textarea
               value={excerpt}
               onChange={(e) => setExcerpt(e.target.value)}
               disabled={readOnly}
               rows={2}
-              placeholder="Short summary shown in listings and search results (optional)."
+              placeholder={fields.excerptPlaceholder}
               className="w-full resize-none rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm outline-none focus:border-[#5479EE] disabled:cursor-not-allowed disabled:opacity-60"
             />
           </div>
@@ -508,9 +516,9 @@ export default function KnowledgeArticleEditorClient({ articleId }: KnowledgeArt
         <div className="space-y-4">
           <div className="space-y-4 rounded-xl border border-gray-200 bg-white p-4">
             <AppSelect
-              label="Category"
+              label={fields.category}
               value={categoryId}
-              placeholder="No category"
+              placeholder={fields.noCategory}
               disabled={readOnly}
               onChange={(e) => {
                 setCategoryId(String(e.target.value));
@@ -520,16 +528,16 @@ export default function KnowledgeArticleEditorClient({ articleId }: KnowledgeArt
               isBgWhite
             />
             <AppSelect
-              label="Section"
+              label={fields.section}
               value={sectionId}
-              placeholder="No section"
+              placeholder={fields.noSection}
               disabled={readOnly}
               onChange={(e) => setSectionId(String(e.target.value))}
               options={sectionOptions}
               isBgWhite
             />
             <AppInput
-              label="Locale"
+              label={fields.locale}
               value={locale}
               onChange={(e) => setLocale(e.target.value)}
               placeholder="en"
@@ -539,7 +547,7 @@ export default function KnowledgeArticleEditorClient({ articleId }: KnowledgeArt
 
             {/* Labels */}
             <div>
-              <label className="mb-1.5 block text-sm font-medium text-gray-600">Labels</label>
+              <label className="mb-1.5 block text-sm font-medium text-gray-600">{fields.labels}</label>
               <div className="flex flex-wrap gap-1.5">
                 {labels.map((label) => (
                   <span
@@ -551,7 +559,7 @@ export default function KnowledgeArticleEditorClient({ articleId }: KnowledgeArt
                       <button
                         type="button"
                         onClick={() => setLabels((prev) => prev.filter((l) => l !== label))}
-                        aria-label={`Remove ${label}`}
+                        aria-label={formatText(fields.removeLabel, { label })}
                         className="text-[#3E63D8]/70 hover:text-[#3E63D8]"
                       >
                         <X className="h-3 w-3" />
@@ -571,7 +579,7 @@ export default function KnowledgeArticleEditorClient({ articleId }: KnowledgeArt
                     }
                   }}
                   onBlur={addLabel}
-                  placeholder="Add a label and press Enter"
+                  placeholder={fields.labelPlaceholder}
                   className="mt-2 w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm outline-none focus:border-[#5479EE]"
                 />
               )}
@@ -580,8 +588,8 @@ export default function KnowledgeArticleEditorClient({ articleId }: KnowledgeArt
             {/* Public toggle */}
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm font-medium text-gray-700">Public</p>
-                <p className="text-[11.5px] text-gray-400">Visible in the public help center.</p>
+                <p className="text-sm font-medium text-gray-700">{fields.public}</p>
+                <p className="text-[11.5px] text-gray-400">{fields.publicHint}</p>
               </div>
               <Switch
                 checked={isPublic}

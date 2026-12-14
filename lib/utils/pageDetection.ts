@@ -8,6 +8,9 @@
 // MODE on the article (`page_markers: { url: [...] }`), so a mode added later
 // gets its own list and switching modes never touches another mode's data.
 
+import { en, type Dictionary } from "@/lib/constants/i18n/en";
+import { formatText } from "@/lib/utils/language";
+
 export const PAGE_DETECTION_MODES = ["off", "url"] as const;
 export type PageDetectionMode = (typeof PAGE_DETECTION_MODES)[number];
 /** A mode that reads a marker from the page (every mode except "off"). */
@@ -31,13 +34,18 @@ export const MAX_PAGE_URL_LENGTH = 2048;
  * EXACTLY by the BE (query, case and trailing slash included), so nothing is
  * tidied here beyond trimming the outer spaces.
  */
-export function pageUrlError(value: string, current: readonly string[]): string | null {
+export function pageUrlError(
+  value: string,
+  current: readonly string[],
+  /** The messages in the app language (knowledgeEditor.pageUrls.errors). */
+  text: Dictionary["knowledgeEditor"]["pageUrls"]["errors"] = en.knowledgeEditor.pageUrls.errors,
+): string | null {
   const url = value.trim();
-  if (!url) return "Enter a URL.";
-  if (!/^https?:\/\/\S+$/i.test(url)) return "Use the full URL, starting with https://.";
-  if (url.length > MAX_PAGE_URL_LENGTH) return `A URL can be at most ${MAX_PAGE_URL_LENGTH} characters.`;
-  if (current.includes(url)) return "This URL is already on this article.";
-  if (current.length >= MAX_PAGE_URLS) return `An article can have at most ${MAX_PAGE_URLS} URLs.`;
+  if (!url) return text.empty;
+  if (!/^https?:\/\/\S+$/i.test(url)) return text.notFull;
+  if (url.length > MAX_PAGE_URL_LENGTH) return formatText(text.tooLong, { max: MAX_PAGE_URL_LENGTH });
+  if (current.includes(url)) return text.duplicate;
+  if (current.length >= MAX_PAGE_URLS) return formatText(text.tooMany, { max: MAX_PAGE_URLS });
   return null;
 }
 

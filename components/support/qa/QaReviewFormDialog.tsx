@@ -9,14 +9,13 @@ import { AppTextarea } from "@/components/ui/app-textarea";
 import { notify } from "@/lib/notifications";
 import { useCreateQaReview, useQaScorecards } from "@/lib/hooks/useQa";
 import type { QaCriterion, QaScorecard, QaSubjectType } from "@/lib/api/qa";
-import { QaAgentPicker, ScoreBar, pct, type QaAgentOption } from "./qaShared";
+import { useT } from "@/lib/hooks/useT";
+import { QaAgentPicker, ScoreBar, collectQaScores, pct, type QaAgentOption } from "./qaShared";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const SUBJECT_TYPE_OPTIONS: { value: QaSubjectType; label: string }[] = [
-    { value: "ticket", label: "Ticket" },
-    { value: "conversation", label: "Conversation" },
-];
+// Labels: qa.subjectTypes.
+const SUBJECT_TYPES: QaSubjectType[] = ["ticket", "conversation"];
 
 export interface QaReviewFormDialogProps {
     isOpen: boolean;
@@ -46,6 +45,9 @@ export function QaReviewFormDialog({
     // launch point costs nothing until it's actually used.
     const { data: scorecards = [], isLoading: isLoadingScorecards } = useQaScorecards(isOpen);
     const createMutation = useCreateQaReview();
+    const { t } = useT();
+    const text = t.qa.form;
+    const toasts = t.qa.toasts;
 
     const [scorecardId, setScorecardId] = useState("");
     const [subjectType, setSubjectType] = useState<QaSubjectType>(defaultSubjectType);
@@ -92,46 +94,18 @@ export function QaReviewFormDialog({
         onClose();
     };
 
-    // Returns the numeric scores map, or null on a validation problem.
-    // Draft: any subset of criteria may be scored. Publish: all must be.
-    const collectScores = (requireAll: boolean): Record<string, number> | null => {
-        const out: Record<string, number> = {};
-        for (const c of criteria) {
-            const raw = scores[c.key];
-            if (raw === undefined || raw === "") {
-                if (requireAll) {
-                    notify.warning("Validation Error", {
-                        description: `Score every criterion before publishing ("${c.label}" is empty).`,
-                    });
-                    return null;
-                }
-                continue;
-            }
-            const value = Number(raw);
-            if (!Number.isFinite(value) || value < 0 || value > c.max_points) {
-                notify.warning("Validation Error", {
-                    description: `"${c.label}" must be between 0 and ${c.max_points}.`,
-                });
-                return null;
-            }
-            out[c.key] = value;
-        }
-        return out;
-    };
 
     const handleSave = async (status: "draft" | "published") => {
         if (!scorecardId) {
-            notify.warning("Validation Error", { description: "Pick a scorecard first." });
+            notify.warning(toasts.validationTitle, { description: toasts.pickScorecard });
             return;
         }
         const trimmedSubject = subjectId.trim();
         if (!UUID_RE.test(trimmedSubject)) {
-            notify.warning("Validation Error", {
-                description: "Enter the subject's ID (a UUID, e.g. copied from its URL).",
-            });
+            notify.warning(toasts.validationTitle, { description: toasts.subjectId });
             return;
         }
-        const collected = collectScores(status === "published");
+        const collected = collectQaScores(criteria, scores, status === "published", toasts);
         if (!collected) return;
 
         try {
@@ -144,10 +118,10 @@ export function QaReviewFormDialog({
                 ...(comment.trim() ? { overall_comment: comment.trim() } : {}),
                 status,
             });
-            notify.success(status === "published" ? "QA review published" : "QA review saved as draft");
+            notify.success(status === "published" ? toasts.published : toasts.savedDraft);
             handleClose();
         } catch (error: any) {
-            notify.error("Error", { description: error?.message || "Failed to create QA review" });
+            notify.error(toasts.errorTitle, { description: error?.message || toasts.createFailed });
         }
     };
 
@@ -159,18 +133,15 @@ export function QaReviewFormDialog({
                         className="text-[#5479EE] p-0 m-0"
                         style={{ fontSize: "22px", fontWeight: "bold", padding: 0, margin: 0 }}
                     >
-                        New QA Review
+                        {text.title}
                     </DialogTitle>
-                    <p className="text-sm text-gray-500 mt-1">
-                        Grade a ticket or conversation against a scorecard. Save as a draft to
-                        finish later, or publish immediately.
-                    </p>
+                    <p className="text-sm text-gray-500 mt-1">{text.description}</p>
                 </DialogHeader>
 
                 <div className="space-y-4 py-4">
                     {/* Scorecard */}
                     <div className="space-y-1">
-                        <label className="text-xs font-medium text-gray-500">Scorecard</label>
+                        <label className="text-xs font-medium text-gray-500">{text.scorecard}</label>
                         <AppSelect
                             isBgWhite
                             fullWidth
@@ -182,58 +153,51 @@ export function QaReviewFormDialog({
                             }}
                         />
                         {!isLoadingScorecards && activeScorecards.length === 0 && (
-                            <p className="text-xs text-amber-600">
-                                No active scorecards. Create one under Settings → Support → QA
-                                Scorecards first.
-                            </p>
+                            <p className="text-xs text-amber-600">{text.noScorecards}</p>
                         )}
                     </div>
 
                     {/* Subject */}
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                         <div className="space-y-1">
-                            <label className="text-xs font-medium text-gray-500">Subject type</label>
+                            <label className="text-xs font-medium text-gray-500">{text.subjectType}</label>
                             <AppSelect
                                 isBgWhite
                                 fullWidth
                                 value={subjectType}
-                                options={SUBJECT_TYPE_OPTIONS}
+                                options={SUBJECT_TYPES.map((value) => ({ value, label: t.qa.subjectTypes[value] }))}
                                 disabled={lockSubject}
                                 onChange={(e) => setSubjectType(e.target.value as QaSubjectType)}
                             />
                         </div>
                         <div className="space-y-1 sm:col-span-2">
-                            <label className="text-xs font-medium text-gray-500">Subject ID</label>
+                            <label className="text-xs font-medium text-gray-500">{text.subjectId}</label>
                             <AppInput
                                 isBgWhite
                                 fullWidth
-                                placeholder="e.g. 1c9e4a2b-…"
+                                placeholder={text.subjectIdPlaceholder}
                                 value={subjectId}
                                 disabled={lockSubject}
                                 onChange={(e) => setSubjectId(e.target.value)}
                             />
                             {!lockSubject && (
-                                <p className="text-[11px] text-gray-400">
-                                    Paste the {subjectType}&apos;s UUID (from its URL or the API).
-                                </p>
+                                <p className="text-[11px] text-gray-400">{text.subjectIdHint[subjectType]}</p>
                             )}
                         </div>
                     </div>
 
                     {/* Reviewed agent */}
                     <div className="space-y-1">
-                        <label className="text-xs font-medium text-gray-500">Reviewed agent</label>
-                        <QaAgentPicker value={agent} onChange={setAgent} placeholder="Auto-detect from subject" />
-                        <p className="text-[11px] text-gray-400">
-                            Leave empty to use the subject&apos;s assigned agent automatically.
-                        </p>
+                        <label className="text-xs font-medium text-gray-500">{text.reviewedAgent}</label>
+                        <QaAgentPicker value={agent} onChange={setAgent} placeholder={text.autoDetect} />
+                        <p className="text-[11px] text-gray-400">{text.agentHint}</p>
                     </div>
 
                     {/* Criteria scoring */}
                     {selected && (
                         <div className="space-y-2 rounded-xl border border-gray-200 bg-gray-50/60 p-3">
                             <div className="flex items-center justify-between">
-                                <p className="text-sm font-medium text-gray-700">Scores</p>
+                                <p className="text-sm font-medium text-gray-700">{text.scores}</p>
                                 <span className="text-xs font-semibold tabular-nums text-gray-500">
                                     {scoredTotal} / {maxTotal} ({pct(scoredTotal, maxTotal)}%)
                                 </span>
@@ -273,13 +237,13 @@ export function QaReviewFormDialog({
 
                     {/* Overall comment */}
                     <div className="space-y-1">
-                        <label className="text-xs font-medium text-gray-500">Overall comment</label>
+                        <label className="text-xs font-medium text-gray-500">{text.overallComment}</label>
                         <AppTextarea
                             isBgWhite
                             fullWidth
                             multiline
                             minRows={3}
-                            placeholder="Coaching notes, highlights, improvement areas…"
+                            placeholder={text.commentPlaceholder}
                             value={comment}
                             onChange={(e) => setComment(e.target.value)}
                         />
@@ -288,21 +252,21 @@ export function QaReviewFormDialog({
 
                 <div className="flex justify-end gap-2">
                     <AppButton variantStyle="outline" onClick={handleClose}>
-                        Cancel
+                        {text.cancel}
                     </AppButton>
                     <AppButton
                         variantStyle="outline"
                         onClick={() => handleSave("draft")}
                         disabled={createMutation.isPending}
                     >
-                        Save draft
+                        {text.saveDraft}
                     </AppButton>
                     <AppButton
                         variantStyle="primary"
                         onClick={() => handleSave("published")}
                         disabled={createMutation.isPending}
                     >
-                        {createMutation.isPending ? "Saving..." : "Publish"}
+                        {createMutation.isPending ? text.saving : text.publish}
                     </AppButton>
                 </div>
             </DialogContent>

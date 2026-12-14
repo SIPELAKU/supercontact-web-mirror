@@ -9,6 +9,142 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.184.0] - 2026-12-14
+
+### Detail Versi 1.184.0
+
+#### ✨ Support › Flows dan Flow Studio dalam Bahasa Indonesia dan Inggris (M4g)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M4g, langkah terakhir modul Support, lanjutan M4d–M4f (1.181.0–1.183.0) di branch yang sama. Halaman Flows dan Flow Studio masih campuran: sebagian besar bahasa Inggris di mode Indonesia, sebagian bahasa Indonesia di mode Inggris.
+  - **Perubahan:**
+    - **Daftar alur (`/support/flows`):** judul, keterangan, breadcrumb, tombol Alur Baru, kolom tabel, nama channel dan pemicu, chip Terbit/Draf, tanggal ikut bahasa, pencarian, menu Hapus, tampilan kosong, pesan tanpa akses.
+      - **Dialog Alur Baru:** semua label, placeholder, penjelasan channel, pilihan pemicu, kata kunci, tombol, notifikasi.
+      - **Konfirmasi hapus** (terbit / draf).
+    - **Kartu node di kanvas:** Pemicu, Kirim Pesan, Kondisi, Teruskan ke Agen, Jawaban KB, Menu, Aksi Tiket, Jeda, dan node tidak dikenal: judul, subjudul, isi, label cabang (Ya/Tidak, Ketemu/Tidak), durasi jeda.
+    - **Label cabang di garis koneksi** ikut bahasa, juga untuk alur yang sudah tersimpan. Kunci opsi menu tetap apa adanya.
+    - **Panel properti:** koneksi, info alur dan tips, pemicu, Kirim Pesan, Kondisi, Teruskan ke Agen, Jawaban KB, Menu, Aksi Tiket (prioritas memakai label Tiket), Jeda, node tidak dikenal, tombol Hapus node, isian kata kunci.
+    - **Toolbar studio:** nama alur, chip status, "Ada perubahan belum disimpan", jumlah masalah, tombol Simpan draf / Perbarui alur aktif / Validasi / Simulasi / Analitik / Terbitkan / Batalkan terbit, semua notifikasi.
+    - **Palet langkah**, daftar masalah validasi, panel **Simulasi** dan **Analitik**, tiga dialog konfirmasi (terbitkan, simpan sebelum simulasi, perbarui alur aktif).
+    - Panel Simulasi dan Analitik sekarang menampilkan nama jenis node ("Kirim Pesan"), bukan kode API ("send_message").
+  - **Belum termasuk:** nama alur, isi pesan, kata kunci, label opsi menu, pesan validasi dari server, status run dan hasil langkah (outcome) dari server (data).
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):**
+    - Teks yang tadinya bahasa Indonesia sekarang bahasa Inggris: label cabang di kartu dan garis koneksi ("Ya/Tidak/Ketemu" menjadi "Yes/No/Found/Not found"), pencarian "Cari nama flow", kartu Jawaban KB ("Publik", "Maks N artikel"), kartu Menu ("N opsi · …"), kartu Aksi Tiket ("Prioritas:", "Buat tiket …"), kartu dan panel Jeda, petunjuk Menu, Jawaban KB, Aksi Tiket dan koneksi menu di panel, placeholder contoh pesan/fallback/prompt/tag, seluruh panel Simulasi dan Analitik, dialog "Simpan perubahan sebelum simulasi?", dan kalimat "Perubahan langsung aktif untuk pelanggan" di notifikasi dan konfirmasi.
+    - Pilihan Kondisi tidak berubah; kartu Kondisi tipe jam kerja sekarang berjudul "Within business hours" (dulu "Business hours").
+    - "1 issues" menjadi "1 issue"; "Saved with 1 validation warning(s)." menjadi bentuk tunggal/jamak yang benar.
+    - Simulasi dan Analitik menampilkan nama node, bukan kode API.
+  - **Technical Notes:**
+    - Grup `flows` di `lib/constants/i18n/en.ts` dan `id.ts`
+    - `flowGraph.ts`: `BRANCH_LABEL` dihapus; `branchLabel(branch, labels)` dan `edgeDisplayProps(branch, labels)` dengan default bahasa Inggris; FlowStudio menampilkan label garis lewat `displayEdges` sesuai bahasa
+    - `FlowPropertiesPanel`: `TRIGGER_TYPE_OPTIONS` / `CHANNEL_LABELS` diganti `TRIGGER_TYPES` / `FLOW_CHANNELS` (nilai API saja); `richText` untuk nama cabang berwarna di dalam kalimat
+  - **Rilis:** aman, dengan perubahan teks bahasa Inggris di atas.
+
+- **🧪 Testing:** tidak ada tes baru (tidak ada logika baru di luar komponen); seluruhnya 1337 dari 1339 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa masalah. Tes manual belum.
+
+---
+
+## [1.183.0] - 2026-12-14
+
+### Detail Versi 1.183.0
+
+#### ✨ Editor Artikel dan Galeri Template Basis Pengetahuan dalam Bahasa Indonesia dan Inggris (M4f)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M4f modul Support, lanjutan M4d (1.181.0) dan M4e (1.182.0) di branch yang sama. Editor artikel dan Galeri Template masih bahasa Inggris di mode Indonesia.
+  - **Perubahan:**
+    - **Editor artikel (`/knowledge-base/articles/new` dan `/[id]`):** judul halaman, chip Hanya baca, statistik "N dilihat · N membantu", breadcrumb, tombol Riwayat / Terbitkan / Batalkan terbit / Arsipkan / Simpan draf / Simpan / Hapus, konfirmasi hapus, semua kolom (Judul, Isi, Ringkasan, Kategori, Section, Bahasa, Label, Publik), semua notifikasi.
+      - **Buat dengan AI:** tombol, kotak saran (Buang / Pakai draf ini), pesan AI tidak tersedia.
+      - **Editor Markdown:** tab Tulis / Pratinjau, "Mendukung Markdown", placeholder, pratinjau kosong.
+      - **URL halaman:** label, penjelasan, placeholder, pesan URL sudah dipakai, pesan validasi (URL kosong, bukan URL lengkap, terlalu panjang, duplikat, maksimal 20).
+      - **Tanya-jawab:** label, penjelasan, Pertanyaan/Jawaban N, tombol naik/turun/hapus, placeholder, pesan belum lengkap, tombol buat pertanyaan/jawaban dengan AI, konfirmasi ganti jawaban, notifikasi.
+      - **Laporan (flag):** judul, "N terbuka", Laporkan masalah, Kirim, Selesaikan, notifikasi, tanggal ikut bahasa.
+      - **Riwayat versi:** judul, "Versi N", "oleh …", tanggal ikut bahasa, pesan kosong/gagal.
+    - **Galeri Template (`/knowledge-base/templates`):** judul, keterangan, kartu paket (jumlah kat/sec/art, Pasang), pesan memuat/gagal/kosong.
+      - **Pratinjau paket:** versi, jumlah kategori/section/artikel, Variabel, Struktur, tombol.
+      - **Wizard pasang:** langkah Bahasa / Variabel / Opsi / Tinjau, pilihan Draf (Disarankan) / Terbit, pengaturan publik paket, ringkasan tinjau, peringatan variabel kosong, layar hasil (Dibuat / Dilewati, placeholder belum terisi), tombol, notifikasi.
+    - Dialog "Artikel belum bisa diterbitkan" dari editor sekarang menyebut tombol Simpan / Terbitkan sesuai bahasa.
+  - **Belum termasuk:** isi artikel, nama paket, deskripsi, industri, label variabel (data). Nama bahasa di Galeri Template tetap ditulis dalam bahasanya sendiri ("Bahasa Indonesia", "English").
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):**
+    - Hasil pasang template: "Pack ini sudah terpasang" menjadi "This pack is already installed", dan "Placeholder berikut masih mentah di artikel — isi variabel atau edit manual:" menjadi "These placeholders are still raw in the articles — fill the variables or edit them by hand:".
+    - Bentuk jamak di pratinjau paket: "1 categories" / "1 sections" / "1 articles" menjadi bentuk tunggal; "1 variables left blank" menjadi "1 variable left blank".
+  - **Technical Notes:**
+    - Grup `knowledgeEditor` dan `kbTemplates` di `lib/constants/i18n/en.ts` dan `id.ts`
+    - `lib/utils/pageDetection.ts`: `pageUrlError(value, current, text)` dengan default bahasa Inggris
+    - `KbTemplateGallery`: `STEP_LABELS` dihapus (kamus); `CountBadge` menerima teks jadi
+  - **Rilis:** aman, dengan perubahan kecil teks bahasa Inggris di atas.
+
+- **🧪 Testing:** 1 tes baru (`pageUrlError` dalam bahasa Indonesia), tes lama tetap lulus tanpa diubah; seluruhnya 1337 dari 1339 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa masalah. Tes manual belum.
+
+---
+
+## [1.182.0] - 2026-12-14
+
+### Detail Versi 1.182.0
+
+#### ✨ Basis Pengetahuan (daftar, kategori, placeholder, pencarian) dalam Bahasa Indonesia dan Inggris (M4e)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M4e modul Support, lanjutan M4d (1.181.0) di branch yang sama. Daftar Basis Pengetahuan dan halaman pendukungnya masih campuran: sebagian bahasa Inggris di mode Indonesia, sebagian bahasa Indonesia di mode Inggris.
+  - **Perubahan:**
+    - **Daftar artikel (`/knowledge-base`):** judul, keterangan, tombol Galeri Template / Kategori / Artikel baru, tab status, pilihan section, kolom tabel, tanggal ikut bahasa, pencarian, menu ⋮ (Ubah, Isi placeholder), tampilan kosong.
+      - **Ubah status massal:** jumlah dipilih, tombol Terbitkan / Jadikan draf / Arsipkan / Batal pilih dan tooltip-nya, konfirmasi Arsipkan dan Terbitkan semua draf, banner hasil ("3 artikel diterbitkan", dilewati, gagal), pesan error.
+      - **Banner isian kosong** dan tombol "Lengkapi isian (N)".
+      - **Chip status** (Draf / Terbit / Diarsipkan) dan tag "Siap diterbitkan" / "N placeholder tersisa"; chip yang sama dipakai di editor dan Galeri Template.
+    - **Kategori & section (`/knowledge-base/categories`):** judul, pilih/hapus banyak kategori, isi konfirmasi hapus (jumlah section/artikel yang ikut terhapus), jumlah section/artikel per kategori, tooltip tombol, dialog kategori dan section, semua notifikasi.
+    - **Lengkapi placeholder (`/knowledge-base/placeholders`):** judul, izin, tab Per placeholder / Per artikel, daftar per artikel.
+    - **Form isi placeholder** (juga dipakai di Bot Playground › Content Gaps dan akhir Setup Cepat): tombol Terapkan, ringkasan "12 variabel di 5 artikel", placeholder kolom, notifikasi.
+    - **Dialog "Isi placeholder — judul"** dari daftar artikel dan **dialog "Artikel belum bisa diterbitkan"**.
+    - **Tombol cari Basis Pengetahuan** di kotak balasan tiket dan Workspace: tooltip, placeholder, petunjuk, hasil kosong.
+    - Halaman tanpa akses dan "Memuat…" untuk semua halaman Basis Pengetahuan.
+  - **Belum termasuk:** editor artikel, FAQ, flag, riwayat versi, Galeri Template (M4f); teks pengantar yang dikirim Bot Playground dan Setup Cepat ke form isi placeholder (ikut modulnya nanti). Judul artikel, nama kategori/section dan nama placeholder adalah data.
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):** semua teks yang dulu bahasa Indonesia di mode Inggris sekarang bahasa Inggris:
+    - Daftar artikel: bar ubah status massal ("Terbitkan", "Jadikan draft", "Arsipkan", "Batal pilih", "Terbitkan semua draft" dan konfirmasinya), banner hasil dan error, banner "artikel masih berisi isian kosong", "Lengkapi isian", menu "Isi placeholder", entitas tabel "artikel" → "articles", pencarian "Cari judul atau isi artikel" → "Search article title or content".
+    - Kategori: pilih/hapus banyak, konfirmasi hapus, notifikasi "Kategori dihapus" dan hapus massal.
+    - Form isi placeholder: notifikasi "N nilai diterapkan…", placeholder kolom "contoh: …" / "isi nilai sebenarnya…".
+    - Dialog "Isi placeholder — …" dan "Artikel belum bisa diterbitkan" seluruhnya.
+    - Bentuk jamak: "1 placeholders left" / "1 articles" kini "1 placeholder left" / "1 article".
+  - **Technical Notes:**
+    - Grup `knowledge` di `lib/constants/i18n/en.ts` dan `id.ts`
+    - `KbStatusBadge.tsx` kini `"use client"` (memakai `useT`); label status di kamus
+    - `KnowledgeArticleListClient`: `STATUS_VERB` dihapus (kamus `bulk.changed`); `BulkAction` dapat `disabledHint`; dependensi `columns` dilengkapi (`canFill`)
+  - **Rilis:** aman, dengan perubahan teks bahasa Inggris di atas.
+
+- **🧪 Testing:** tidak ada tes baru (perubahan hanya teks di komponen); seluruhnya 1336 dari 1338 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa masalah. Tes manual belum.
+
+---
+
+## [1.181.0] - 2026-12-14
+
+### Detail Versi 1.181.0
+
+#### ✨ Semua Pekerjaan, Analitik Bantuan dan Review QA dalam Bahasa Indonesia dan Inggris (M4d)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M4d modul Support. Halaman Semua Pekerjaan (`/support/all`), Analitik (`/support/analytics`) dan Review QA (`/support/qa`) masih bahasa Inggris di mode Indonesia.
+  - **Perubahan:**
+    - **Semua Pekerjaan:** judul, keterangan, tab Semua / Tiket / Percakapan, pencarian, pilihan status (Terbuka, Menunggu, Dikerjakan, Ditahan, Ditunda, Selesai, Ditutup, Diarsipkan), "Ditugaskan ke saya", baris (chip Tiket / nama kanal, "(tanpa subjek)", Penanggung jawab, Belum ditugaskan, status, prioritas, waktu "5 mnt"), tampilan kosong dan gagal, "12 item · Halaman 1 dari 2", Sebelumnya / Berikutnya. Filter tetap mengirim nilai API yang sama.
+    - **Analitik:** judul, tab Tiket / Percakapan / Agen / CSAT, rentang 7 / 30 / 90 hari, pesan tanpa akses, "Tidak ada data untuk periode ini".
+      - **Tab Tiket** (juga halaman lama `/support/tickets/dashboard`): cakupan Tim Saya / Semua Cabang / Tiket Saya, kartu statistik, judul grafik, nama prioritas di grafik Volume per Prioritas, Respons Pertama / Penyelesaian.
+      - **Tab Percakapan:** kartu statistik, grafik tren dan volume per kanal (nama kanal ikut bahasa), SLA Percakapan, kartu jawaban bot (Disarankan / Selesai oleh bot / Dialihkan ke agen, jumlah interaksi bot).
+      - **Tab Agen:** judul tabel, semua kolom, durasi "3 j 24 mnt", tampilan kosong.
+      - **Tab CSAT:** kartu statistik, judul grafik, nama seri.
+    - **Review QA:** judul, keterangan, tanpa akses, tombol Review baru, tab Ringkasan / Review, tabel ringkasan, daftar review (filter agen dan subjek, status Draf / Terbit, jenis subjek, "Agen: … · Reviewer: …", tanggal ikut bahasa, halaman), dialog **Review QA Baru** (juga dibuka dari detail tiket dan Workspace) dan dialog detail review, semua notifikasi.
+  - **Belum termasuk:** tanggal di sumbu grafik, nama kategori, catatan SLA dari API, nama scorecard dan kriteria (data dari API / Pengaturan).
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):**
+    - Kartu Answer Bot Deflections di tab Percakapan: "Selesai tanpa agen" menjadi "Resolved without an agent", dan "80 dari 100 chat" menjadi "80 of 100 chats" (sebelumnya bahasa Indonesia di mode Inggris).
+    - Tooltip grafik tab Tiket: "count" menjadi "Tickets", "avg_resolution_minutes" menjadi "Avg minutes".
+    - All Work: chip status tiket "On Hold" menjadi "On-hold" (sama dengan pilihan filternya). Chip status lain tetap sama.
+  - **Technical Notes:**
+    - Grup `supportAnalytics`, `allWork` dan `qa` di `lib/constants/i18n/en.ts` dan `id.ts`; kunci `allWork.statuses`/`priorities` adalah nilai API huruf kecil, `supportAnalytics.agents.columns` adalah field API
+    - `analytics/shared.tsx`: `formatMinutes(value, units)` dengan default bahasa Inggris
+    - `lib/utils/deflectionReport.ts`: `resolvedWithoutAgentView(summary, caption)` dengan default bahasa Inggris
+    - `qaShared.tsx`: `SUBJECT_TYPE_LABEL` dihapus (label di kamus); pengecekan skor yang sama di dua dialog dipindah ke satu fungsi `collectQaScores`
+  - **Rilis:** aman, dengan perubahan kecil teks bahasa Inggris di atas.
+
+- **🧪 Testing:** tes `deflectionReport` disesuaikan ke teks Inggris dan ditambah 1 tes bahasa Indonesia; seluruhnya 1336 dari 1338 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa masalah. Tes manual belum.
+
+---
+
 ## [1.180.0] - 2026-12-14
 
 ### Detail Versi 1.180.0

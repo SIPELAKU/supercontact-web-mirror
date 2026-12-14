@@ -18,6 +18,7 @@ import type {
     TicketActionKind,
     TicketPriority,
 } from "@/lib/api/flows";
+import { en } from "@/lib/constants/i18n/en";
 
 // One loose data bag shared by every node type (union of the per-type contract
 // fields). Typed as a type alias (not interface) so it satisfies xyflow v12's
@@ -70,18 +71,14 @@ export const KNOWN_NODE_TYPES = [
     "delay",
 ] as const;
 
-// Only the FIXED vocabularies have friendly labels; a menu branch is an
-// author-defined option key and renders as itself.
-export const BRANCH_LABEL: Record<string, string> = {
-    yes: "Ya",
-    no: "Tidak",
-    found: "Ketemu",
-    not_found: "Tidak",
-};
+// Only the FIXED vocabularies have friendly labels (from the dictionary,
+// t.flows.branches); a menu branch is an author-defined option key and
+// renders as itself.
+export type BranchLabels = Record<string, string>;
 
 /** Edge label for a branch: a known vocabulary word, else the raw key. */
-export function branchLabel(branch: FlowEdgeBranch): string {
-    return BRANCH_LABEL[branch] ?? String(branch);
+export function branchLabel(branch: FlowEdgeBranch, labels: BranchLabels = en.flows.branches): string {
+    return Object.prototype.hasOwnProperty.call(labels, branch) ? labels[branch] : String(branch);
 }
 
 /** Branches rendered green (the "positive" outcome of a branching node). */
@@ -160,10 +157,13 @@ export function defaultNodeData(type: string): StudioNodeData {
 }
 
 /** Visual styling shared by every edge the studio renders/creates. */
-export function edgeDisplayProps(branch?: FlowEdgeBranch): Partial<StudioEdge> {
+export function edgeDisplayProps(
+    branch?: FlowEdgeBranch,
+    labels: BranchLabels = en.flows.branches
+): Partial<StudioEdge> {
     return {
         type: "smoothstep",
-        label: branch ? branchLabel(branch) : undefined,
+        label: branch ? branchLabel(branch, labels) : undefined,
         labelStyle: {
             fontSize: 11,
             fontWeight: 600,

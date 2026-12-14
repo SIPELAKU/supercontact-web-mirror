@@ -1,4 +1,8 @@
+"use client";
+
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/hooks/useT";
+import { pluralText } from "@/lib/utils/language";
 import type { KbArticleStatus } from "@/lib/types/knowledge";
 
 const STYLES: Record<KbArticleStatus, string> = {
@@ -7,11 +11,6 @@ const STYLES: Record<KbArticleStatus, string> = {
   archived: "bg-amber-100 text-amber-700",
 };
 
-const LABELS: Record<KbArticleStatus, string> = {
-  draft: "Draft",
-  published: "Published",
-  archived: "Archived",
-};
 
 /** Beside the status in the article list: a draft with nothing left to fill
  *  is ready to publish; an article with placeholders left says how many. */
@@ -23,13 +22,15 @@ export function KbReadinessTag({
   /** Makes the "N placeholders left" tag a button that opens the fill dialog. */
   onFill?: () => void;
 }) {
+  const { t, language } = useT();
+  const text = t.knowledge.readiness;
   if (readiness === null) return null;
   const ready = readiness === "ready";
   const className = cn(
     "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold",
     ready ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"
   );
-  const label = ready ? "Ready to publish" : `${readiness} placeholder${readiness === 1 ? "" : "s"} left`;
+  const label = ready ? text.ready : pluralText(text.left, readiness, language);
   if (!ready && onFill) {
     return (
       <button
@@ -40,7 +41,7 @@ export function KbReadinessTag({
           onFill();
         }}
         className={cn(className, "cursor-pointer hover:bg-amber-100")}
-        title="Fill these placeholders here"
+        title={text.fillHere}
       >
         {label}
       </button>
@@ -49,7 +50,7 @@ export function KbReadinessTag({
   return (
     <span
       className={className}
-      title={ready ? "No placeholders left - this draft can be published" : "Fill these placeholders before publishing"}
+      title={ready ? text.readyHint : text.leftHint}
     >
       {label}
     </span>
@@ -57,6 +58,8 @@ export function KbReadinessTag({
 }
 
 export function KbStatusBadge({ status, className }: { status: KbArticleStatus; className?: string }) {
+  const { t } = useT();
+  const labels: Record<string, string> = t.knowledge.statuses;
   return (
     <span
       className={cn(
@@ -65,7 +68,7 @@ export function KbStatusBadge({ status, className }: { status: KbArticleStatus; 
         className
       )}
     >
-      {LABELS[status] ?? status}
+      {Object.prototype.hasOwnProperty.call(labels, status) ? labels[status] : status}
     </span>
   );
 }

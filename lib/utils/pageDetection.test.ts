@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { id } from "@/lib/constants/i18n/id";
 import { MAX_PAGE_URLS, pageMarkerConflict, pageUrlError, toPageDetectionMode } from "./pageDetection";
 
 describe("toPageDetectionMode", () => {
@@ -36,6 +37,14 @@ describe("pageUrlError", () => {
   it("stops at the maximum", () => {
     const full = Array.from({ length: MAX_PAGE_URLS }, (_, i) => `https://a.id/p${i}`);
     expect(pageUrlError("https://a.id/new", full)).toMatch(/at most/);
+  });
+
+  it("speaks the language given", () => {
+    const text = id.knowledgeEditor.pageUrls.errors;
+    expect(pageUrlError("", [], text)).toBe("Masukkan URL.");
+    expect(pageUrlError(url, [url], text)).toBe("URL ini sudah ada di artikel ini.");
+    const full = Array.from({ length: MAX_PAGE_URLS }, (_, i) => `https://a.id/p${i}`);
+    expect(pageUrlError("https://a.id/new", full, text)).toBe(`Satu artikel maksimal punya ${MAX_PAGE_URLS} URL.`);
   });
 });
 

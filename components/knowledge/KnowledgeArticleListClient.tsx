@@ -53,6 +53,8 @@ import type {
 } from "@/lib/types/knowledge";
 import { KbReadinessTag, KbStatusBadge } from "./KbStatusBadge";
 import { KbArticlePlaceholderDialog } from "./KbArticlePlaceholderDialog";
+import { useT } from "@/lib/hooks/useT";
+import { dateLocale, formatText, pluralText } from "@/lib/utils/language";
 
 /** One lazy batch. The list used to fetch a flat 200 - the API's hard cap -
  *  and tell the user "daftar dibatasi 200 artikel" when a knowledge base
@@ -63,26 +65,15 @@ import { KbArticlePlaceholderDialog } from "./KbArticlePlaceholderDialog";
  *  implies another one". */
 const BATCH_SIZE = 50;
 
-const STATUS_TABS: { value: KbArticleStatus | ""; label: string }[] = [
-  { value: "", label: "All" },
-  { value: "draft", label: "Draft" },
-  { value: "published", label: "Published" },
-  { value: "archived", label: "Archived" },
-];
+// "" is All; labels: knowledge.list.all and knowledge.statuses.
+const STATUS_TABS: (KbArticleStatus | "")[] = ["", "draft", "published", "archived"];
 
-function formatDate(iso: string): string {
+function formatDate(iso: string, locale: string): string {
   if (!iso) return "-";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "-";
-  return d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+  return d.toLocaleDateString(locale, { year: "numeric", month: "short", day: "numeric" });
 }
-
-/** How the result banner reads back what just happened. */
-const STATUS_VERB: Record<string, string> = {
-  published: "diterbitkan",
-  draft: "dijadikan draft",
-  archived: "diarsipkan",
-};
 
 /** One bulk button. The count lives in the label because the whole risk of a
  *  bulk action is not knowing how much it touches - and a button that cannot
@@ -90,6 +81,7 @@ const STATUS_VERB: Record<string, string> = {
  *  discoverable while the selection is wrong for it. */
 function BulkAction({
   label,
+  disabledHint,
   count,
   icon,
   onClick,
@@ -97,6 +89,8 @@ function BulkAction({
   primary,
 }: {
   label: string;
+  /** Why the button is off when nothing selected can take it. */
+  disabledHint: string;
   count: number;
   icon: React.ReactNode;
   onClick: () => void;
@@ -110,7 +104,7 @@ function BulkAction({
       startIcon={busy ? <Loader2 size={16} className="animate-spin" /> : icon}
       disabled={disabled}
       onClick={onClick}
-      title={count === 0 ? `Tidak ada artikel terpilih yang bisa ${label.toLowerCase()}` : undefined}
+      title={count === 0 ? disabledHint : undefined}
     >
       {label} ({count})
     </AppButton>
@@ -119,6 +113,9 @@ function BulkAction({
 
 export default function KnowledgeArticleListClient() {
   const router = useRouter();
+  const { t, language, nav } = useT();
+  const text = t.knowledge.list;
+  const bulkText = t.knowledge.bulk;
   const { canWrite, canManage } = useKbPermissions();
   const { can } = usePermission();
   // useKbPermissions.canPublish also admits knowledge:manage, but this endpoint
@@ -255,8 +252,8 @@ export default function KnowledgeArticleListClient() {
       // so route it through the same helper every sibling screen uses.
       setBulkError(
         err instanceof Error && err.message === "UNAUTHORIZED"
-          ? "Sesi Anda berakhir. Masuk kembali lalu coba lagi."
-          : getErrorMessage(err, "Gagal mengubah status artikel.")
+          ? bulkText.sessionExpired
+          : getErrorMessage(err, bulkText.changeFailed)
       );
     }
   }
@@ -272,7 +269,7 @@ export default function KnowledgeArticleListClient() {
         return;
       }
     } catch (err) {
-      setBulkError(getErrorMessage(err, "Gagal memeriksa isi artikel sebelum diterbitkan."));
+      setBulkError(getErrorMessage(err, bulkText.checkFailed));
       return;
     } finally {
       setCheckingPublish(false);
@@ -284,7 +281,7 @@ export default function KnowledgeArticleListClient() {
     () => [
       {
         accessorKey: "title",
-        header: "Title",
+        header: text.columns.title,
         // The way into each article: never hidden from the Columns menu.
         enableHiding: false,
         Cell: ({ row }) => (
@@ -300,7 +297,7 @@ export default function KnowledgeArticleListClient() {
       },
       {
         accessorKey: "status",
-        header: "Status",
+        header: text.columns.status,
         Cell: ({ row }) => (
           <div className="flex flex-wrap items-center gap-1.5">
             <KbStatusBadge status={row.original.status} />
@@ -317,7 +314,7 @@ export default function KnowledgeArticleListClient() {
       },
       {
         accessorKey: "section_id",
-        header: "Section",
+        header: text.columns.section,
         Cell: ({ row }) =>
           row.original.section_id
             ? sectionName.get(row.original.section_id) || "—"
@@ -325,14 +322,14 @@ export default function KnowledgeArticleListClient() {
       },
       {
         accessorKey: "locale",
-        header: "Locale",
+        header: text.columns.locale,
         Cell: ({ cell }) => (
           <span className="uppercase text-gray-500">{cell.getValue<string>()}</span>
         ),
       },
       {
         accessorKey: "view_count",
-        header: "Views",
+        header: text.columns.views,
         Cell: ({ cell }) => (
           <span className="inline-flex items-center gap-1 text-gray-600">
             <Eye className="h-3.5 w-3.5 text-gray-400" />
@@ -342,7 +339,7 @@ export default function KnowledgeArticleListClient() {
       },
       {
         id: "helpful",
-        header: "Helpful",
+        header: text.columns.helpful,
         Cell: ({ row }) => (
           <span className="inline-flex items-center gap-2">
             <span className="inline-flex items-center gap-0.5 text-emerald-600">
@@ -358,29 +355,50 @@ export default function KnowledgeArticleListClient() {
       },
       {
         accessorKey: "updated_at",
-        header: "Updated",
+        header: text.columns.updated,
         Cell: ({ cell }) => (
-          <span className="text-gray-500">{formatDate(cell.getValue<string>())}</span>
+          <span className="text-gray-500">{formatDate(cell.getValue<string>(), dateLocale(language))}</span>
         ),
       },
     ],
-    [sectionName, gapsById]
+    [sectionName, gapsById, canFill, text, language]
   );
 
   const sectionOptions = useMemo(
     () => [
-      { value: "", label: "All sections" },
+      { value: "", label: text.allSections },
       ...sections.map((s) => ({ value: s.id, label: s.name })),
     ],
-    [sections]
+    [sections, text]
   );
+
+  // The result banner's title: how many moved, and to what.
+  const changedForms: Record<string, { one: string; other: string }> = bulkText.changed;
+  const reportTitle = report
+    ? report.changed > 0
+      ? pluralText(
+          Object.prototype.hasOwnProperty.call(changedForms, report.status)
+            ? changedForms[report.status]
+            : bulkText.changedOther,
+          report.changed,
+          language
+        )
+      : bulkText.nothingChanged
+    : "";
+  const [selectedBefore, selectedAfter = ""] = (
+    selectedRows.length === 1 ? bulkText.selected.one : bulkText.selected.other
+  ).split("{count}");
+  const [gapsBefore, gapsAfter = ""] = formatText(gapArticleCount === 1 ? text.gaps.one : text.gaps.other, {
+    example: "{{ALAMAT_PUSAT}}",
+  }).split("{count}");
+  const [publishAllBefore, publishAllAfter = ""] = bulkText.publishAllDescription.split("{strong}");
 
   return (
     <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 space-y-6">
       <PageHeader
-        title="Knowledge Base"
-        description="Author and manage help center articles."
-        breadcrumbs={[{ label: "Support" }, { label: "Knowledge Base" }]}
+        title={nav("Knowledge Base")}
+        description={text.description}
+        breadcrumbs={[{ label: nav("Support") }, { label: nav("Knowledge Base") }]}
         actions={
           <div className="flex items-center gap-2">
             {canManage && (
@@ -389,7 +407,7 @@ export default function KnowledgeArticleListClient() {
                 startIcon={<LayoutTemplate size={16} />}
                 onClick={() => router.push("/knowledge-base/templates")}
               >
-                Template Gallery
+                {text.templateGallery}
               </AppButton>
             )}
             {canManage && (
@@ -398,7 +416,7 @@ export default function KnowledgeArticleListClient() {
                 startIcon={<Settings2 size={16} />}
                 onClick={() => router.push("/knowledge-base/categories")}
               >
-                Categories
+                {text.categories}
               </AppButton>
             )}
             {canWrite && (
@@ -406,7 +424,7 @@ export default function KnowledgeArticleListClient() {
                 startIcon={<Plus size={16} />}
                 onClick={() => router.push("/knowledge-base/articles/new")}
               >
-                New article
+                {text.newArticle}
               </AppButton>
             )}
           </div>
@@ -418,16 +436,16 @@ export default function KnowledgeArticleListClient() {
         <div className="inline-flex flex-wrap gap-1 rounded-xl border border-gray-200 bg-white p-1">
           {STATUS_TABS.map((tab) => (
             <button
-              key={tab.value || "all"}
+              key={tab || "all"}
               type="button"
-              onClick={() => setStatus(tab.value)}
+              onClick={() => setStatus(tab)}
               className={`rounded-lg px-3 py-1.5 text-[13px] font-semibold transition-colors ${
-                status === tab.value
+                status === tab
                   ? "bg-[#EEF2FD] text-[#3E63D8]"
                   : "text-gray-500 hover:bg-gray-50"
               }`}
             >
-              {tab.label}
+              {tab ? t.knowledge.statuses[tab] : text.all}
             </button>
           ))}
         </div>
@@ -436,7 +454,7 @@ export default function KnowledgeArticleListClient() {
           <div className="w-48">
             <AppSelect
               value={sectionId}
-              placeholder="All sections"
+              placeholder={text.allSections}
               onChange={(e) => setSectionId(String(e.target.value))}
               options={sectionOptions}
               isBgWhite
@@ -449,24 +467,13 @@ export default function KnowledgeArticleListClient() {
       {report && (
         <AppAlert
           variant={report.failed.length ? "warning" : "success"}
-          title={
-            report.changed > 0
-              ? `${report.changed} artikel ${STATUS_VERB[report.status] ?? "diubah"}`
-              : "Tidak ada artikel yang berubah"
-          }
+          title={reportTitle}
           description={
             <span className="text-sm">
-              {report.skipped > 0 && (
-                <>{report.skipped} sudah berstatus itu sebelumnya. </>
-              )}
-              {report.skipped_ineligible > 0 && (
-                <>
-                  {report.skipped_ineligible} dilewati karena tidak boleh
-                  berpindah ke status itu — artikel yang diarsipkan tidak bisa
-                  langsung diterbitkan, keluarkan dari arsip dulu.{" "}
-                </>
-              )}
-              {report.failed.length > 0 && <>{report.failed.length} gagal.</>}
+              {report.skipped > 0 && formatText(bulkText.skipped, { count: report.skipped })}
+              {report.skipped_ineligible > 0 &&
+                formatText(bulkText.skippedIneligible, { count: report.skipped_ineligible })}
+              {report.failed.length > 0 && formatText(bulkText.failed, { count: report.failed.length })}
             </span>
           }
           onClose={() => setReport(null)}
@@ -475,7 +482,7 @@ export default function KnowledgeArticleListClient() {
       {bulkError && (
         <AppAlert
           variant="failed"
-          title="Gagal mengubah status"
+          title={bulkText.errorTitle}
           description={bulkError}
           onClose={() => setBulkError(null)}
         />
@@ -486,8 +493,9 @@ export default function KnowledgeArticleListClient() {
           <div className="text-sm text-gray-700">
             {selectedRows.length > 0 ? (
               <>
-                <span className="font-semibold">{selectedRows.length}</span>{" "}
-                artikel dipilih
+                {selectedBefore}
+                <span className="font-semibold">{selectedRows.length}</span>
+                {selectedAfter}
               </>
             ) : (
               // This used to read "N draft di halaman ini belum terbit
@@ -496,7 +504,7 @@ export default function KnowledgeArticleListClient() {
               // happened to be loaded, while the button beside it has always
               // published EVERY draft server-side. With no page and no cap
               // left, the honest line is what the button actually does.
-              <>Terbitkan setiap draft di knowledge base sekaligus.</>
+              <>{bulkText.publishAllHint}</>
             )}
           </div>
 
@@ -504,7 +512,8 @@ export default function KnowledgeArticleListClient() {
             {selectedRows.length > 0 ? (
               <>
                 <BulkAction
-                  label="Terbitkan"
+                  label={bulkText.publish}
+                  disabledHint={bulkText.noneEligible.publish}
                   count={eligible.publish.length}
                   icon={<Send size={16} />}
                   primary
@@ -512,7 +521,8 @@ export default function KnowledgeArticleListClient() {
                   onClick={() => void publishSelected(eligible.publish)}
                 />
                 <BulkAction
-                  label="Jadikan draft"
+                  label={bulkText.toDraft}
+                  disabledHint={bulkText.noneEligible.draft}
                   count={eligible.draft.length}
                   icon={<FileEdit size={16} />}
                   busy={bulkStatus.isPending}
@@ -521,18 +531,16 @@ export default function KnowledgeArticleListClient() {
                   }
                 />
                 <BulkAction
-                  label="Arsipkan"
+                  label={bulkText.archive}
+                  disabledHint={bulkText.noneEligible.archive}
                   count={eligible.archive.length}
                   icon={<Archive size={16} />}
                   busy={bulkStatus.isPending}
                   onClick={() =>
                     confirm({
-                      title: `Arsipkan ${eligible.archive.length} artikel?`,
-                      description:
-                        "Artikel yang diarsipkan berhenti tampil ke pelanggan " +
-                        "dan tidak bisa langsung diterbitkan lagi — harus " +
-                        "dijadikan draft dulu.",
-                      confirmText: "Arsipkan",
+                      title: pluralText(bulkText.archiveTitle, eligible.archive.length, language),
+                      description: bulkText.archiveDescription,
+                      confirmText: bulkText.archive,
                       variant: "warning",
                       onConfirm: () =>
                         runBulk({ status: "archived", article_ids: eligible.archive }),
@@ -545,7 +553,7 @@ export default function KnowledgeArticleListClient() {
                   onClick={clearTableSelection}
                   disabled={bulkStatus.isPending}
                 >
-                  Batal pilih
+                  {bulkText.clearSelection}
                 </AppButton>
               </>
             ) : (
@@ -565,23 +573,22 @@ export default function KnowledgeArticleListClient() {
                   // capped, and the reason this confirms even though the filters
                   // above may be showing a narrower set.
                   confirm({
-                    title: "Terbitkan semua draft?",
+                    title: bulkText.publishAllTitle,
                     description: (
                       <>
-                        Semua artikel berstatus draft di knowledge base ini akan
-                        diterbitkan dan langsung terlihat oleh pelanggan —{" "}
-                        <strong>termasuk yang tidak tampil di filter saat ini</strong>.
-                        Artikel yang diarsipkan tidak akan tersentuh.
+                        {publishAllBefore}
+                        <strong>{bulkText.publishAllStrong}</strong>
+                        {publishAllAfter}
                       </>
                     ),
-                    confirmText: "Terbitkan semua",
+                    confirmText: bulkText.publishAllConfirm,
                     variant: "warning",
                     onConfirm: () =>
                       runBulk({ status: "published", all_matching: true }),
                   })
                 }
               >
-                Terbitkan semua draft
+                {bulkText.publishAll}
               </AppButton>
             )}
           </div>
@@ -593,8 +600,9 @@ export default function KnowledgeArticleListClient() {
           <div className="flex items-start gap-2 text-sm text-amber-800">
             <AlertTriangle size={16} className="mt-0.5 shrink-0" />
             <span>
-              <span className="font-semibold">{gapArticleCount}</span> artikel masih berisi isian
-              kosong seperti {"{{ALAMAT_PUSAT}}"} dan belum bisa diterbitkan.
+              {gapsBefore}
+              <span className="font-semibold">{gapArticleCount}</span>
+              {gapsAfter}
             </span>
           </div>
           <AppButton
@@ -602,7 +610,7 @@ export default function KnowledgeArticleListClient() {
             startIcon={<PencilLine size={16} />}
             onClick={() => router.push("/knowledge-base/placeholders")}
           >
-            Lengkapi isian ({gapArticleCount})
+            {formatText(text.fillGaps, { count: gapArticleCount })}
           </AppButton>
         </div>
       )}
@@ -615,11 +623,11 @@ export default function KnowledgeArticleListClient() {
         isLoading={isLoading}
         isFetching={isFetching}
         isError={isError}
-        errorMessage="Something went wrong while fetching the knowledge base."
+        errorMessage={text.loadFailed}
         onRetry={() => refetch()}
         getRowId={(row) => row.id}
-        entityLabel="artikel"
-        searchPlaceholder="Cari judul atau isi artikel"
+        entityLabel={text.entity}
+        searchPlaceholder={text.search}
         // No `rowCount`: GET /knowledge/articles returns a bare array with no
         // total, so SuperTable falls back to "a full batch implies another".
         manualPagination
@@ -648,13 +656,13 @@ export default function KnowledgeArticleListClient() {
         rowActions={[
           {
             id: "edit",
-            label: "Edit",
+            label: text.edit,
             icon: <FileEdit size={16} />,
             onClick: (row) => router.push(`/knowledge-base/articles/${row.id}`),
           },
           {
             id: "fill-placeholders",
-            label: (row) => `Isi placeholder (${publishReadiness(row, gapsById)})`,
+            label: (row) => formatText(text.fillPlaceholders, { count: String(publishReadiness(row, gapsById)) }),
             icon: <PencilLine size={16} />,
             hidden: (row) => !canFill || typeof publishReadiness(row, gapsById) !== "number",
             onClick: (row) => setFillTarget({ id: row.id, title: row.title }),
@@ -664,17 +672,17 @@ export default function KnowledgeArticleListClient() {
           <EmptyState
             icon={BookOpen}
             title={hasSearch || hasActiveFilters || status || sectionId
-              ? "No matching articles"
-              : "No articles yet"}
+              ? text.emptyFilteredTitle
+              : text.emptyTitle}
             description={
               hasSearch || hasActiveFilters || status || sectionId
-                ? "No articles match the current filters."
-                : "Create your first help center article."
+                ? text.emptyFilteredDescription
+                : text.emptyDescription
             }
             action={
               canWrite
                 ? {
-                    label: "New article",
+                    label: text.newArticle,
                     onClick: () => router.push("/knowledge-base/articles/new"),
                     icon: <Plus size={16} />,
                   }

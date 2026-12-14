@@ -55,6 +55,8 @@ import { ConfirmationPopup } from "@/components/ui/confirmation-popup";
 import { notify } from "@/lib/notifications";
 import { handleError } from "@/lib/utils/errorHandler";
 import { usePermission } from "@/lib/hooks/usePermission";
+import { useT } from "@/lib/hooks/useT";
+import { dateLocale, formatText, pluralText, valueLabel } from "@/lib/utils/language";
 import {
     useFlow,
     useFlowAnalytics,
@@ -72,8 +74,9 @@ import {
     type SimulateFlowResult,
 } from "@/lib/api/flows";
 import { CORE_NODE_TYPES, FallbackNode, miniMapNodeColor } from "./FlowNodes";
-import FlowPropertiesPanel, { CHANNEL_LABELS } from "./FlowPropertiesPanel";
+import FlowPropertiesPanel from "./FlowPropertiesPanel";
 import {
+    branchLabel,
     branchesForNodeType,
     defaultNodeData,
     edgeDisplayProps,
@@ -93,53 +96,44 @@ interface StudioIssue {
     message: string;
 }
 
-const PALETTE_ITEMS: { type: string; label: string; hint: string; icon: React.ReactNode; accent: string }[] = [
+// Palette steps; name + hint come from t.flows.nodes[type].
+const PALETTE_ITEMS: {
+    type: "send_message" | "condition" | "handoff" | "kb_answer" | "menu" | "ticket_action" | "delay";
+    icon: React.ReactNode;
+    accent: string;
+}[] = [
     {
         type: "send_message",
-        label: "Send Message",
-        hint: "Reply with a text message",
         icon: <MessageSquareText size={15} />,
         accent: "bg-[#5479EE]/10 text-[#5479EE]",
     },
     {
         type: "condition",
-        label: "Condition",
-        hint: "Branch on keyword / hours / channel",
         icon: <Split size={15} />,
         accent: "bg-amber-100 text-amber-600",
     },
     {
         type: "handoff",
-        label: "Handoff",
-        hint: "Hand over to a human agent",
         icon: <UserRound size={15} />,
         accent: "bg-emerald-100 text-emerald-600",
     },
     {
         type: "kb_answer",
-        label: "KB Answer",
-        hint: "Answer from the knowledge base",
         icon: <BookOpen size={15} />,
         accent: "bg-violet-100 text-violet-600",
     },
     {
         type: "menu",
-        label: "Menu",
-        hint: "Prompt + quick-reply options",
         icon: <List size={15} />,
         accent: "bg-sky-100 text-sky-600",
     },
     {
         type: "ticket_action",
-        label: "Ticket Action",
-        hint: "Create ticket / priority / tag",
         icon: <Ticket size={15} />,
         accent: "bg-orange-100 text-orange-600",
     },
     {
         type: "delay",
-        label: "Delay",
-        hint: "Wait, then continue the flow",
         icon: <Clock size={15} />,
         accent: "bg-slate-100 text-slate-600",
     },
@@ -187,18 +181,28 @@ function outcomeChipClass(outcome: string): string {
 }
 
 function StatusBadge({ status }: { status: FlowStatus }) {
+    const labels = useT().t.flows.statuses;
     return status === "published" ? (
         <span className="inline-flex items-center gap-1 rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-semibold text-green-700">
-            <CheckCircle2 size={12} /> Published
+            <CheckCircle2 size={12} /> {labels.published}
         </span>
     ) : (
         <span className="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-semibold text-gray-600">
-            Draft
+            {labels.draft}
         </span>
     );
 }
 
+/** A node type's name ("send_message" -> "Send Message"); unknown types as they are. */
+function nodeTypeName(nodes: Record<string, { name: string }>, type: string): string {
+    return Object.prototype.hasOwnProperty.call(nodes, type) ? nodes[type].name : type;
+}
+
 function FlowStudioInner({ flowId }: { flowId: string }) {
+    const { t, language } = useT();
+    const flows = t.flows;
+    const text = flows.studio;
+    const branchLabels = flows.branches;
     const { can } = usePermission();
     const canManage = can("conversations:routing:manage");
 
@@ -298,6 +302,18 @@ function FlowStudioInner({ flowId }: { flowId: string }) {
     }, [unknownTypesKey]);
 
     const hasTrigger = nodes.some((n) => n.type === "trigger");
+
+    // Branch labels are stored on the edges when they are made; show them in
+    // the current language (a menu branch is its option key and stays as is).
+    const displayEdges = useMemo(
+        () =>
+            edges.map((e) =>
+                e.label !== undefined && e.data?.branch
+                    ? { ...e, label: branchLabel(e.data.branch, branchLabels) }
+                    : e
+            ),
+        [edges, branchLabels]
+    );
 
     // ---- Canvas change handlers -------------------------------------------
     const onNodesChange = useCallback((changes: NodeChange<StudioNode>[]) => {
@@ -511,7 +527,7 @@ function FlowStudioInner({ flowId }: { flowId: string }) {
             const result = await updateMutation.mutateAsync({
                 id: flowId,
                 data: {
-                    name: name.trim() || "Untitled flow",
+                    name: name.trim() || flows.untitled,
                     trigger_config: triggerConfig,
                     graph,
                 },
@@ -532,17 +548,23 @@ function FlowStudioInner({ flowId }: { flowId: string }) {
             setShowIssues(warnings.length > 0);
             if (!silent) {
                 notify.success(
-                    status === "published" ? "Live flow updated" : "Draft saved",
+                    status === "published" ? flows.toasts.liveUpdated : flows.toasts.draftSaved,
                     warnings.length > 0
-                        ? { description: `Saved with ${warnings.length} validation warning(s).` }
+                        ? {
+                              description: pluralText(
+                                  flows.toasts.savedWithWarnings,
+                                  warnings.length,
+                                  dateLocale(language)
+                              ),
+                          }
                         : status === "published"
-                          ? { description: "Perubahan langsung aktif untuk pelanggan." }
+                          ? { description: flows.toasts.liveNow }
                           : undefined
                 );
             }
             return true;
         } catch (error) {
-            notify.error("Error", { description: handleError(error, "Save Flow") });
+            notify.error(flows.toasts.error, { description: handleError(error, "Save Flow") });
             return false;
         }
     };
@@ -559,8 +581,8 @@ function FlowStudioInner({ flowId }: { flowId: string }) {
             if (result.valid) {
                 setIssues([]);
                 setShowIssues(false);
-                notify.success("Flow is valid", {
-                    description: "No problems found - ready to publish.",
+                notify.success(flows.toasts.valid, {
+                    description: flows.toasts.validDescription,
                 });
             } else {
                 setIssues(
@@ -573,7 +595,7 @@ function FlowStudioInner({ flowId }: { flowId: string }) {
                 setShowIssues(true);
             }
         } catch (error) {
-            notify.error("Error", { description: handleError(error, "Validate Flow") });
+            notify.error(flows.toasts.error, { description: handleError(error, "Validate Flow") });
         }
     };
 
@@ -589,8 +611,8 @@ function FlowStudioInner({ flowId }: { flowId: string }) {
             if (typeof result?.version === "number") setVersion(result.version);
             setIssues([]);
             setShowIssues(false);
-            notify.success("Flow published", {
-                description: "The flow is now live on its channels.",
+            notify.success(flows.toasts.published, {
+                description: flows.toasts.publishedDescription,
             });
         } catch (error) {
             if (error instanceof FlowApiError && error.issues.length > 0) {
@@ -603,7 +625,7 @@ function FlowStudioInner({ flowId }: { flowId: string }) {
                 );
                 setShowIssues(true);
             }
-            notify.error("Publish failed", { description: handleError(error, "Publish Flow") });
+            notify.error(flows.toasts.publishFailed, { description: handleError(error, "Publish Flow") });
         }
     };
 
@@ -611,11 +633,11 @@ function FlowStudioInner({ flowId }: { flowId: string }) {
         try {
             const result = await unpublishMutation.mutateAsync(flowId);
             setStatus(result?.status ?? "draft");
-            notify.success("Flow unpublished", {
-                description: "The flow no longer runs on inbound messages.",
+            notify.success(flows.toasts.unpublished, {
+                description: flows.toasts.unpublishedDescription,
             });
         } catch (error) {
-            notify.error("Error", { description: handleError(error, "Unpublish Flow") });
+            notify.error(flows.toasts.error, { description: handleError(error, "Unpublish Flow") });
         }
     };
 
@@ -649,8 +671,8 @@ function FlowStudioInner({ flowId }: { flowId: string }) {
         // Simulate against the flow's own channels; fall back to the F1 pair
         // if the scope is somehow empty so the panel stays usable.
         const source = channelScope.length > 0 ? channelScope : ["whatsapp", "web_widget"];
-        return source.map((c) => ({ value: c, label: CHANNEL_LABELS[c] ?? c }));
-    }, [channelScope]);
+        return source.map((c) => ({ value: c, label: valueLabel(flows.channels, c) }));
+    }, [channelScope, flows.channels]);
 
     const openSimulatePanel = () => {
         setSimOpen(true);
@@ -677,7 +699,7 @@ function FlowStudioInner({ flowId }: { flowId: string }) {
             });
             setSimResult(result);
         } catch (error) {
-            notify.error("Error", { description: handleError(error, "Simulate Flow") });
+            notify.error(flows.toasts.error, { description: handleError(error, "Simulate Flow") });
         }
     };
 
@@ -700,6 +722,9 @@ function FlowStudioInner({ flowId }: { flowId: string }) {
         await runSimulation();
     };
 
+    const flowName = name || flows.untitled;
+    const [simIntroBefore, simIntroAfter = ""] = text.simulate.intro.split("{saved}");
+
     const selectedNode = nodes.find((n) => n.id === selectedNodeId) ?? null;
     const selectedEdge = edges.find((e) => e.id === selectedEdgeId) ?? null;
     const selectedEdgeSourceNode = selectedEdge
@@ -712,11 +737,8 @@ function FlowStudioInner({ flowId }: { flowId: string }) {
         return (
             <div className="flex h-[calc(100vh-52px)] flex-col items-center justify-center gap-3 px-4 text-center">
                 <ShieldAlert className="h-8 w-8 text-gray-300" />
-                <h1 className="text-lg font-semibold text-gray-900">Access denied</h1>
-                <p className="max-w-sm text-sm text-gray-500">
-                    You need the conversation routing permission to open the Flow Studio. Ask an
-                    administrator if you believe you should have access.
-                </p>
+                <h1 className="text-lg font-semibold text-gray-900">{flows.noAccessTitle}</h1>
+                <p className="max-w-sm text-sm text-gray-500">{flows.noAccessStudio}</p>
             </div>
         );
     }
@@ -733,13 +755,13 @@ function FlowStudioInner({ flowId }: { flowId: string }) {
         return (
             <div className="flex h-[calc(100vh-52px)] flex-col items-center justify-center gap-3 px-4 text-center">
                 <AlertTriangle className="h-8 w-8 text-amber-400" />
-                <h1 className="text-lg font-semibold text-gray-900">Couldn&apos;t load this flow</h1>
+                <h1 className="text-lg font-semibold text-gray-900">{text.loadFailed}</h1>
                 <div className="flex gap-2">
                     <AppButton variantStyle="outline" onClick={() => refetch()}>
-                        Retry
+                        {text.retry}
                     </AppButton>
                     <Link href="/support/flows">
-                        <AppButton variantStyle="text">Back to flows</AppButton>
+                        <AppButton variantStyle="text">{text.back}</AppButton>
                     </Link>
                 </div>
             </div>
@@ -753,7 +775,7 @@ function FlowStudioInner({ flowId }: { flowId: string }) {
                 <Link
                     href="/support/flows"
                     className="flex h-8 w-8 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 hover:text-gray-800"
-                    aria-label="Back to flows"
+                    aria-label={text.back}
                 >
                     <ArrowLeft size={17} />
                 </Link>
@@ -763,14 +785,14 @@ function FlowStudioInner({ flowId }: { flowId: string }) {
                         setName(e.target.value);
                         setDirty(true);
                     }}
-                    placeholder="Untitled flow"
-                    aria-label="Flow name"
+                    placeholder={flows.untitled}
+                    aria-label={text.flowName}
                     className="min-w-[160px] max-w-xs flex-shrink rounded-md border border-transparent bg-transparent px-2 py-1 text-sm font-semibold text-gray-800 outline-none transition-colors hover:border-gray-200 focus:border-[#5479EE] focus:bg-white"
                 />
                 <StatusBadge status={status} />
                 <span className="text-xs text-gray-400">v{version}</span>
                 {dirty && (
-                    <span className="text-xs font-medium text-amber-600">Unsaved changes</span>
+                    <span className="text-xs font-medium text-amber-600">{text.unsaved}</span>
                 )}
                 <div className="ml-auto flex items-center gap-2">
                     {issues.length > 0 && !showIssues && (
@@ -780,7 +802,7 @@ function FlowStudioInner({ flowId }: { flowId: string }) {
                             className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-700 hover:bg-amber-100"
                         >
                             <AlertTriangle size={12} />
-                            {issues.length} issue{issues.length > 1 ? "s" : ""}
+                            {pluralText(text.issues, issues.length, dateLocale(language))}
                         </button>
                     )}
                     {status === "published" ? (
@@ -795,7 +817,7 @@ function FlowStudioInner({ flowId }: { flowId: string }) {
                             disabled={isBusy}
                             isLoading={updateMutation.isPending}
                         >
-                            Update live flow
+                            {text.buttons.updateLive}
                         </AppButton>
                     ) : (
                         <AppButton
@@ -805,7 +827,7 @@ function FlowStudioInner({ flowId }: { flowId: string }) {
                             disabled={isBusy}
                             isLoading={updateMutation.isPending}
                         >
-                            Save draft
+                            {text.buttons.saveDraft}
                         </AppButton>
                     )}
                     <AppButton
@@ -815,7 +837,7 @@ function FlowStudioInner({ flowId }: { flowId: string }) {
                         disabled={isBusy}
                         isLoading={validateMutation.isPending}
                     >
-                        Validate
+                        {text.buttons.validate}
                     </AppButton>
                     <AppButton
                         variantStyle="outline"
@@ -823,7 +845,7 @@ function FlowStudioInner({ flowId }: { flowId: string }) {
                         startIcon={<FlaskConical size={14} />}
                         onClick={() => (simOpen ? setSimOpen(false) : openSimulatePanel())}
                     >
-                        Simulate
+                        {text.buttons.simulate}
                     </AppButton>
                     <AppButton
                         variantStyle="outline"
@@ -834,7 +856,7 @@ function FlowStudioInner({ flowId }: { flowId: string }) {
                             if (!analyticsOpen) setSimOpen(false);
                         }}
                     >
-                        Analytics
+                        {text.buttons.analytics}
                     </AppButton>
                     {status === "published" ? (
                         <AppButton
@@ -845,7 +867,7 @@ function FlowStudioInner({ flowId }: { flowId: string }) {
                             disabled={isBusy}
                             isLoading={unpublishMutation.isPending}
                         >
-                            Unpublish
+                            {text.buttons.unpublish}
                         </AppButton>
                     ) : (
                         <AppButton
@@ -855,7 +877,7 @@ function FlowStudioInner({ flowId }: { flowId: string }) {
                             disabled={isBusy}
                             isLoading={publishMutation.isPending}
                         >
-                            Publish
+                            {text.buttons.publish}
                         </AppButton>
                     )}
                 </div>
@@ -865,7 +887,7 @@ function FlowStudioInner({ flowId }: { flowId: string }) {
                 {/* ---- Palette ---- */}
                 <aside className="w-56 shrink-0 space-y-2 overflow-y-auto border-r border-gray-200 bg-white p-3">
                     <h2 className="px-1 text-xs font-semibold uppercase tracking-wide text-gray-400">
-                        Add a step
+                        {text.palette.title}
                     </h2>
                     {!hasTrigger && (
                         <button
@@ -882,8 +904,10 @@ function FlowStudioInner({ flowId }: { flowId: string }) {
                                 <Play size={15} fill="currentColor" />
                             </span>
                             <span>
-                                <span className="block text-sm font-semibold text-gray-800">Trigger</span>
-                                <span className="block text-[11px] text-gray-500">Flow starting point</span>
+                                <span className="block text-sm font-semibold text-gray-800">
+                                    {flows.nodes.trigger.name}
+                                </span>
+                                <span className="block text-[11px] text-gray-500">{flows.nodes.trigger.hint}</span>
                             </span>
                         </button>
                     )}
@@ -905,15 +929,14 @@ function FlowStudioInner({ flowId }: { flowId: string }) {
                                 {item.icon}
                             </span>
                             <span>
-                                <span className="block text-sm font-semibold text-gray-800">{item.label}</span>
-                                <span className="block text-[11px] text-gray-500">{item.hint}</span>
+                                <span className="block text-sm font-semibold text-gray-800">
+                                    {flows.nodes[item.type].name}
+                                </span>
+                                <span className="block text-[11px] text-gray-500">{flows.nodes[item.type].hint}</span>
                             </span>
                         </button>
                     ))}
-                    <p className="px-1 pt-2 text-[11px] leading-relaxed text-gray-400">
-                        Drag onto the canvas or click to add. Connect steps by dragging between the
-                        round handles.
-                    </p>
+                    <p className="px-1 pt-2 text-[11px] leading-relaxed text-gray-400">{text.palette.help}</p>
                 </aside>
 
                 {/* ---- Canvas ---- */}
@@ -925,7 +948,7 @@ function FlowStudioInner({ flowId }: { flowId: string }) {
                     ) : (
                     <ReactFlow
                         nodes={nodes}
-                        edges={edges}
+                        edges={displayEdges}
                         nodeTypes={nodeTypes}
                         onNodesChange={onNodesChange}
                         onEdgesChange={onEdgesChange}
@@ -965,14 +988,14 @@ function FlowStudioInner({ flowId }: { flowId: string }) {
                                         }
                                     />
                                     {issues.some((i) => i.severity === "error")
-                                        ? "Validation errors"
-                                        : "Validation warnings"}
+                                        ? text.validation.errors
+                                        : text.validation.warnings}
                                 </span>
                                 <button
                                     type="button"
                                     onClick={() => setShowIssues(false)}
                                     className="text-gray-400 hover:text-gray-700"
-                                    aria-label="Dismiss validation issues"
+                                    aria-label={text.validation.dismiss}
                                 >
                                     <X size={15} />
                                 </button>
@@ -1000,7 +1023,7 @@ function FlowStudioInner({ flowId }: { flowId: string }) {
                                             <span className="text-gray-700">{issue.message}</span>
                                             {issue.node_id && (
                                                 <span className="ml-1 text-[10px] text-[#5479EE]">
-                                                    (show node)
+                                                    {text.validation.showNode}
                                                 </span>
                                             )}
                                         </button>
@@ -1016,13 +1039,13 @@ function FlowStudioInner({ flowId }: { flowId: string }) {
                             <div className="flex items-center justify-between border-b border-gray-100 px-4 py-2.5">
                                 <span className="inline-flex items-center gap-2 text-sm font-semibold text-gray-800">
                                     <BarChart3 size={15} className="text-[#5479EE]" />
-                                    Analytics
+                                    {text.analytics.title}
                                 </span>
                                 <button
                                     type="button"
                                     onClick={() => setAnalyticsOpen(false)}
                                     className="text-gray-400 hover:text-gray-700"
-                                    aria-label="Close analytics panel"
+                                    aria-label={text.analytics.close}
                                 >
                                     <X size={16} />
                                 </button>
@@ -1040,7 +1063,7 @@ function FlowStudioInner({ flowId }: { flowId: string }) {
                                                     : "border-gray-200 bg-white text-gray-500 hover:bg-gray-50"
                                             }`}
                                         >
-                                            {d} hari
+                                            {formatText(text.analytics.days, { days: d })}
                                         </button>
                                     ))}
                                 </div>
@@ -1048,20 +1071,17 @@ function FlowStudioInner({ flowId }: { flowId: string }) {
                                 {analyticsQuery.isLoading ? (
                                     <div className="flex items-center gap-2 py-8 text-sm text-gray-400">
                                         <Loader2 size={14} className="animate-spin" />
-                                        Memuat metrik…
+                                        {text.analytics.loading}
                                     </div>
                                 ) : analyticsQuery.isError ? (
-                                    <p className="text-sm text-red-500">
-                                        Gagal memuat metrik alur ini.
-                                    </p>
+                                    <p className="text-sm text-red-500">{text.analytics.failed}</p>
                                 ) : !analyticsQuery.data || analyticsQuery.data.total_runs === 0 ? (
                                     <div className="rounded-xl border border-dashed border-gray-200 p-6 text-center">
                                         <p className="text-sm font-medium text-gray-600">
-                                            Belum ada run
+                                            {text.analytics.emptyTitle}
                                         </p>
                                         <p className="mt-1 text-xs text-gray-400">
-                                            Metrik muncul setelah alur ini dipublish dan mulai
-                                            dijalankan oleh pesan masuk.
+                                            {text.analytics.emptyBody}
                                         </p>
                                     </div>
                                 ) : (
@@ -1069,17 +1089,17 @@ function FlowStudioInner({ flowId }: { flowId: string }) {
                                         <div className="grid grid-cols-3 gap-2">
                                             {[
                                                 {
-                                                    label: "Selesai",
+                                                    label: text.analytics.completed,
                                                     value: analyticsQuery.data.completion_rate,
                                                     tone: "text-green-700",
                                                 },
                                                 {
-                                                    label: "Ke agen",
+                                                    label: text.analytics.handoff,
                                                     value: analyticsQuery.data.handoff_rate,
                                                     tone: "text-amber-700",
                                                 },
                                                 {
-                                                    label: "Deflected",
+                                                    label: text.analytics.deflected,
                                                     value: analyticsQuery.data.deflection_rate,
                                                     tone: "text-[#3f5fd0]",
                                                 },
@@ -1099,15 +1119,24 @@ function FlowStudioInner({ flowId }: { flowId: string }) {
                                         </div>
 
                                         <p className="text-[11px] text-gray-400">
-                                            {analyticsQuery.data.total_runs} run ·{" "}
-                                            {analyticsQuery.data.deflected_runs} dijawab KB tanpa
-                                            perlu agen · {analyticsQuery.data.handoff_runs} berakhir
-                                            di agen.
+                                            {pluralText(
+                                                text.analytics.summary,
+                                                analyticsQuery.data.total_runs,
+                                                dateLocale(language),
+                                                {
+                                                    deflected: analyticsQuery.data.deflected_runs.toLocaleString(
+                                                        dateLocale(language)
+                                                    ),
+                                                    handoff: analyticsQuery.data.handoff_runs.toLocaleString(
+                                                        dateLocale(language)
+                                                    ),
+                                                }
+                                            )}
                                         </p>
 
                                         <div>
                                             <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-gray-400">
-                                                Status run
+                                                {text.analytics.byStatus}
                                             </p>
                                             <div className="space-y-1">
                                                 {Object.entries(analyticsQuery.data.by_status).map(
@@ -1130,10 +1159,10 @@ function FlowStudioInner({ flowId }: { flowId: string }) {
 
                                         <div>
                                             <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-gray-400">
-                                                Per node
+                                                {text.analytics.perNode}
                                             </p>
                                             <p className="mb-2 text-[11px] text-gray-400">
-                                                Klik untuk menyorot node di kanvas.
+                                                {text.analytics.perNodeHint}
                                             </p>
                                             <ol className="space-y-1.5">
                                                 {analyticsQuery.data.nodes.map((n) => (
@@ -1149,7 +1178,7 @@ function FlowStudioInner({ flowId }: { flowId: string }) {
                                                                         nodeType={n.node_type}
                                                                     />
                                                                     <span className="truncate text-xs font-medium text-gray-700">
-                                                                        {n.node_type}
+                                                                        {nodeTypeName(flows.nodes, n.node_type)}
                                                                     </span>
                                                                 </span>
                                                                 <span className="shrink-0 text-[11px] text-gray-400">
@@ -1185,42 +1214,41 @@ function FlowStudioInner({ flowId }: { flowId: string }) {
                             <div className="flex items-center justify-between border-b border-gray-100 px-4 py-2.5">
                                 <span className="inline-flex items-center gap-2 text-sm font-semibold text-gray-800">
                                     <FlaskConical size={15} className="text-[#5479EE]" />
-                                    Simulate
+                                    {text.simulate.title}
                                 </span>
                                 <button
                                     type="button"
                                     onClick={() => setSimOpen(false)}
                                     className="text-gray-400 hover:text-gray-700"
-                                    aria-label="Close simulate panel"
+                                    aria-label={text.simulate.close}
                                 >
                                     <X size={16} />
                                 </button>
                             </div>
                             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto p-4">
                                 <p className="text-xs text-gray-500">
-                                    Dry-run: tidak ada pesan yang benar-benar terkirim dan tidak ada
-                                    tiket yang dibuat. Simulasi memakai graph yang{" "}
-                                    <span className="font-medium">tersimpan di server</span>.
+                                    {simIntroBefore}
+                                    <span className="font-medium">{text.simulate.saved}</span>
+                                    {simIntroAfter}
                                 </p>
                                 {dirty && (
                                     <div className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-700">
-                                        Ada perubahan belum disimpan - Anda akan diminta menyimpan
-                                        sebelum simulasi dijalankan.
+                                        {text.simulate.unsavedNote}
                                     </div>
                                 )}
                                 <AppTextarea
                                     isBgWhite
                                     fullWidth
-                                    label="Pesan masuk (uji)"
+                                    label={text.simulate.message}
                                     rows={3}
-                                    placeholder="mis. Bagaimana cara reset password?"
+                                    placeholder={text.simulate.messagePlaceholder}
                                     value={simMessage}
                                     onChange={(e) => setSimMessage(e.target.value)}
                                 />
                                 <AppSelect
                                     isBgWhite
                                     fullWidth
-                                    label="Channel"
+                                    label={text.simulate.channel}
                                     value={simChannel}
                                     options={simChannelOptions}
                                     onChange={(e) => setSimChannel(e.target.value as string)}
@@ -1228,22 +1256,22 @@ function FlowStudioInner({ flowId }: { flowId: string }) {
                                 <div className="space-y-2.5">
                                     <div className="flex items-center justify-between">
                                         <span className="text-sm font-medium text-gray-600">
-                                            Jam kerja buka
+                                            {text.simulate.businessHours}
                                         </span>
                                         <Switch
                                             checked={simBusinessHours}
                                             onCheckedChange={setSimBusinessHours}
-                                            aria-label="Jam kerja buka"
+                                            aria-label={text.simulate.businessHours}
                                         />
                                     </div>
                                     <div className="flex items-center justify-between">
                                         <span className="text-sm font-medium text-gray-600">
-                                            Agen online
+                                            {text.simulate.agentOnline}
                                         </span>
                                         <Switch
                                             checked={simAgentOnline}
                                             onCheckedChange={setSimAgentOnline}
-                                            aria-label="Agen online"
+                                            aria-label={text.simulate.agentOnline}
                                         />
                                     </div>
                                 </div>
@@ -1254,18 +1282,18 @@ function FlowStudioInner({ flowId }: { flowId: string }) {
                                     disabled={isBusy || !simMessage.trim() || !simChannel}
                                     isLoading={simulateMutation.isPending}
                                 >
-                                    Run Simulation
+                                    {text.simulate.run}
                                 </AppButton>
 
                                 {simResult && (
                                     <div className="space-y-4 border-t border-gray-100 pt-4">
                                         <div>
                                             <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-400">
-                                                Langkah eksekusi
+                                                {text.simulate.steps}
                                             </h3>
                                             {simResult.steps.length === 0 ? (
                                                 <p className="text-xs italic text-gray-400">
-                                                    Tidak ada langkah yang dijalankan.
+                                                    {text.simulate.noSteps}
                                                 </p>
                                             ) : (
                                                 <ol className="space-y-1.5">
@@ -1283,7 +1311,7 @@ function FlowStudioInner({ flowId }: { flowId: string }) {
                                                                     disabled={!nodeExists}
                                                                     title={
                                                                         nodeExists
-                                                                            ? "Tampilkan node di kanvas"
+                                                                            ? text.simulate.showNode
                                                                             : undefined
                                                                     }
                                                                     className={`w-full rounded-lg border border-gray-100 px-2.5 py-2 text-left transition-colors ${
@@ -1298,7 +1326,7 @@ function FlowStudioInner({ flowId }: { flowId: string }) {
                                                                         </span>
                                                                         <StepTypeIcon nodeType={step.node_type} />
                                                                         <span className="min-w-0 flex-1 truncate text-xs font-medium text-gray-700">
-                                                                            {step.node_type}
+                                                                            {nodeTypeName(flows.nodes, step.node_type)}
                                                                         </span>
                                                                         <span
                                                                             className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold ${outcomeChipClass(step.outcome)}`}
@@ -1321,11 +1349,11 @@ function FlowStudioInner({ flowId }: { flowId: string }) {
 
                                         <div>
                                             <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-400">
-                                                Pesan yang akan terkirim
+                                                {text.simulate.wouldSend}
                                             </h3>
                                             {simResult.would_send.length === 0 ? (
                                                 <p className="text-xs italic text-gray-400">
-                                                    Tidak ada pesan yang akan terkirim.
+                                                    {text.simulate.noMessages}
                                                 </p>
                                             ) : (
                                                 <div className="space-y-2">
@@ -1343,7 +1371,7 @@ function FlowStudioInner({ flowId }: { flowId: string }) {
 
                                         {simResult.halted_reason && (
                                             <div className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-700">
-                                                <span className="font-semibold">Run berhenti:</span>{" "}
+                                                <span className="font-semibold">{text.simulate.halted}</span>{" "}
                                                 {simResult.halted_reason}
                                             </div>
                                         )}
@@ -1377,10 +1405,10 @@ function FlowStudioInner({ flowId }: { flowId: string }) {
                 isOpen={publishConfirmOpen}
                 onClose={() => setPublishConfirmOpen(false)}
                 onConfirm={handlePublish}
-                title="Publish this flow?"
-                description={`"${name || "Untitled flow"}" will start running automatically on inbound messages for its channels. The graph is strictly validated first.`}
-                confirmText="Publish"
-                cancelText="Cancel"
+                title={text.publishConfirm.title}
+                description={formatText(text.publishConfirm.description, { name: flowName })}
+                confirmText={text.publishConfirm.confirm}
+                cancelText={text.publishConfirm.cancel}
                 variant="info"
                 isLoading={publishMutation.isPending}
             />
@@ -1389,14 +1417,14 @@ function FlowStudioInner({ flowId }: { flowId: string }) {
                 isOpen={simSaveConfirmOpen}
                 onClose={() => setSimSaveConfirmOpen(false)}
                 onConfirm={() => void handleSaveAndSimulate()}
-                title="Simpan perubahan sebelum simulasi?"
+                title={text.simSaveConfirm.title}
                 description={
                     status === "published"
-                        ? `Simulasi memakai graph yang tersimpan di server, sedangkan kanvas punya perubahan belum disimpan. "${name || "Untitled flow"}" sedang PUBLISHED - menyimpan berarti perubahan langsung aktif untuk pelanggan.`
-                        : "Simulasi memakai graph yang tersimpan di server, sedangkan kanvas punya perubahan belum disimpan. Simpan dulu agar hasil simulasi sesuai kanvas saat ini."
+                        ? formatText(text.simSaveConfirm.published, { name: flowName })
+                        : text.simSaveConfirm.draft
                 }
-                confirmText="Simpan & simulasikan"
-                cancelText="Batal"
+                confirmText={text.simSaveConfirm.confirm}
+                cancelText={text.simSaveConfirm.cancel}
                 variant={status === "published" ? "warning" : "info"}
                 isLoading={updateMutation.isPending || simulateMutation.isPending}
             />
@@ -1408,10 +1436,10 @@ function FlowStudioInner({ flowId }: { flowId: string }) {
                     setSaveLiveConfirmOpen(false);
                     void handleSave();
                 }}
-                title="Update the live flow?"
-                description={`"${name || "Untitled flow"}" is published. Perubahan langsung aktif untuk pelanggan. The previous graph is versioned automatically.`}
-                confirmText="Update live flow"
-                cancelText="Cancel"
+                title={text.liveConfirm.title}
+                description={formatText(text.liveConfirm.description, { name: flowName })}
+                confirmText={text.liveConfirm.confirm}
+                cancelText={text.liveConfirm.cancel}
                 variant="warning"
                 isLoading={updateMutation.isPending}
             />

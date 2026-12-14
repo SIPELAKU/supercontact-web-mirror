@@ -10,17 +10,19 @@ import {
   useFlagKbArticle,
   useResolveKbFlag,
 } from "@/lib/hooks/useKnowledge";
+import { useT } from "@/lib/hooks/useT";
+import { dateLocale, formatText } from "@/lib/utils/language";
 
 interface ArticleFlagsPanelProps {
   articleId: string;
   canManage: boolean;
 }
 
-function formatDateTime(iso: string): string {
+function formatDateTime(iso: string, locale: string): string {
   if (!iso) return "-";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "-";
-  return d.toLocaleString(undefined, {
+  return d.toLocaleString(locale, {
     month: "short",
     day: "numeric",
     hour: "2-digit",
@@ -34,6 +36,9 @@ export function ArticleFlagsPanel({ articleId, canManage }: ArticleFlagsPanelPro
   const { data: allFlags = [], isLoading } = useKbFlags("open");
   const resolveFlag = useResolveKbFlag();
   const flagArticle = useFlagKbArticle();
+  const { t, language } = useT();
+  const text = t.knowledgeEditor.flags;
+  const errorTitle = t.knowledgeEditor.toasts.errorTitle;
 
   const [reason, setReason] = useState("");
   const [reporting, setReporting] = useState(false);
@@ -46,9 +51,9 @@ export function ArticleFlagsPanel({ articleId, canManage }: ArticleFlagsPanelPro
   const handleResolve = async (id: string) => {
     try {
       await resolveFlag.mutateAsync(id);
-      notify.success("Flag resolved");
+      notify.success(text.resolved);
     } catch (err) {
-      notify.error("Error", { description: getErrorMessage(err, "Failed to resolve flag") });
+      notify.error(errorTitle, { description: getErrorMessage(err, text.resolveFailed) });
     }
   };
 
@@ -57,11 +62,11 @@ export function ArticleFlagsPanel({ articleId, canManage }: ArticleFlagsPanelPro
     if (!trimmed) return;
     try {
       await flagArticle.mutateAsync({ id: articleId, reason: trimmed });
-      notify.success("Reported", { description: "Thanks - this article has been flagged for review." });
+      notify.success(text.reported, { description: text.reportedDescription });
       setReason("");
       setReporting(false);
     } catch (err) {
-      notify.error("Error", { description: getErrorMessage(err, "Failed to flag article") });
+      notify.error(errorTitle, { description: getErrorMessage(err, text.reportFailed) });
     }
   };
 
@@ -70,10 +75,10 @@ export function ArticleFlagsPanel({ articleId, canManage }: ArticleFlagsPanelPro
       <div className="mb-3 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <Flag className="h-4 w-4 text-amber-500" />
-          <h3 className="text-sm font-semibold text-gray-800">Flags</h3>
+          <h3 className="text-sm font-semibold text-gray-800">{text.title}</h3>
           {flags.length > 0 && (
             <span className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-700">
-              {flags.length} open
+              {formatText(text.open, { count: flags.length })}
             </span>
           )}
         </div>
@@ -83,7 +88,7 @@ export function ArticleFlagsPanel({ articleId, canManage }: ArticleFlagsPanelPro
             onClick={() => setReporting(true)}
             className="text-[12px] font-semibold text-[#3E63D8] hover:underline"
           >
-            Report issue
+            {text.report}
           </button>
         )}
       </div>
@@ -94,7 +99,7 @@ export function ArticleFlagsPanel({ articleId, canManage }: ArticleFlagsPanelPro
             value={reason}
             onChange={(e) => setReason(e.target.value)}
             rows={2}
-            placeholder="What's wrong with this article?"
+            placeholder={text.reasonPlaceholder}
             className="w-full resize-none rounded-md border border-gray-200 bg-white px-2.5 py-1.5 text-[13px] outline-none focus:border-[#5479EE]"
           />
           <div className="mt-2 flex justify-end gap-2">
@@ -106,14 +111,14 @@ export function ArticleFlagsPanel({ articleId, canManage }: ArticleFlagsPanelPro
               }}
               className="rounded-md px-3 py-1.5 text-[12px] font-semibold text-gray-500 hover:bg-gray-100"
             >
-              Cancel
+              {text.cancel}
             </button>
             <AppButton
               onClick={handleReport}
               disabled={!reason.trim() || flagArticle.isPending}
               className="!h-8 !text-[12px]"
             >
-              {flagArticle.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Submit"}
+              {flagArticle.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : text.submit}
             </AppButton>
           </div>
         </div>
@@ -122,10 +127,10 @@ export function ArticleFlagsPanel({ articleId, canManage }: ArticleFlagsPanelPro
       {isLoading ? (
         <p className="flex items-center gap-2 py-2 text-[13px] text-gray-400">
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
-          Loading flags…
+          {text.loading}
         </p>
       ) : flags.length === 0 ? (
-        <p className="py-1 text-[13px] text-gray-400">No open flags on this article.</p>
+        <p className="py-1 text-[13px] text-gray-400">{text.empty}</p>
       ) : (
         <ul className="space-y-2">
           {flags.map((f) => (
@@ -136,7 +141,7 @@ export function ArticleFlagsPanel({ articleId, canManage }: ArticleFlagsPanelPro
               <div className="min-w-0">
                 <p className="text-[13px] text-gray-700">{f.reason}</p>
                 <p className="mt-0.5 text-[11px] text-gray-400">
-                  {formatDateTime(f.created_at)}
+                  {formatDateTime(f.created_at, dateLocale(language))}
                   {f.created_by_name ? ` · ${f.created_by_name}` : ""}
                 </p>
               </div>
@@ -148,7 +153,7 @@ export function ArticleFlagsPanel({ articleId, canManage }: ArticleFlagsPanelPro
                   className="inline-flex shrink-0 items-center gap-1 rounded-md border border-emerald-200 bg-white px-2.5 py-1 text-[12px] font-semibold text-emerald-700 hover:bg-emerald-50 disabled:opacity-50"
                 >
                   <CheckCircle2 className="h-3.5 w-3.5" />
-                  Resolve
+                  {text.resolve}
                 </button>
               )}
             </li>

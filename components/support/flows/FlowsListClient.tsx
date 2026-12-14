@@ -29,37 +29,29 @@ import { handleError } from "@/lib/utils/errorHandler";
 import { usePermission } from "@/lib/hooks/usePermission";
 import { useCreateFlow, useDeleteFlow, useFlows } from "@/lib/hooks/useFlows";
 import type { FlowChannel, FlowSummary, FlowTriggerType } from "@/lib/api/flows";
-import { CHANNEL_LABELS, KeywordsInput, TRIGGER_TYPE_OPTIONS } from "./FlowPropertiesPanel";
+import { useT } from "@/lib/hooks/useT";
+import { dateFnsLocale } from "@/lib/utils/dateFnsLocale";
+import { formatText, valueLabel } from "@/lib/utils/language";
+import { FLOW_CHANNELS, KeywordsInput, TRIGGER_TYPES } from "./FlowPropertiesPanel";
 import { makeGraphId } from "./flowGraph";
 
-// Every channel the FlowEngine runs on (F3 completed the set).
-const FLOW_CHANNELS: { value: FlowChannel; label: string }[] = [
-    { value: "whatsapp", label: "WhatsApp" },
-    { value: "web_widget", label: "Web widget" },
-    { value: "email", label: "Email" },
-    { value: "sms", label: "SMS" },
-    { value: "messenger", label: "Messenger" },
-    { value: "instagram", label: "Instagram" },
-];
-
-const TRIGGER_LABEL: Record<string, string> = Object.fromEntries(
-    TRIGGER_TYPE_OPTIONS.map((o) => [o.value, o.label])
-);
-
 function StatusBadge({ status }: { status: FlowSummary["status"] }) {
+    const labels = useT().t.flows.statuses;
     return status === "published" ? (
         <span className="inline-flex items-center rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-semibold text-green-700">
-            Published
+            {labels.published}
         </span>
     ) : (
         <span className="inline-flex items-center rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-semibold text-gray-600">
-            Draft
+            {labels.draft}
         </span>
     );
 }
 
 export default function FlowsListClient() {
     const router = useRouter();
+    const { t, language, nav } = useT();
+    const text = t.flows;
     const { can } = usePermission();
     const canManage = can("conversations:routing:manage");
 
@@ -93,18 +85,18 @@ export default function FlowsListClient() {
 
     const handleCreate = async () => {
         if (!name.trim()) {
-            notify.warning("Validation Error", { description: "Please enter a flow name." });
+            notify.warning(text.toasts.validation, { description: text.toasts.nameRequired });
             return;
         }
         if (channels.length === 0) {
-            notify.warning("Validation Error", {
-                description: "Select at least one channel for this flow.",
+            notify.warning(text.toasts.validation, {
+                description: text.toasts.channelRequired,
             });
             return;
         }
         if (triggerType === "keyword" && keywords.length === 0) {
-            notify.warning("Validation Error", {
-                description: "Add at least one trigger keyword.",
+            notify.warning(text.toasts.validation, {
+                description: text.toasts.keywordRequired,
             });
             return;
         }
@@ -131,10 +123,10 @@ export default function FlowsListClient() {
                 },
             });
             setCreateOpen(false);
-            notify.success("Flow created", { description: "Opening the studio..." });
+            notify.success(text.toasts.created, { description: text.toasts.opening });
             router.push(`/support/flows/${created.id}/studio`);
         } catch (error) {
-            notify.error("Error", { description: handleError(error, "Create Flow") });
+            notify.error(text.toasts.error, { description: handleError(error, "Create Flow") });
         }
     };
 
@@ -142,10 +134,10 @@ export default function FlowsListClient() {
         if (!deleteTarget) return;
         try {
             await deleteMutation.mutateAsync(deleteTarget.id);
-            notify.success("Flow deleted");
+            notify.success(text.toasts.deleted);
             setDeleteTarget(null);
         } catch (error) {
-            notify.error("Error", { description: handleError(error, "Delete Flow") });
+            notify.error(text.toasts.error, { description: handleError(error, "Delete Flow") });
         }
     };
 
@@ -153,7 +145,7 @@ export default function FlowsListClient() {
         () => [
             {
                 accessorKey: "name",
-                header: "Name",
+                header: text.list.columns.name,
                 Cell: ({ row }) => (
                     <div>
                         <span className="font-semibold text-gray-800">{row.original.name}</span>
@@ -168,8 +160,8 @@ export default function FlowsListClient() {
             {
                 id: "channels",
                 accessorFn: (row) =>
-                    (row.channel_scope ?? []).map((c) => CHANNEL_LABELS[c] ?? c).join(", "),
-                header: "Channels",
+                    (row.channel_scope ?? []).map((c) => valueLabel(text.channels, c)).join(", "),
+                header: text.list.columns.channels,
                 Cell: ({ row }) => (
                     <div className="flex flex-wrap gap-1">
                         {(row.original.channel_scope ?? []).map((c) => (
@@ -177,7 +169,7 @@ export default function FlowsListClient() {
                                 key={c}
                                 className="inline-flex items-center rounded-full bg-[#5479EE]/10 px-2 py-0.5 text-xs font-medium text-[#3f5fd0]"
                             >
-                                {CHANNEL_LABELS[c] ?? c}
+                                {valueLabel(text.channels, c)}
                             </span>
                         ))}
                     </div>
@@ -187,49 +179,48 @@ export default function FlowsListClient() {
                 id: "trigger",
                 accessorFn: (row) => {
                     const type = row.trigger_config?.type;
-                    return type ? TRIGGER_LABEL[type] ?? type : "-";
+                    return type ? valueLabel(text.triggers, type) : "-";
                 },
-                header: "Trigger",
+                header: text.list.columns.trigger,
             },
             {
                 accessorKey: "status",
-                header: "Status",
+                header: text.list.columns.status,
                 Cell: ({ row }) => <StatusBadge status={row.original.status} />,
             },
             {
                 accessorKey: "version",
-                header: "Version",
+                header: text.list.columns.version,
                 Cell: ({ row }) => <span className="text-gray-600">v{row.original.version}</span>,
             },
             {
                 id: "updated_at",
                 accessorFn: (row) => row.updated_at,
-                header: "Updated",
+                header: text.list.columns.updated,
                 Cell: ({ row }) => {
                     const raw = row.original.updated_at;
                     const date = raw ? new Date(raw) : null;
                     return (
                         <span className="text-gray-500">
                             {date && !Number.isNaN(date.getTime())
-                                ? format(date, "d MMM yyyy, HH:mm")
+                                ? format(date, "d MMM yyyy, HH:mm", {
+                                      locale: dateFnsLocale(language),
+                                  })
                                 : "-"}
                         </span>
                     );
                 },
             },
         ],
-        []
+        [text, language]
     );
 
     if (!canManage) {
         return (
             <div className="flex min-h-[50vh] flex-col items-center justify-center gap-3 px-4 text-center">
                 <ShieldAlert className="h-8 w-8 text-gray-300" />
-                <h1 className="text-lg font-semibold text-gray-900">Access denied</h1>
-                <p className="max-w-sm text-sm text-gray-500">
-                    You need the conversation routing permission to manage automation flows. Ask an
-                    administrator if you believe you should have access.
-                </p>
+                <h1 className="text-lg font-semibold text-gray-900">{text.noAccessTitle}</h1>
+                <p className="max-w-sm text-sm text-gray-500">{text.noAccessList}</p>
             </div>
         );
     }
@@ -237,26 +228,26 @@ export default function FlowsListClient() {
     return (
         <div className="mx-auto w-full max-w-full space-y-6 px-4 pt-6 sm:px-6 md:px-8">
             <PageHeader
-                title="Flows"
-                description="Visual automation flows that reply, branch, and hand off inbound conversations."
-                breadcrumbs={[{ label: "Support" }, { label: "Flows" }]}
+                title={text.title}
+                description={text.description}
+                breadcrumbs={[{ label: nav("Support") }, { label: nav("Flows") }]}
                 actions={
                     <AppButton onClick={openCreate} startIcon={<Plus size={16} />}>
-                        New Flow
+                        {text.newFlow}
                     </AppButton>
                 }
             />
 
             <SuperTable<FlowSummary>
-                entityLabel="flow"
-                searchPlaceholder="Cari nama flow"
+                entityLabel={text.entity}
+                searchPlaceholder={text.searchPlaceholder}
                 tableId="support-flows-table"
                 urlKey=""
                 columns={columns}
                 data={flows}
                 isLoading={isLoading}
                 isError={isError}
-                errorMessage="Failed to load flows. Please try again."
+                errorMessage={text.list.loadFailed}
                 onRetry={() => refetch()}
                 // The name is the way into the studio: a real link, so
                 // middle-click and open-in-new-tab work. Row click stays on top
@@ -269,7 +260,7 @@ export default function FlowsListClient() {
                 rowActions={[
                     {
                         id: "delete",
-                        label: "Delete",
+                        label: text.list.delete,
                         icon: <Trash2 size={16} />,
                         destructive: true,
                         onClick: (row) => setDeleteTarget(row),
@@ -278,10 +269,10 @@ export default function FlowsListClient() {
                 renderEmptyState={() => (
                     <EmptyState
                         icon={Workflow}
-                        title="No flows yet"
-                        description="Create your first automation flow: auto-reply, branch on keywords or business hours, and hand off to an agent."
+                        title={text.list.emptyTitle}
+                        description={text.list.emptyDescription}
                         action={{
-                            label: "New Flow",
+                            label: text.newFlow,
                             onClick: openCreate,
                             icon: <Plus size={16} />,
                         }}
@@ -301,32 +292,32 @@ export default function FlowsListClient() {
             >
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>New Flow</DialogTitle>
+                        <DialogTitle>{text.create.title}</DialogTitle>
                     </DialogHeader>
 
                     <div className="space-y-4">
                         <AppInput
                             isBgWhite
                             fullWidth
-                            label="Name"
+                            label={text.create.name}
                             required
-                            placeholder="e.g. WhatsApp welcome + FAQ handoff"
+                            placeholder={text.create.namePlaceholder}
                             value={name}
                             onChange={(e) => setName(e.target.value)}
                         />
 
                         <div>
                             <p className="mb-1.5 text-sm font-medium text-gray-600">
-                                Channels <span className="text-red-500">*</span>
+                                {text.create.channels} <span className="text-red-500">*</span>
                             </p>
                             <div className="flex flex-wrap gap-2">
                                 {FLOW_CHANNELS.map((c) => {
-                                    const active = channels.includes(c.value);
+                                    const active = channels.includes(c);
                                     return (
                                         <button
-                                            key={c.value}
+                                            key={c}
                                             type="button"
-                                            onClick={() => toggleChannel(c.value)}
+                                            onClick={() => toggleChannel(c)}
                                             aria-pressed={active}
                                             className={`rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors ${
                                                 active
@@ -334,30 +325,27 @@ export default function FlowsListClient() {
                                                     : "border-gray-200 bg-white text-gray-500 hover:bg-gray-50"
                                             }`}
                                         >
-                                            {c.label}
+                                            {text.channels[c]}
                                         </button>
                                     );
                                 })}
                             </div>
-                            <p className="mt-1 text-xs text-gray-400">
-                                The flow runs only on the channels you pick here, and only on
-                                accounts switched to flow automation.
-                            </p>
+                            <p className="mt-1 text-xs text-gray-400">{text.create.channelsHint}</p>
                         </div>
 
                         <AppSelect
                             isBgWhite
                             fullWidth
-                            label="Trigger"
+                            label={text.create.trigger}
                             value={triggerType}
-                            options={TRIGGER_TYPE_OPTIONS}
+                            options={TRIGGER_TYPES.map((value) => ({ value, label: text.triggers[value] }))}
                             onChange={(e) => setTriggerType(e.target.value as FlowTriggerType)}
                         />
 
                         {triggerType === "keyword" && (
                             <div>
                                 <p className="mb-1.5 text-sm font-medium text-gray-600">
-                                    Trigger keywords <span className="text-red-500">*</span>
+                                    {text.create.keywords} <span className="text-red-500">*</span>
                                 </p>
                                 <KeywordsInput value={keywords} onChange={setKeywords} />
                             </div>
@@ -371,14 +359,14 @@ export default function FlowsListClient() {
                             onClick={() => setCreateOpen(false)}
                             disabled={createMutation.isPending}
                         >
-                            Cancel
+                            {text.create.cancel}
                         </AppButton>
                         <AppButton
                             onClick={handleCreate}
                             disabled={createMutation.isPending}
                             isLoading={createMutation.isPending}
                         >
-                            Create & open studio
+                            {text.create.submit}
                         </AppButton>
                     </DialogFooter>
                 </DialogContent>
@@ -388,14 +376,15 @@ export default function FlowsListClient() {
                 isOpen={!!deleteTarget}
                 onClose={() => setDeleteTarget(null)}
                 onConfirm={handleConfirmDelete}
-                title="Delete flow"
-                description={
+                title={text.deleteConfirm.title}
+                description={formatText(
                     deleteTarget?.status === "published"
-                        ? `"${deleteTarget?.name ?? ""}" is PUBLISHED and currently running. Deleting it stops the automation immediately. This action cannot be undone.`
-                        : `Are you sure you want to delete "${deleteTarget?.name ?? ""}"? This action cannot be undone.`
-                }
-                confirmText="Delete"
-                cancelText="Cancel"
+                        ? text.deleteConfirm.published
+                        : text.deleteConfirm.draft,
+                    { name: deleteTarget?.name ?? "" }
+                )}
+                confirmText={text.deleteConfirm.confirm}
+                cancelText={text.deleteConfirm.cancel}
                 variant="danger"
                 isLoading={deleteMutation.isPending}
             />

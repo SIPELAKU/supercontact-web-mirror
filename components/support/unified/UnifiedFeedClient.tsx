@@ -10,6 +10,8 @@ import { useUnifiedFeed } from "@/lib/hooks/useSupportWorkspace";
 import { UnifiedFeedItem, UnifiedFeedKind } from "@/lib/api/support-workspace";
 import { CHANNEL_META, ChannelType, formatRelativeTime } from "@/components/support/workspace/workspaceHelpers";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/hooks/useT";
+import { dateLocale, pluralText } from "@/lib/utils/language";
 
 const PAGE_SIZE = 20;
 
@@ -58,28 +60,38 @@ const PRIORITY_COLORS: Record<string, string> = {
     low: "bg-blue-50 text-blue-600",
 };
 
+// A value the dictionary has no name for, as the API sends it but readable.
 function prettify(value: string): string {
     return value
         .replace(/[_-]/g, " ")
         .replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
+// The name of a status or priority from a dictionary map keyed by the
+// lower-case value; a value the map does not know is prettified.
+function labelOf(labels: Record<string, string>, value: string): string {
+    const key = value.toLowerCase();
+    return Object.prototype.hasOwnProperty.call(labels, key) ? labels[key] : prettify(value);
+}
+
 function StatusPill({ value }: { value: string }) {
+    const { t } = useT();
     if (!value) return null;
     const className = STATUS_COLORS[value.toLowerCase()] ?? "bg-gray-100 text-gray-700";
     return (
         <Badge className={cn("rounded-full px-3 py-1 font-medium border-none", className)} variant="secondary">
-            {prettify(value)}
+            {labelOf(t.allWork.statuses, value)}
         </Badge>
     );
 }
 
 function PriorityPill({ value }: { value: string }) {
+    const { t } = useT();
     if (!value) return null;
     const className = PRIORITY_COLORS[value.toLowerCase()] ?? "bg-gray-100 text-gray-600";
     return (
         <Badge className={cn("rounded-full px-3 py-1 font-medium border-none", className)} variant="secondary">
-            {prettify(value)}
+            {labelOf(t.allWork.priorities, value)}
         </Badge>
     );
 }
@@ -87,16 +99,21 @@ function PriorityPill({ value }: { value: string }) {
 // The kind chip: a neutral "Ticket" pill for tickets, or the channel chip
 // (WhatsApp / Email / Web widget) for conversations.
 function KindChip({ item }: { item: UnifiedFeedItem }) {
+    const { t } = useT();
     if (item.kind === "ticket") {
         return (
             <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-semibold text-indigo-700">
                 <span className="h-1.5 w-1.5 rounded-full bg-indigo-500" />
-                Ticket
+                {t.allWork.ticket}
             </span>
         );
     }
     const meta = item.channel_type ? CHANNEL_META[item.channel_type as ChannelType] : undefined;
-    const label = meta?.label ?? "Conversation";
+    const channelNames: Record<string, string> = t.workspace.channels;
+    const label =
+        item.channel_type && Object.prototype.hasOwnProperty.call(channelNames, item.channel_type)
+            ? channelNames[item.channel_type]
+            : meta?.label ?? t.allWork.conversation;
     const dot = meta?.badge ?? "bg-gray-400";
     return (
         <span className="inline-flex items-center gap-1.5 rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-semibold text-gray-700">
@@ -106,17 +123,21 @@ function KindChip({ item }: { item: UnifiedFeedItem }) {
     );
 }
 
-const KIND_TABS: { value: UnifiedFeedKind | ""; label: string }[] = [
-    { value: "", label: "All" },
-    { value: "ticket", label: "Tickets" },
-    { value: "conversation", label: "Conversations" },
+// Labels: allWork.kinds ("" is all).
+const KIND_TABS: { value: UnifiedFeedKind | ""; key: "all" | UnifiedFeedKind }[] = [
+    { value: "", key: "all" },
+    { value: "ticket", key: "ticket" },
+    { value: "conversation", key: "conversation" },
 ];
 
 // A permissive status list spanning both entities. Read-only best-effort - the
 // backend filters on the raw string; unmatched values simply return fewer rows.
+// Labels: allWork.statuses, keyed by the value in lower case.
 const STATUS_OPTIONS = ["Open", "Pending", "In Progress", "On-hold", "Snoozed", "Solved", "Closed", "Archived"];
 
 function FeedRow({ item }: { item: UnifiedFeedItem }) {
+    const { t, language } = useT();
+    const text = t.allWork;
     return (
         <Link
             href={feedItemHref(item)}
@@ -130,7 +151,7 @@ function FeedRow({ item }: { item: UnifiedFeedItem }) {
                         <span className="font-mono text-xs text-gray-400">#{item.ticket_code}</span>
                     )}
                     <span className="min-w-0 truncate font-medium text-gray-900">
-                        {item.title || "(no subject)"}
+                        {item.title || text.noSubject}
                     </span>
                 </div>
                 <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500">
@@ -141,8 +162,8 @@ function FeedRow({ item }: { item: UnifiedFeedItem }) {
                         </span>
                     )}
                     <span className="inline-flex items-center gap-1">
-                        <span className="text-gray-400">Assignee:</span>
-                        <span className="text-gray-600">{item.assignee_name || "Unassigned"}</span>
+                        <span className="text-gray-400">{text.assignee}</span>
+                        <span className="text-gray-600">{item.assignee_name || text.unassigned}</span>
                     </span>
                 </div>
             </div>
@@ -152,7 +173,7 @@ function FeedRow({ item }: { item: UnifiedFeedItem }) {
                 <StatusPill value={item.status} />
                 <PriorityPill value={item.priority} />
                 <span className="w-14 text-right text-xs text-gray-400">
-                    {formatRelativeTime(item.updated_at)}
+                    {formatRelativeTime(item.updated_at, t.workspace.relativeTime, dateLocale(language))}
                 </span>
             </div>
         </Link>
@@ -160,6 +181,8 @@ function FeedRow({ item }: { item: UnifiedFeedItem }) {
 }
 
 export default function UnifiedFeedClient() {
+    const { t, language, nav } = useT();
+    const text = t.allWork;
     const [kind, setKind] = useState<UnifiedFeedKind | "">("");
     const [status, setStatus] = useState("");
     const [assignedToMe, setAssignedToMe] = useState(false);
@@ -195,9 +218,9 @@ export default function UnifiedFeedClient() {
     return (
         <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 space-y-6">
             <PageHeader
-                title="All Work"
-                description="Every ticket and conversation in one unified feed."
-                breadcrumbs={[{ label: "Support" }, { label: "All Work" }]}
+                title={nav("All Work")}
+                description={text.description}
+                breadcrumbs={[{ label: nav("Support") }, { label: nav("All Work") }]}
             />
 
             {/* Filter bar */}
@@ -217,7 +240,7 @@ export default function UnifiedFeedClient() {
                                         : "text-gray-600 hover:text-gray-900"
                                 )}
                             >
-                                {tab.label}
+                                {text.kinds[tab.key]}
                             </button>
                         ))}
                     </div>
@@ -230,7 +253,7 @@ export default function UnifiedFeedClient() {
                                 type="text"
                                 value={search}
                                 onChange={(e) => resetAnd(setSearch)(e.target.value)}
-                                placeholder="Search work..."
+                                placeholder={text.search}
                                 className="w-full rounded-lg border border-gray-200 py-2 pl-9 pr-3 text-sm outline-none focus:border-[#5479EE] focus:ring-1 focus:ring-[#5479EE]"
                             />
                         </div>
@@ -241,10 +264,10 @@ export default function UnifiedFeedClient() {
                             onChange={(e) => resetAnd(setStatus)(e.target.value)}
                             className="rounded-lg border border-gray-200 py-2 px-3 text-sm text-gray-700 outline-none focus:border-[#5479EE] focus:ring-1 focus:ring-[#5479EE]"
                         >
-                            <option value="">All Statuses</option>
+                            <option value="">{text.allStatuses}</option>
                             {STATUS_OPTIONS.map((s) => (
                                 <option key={s} value={s}>
-                                    {s}
+                                    {labelOf(text.statuses, s)}
                                 </option>
                             ))}
                         </select>
@@ -262,7 +285,7 @@ export default function UnifiedFeedClient() {
                             )}
                         >
                             <User className="h-4 w-4" />
-                            Assigned to me
+                            {text.assignedToMe}
                         </button>
                     </div>
                 </div>
@@ -283,21 +306,19 @@ export default function UnifiedFeedClient() {
                 ) : isError ? (
                     <div className="flex flex-col items-center justify-center gap-3 px-4 py-16 text-center">
                         <AlertCircle className="h-8 w-8 text-red-400" />
-                        <p className="text-sm text-gray-600">Failed to load the workspace feed.</p>
+                        <p className="text-sm text-gray-600">{text.loadFailed}</p>
                         <button
                             type="button"
                             onClick={() => refetch()}
                             className="rounded-lg bg-[#5479EE] px-4 py-2 text-sm font-medium text-white hover:bg-[#3F66E0]"
                         >
-                            Retry
+                            {text.retry}
                         </button>
                     </div>
                 ) : items.length === 0 ? (
                     <div className="flex flex-col items-center justify-center gap-2 px-4 py-16 text-center">
-                        <p className="text-sm font-medium text-gray-700">No work found</p>
-                        <p className="text-sm text-gray-400">
-                            Try clearing filters or switching the kind tab.
-                        </p>
+                        <p className="text-sm font-medium text-gray-700">{text.emptyTitle}</p>
+                        <p className="text-sm text-gray-400">{text.emptyHint}</p>
                     </div>
                 ) : (
                     <div className={cn(isFetching && "opacity-60 transition-opacity")}>
@@ -312,7 +333,7 @@ export default function UnifiedFeedClient() {
             {!isLoading && !isError && total > 0 && (
                 <div className="flex items-center justify-between text-sm text-gray-600">
                     <span>
-                        {total} item{total === 1 ? "" : "s"} · Page {page + 1} of {totalPages}
+                        {pluralText(text.pageInfo, total, dateLocale(language), { page: page + 1, pages: totalPages })}
                     </span>
                     <div className="flex items-center gap-2">
                         <button
@@ -321,7 +342,7 @@ export default function UnifiedFeedClient() {
                             disabled={page === 0}
                             className="rounded-lg border border-gray-200 px-3 py-1.5 font-medium disabled:cursor-not-allowed disabled:opacity-40 enabled:hover:bg-gray-50"
                         >
-                            Previous
+                            {text.previous}
                         </button>
                         <button
                             type="button"
@@ -329,7 +350,7 @@ export default function UnifiedFeedClient() {
                             disabled={page + 1 >= totalPages}
                             className="rounded-lg border border-gray-200 px-3 py-1.5 font-medium disabled:cursor-not-allowed disabled:opacity-40 enabled:hover:bg-gray-50"
                         >
-                            Next
+                            {text.next}
                         </button>
                     </div>
                 </div>

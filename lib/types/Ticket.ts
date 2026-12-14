@@ -51,25 +51,16 @@ export type TicketLinkType =
     | "parent_of"
     | "child_of";
 
-// Human labels used both when creating a link (picker) and when rendering an
-// existing one (panel), e.g. "Blocks #123", "Blocked by #45", "Related to #9".
-export const TICKET_LINK_TYPE_LABELS: Record<TicketLinkType, string> = {
-    related: "Related to",
-    duplicate: "Duplicate of",
-    blocks: "Blocks",
-    blocked_by: "Blocked by",
-    parent_of: "Parent of",
-    child_of: "Child of",
-};
-
-// Options offered in the link-type picker (this ticket's own perspective).
-export const TICKET_LINK_TYPE_OPTIONS: { value: TicketLinkType; label: string }[] = [
-    { value: "related", label: "Related to" },
-    { value: "duplicate", label: "Duplicate of" },
-    { value: "blocks", label: "Blocks" },
-    { value: "blocked_by", label: "Blocked by" },
-    { value: "parent_of", label: "Parent of" },
-    { value: "child_of", label: "Child of" },
+// The link types offered in the picker, in order (this ticket's own
+// perspective). Their labels ("Blocks", "Blocked by", "Related to") are in
+// the dictionary: ticketDetail.links.types.
+export const TICKET_LINK_TYPES: TicketLinkType[] = [
+    "related",
+    "duplicate",
+    "blocks",
+    "blocked_by",
+    "parent_of",
+    "child_of",
 ];
 
 export interface TicketLink {

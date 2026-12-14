@@ -14,15 +14,9 @@ import { AppButton } from "@/components/ui/app-button";
 import { AppSelect } from "@/components/ui/app-select";
 import { useAssignableAgents } from "@/lib/hooks/useTickets";
 import { usePermission } from "@/lib/hooks/usePermission";
-
-const STATUS_OPTIONS: { value: TicketStatus; label: string }[] = [
-    { value: "Open", label: "Open" },
-    { value: "Pending", label: "Pending" },
-    { value: "On-hold", label: "On-hold" },
-    { value: "In Progress", label: "In Progress" },
-    { value: "Solved", label: "Solved" },
-    { value: "Closed", label: "Closed" },
-];
+import { useT } from "@/lib/hooks/useT";
+import { dateFnsLocale } from "@/lib/utils/dateFnsLocale";
+import { formatText, valueLabel } from "@/lib/utils/language";
 
 interface TicketTableProps {
     tickets: Ticket[];
@@ -74,6 +68,8 @@ export function TicketTable({
     isBulkChangingStatus,
 }: TicketTableProps) {
     const router = useRouter();
+    const { t, language } = useT();
+    const text = t.tickets;
     const { data: agentsData } = useAssignableAgents();
     const { can } = usePermission();
     const canWrite = can(["tickets:write:my", "tickets:write:team", "tickets"]);
@@ -92,11 +88,13 @@ export function TicketTable({
         }));
     }, [agentsData]);
 
+    const statusOptions = TICKET_STATUSES.map((value) => ({ value, label: valueLabel(text.statuses, value) }));
+
     const columns = useMemo<MRT_ColumnDef<Ticket>[]>(
         () => [
             {
                 accessorKey: "ticket_code",
-                header: "Ticket ID",
+                header: text.columns.id,
                 Cell: ({ row }) => (
                     <Link
                         href={`/support/tickets/${row.original.id}`}
@@ -108,7 +106,7 @@ export function TicketTable({
             },
             {
                 accessorKey: "subject",
-                header: "Subject",
+                header: text.columns.subject,
                 Cell: ({ cell }) => (
                     <div className="max-w-50 truncate" title={cell.getValue<string>()}>
                         {cell.getValue<string>()}
@@ -117,21 +115,21 @@ export function TicketTable({
             },
             {
                 accessorKey: "priority",
-                header: "Priority",
+                header: text.columns.priority,
                 Cell: ({ cell }) => (
                     <TicketPriorityBadge priority={cell.getValue<any>()} />
                 ),
             },
             {
                 accessorKey: "status",
-                header: "Status",
+                header: text.columns.status,
                 Cell: ({ cell }) => (
                     <TicketStatusBadge status={cell.getValue<any>()} />
                 ),
             },
             {
                 accessorKey: "type",
-                header: "Type",
+                header: text.columns.type,
                 // Nullable — the badge renders nothing when the value is unset.
                 Cell: ({ cell }) => (
                     <TicketTypeBadge type={cell.getValue<any>()} />
@@ -142,33 +140,33 @@ export function TicketTable({
                 // Agent name lives on the joined User (selectinload, not a
                 // join) - backend can't sort by it, so no sort arrow.
                 enableSorting: false,
-                accessorFn: (row: Ticket) => row.assigned_agent?.fullname || "Unassigned",
-                header: "Assigned Agent",
+                accessorFn: (row: Ticket) => row.assigned_agent?.fullname || text.unassigned,
+                header: text.columns.agent,
                 Cell: ({ row }) => {
                     const fullName = row.original.assigned_agent?.fullname;
-                    return <span className="text-gray-600">{fullName || "Unassigned"}</span>;
+                    return <span className="text-gray-600">{fullName || text.unassigned}</span>;
                 },
             },
             {
                 id: "sla",
-                header: "SLA",
+                header: text.columns.sla,
                 enableSorting: false,
                 Cell: ({ row }) => <TicketSlaBadge sla={row.original.sla} />,
             },
             {
                 accessorKey: "updated_at",
-                header: "Updated",
+                header: text.columns.updated,
                 Cell: ({ cell }) => {
                     const dateVal = cell.getValue<string>();
                     return (
                         <span className="text-gray-500 text-sm">
-                            {dateVal ? formatDistanceToNow(new Date(dateVal), { addSuffix: true }) : "-"}
+                            {dateVal ? formatDistanceToNow(new Date(dateVal), { addSuffix: true, locale: dateFnsLocale(language) }) : "-"}
                         </span>
                     );
                 },
             },
         ],
-        [agentOptions]
+        [text, language]
     );
 
     return (
@@ -186,14 +184,14 @@ export function TicketTable({
             rowActions={[
                 {
                     id: "edit",
-                    label: "Edit",
+                    label: text.actions.edit,
                     icon: <Pencil size={16} />,
                     hidden: () => !canWrite,
                     onClick: (row) => onEdit(row),
                 },
                 {
                     id: "delete",
-                    label: "Delete",
+                    label: text.actions.delete,
                     icon: <Trash2 size={16} />,
                     hidden: () => !canDelete,
                     destructive: true,
@@ -210,11 +208,11 @@ export function TicketTable({
             renderEmptyState={() => (
                 <EmptyState
                     icon={TicketGlyph}
-                    title="No tickets found"
-                    description="Support tickets will appear here once created or received."
+                    title={text.table.emptyTitle}
+                    description={text.table.emptyDescription}
                     action={
                         canWrite && onAdd
-                            ? { label: "Add Ticket", onClick: onAdd, icon: <Plus size={16} /> }
+                            ? { label: text.add, onClick: onAdd, icon: <Plus size={16} /> }
                             : undefined
                     }
                 />
@@ -228,7 +226,7 @@ export function TicketTable({
                         <div className="flex items-center gap-1">
                             <AppSelect
                                 isBgWhite
-                                placeholder="Assign to..."
+                                placeholder={text.bulk.assignPlaceholder}
                                 value={bulkAgentId}
                                 options={agentOptions}
                                 onChange={(e) => setBulkAgentId(e.target.value as string)}
@@ -243,7 +241,7 @@ export function TicketTable({
                                     }
                                 }}
                             >
-                                {isBulkAssigning ? "Assigning..." : "Assign"}
+                                {isBulkAssigning ? text.bulk.assigning : text.bulk.assign}
                             </AppButton>
                         </div>
                     )}
@@ -251,9 +249,9 @@ export function TicketTable({
                         <div className="flex items-center gap-1">
                             <AppSelect
                                 isBgWhite
-                                placeholder="Set status..."
+                                placeholder={text.bulk.statusPlaceholder}
                                 value={bulkStatus}
-                                options={STATUS_OPTIONS}
+                                options={statusOptions}
                                 onChange={(e) => setBulkStatus(e.target.value as TicketStatus)}
                             />
                             <AppButton
@@ -266,7 +264,7 @@ export function TicketTable({
                                     }
                                 }}
                             >
-                                {isBulkChangingStatus ? "Updating..." : "Update"}
+                                {isBulkChangingStatus ? text.bulk.updating : text.bulk.update}
                             </AppButton>
                         </div>
                     )}
@@ -283,7 +281,7 @@ export function TicketTable({
                                 }
                             }}
                         >
-                            {isBulkDeleting ? "Deleting..." : `Delete (${selectedRows.length})`}
+                            {isBulkDeleting ? text.bulk.deleting : formatText(text.bulk.delete, { count: selectedRows.length })}
                         </AppButton>
                     )}
                 </div>
@@ -291,8 +289,8 @@ export function TicketTable({
             manualPagination={true}
             manualFiltering={true}
             manualSorting={true}
-            entityLabel="tiket"
-            searchPlaceholder="Cari ID, subjek, atau pelanggan"
+            entityLabel={text.table.entity}
+            searchPlaceholder={text.table.search}
             // Same four ids the page already pulls out of `columnFilters`, so
             // the API wiring is untouched - only the control changed, from a
             // permanent band of four dropdowns under the header to one Filters
@@ -300,28 +298,28 @@ export function TicketTable({
             filters={[
                 {
                     id: "status",
-                    label: "Status",
+                    label: text.table.filters.status,
                     type: "select",
-                    options: TICKET_STATUSES.map((v) => ({ value: v, label: v })),
+                    options: statusOptions,
                 },
                 {
                     id: "priority",
-                    label: "Prioritas",
+                    label: text.table.filters.priority,
                     type: "select",
-                    options: TICKET_PRIORITIES.map((v) => ({ value: v, label: v })),
+                    options: TICKET_PRIORITIES.map((v) => ({ value: v, label: valueLabel(text.priorities, v) })),
                 },
                 {
                     id: "type",
-                    label: "Tipe",
+                    label: text.table.filters.type,
                     type: "select",
-                    options: TICKET_TYPES.map((v) => ({ value: v, label: v })),
+                    options: TICKET_TYPES.map((v) => ({ value: v, label: valueLabel(text.types, v) })),
                 },
                 {
                     id: "assigned_agent",
-                    label: "Agen",
+                    label: text.table.filters.agent,
                     type: "select",
                     options: agentOptions,
-                    anyLabel: "Semua agen",
+                    anyLabel: text.table.anyAgent,
                 },
             ]}
             initialState={{ sorting: [{ id: "updated_at", desc: true }] }}

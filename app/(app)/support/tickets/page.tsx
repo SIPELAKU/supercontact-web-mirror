@@ -25,9 +25,14 @@ import { useReactToPrint } from "react-to-print";
 import { PrintableTable } from "@/components/ui/printable-table";
 import PageHeader from "@/components/ui/page-header";
 import { SuperTableState } from "@/components/ui/super-table";
+import { useT } from "@/lib/hooks/useT";
+import { formatText, pluralText, valueLabel } from "@/lib/utils/language";
 
 export default function TicketManagementPage() {
     const { token } = useAuth();
+    const { t, nav } = useT();
+    const text = t.tickets;
+    const toasts = text.toasts;
     const { can } = usePermission();
     const canWrite = can(["tickets:write:my", "tickets:write:team", "tickets"]);
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -85,15 +90,15 @@ export default function TicketManagementPage() {
     const handleDeleteClick = (ticket: Ticket) => {
         confirm({
             variant: "danger",
-            title: "Delete Ticket",
-            description: `Are you sure you want to delete ticket #${ticket.ticket_code}? This action cannot be undone.`,
-            confirmText: "Delete",
+            title: text.deleteConfirm.title,
+            description: formatText(text.deleteConfirm.description, { code: ticket.ticket_code ?? "" }),
+            confirmText: text.deleteConfirm.confirm,
             onConfirm: async () => {
                 try {
                     await deleteMutation.mutateAsync(ticket.id);
-                    notify.success("Success", { description: "Ticket deleted successfully!" });
+                    notify.success(toasts.success, { description: toasts.deleted });
                 } catch (error: any) {
-                    notify.error("Error", { description: error.message || "Failed to delete ticket" });
+                    notify.error(toasts.error, { description: error.message || toasts.deleteFailed });
                 }
             },
         });
@@ -105,13 +110,13 @@ export default function TicketManagementPage() {
             const { succeeded, failed } = res.data;
             clearSelection();
             if (succeeded.length > 0) {
-                notify.success("Success", { description: `${succeeded.length} ticket(s) deleted successfully` });
+                notify.success(toasts.success, { description: pluralText(toasts.bulkDeleted, succeeded.length) });
             }
             if (failed.length > 0) {
-                notify.error("Error", { description: `${failed.length} ticket(s) failed to delete` });
+                notify.error(toasts.error, { description: pluralText(toasts.bulkDeleteFailed, failed.length) });
             }
         } catch (error: any) {
-            notify.error("Error", { description: error?.message || "Gagal menghapus tiket" });
+            notify.error(toasts.error, { description: error?.message || toasts.deleteManyFailed });
         }
     };
 
@@ -124,13 +129,13 @@ export default function TicketManagementPage() {
             const { succeeded, failed } = res.data;
             clearSelection();
             if (succeeded.length > 0) {
-                notify.success("Success", { description: `${succeeded.length} ticket(s) assigned successfully` });
+                notify.success(toasts.success, { description: pluralText(toasts.bulkAssigned, succeeded.length) });
             }
             if (failed.length > 0) {
-                notify.error("Error", { description: `${failed.length} ticket(s) failed to assign` });
+                notify.error(toasts.error, { description: pluralText(toasts.bulkAssignFailed, failed.length) });
             }
         } catch (error: any) {
-            notify.error("Error", { description: error?.message || "Gagal menugaskan tiket" });
+            notify.error(toasts.error, { description: error?.message || toasts.assignManyFailed });
         }
     };
 
@@ -143,13 +148,13 @@ export default function TicketManagementPage() {
             const { succeeded, failed } = res.data;
             clearSelection();
             if (succeeded.length > 0) {
-                notify.success("Success", { description: `${succeeded.length} ticket(s) updated successfully` });
+                notify.success(toasts.success, { description: pluralText(toasts.bulkUpdated, succeeded.length) });
             }
             if (failed.length > 0) {
-                notify.error("Error", { description: `${failed.length} ticket(s) failed to update` });
+                notify.error(toasts.error, { description: pluralText(toasts.bulkUpdateFailed, failed.length) });
             }
         } catch (error: any) {
-            notify.error("Error", { description: error?.message || "Gagal memperbarui tiket" });
+            notify.error(toasts.error, { description: error?.message || toasts.updateManyFailed });
         }
     };
 
@@ -213,16 +218,24 @@ export default function TicketManagementPage() {
     // Legacy Print (Will be updated in Task 3)
     const handlePrint = useReactToPrint({
         contentRef: componentRef,
-        documentTitle: "Tickets",
+        documentTitle: nav("Tickets"),
     });
 
     const printableColumns = [
-        { header: "Ticket ID", accessorKey: "ticket_code" },
-        { header: "Subject", accessorKey: "subject" },
-        { header: "Priority", accessorKey: "priority" },
-        { header: "Status", accessorKey: "status" },
+        { header: text.columns.id, accessorKey: "ticket_code" },
+        { header: text.columns.subject, accessorKey: "subject" },
         {
-            header: "Assigned Agent",
+            header: text.columns.priority,
+            accessorKey: "priority",
+            cell: (item: any) => valueLabel(text.priorities, item.priority) || "-",
+        },
+        {
+            header: text.columns.status,
+            accessorKey: "status",
+            cell: (item: any) => valueLabel(text.statuses, item.status) || "-",
+        },
+        {
+            header: text.columns.agent,
             accessorKey: "assigned_agent",
             cell: (item: any) => item.assigned_agent?.fullname || "-"
         },
@@ -231,8 +244,8 @@ export default function TicketManagementPage() {
     return (
         <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 space-y-6">
             <PageHeader
-                title="Tickets"
-                breadcrumbs={[{ label: "Support" }, { label: "Tickets" }]}
+                title={nav("Tickets")}
+                breadcrumbs={[{ label: nav("Support") }, { label: nav("Tickets") }]}
             />
 
             <div className="w-full overflow-x-auto">
@@ -262,7 +275,7 @@ export default function TicketManagementPage() {
                                         onClick={() => setIsAddModalOpen(true)}
                                         startIcon={<Plus size={16} />}
                                     >
-                                        Add Ticket
+                                        {text.add}
                                     </AppButton>
                                 )}
                                 <AppButton
@@ -270,7 +283,7 @@ export default function TicketManagementPage() {
                                     onClick={handlePrint}
                                     startIcon={<Printer size={16} />}
                                 >
-                                    Print PDF
+                                    {text.printPdf}
                                 </AppButton>
                             </div>
 
@@ -311,7 +324,7 @@ export default function TicketManagementPage() {
             <div style={{ display: "none" }}>
                 <PrintableTable
                     ref={componentRef}
-                    title="Tickets"
+                    title={nav("Tickets")}
                     data={tickets}
                     columns={printableColumns}
                 />

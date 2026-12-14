@@ -23,6 +23,11 @@ import {
 } from "@/lib/hooks/useTicketCollab";
 import { TicketCommentItem } from "./TicketCommentItem";
 import type { ChannelType } from "@/lib/types/omnichannel";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
+
+const hasKey = <T extends object>(map: T, key: string | null | undefined): key is keyof T & string =>
+    !!key && Object.prototype.hasOwnProperty.call(map, key);
 
 interface TicketCommentThreadProps {
     ticketId: string;
@@ -32,6 +37,16 @@ interface TicketCommentThreadProps {
 
 export function TicketCommentThread({ ticketId, channelType, customerName }: TicketCommentThreadProps) {
     const { userProfile } = useAuth();
+    const { t } = useT();
+    const text = t.ticketDetail.thread;
+    // "Reply via WhatsApp" for a known channel, else "Public Reply"; the note
+    // under it names the channel and falls back to email, as before.
+    const replyLabel = hasKey(text.channels, channelType)
+        ? formatText(text.replyVia, { channel: text.channels[channelType] })
+        : text.publicReply;
+    const sentOverChannel = hasKey(text.sentChannels, channelType)
+        ? text.sentChannels[channelType]
+        : text.sentChannels.email;
     const { can } = usePermission();
     const { confirm, confirmationPopup } = useConfirmationPopup();
     const canWrite = can(["tickets:write:my", "tickets:write:team", "tickets"]);
@@ -164,7 +179,7 @@ export function TicketCommentThread({ ticketId, channelType, customerName }: Tic
             setDraftStatus("idle");
             deleteDraft.mutate(ticketId);
         } catch (err: any) {
-            notify.error(err?.message || "Failed to add comment");
+            notify.error(err?.message || text.addFailed);
         }
     };
 
@@ -172,22 +187,22 @@ export function TicketCommentThread({ ticketId, channelType, customerName }: Tic
         try {
             await updateMutation.mutateAsync({ commentId, body: newBody });
         } catch (err: any) {
-            notify.error(err?.message || "Failed to update comment");
+            notify.error(err?.message || text.updateFailed);
         }
     };
 
     const handleDelete = (commentId: string) => {
         confirm({
             variant: "danger",
-            title: "Delete Comment",
-            description: "Are you sure you want to delete this comment? This action cannot be undone.",
-            confirmText: "Delete",
+            title: text.deleteTitle,
+            description: text.deleteDescription,
+            confirmText: text.deleteConfirm,
             onConfirm: async () => {
                 try {
                     await deleteMutation.mutateAsync(commentId);
-                    notify.success("Comment deleted");
+                    notify.success(text.deleted);
                 } catch (err: any) {
-                    notify.error(err?.message || "Failed to delete comment");
+                    notify.error(err?.message || text.deleteFailed);
                 }
             },
         });
@@ -211,19 +226,7 @@ export function TicketCommentThread({ ticketId, channelType, customerName }: Tic
                             {channelType === "web_widget" && <Globe size={12} />}
                             {channelType === "messenger" && <Facebook size={12} />}
                             {channelType === "instagram" && <Instagram size={12} />}
-                            {channelType === "whatsapp"
-                                ? "Reply via WhatsApp"
-                                : channelType === "sms"
-                                    ? "Reply via SMS"
-                                    : channelType === "email"
-                                        ? "Reply via Email"
-                                        : channelType === "web_widget"
-                                            ? "Reply via Website Chat"
-                                            : channelType === "messenger"
-                                                ? "Reply via Messenger"
-                                                : channelType === "instagram"
-                                                    ? "Reply via Instagram"
-                                                    : "Public Reply"}
+                            {replyLabel}
                         </button>
                         <button
                             onClick={() => setReplyMode("internal")}
@@ -232,12 +235,12 @@ export function TicketCommentThread({ ticketId, channelType, customerName }: Tic
                                     : "bg-gray-100 text-gray-500 hover:bg-gray-200"
                                 }`}
                         >
-                            Internal Note
+                            {text.internalNote}
                         </button>
                     </div>
                     {channelType && replyMode === "public" && (
                         <p className="text-xs text-gray-400">
-                            This will be sent to the customer over {channelType === "whatsapp" ? "WhatsApp" : channelType === "sms" ? "SMS" : channelType === "web_widget" ? "the website chat" : channelType === "messenger" ? "Messenger" : channelType === "instagram" ? "Instagram" : "email"}.
+                            {formatText(text.sentOver, { channel: sentOverChannel })}
                         </p>
                     )}
                     <textarea
@@ -246,8 +249,8 @@ export function TicketCommentThread({ ticketId, channelType, customerName }: Tic
                         onChange={(e) => setBody(e.target.value)}
                         placeholder={
                             replyMode === "internal"
-                                ? "Add an internal note (agents only)..."
-                                : "Write a reply..."
+                                ? text.internalPlaceholder
+                                : text.replyPlaceholder
                         }
                         className="w-full min-h-[100px] bg-[#F6F6F8] p-3 rounded-lg border border-gray-200 focus:border-primary resize-none placeholder-gray-400 focus:outline-none text-sm"
                     />
@@ -298,10 +301,10 @@ export function TicketCommentThread({ ticketId, channelType, customerName }: Tic
                                     type="button"
                                     onClick={insertSignature}
                                     className="inline-flex items-center gap-1 rounded px-1.5 py-1 text-xs text-gray-500 hover:text-gray-700"
-                                    title="Insert your signature"
+                                    title={text.signatureTitle}
                                 >
                                     <PenLine size={16} />
-                                    <span className="hidden sm:inline">Signature</span>
+                                    <span className="hidden sm:inline">{text.signature}</span>
                                 </button>
                             )}
                         </div>
@@ -312,12 +315,12 @@ export function TicketCommentThread({ ticketId, channelType, customerName }: Tic
                                     {draftStatus === "saving" ? (
                                         <>
                                             <Loader2 className="h-3 w-3 animate-spin" />
-                                            Saving…
+                                            {text.saving}
                                         </>
                                     ) : (
                                         <>
                                             <Check className="h-3 w-3 text-emerald-500" />
-                                            Draft saved
+                                            {text.draftSaved}
                                         </>
                                     )}
                                 </span>
@@ -327,7 +330,7 @@ export function TicketCommentThread({ ticketId, channelType, customerName }: Tic
                                 variantStyle="primary"
                                 disabled={createMutation.isPending || !body.trim()}
                             >
-                                {createMutation.isPending ? <Loader2 className="animate-spin" size={16} /> : "Send"}
+                                {createMutation.isPending ? <Loader2 className="animate-spin" size={16} /> : text.send}
                             </AppButton>
                         </div>
                     </div>
@@ -335,11 +338,11 @@ export function TicketCommentThread({ ticketId, channelType, customerName }: Tic
             )}
 
             <div className="flex flex-col gap-4">
-                <h3 className="text-lg font-semibold">Activity</h3>
+                <h3 className="text-lg font-semibold">{text.activity}</h3>
 
-                {isLoading && <p className="text-sm text-gray-400">Loading comments...</p>}
+                {isLoading && <p className="text-sm text-gray-400">{text.loading}</p>}
                 {!isLoading && comments.length === 0 && (
-                    <p className="text-sm text-gray-400">No activity yet.</p>
+                    <p className="text-sm text-gray-400">{text.empty}</p>
                 )}
 
                 <div className="relative space-y-6">

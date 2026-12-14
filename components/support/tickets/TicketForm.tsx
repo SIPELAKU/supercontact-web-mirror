@@ -16,6 +16,7 @@ import { buildVisibilityValues, isFieldVisible } from "@/lib/utils/ticketFieldVi
 import TicketCategorySelect from "./TicketCategorySelect";
 import TicketTagsInput from "./TicketTagsInput";
 import TicketCustomFieldsPanel from "./TicketCustomFieldsPanel";
+import { useT } from "@/lib/hooks/useT";
 
 interface TicketFormProps {
     initialData?: Ticket | null;
@@ -25,6 +26,8 @@ interface TicketFormProps {
 }
 
 export function TicketForm({ initialData, onSubmit, onCancel, isLoading }: TicketFormProps) {
+    const { t } = useT();
+    const text = t.tickets.form;
     const { register, handleSubmit, setValue, control, watch, formState: { errors } } = useForm({
         defaultValues: {
             subject: initialData?.subject || "",
@@ -64,7 +67,7 @@ export function TicketForm({ initialData, onSubmit, onCancel, isLoading }: Ticke
     const { data: ticketForms = [] } = useTicketForms();
     const activeForms = ticketForms.filter((f) => f.is_active);
     const formOptions = [
-        { label: "None", value: "" },
+        { label: text.none, value: "" },
         ...activeForms
             .slice()
             .sort((a, b) => (a.display_order ?? 0) - (b.display_order ?? 0))
@@ -73,11 +76,11 @@ export function TicketForm({ initialData, onSubmit, onCancel, isLoading }: Ticke
     const watchedFormId = watch("form_id" as any);
     const selectedForm = activeForms.find((f) => f.id === watchedFormId) || null;
     const FIELD_LABELS: Record<string, string> = {
-        subject: "Subject",
-        description: "Description",
-        type: "Type",
-        priority: "Priority",
-        status: "Status",
+        subject: text.subject,
+        description: text.description,
+        type: text.type,
+        priority: text.priority,
+        status: text.status,
     };
     const fieldLabelFor = (key: string) =>
         FIELD_LABELS[key] || customFieldDefs.find((d: any) => d.field_key === key)?.label || key;
@@ -98,29 +101,14 @@ export function TicketForm({ initialData, onSubmit, onCancel, isLoading }: Ticke
         }, 300);
     }, []);
 
-    const priorityOptions = [
-        { label: "Urgent", value: "Urgent" },
-        { label: "High", value: "High" },
-        { label: "Medium", value: "Medium" },
-        { label: "Low", value: "Low" },
-    ];
-
-    const statusOptions = [
-        { label: "Open", value: "Open" },
-        { label: "Pending", value: "Pending" },
-        { label: "On-hold", value: "On-hold" },
-        { label: "In Progress", value: "In Progress" },
-        { label: "Solved", value: "Solved" },
-        { label: "Closed", value: "Closed" },
-    ];
+    // The keys of the dictionary maps are the API values, in API order.
+    const priorityOptions = Object.entries(t.tickets.priorities).map(([value, label]) => ({ label, value }));
+    const statusOptions = Object.entries(t.tickets.statuses).map(([value, label]) => ({ label, value }));
 
     // Type is nullable — the empty option lets the user clear it back to "None".
     const typeOptions = [
-        { label: "None", value: "" },
-        { label: "Question", value: "Question" },
-        { label: "Incident", value: "Incident" },
-        { label: "Problem", value: "Problem" },
-        { label: "Task", value: "Task" },
+        { label: text.none, value: "" },
+        ...Object.entries(t.tickets.types).map(([value, label]) => ({ label, value })),
     ];
 
     useEffect(() => {
@@ -167,52 +155,52 @@ export function TicketForm({ initialData, onSubmit, onCancel, isLoading }: Ticke
     return (
         <form onSubmit={handleSubmit(handleFormSubmit)} className="space-y-6">
             <div className="space-y-2">
-                <Label htmlFor="subject" className="font-bold text-gray-800 text-base">Subject</Label>
+                <Label htmlFor="subject" className="font-bold text-gray-800 text-base">{text.subject}</Label>
                 <AppInput
                     id="subject"
-                    placeholder="Enter a concise summary of the issue"
+                    placeholder={text.subjectPlaceholder}
                     error={!!errors.subject}
                     helperText={errors.subject?.message as string}
                     isBgWhite={true}
-                    {...register("subject", { required: "Subject is required" })}
+                    {...register("subject", { required: text.subjectRequired })}
                 />
             </div>
 
             <div className="space-y-2">
-                <Label htmlFor="description" className="font-bold text-gray-800 text-base">Description</Label>
+                <Label htmlFor="description" className="font-bold text-gray-800 text-base">{text.description}</Label>
                 <Textarea
                     id="description"
-                    placeholder="Provide a detailed explanation of the support request"
+                    placeholder={text.descriptionPlaceholder}
                     className="min-h-[140px] !bg-white dark:!bg-[var(--dk-field)] border-gray-200 focus-visible:ring-[#5479EE]/20 focus-visible:border-[#5479EE]"
-                    {...register("description", { required: "Description is required" })}
+                    {...register("description", { required: text.descriptionRequired })}
                 />
                 {errors.description && <p className="text-red-500 text-xs mt-1">{errors.description.message as string}</p>}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
                 <div className="space-y-2">
-                    <Label htmlFor="customer_name" className="font-bold text-gray-800 text-base">Customer Name</Label>
+                    <Label htmlFor="customer_name" className="font-bold text-gray-800 text-base">{text.customerName}</Label>
                     <AppInput
                         id="customer_name"
-                        placeholder="Enter full name"
+                        placeholder={text.customerNamePlaceholder}
                         error={!!errors.customer_name}
                         helperText={errors.customer_name?.message as string}
                         isBgWhite={true}
-                        {...register("customer_name", { required: "Customer name is required" })}
+                        {...register("customer_name", { required: text.customerNameRequired })}
                     />
                 </div>
                 <div className="space-y-2">
-                    <Label htmlFor="customer_email" className="font-bold text-gray-800 text-base">Customer Email</Label>
+                    <Label htmlFor="customer_email" className="font-bold text-gray-800 text-base">{text.customerEmail}</Label>
                     <AppInput
                         id="customer_email"
-                        placeholder="Name@example.com"
+                        placeholder={text.customerEmailPlaceholder}
                         type="email"
                         error={!!errors.customer_email}
                         helperText={errors.customer_email?.message as string}
                         isBgWhite={true}
                         {...register("customer_email", {
-                            required: "Email is required",
-                            pattern: { value: /^\S+@\S+$/i, message: "Invalid email" }
+                            required: text.emailRequired,
+                            pattern: { value: /^\S+@\S+$/i, message: text.emailInvalid }
                         })}
                     />
                 </div>
@@ -220,15 +208,15 @@ export function TicketForm({ initialData, onSubmit, onCancel, isLoading }: Ticke
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
                 <div className="space-y-2">
-                    <Label className="font-bold text-gray-800 text-base">Priority</Label>
+                    <Label className="font-bold text-gray-800 text-base">{text.priority}</Label>
                     <Controller
                         name="priority"
                         control={control}
-                        rules={{ required: "Priority is required" }}
+                        rules={{ required: text.priorityRequired }}
                         render={({ field }) => (
                             <AppSelect
                                 options={priorityOptions}
-                                placeholder="Select Priority"
+                                placeholder={text.priorityPlaceholder}
                                 value={field.value}
                                 isBgWhite={true}
                                 onChange={(e) => field.onChange(e.target.value)}
@@ -238,14 +226,14 @@ export function TicketForm({ initialData, onSubmit, onCancel, isLoading }: Ticke
                     {errors.priority && <p className="text-red-500 text-xs mt-1">{errors.priority.message as string}</p>}
                 </div>
                 <div className="space-y-2">
-                    <Label className="font-bold text-gray-800 text-base">Status</Label>
+                    <Label className="font-bold text-gray-800 text-base">{text.status}</Label>
                     <Controller
                         name="status"
                         control={control}
                         render={({ field }) => (
                             <AppSelect
                                 options={statusOptions}
-                                placeholder="Select Status"
+                                placeholder={text.statusPlaceholder}
                                 value={field.value}
                                 isBgWhite={true}
                                 onChange={(e) => field.onChange(e.target.value)}
@@ -257,14 +245,14 @@ export function TicketForm({ initialData, onSubmit, onCancel, isLoading }: Ticke
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
                 <div className="space-y-2">
-                    <Label className="font-bold text-gray-800 text-base">Type</Label>
+                    <Label className="font-bold text-gray-800 text-base">{text.type}</Label>
                     <Controller
                         name={"type" as any}
                         control={control}
                         render={({ field }) => (
                             <AppSelect
                                 options={typeOptions}
-                                placeholder="Select Type"
+                                placeholder={text.typePlaceholder}
                                 value={field.value}
                                 isBgWhite={true}
                                 onChange={(e) => field.onChange(e.target.value)}
@@ -273,7 +261,7 @@ export function TicketForm({ initialData, onSubmit, onCancel, isLoading }: Ticke
                     />
                 </div>
                 <div className="space-y-2">
-                    <Label className="font-bold text-gray-800 text-base">Assigned Agent</Label>
+                    <Label className="font-bold text-gray-800 text-base">{text.agent}</Label>
                     <Controller
                         name="assigned_agent_id"
                         control={control}
@@ -281,8 +269,8 @@ export function TicketForm({ initialData, onSubmit, onCancel, isLoading }: Ticke
                             <AppAutocomplete
                                 isBgWhite
                                 options={agentOptions}
-                                placeholder="Search and select agent"
-                                value={field.value ? (agentOptions.find((opt: { value: string; label: string }) => opt.value === field.value) || { value: field.value, label: initialData?.assigned_agent?.fullname || "Current Agent" }) : null}
+                                placeholder={text.agentPlaceholder}
+                                value={field.value ? (agentOptions.find((opt: { value: string; label: string }) => opt.value === field.value) || { value: field.value, label: initialData?.assigned_agent?.fullname || text.currentAgent }) : null}
                                 onChange={(e, newValue) => field.onChange((newValue as { value: string; label: string } | null)?.value || "")}
                                 onInputChange={handleAgentSearchChange}
                                 loading={isLoadingAgents}
@@ -294,7 +282,7 @@ export function TicketForm({ initialData, onSubmit, onCancel, isLoading }: Ticke
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
                 <div className="space-y-2">
-                    <Label className="font-bold text-gray-800 text-base">Category</Label>
+                    <Label className="font-bold text-gray-800 text-base">{text.category}</Label>
                     <Controller
                         name={"category_id" as any}
                         control={control}
@@ -304,7 +292,7 @@ export function TicketForm({ initialData, onSubmit, onCancel, isLoading }: Ticke
                     />
                 </div>
                 <div className="space-y-2">
-                    <Label className="font-bold text-gray-800 text-base">Tags</Label>
+                    <Label className="font-bold text-gray-800 text-base">{text.tags}</Label>
                     <Controller
                         name={"tags" as any}
                         control={control}
@@ -318,14 +306,14 @@ export function TicketForm({ initialData, onSubmit, onCancel, isLoading }: Ticke
             {formOptions.length > 1 && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-8">
                     <div className="space-y-2">
-                        <Label className="font-bold text-gray-800 text-base">Form</Label>
+                        <Label className="font-bold text-gray-800 text-base">{text.form}</Label>
                         <Controller
                             name={"form_id" as any}
                             control={control}
                             render={({ field }) => (
                                 <AppSelect
                                     options={formOptions}
-                                    placeholder="Select Form"
+                                    placeholder={text.formPlaceholder}
                                     value={field.value}
                                     isBgWhite={true}
                                     onChange={(e) => field.onChange(e.target.value)}
@@ -334,7 +322,7 @@ export function TicketForm({ initialData, onSubmit, onCancel, isLoading }: Ticke
                         />
                         {selectedForm && selectedForm.field_layout?.length > 0 && (
                             <p className="text-xs text-gray-400">
-                                Recommended fields:{" "}
+                                {text.recommendedFields}{" "}
                                 {selectedForm.field_layout
                                     .map((f) => `${fieldLabelFor(f.field)}${f.required ? "*" : ""}`)
                                     .join(", ")}
@@ -358,10 +346,10 @@ export function TicketForm({ initialData, onSubmit, onCancel, isLoading }: Ticke
 
             <div className="flex justify-end gap-3 mt-6">
                 <AppButton variantStyle="outline" onClick={onCancel}>
-                    Cancel
+                    {text.cancel}
                 </AppButton>
                 <AppButton type="submit" disabled={isLoading} variantStyle="primary">
-                    {isLoading ? "Saving..." : initialData ? "Save Changes" : "Submit Ticket"}
+                    {isLoading ? text.saving : initialData ? text.save : text.submit}
                 </AppButton>
             </div>
         </form>

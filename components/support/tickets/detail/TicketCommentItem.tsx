@@ -6,6 +6,9 @@ import { Pencil, Trash2, Lock, AlertTriangle } from "lucide-react";
 import { TicketComment } from "@/lib/types/Ticket";
 import { AppButton } from "@/components/ui/app-button";
 import { TicketAttachmentList } from "./TicketAttachmentList";
+import { useT } from "@/lib/hooks/useT";
+import { dateFnsLocale } from "@/lib/utils/dateFnsLocale";
+import { dateLocale } from "@/lib/utils/language";
 
 const getInitials = (name: string) =>
     name
@@ -25,13 +28,15 @@ interface TicketCommentItemProps {
 }
 
 export function TicketCommentItem({ comment, canModify, customerName, onEdit, onDelete }: TicketCommentItemProps) {
+    const { t, language } = useT();
+    const text = t.ticketDetail.comment;
     const [isEditing, setIsEditing] = useState(false);
     const [draft, setDraft] = useState(comment.body);
 
     const isInternal = comment.is_internal_note;
     const authorName = comment.is_customer_reply
-        ? customerName || "Customer"
-        : comment.author?.fullname || "Unknown";
+        ? customerName || text.customer
+        : comment.author?.fullname || text.unknown;
     const deliveryFailed = comment.delivery_status === "failed";
 
     const handleSave = async () => {
@@ -56,7 +61,7 @@ export function TicketCommentItem({ comment, canModify, customerName, onEdit, on
                         {isInternal && (
                             <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-medium text-amber-700">
                                 <Lock size={10} />
-                                Internal note
+                                {text.internalNote}
                             </span>
                         )}
                     </div>
@@ -64,17 +69,17 @@ export function TicketCommentItem({ comment, canModify, customerName, onEdit, on
                         {deliveryFailed && (
                             <span
                                 className="inline-flex items-center gap-1 text-[10px] font-medium text-red-600"
-                                title="This reply could not be delivered to the customer"
+                                title={text.deliveryFailedTitle}
                             >
                                 <AlertTriangle size={10} />
-                                Failed to deliver
+                                {text.deliveryFailed}
                             </span>
                         )}
                         <span
                             className="text-xs text-gray-500"
-                            title={new Date(comment.created_at).toLocaleString()}
+                            title={new Date(comment.created_at).toLocaleString(dateLocale(language))}
                         >
-                            {formatDistanceToNow(new Date(comment.created_at), { addSuffix: true })}
+                            {formatDistanceToNow(new Date(comment.created_at), { addSuffix: true, locale: dateFnsLocale(language) })}
                         </span>
                         {canModify && !isEditing && (
                             <>
@@ -84,14 +89,14 @@ export function TicketCommentItem({ comment, canModify, customerName, onEdit, on
                                         setIsEditing(true);
                                     }}
                                     className="text-gray-400 hover:text-gray-700"
-                                    aria-label="Edit comment"
+                                    aria-label={text.edit}
                                 >
                                     <Pencil size={14} />
                                 </button>
                                 <button
                                     onClick={() => onDelete(comment.id)}
                                     className="text-gray-400 hover:text-red-600"
-                                    aria-label="Delete comment"
+                                    aria-label={text.delete}
                                 >
                                     <Trash2 size={14} />
                                 </button>
@@ -113,10 +118,10 @@ export function TicketCommentItem({ comment, canModify, customerName, onEdit, on
                             />
                             <div className="flex justify-end gap-2">
                                 <AppButton variantStyle="outline" onClick={() => setIsEditing(false)}>
-                                    Cancel
+                                    {text.cancel}
                                 </AppButton>
                                 <AppButton variantStyle="primary" onClick={handleSave}>
-                                    Save
+                                    {text.save}
                                 </AppButton>
                             </div>
                         </div>

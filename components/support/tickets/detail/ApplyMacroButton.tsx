@@ -5,6 +5,7 @@ import { Loader2, Zap } from "lucide-react";
 import { AppSelect } from "@/components/ui/app-select";
 import { notify } from "@/lib/notifications";
 import { useTicketMacros, useApplyTicketMacro } from "@/lib/hooks/useTicketMacros";
+import { useT } from "@/lib/hooks/useT";
 
 interface ApplyMacroButtonProps {
     ticketId: string;
@@ -12,6 +13,8 @@ interface ApplyMacroButtonProps {
 
 export function ApplyMacroButton({ ticketId }: ApplyMacroButtonProps) {
     const { data } = useTicketMacros();
+    const { t } = useT();
+    const text = t.ticketDetail.macro;
     const macros = data?.data?.data || [];
     const applyMutation = useApplyTicketMacro(ticketId);
     const [selectedMacro, setSelectedMacro] = useState("");
@@ -22,9 +25,9 @@ export function ApplyMacroButton({ ticketId }: ApplyMacroButtonProps) {
         setSelectedMacro(macroId);
         try {
             await applyMutation.mutateAsync(macroId);
-            notify.success("Macro applied");
+            notify.success(text.applied);
         } catch (error: any) {
-            notify.error("Error", { description: error.message || "Failed to apply macro" });
+            notify.error(t.tickets.toasts.error, { description: error.message || text.failed });
         } finally {
             setSelectedMacro("");
         }
@@ -35,7 +38,7 @@ export function ApplyMacroButton({ ticketId }: ApplyMacroButtonProps) {
             <Zap size={16} className="text-gray-400" />
             <AppSelect
                 isBgWhite
-                placeholder={applyMutation.isPending ? "Applying..." : "Apply Macro..."}
+                placeholder={applyMutation.isPending ? text.applying : text.placeholder}
                 value={selectedMacro}
                 disabled={applyMutation.isPending}
                 options={macros.map((m) => ({ value: m.id, label: m.name }))}

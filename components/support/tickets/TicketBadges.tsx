@@ -1,11 +1,15 @@
+"use client";
+
 import { Badge } from "@/components/ui/badge";
 import { TicketPriority, TicketStatus, TicketType } from "@/lib/types/Ticket";
+import { useT } from "@/lib/hooks/useT";
+import { valueLabel } from "@/lib/utils/language";
 
 interface StatusBadgeProps {
     status: TicketStatus;
 }
 export function TicketStatusBadge({ status }: StatusBadgeProps) {
-    let variant = "secondary";
+    const { t } = useT();
     let className = "";
 
     switch (status) {
@@ -31,7 +35,7 @@ export function TicketStatusBadge({ status }: StatusBadgeProps) {
 
     return (
         <Badge className={`rounded-full px-3 py-1 font-medium ${className}`} variant="secondary">
-            {status}
+            {valueLabel(t.tickets.statuses, status)}
         </Badge>
     );
 }
@@ -40,6 +44,7 @@ interface PriorityBadgeProps {
     priority: TicketPriority;
 }
 export function TicketPriorityBadge({ priority }: PriorityBadgeProps) {
+    const { t } = useT();
     let className = "";
 
     switch (priority) {
@@ -59,7 +64,7 @@ export function TicketPriorityBadge({ priority }: PriorityBadgeProps) {
 
     return (
         <Badge className={`rounded-full px-3 py-1 font-medium ${className}`} variant="secondary">
-            {priority}
+            {valueLabel(t.tickets.priorities, priority)}
         </Badge>
     );
 }
@@ -68,6 +73,7 @@ interface TypeBadgeProps {
     type?: TicketType | null;
 }
 export function TicketTypeBadge({ type }: TypeBadgeProps) {
+    const { t } = useT();
     // Type is nullable + categorical (not a severity), so use calm, distinct
     // hues that don't collide with priority (red/orange/blue) or status
     // (blue/amber/slate/green/emerald/gray). Render nothing when unset.
@@ -92,7 +98,7 @@ export function TicketTypeBadge({ type }: TypeBadgeProps) {
 
     return (
         <Badge className={`rounded-full px-3 py-1 font-medium ${className}`} variant="secondary">
-            {type}
+            {valueLabel(t.tickets.types, type)}
         </Badge>
     );
 }

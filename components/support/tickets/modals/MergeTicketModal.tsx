@@ -7,6 +7,8 @@ import { TicketPickerAutocomplete } from "../detail/TicketPickerAutocomplete";
 import { useMergeTicket } from "@/lib/hooks/useTickets";
 import { notify } from "@/lib/notifications";
 import { Ticket } from "@/lib/types/Ticket";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 interface MergeTicketModalProps {
     isOpen: boolean;
@@ -17,6 +19,8 @@ interface MergeTicketModalProps {
 export function MergeTicketModal({ isOpen, onClose, ticket }: MergeTicketModalProps) {
     const [duplicate, setDuplicate] = useState<Ticket | null>(null);
     const mergeMutation = useMergeTicket(ticket.id);
+    const { t } = useT();
+    const text = t.ticketDetail.mergeModal;
 
     const handleClose = () => {
         setDuplicate(null);
@@ -27,12 +31,12 @@ export function MergeTicketModal({ isOpen, onClose, ticket }: MergeTicketModalPr
         if (!duplicate) return;
         try {
             await mergeMutation.mutateAsync(duplicate.id);
-            notify.success("Tickets merged", {
-                description: `#${duplicate.ticket_code} was merged into this ticket.`,
+            notify.success(text.merged, {
+                description: formatText(text.mergedDescription, { code: duplicate.ticket_code ?? "" }),
             });
             handleClose();
         } catch (error: any) {
-            notify.error("Error", { description: error.message || "Failed to merge ticket" });
+            notify.error(t.tickets.toasts.error, { description: error.message || text.failed });
         }
     };
 
@@ -41,12 +45,10 @@ export function MergeTicketModal({ isOpen, onClose, ticket }: MergeTicketModalPr
             <DialogContent>
                 <DialogHeader className="p-0 m-0">
                     <DialogTitle className="text-[#5479EE] p-0 m-0" style={{ fontSize: "22px", fontWeight: "bold", padding: 0, margin: 0 }}>
-                        Merge Duplicate Ticket
+                        {text.title}
                     </DialogTitle>
                     <p className="text-sm text-gray-500 mt-1">
-                        The selected ticket&apos;s comments, attachments, and SLA targets will be moved onto
-                        this ticket (#{ticket.ticket_code}). The duplicate will be closed and linked here -
-                        it is not deleted.
+                        {formatText(text.description, { code: ticket.ticket_code ?? "" })}
                     </p>
                 </DialogHeader>
 
@@ -60,14 +62,14 @@ export function MergeTicketModal({ isOpen, onClose, ticket }: MergeTicketModalPr
 
                 <div className="flex justify-end gap-2">
                     <AppButton variantStyle="outline" onClick={handleClose}>
-                        Cancel
+                        {text.cancel}
                     </AppButton>
                     <AppButton
                         variantStyle="primary"
                         onClick={handleMerge}
                         disabled={!duplicate || mergeMutation.isPending}
                     >
-                        {mergeMutation.isPending ? "Merging..." : "Merge"}
+                        {mergeMutation.isPending ? text.merging : text.merge}
                     </AppButton>
                 </div>
             </DialogContent>

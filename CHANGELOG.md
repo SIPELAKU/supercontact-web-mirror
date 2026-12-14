@@ -9,6 +9,59 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.179.0] - 2026-12-14
+
+### Detail Versi 1.179.0
+
+#### ✨ Halaman Detail Tiket dalam Bahasa Indonesia dan Inggris (M4b)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M4b, lanjutan M4a (1.178.0) di branch yang sama. Halaman detail tiket (`/support/tickets/[id]`) masih bahasa Inggris di mode Indonesia.
+  - **Perubahan:**
+    - **Kepala halaman:** breadcrumb, tombol kembali, pemberitahuan "sudah digabungkan ke tiket lain", tombol Review QA / Tautkan / Gabungkan / Ubah / Hapus, pilihan "Terapkan Makro...", "… juga sedang melihat", konfirmasi hapus.
+    - **Tab:** Ringkasan, Aktivitas, Percakapan.
+    - **Ringkasan:** kartu Deskripsi, Pelanggan, Agen, Dibuat Oleh, Terakhir Diperbarui (format tanggal ikut bahasa), Field Tambahan, Lampiran (unggah, batas ukuran, hapus), Pengikut & CC, Percakapan Samping, Tiket Terkait (jenis hubungan: Terkait dengan, Duplikat dari, Menghambat, …).
+    - **Aktivitas:** tombol "Balas lewat WhatsApp/Email/…" / "Balasan Publik", "Catatan Internal", keterangan kanal, placeholder, Tanda tangan, "Draf tersimpan", Kirim, daftar komentar (waktu "3 jam yang lalu", Catatan internal, Gagal terkirim, Ubah/Hapus komentar).
+    - **Percakapan:** pesan "tidak dibuat dari percakapan" dan gagal memuat.
+    - **Modal Tautkan Tiket Terkait** dan **Gabungkan Tiket Duplikat**, termasuk pencarian tiket dan notifikasinya.
+    - Semua notifikasi berhasil/gagal di halaman ini.
+  - **Belum termasuk:** dialog Review QA (M4d), pencarian Basis Pengetahuan (M4e) dan Copilot (M4c) di kotak balasan; isi pesan di tab Percakapan memakai komponen Omnichannel (nanti).
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):** hanya bentuk jamak: "Attachment(s) uploaded" menjadi "Attachment uploaded" / "Attachments uploaded", dan tombol "Upload 2 file(s)" menjadi "Upload 2 files". Teks Inggris lainnya tidak berubah.
+  - **Technical Notes:**
+    - Grup `ticketDetail` di `lib/constants/i18n/en.ts` dan `id.ts`; kunci `links.types`, `thread.channels`, `thread.sentChannels` adalah nilai API
+    - `lib/types/Ticket.ts`: `TICKET_LINK_TYPE_LABELS` dan `TICKET_LINK_TYPE_OPTIONS` diganti `TICKET_LINK_TYPES` (urutan pilihan); labelnya pindah ke kamus
+    - `TicketCommentThread`: rantai ternary kanal diganti peta kamus (kanal yang tidak dikenal tetap "Public Reply" dan keterangan "email", seperti sebelumnya)
+  - **Rilis:** aman, dengan perubahan kecil teks bahasa Inggris di atas.
+
+- **🧪 Testing:** tes lama tetap lulus tanpa diubah; seluruhnya 1331 dari 1333 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa masalah. Tes manual belum.
+
+---
+
+## [1.178.0] - 2026-12-14
+
+### Detail Versi 1.178.0
+
+#### ✨ Daftar dan Form Tiket dalam Bahasa Indonesia dan Inggris (M4a)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M4a, awal modul Support (M4). Halaman Tickets masih bahasa Inggris di mode Indonesia, sementara sebagian filter, pencarian dan notifikasinya justru berbahasa Indonesia di mode Inggris.
+  - **Perubahan:**
+    - **Daftar Tickets (`/support/tickets`):** judul dan breadcrumb, tombol Tambah Tiket / Cetak PDF, kolom, "Belum ditugaskan", waktu Diperbarui ("3 jam yang lalu"), aksi baris Ubah/Hapus, tampilan kosong, pencarian, filter (Status, Prioritas, Tipe, Agen, "Semua agen"), bar aksi massal (Tugaskan, Ubah status, Hapus (n)), konfirmasi hapus, semua notifikasi, judul dan kolom hasil Cetak PDF.
+    - **Chip tiket:** status (Terbuka, Menunggu, Ditahan, Dikerjakan, Terselesaikan, Ditutup), prioritas (Mendesak, Tinggi, Sedang, Rendah), tipe (Pertanyaan, Insiden, Masalah, Tugas). Chip yang sama dipakai di halaman detail tiket, jadi di sana ikut berubah.
+    - **Chip SLA:** "Respons Pertama: sisa 2 j 5 mnt", "Penyelesaian: Terlambat 1 hr 3 j", "SLA Terpenuhi", "Lewat batas".
+    - **Form Tambah/Ubah Tiket:** judul, keterangan, label, placeholder, pesan wajib diisi, pilihan status/prioritas/tipe, kategori, tag, formulir, "Field yang disarankan", tombol, konfirmasi buang data, notifikasi.
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris, keputusan B):** di daftar Tickets, placeholder pencarian "Cari ID, subjek, atau pelanggan" menjadi "Search ID, subject or customer", nama filter "Prioritas/Tipe/Agen/Semua agen" menjadi "Priority/Type/Agent/All agents", nama baris "tiket" menjadi "tickets", dan notifikasi gagal massal ("Gagal menghapus tiket", dll.) menjadi bahasa Inggris. Notifikasi berhasil massal kini tanpa "(s)": "1 ticket deleted successfully" / "3 tickets deleted successfully".
+  - **Technical Notes:**
+    - Grup `tickets` di `lib/constants/i18n/en.ts` dan `id.ts`; kunci `statuses`, `priorities`, `types` adalah nilai API (filter dan data ke API tetap memakai nilai itu)
+    - Helper baru `valueLabel(labels, value)` di `lib/utils/language.ts`: label nilai API, kembali ke nilai aslinya kalau belum ada di kamus
+    - `lib/hooks/useCountdown.ts`: parameter `text` (default bahasa Inggris, hasil sama seperti sebelumnya); `formatDuration` diekspor dengan parameter satuan
+    - `TicketTable`: dependensi `agentOptions` yang tidak perlu di `useMemo` kolom dihapus (peringatan lint lama hilang); `TicketStatusBadge`: variabel `variant` yang tidak dipakai dihapus
+  - **Rilis:** aman, dengan perubahan kecil teks bahasa Inggris di atas.
+
+- **🧪 Testing:** tes lama tetap lulus tanpa diubah; tes baru `valueLabel` dan `formatDuration` (satuan Inggris dan Indonesia); seluruhnya 1331 dari 1333 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa masalah. Tes manual belum.
+
+---
+
 ## [1.177.0] - 2026-12-11
 
 ### Detail Versi 1.177.0

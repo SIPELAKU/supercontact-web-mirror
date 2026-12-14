@@ -5,6 +5,7 @@ import { AppAutocomplete } from "@/components/ui/app-autocomplete";
 import { useAuth } from "@/lib/context/AuthContext";
 import { fetchTickets } from "@/lib/api/tickets";
 import { Ticket } from "@/lib/types/Ticket";
+import { useT } from "@/lib/hooks/useT";
 
 interface TicketPickerAutocompleteProps {
     excludeTicketId?: string;
@@ -14,6 +15,7 @@ interface TicketPickerAutocompleteProps {
 
 export function TicketPickerAutocomplete({ excludeTicketId, value, onChange }: TicketPickerAutocompleteProps) {
     const { getToken } = useAuth();
+    const { t } = useT();
     const [options, setOptions] = useState<Ticket[]>([]);
     const [loading, setLoading] = useState(false);
 
@@ -46,7 +48,7 @@ export function TicketPickerAutocomplete({ excludeTicketId, value, onChange }: T
             onInputChange={handleInputChange}
             getOptionLabel={(option: any) => (option ? `#${option.ticket_code} - ${option.subject}` : "")}
             isOptionEqualToValue={(option: any, val: any) => option.id === val.id}
-            placeholder="Search by ticket code or subject..."
+            placeholder={t.ticketDetail.pickerPlaceholder}
         />
     );
 }

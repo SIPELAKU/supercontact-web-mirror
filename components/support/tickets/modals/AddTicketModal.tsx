@@ -5,6 +5,7 @@ import { notify } from "@/lib/notifications";
 import { Divider } from "@mui/material";
 import { useState } from "react";
 import { ConfirmationPopup } from "@/components/ui/confirmation-popup";
+import { useT } from "@/lib/hooks/useT";
 
 interface AddTicketModalProps {
     isOpen: boolean;
@@ -13,14 +14,16 @@ interface AddTicketModalProps {
 
 export function AddTicketModal({ isOpen, onClose }: AddTicketModalProps) {
     const createMutation = useCreateTicket();
+    const { t } = useT();
+    const text = t.tickets;
 
     const handleSubmit = async (data: any) => {
         try {
             await createMutation.mutateAsync(data);
-            notify.success("Success", { description: "Ticket created successfully!" });
+            notify.success(text.toasts.success, { description: text.toasts.created });
             onClose();
         } catch (error: any) {
-            notify.error("Error", { description: error.message || "Failed to create ticket" });
+            notify.error(text.toasts.error, { description: error.message || text.toasts.createFailed });
         }
     };
 
@@ -35,8 +38,8 @@ export function AddTicketModal({ isOpen, onClose }: AddTicketModalProps) {
             <Dialog open={isOpen} onOpenChange={() => setShowCloseConfirmation(true)} maxWidth="sm">
                 <DialogContent>
                     <DialogHeader className="p-0 m-0">
-                        <DialogTitle className="text-[#5479EE] p-0 m-0" style={{ fontSize: '22px', fontWeight: 'bold', padding: 0, margin: 0 }}>Add Ticket</DialogTitle>
-                        <p className="text-sm text-black-500 mt-1 mb-2">Fill in the details below to create a new support ticket</p>
+                        <DialogTitle className="text-[#5479EE] p-0 m-0" style={{ fontSize: '22px', fontWeight: 'bold', padding: 0, margin: 0 }}>{text.modal.addTitle}</DialogTitle>
+                        <p className="text-sm text-black-500 mt-1 mb-2">{text.modal.addDescription}</p>
                     </DialogHeader>
                     <Divider />
                     <div className="mt-6">
@@ -57,10 +60,10 @@ export function AddTicketModal({ isOpen, onClose }: AddTicketModalProps) {
                     setShowCloseConfirmation(false);
                     handleClose();
                 }}
-                title="Are you sure?"
-                description="This will discard your current record."
-                confirmText="Discard record"
-                cancelText="Cancel"
+                title={text.modal.discardTitle}
+                description={text.modal.discardDescription}
+                confirmText={text.modal.discardConfirm}
+                cancelText={text.modal.cancel}
                 variant="discard"
             />
         </>

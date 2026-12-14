@@ -3,6 +3,7 @@
 import { Badge } from "@/components/ui/badge";
 import { TicketSlaSummary } from "@/lib/types/Ticket";
 import { useCountdown } from "@/lib/hooks/useCountdown";
+import { useT } from "@/lib/hooks/useT";
 
 interface TicketSlaBadgeProps {
     sla?: TicketSlaSummary | null;
@@ -11,23 +12,25 @@ interface TicketSlaBadgeProps {
 const APPROACHING_THRESHOLD_MS = 30 * 60 * 1000;
 
 export function TicketSlaBadge({ sla }: TicketSlaBadgeProps) {
+    const { t } = useT();
+    const text = t.tickets.sla;
     const activeTarget = !sla
         ? null
         : !sla.first_response_met_at
             ? {
-                label: "First Response",
+                label: text.firstResponse,
                 dueAt: sla.first_response_due_at,
                 breached: sla.first_response_breached,
             }
             : !sla.resolution_met_at
                 ? {
-                    label: "Resolution",
+                    label: text.resolution,
                     dueAt: sla.resolution_due_at,
                     breached: sla.resolution_breached,
                 }
                 : null;
 
-    const countdown = useCountdown(activeTarget?.dueAt);
+    const countdown = useCountdown(activeTarget?.dueAt, text);
 
     if (!sla || !sla.policy_id) return null;
 
@@ -37,7 +40,7 @@ export function TicketSlaBadge({ sla }: TicketSlaBadgeProps) {
                 className="rounded-full px-3 py-1 font-medium bg-green-100 text-green-700 hover:bg-green-200 border-none"
                 variant="secondary"
             >
-                SLA Met
+                {text.met}
             </Badge>
         );
     }
@@ -56,7 +59,7 @@ export function TicketSlaBadge({ sla }: TicketSlaBadgeProps) {
 
     return (
         <Badge className={`rounded-full px-3 py-1 font-medium ${className}`} variant="secondary">
-            {activeTarget.label}: {isBreached ? "Breached" : countdown?.label || "-"}
+            {activeTarget.label}: {isBreached ? text.breached : countdown?.label || "-"}
         </Badge>
     );
 }

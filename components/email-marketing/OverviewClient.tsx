@@ -27,6 +27,9 @@ import { useEmailMarketingOverview } from "@/lib/hooks/useEmailMarketingOverview
 import { useCampaigns } from "@/lib/hooks/useCampaigns";
 import { campaignStatusChipColor } from "@/lib/constants/campaign-status";
 import { Chip } from "@mui/material";
+import { useT } from "@/lib/hooks/useT";
+import { dateLocale, formatText, pluralText } from "@/lib/utils/language";
+import { dateFnsLocale } from "@/lib/utils/dateFnsLocale";
 
 function StatCard({
   label,
@@ -112,6 +115,9 @@ function StatCard({
 
 export default function OverviewClient() {
   const router = useRouter();
+  const { t, language, nav } = useT();
+  const text = t.emailOverview;
+  const locale = dateLocale(language);
   const { data, isLoading, isError, refetch } = useEmailMarketingOverview();
   const overview = data?.data;
 
@@ -128,21 +134,23 @@ export default function OverviewClient() {
   const recent = recentData?.data?.campaigns || [];
 
   const rate = (value: number | null | undefined) =>
-    value === null || value === undefined ? "—" : `${value.toFixed(1)}%`;
+    value === null || value === undefined
+      ? "—"
+      : `${value.toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
 
   return (
     <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 space-y-6">
       <PageHeader
-        title="Email Marketing"
-        description="Subscribers, mailing lists and campaigns at a glance."
-        breadcrumbs={[{ label: "Email Marketing" }]}
+        title={nav("Email Marketing")}
+        description={text.description}
+        breadcrumbs={[{ label: nav("Email Marketing") }]}
         actions={
           <AppButton
             variantStyle="primary"
             startIcon={<Plus size={16} />}
             onClick={() => router.push("/email-marketing/campaigns/new")}
           >
-            Add Campaign
+            {text.addCampaign}
           </AppButton>
         }
       />
@@ -150,9 +158,9 @@ export default function OverviewClient() {
       {isError ? (
         <EmptyState
           icon={Mail}
-          title="We could not load the overview"
-          description="The summary figures failed to load. Your lists and campaigns are still available."
-          action={{ label: "Try again", onClick: () => refetch() }}
+          title={text.loadFailedTitle}
+          description={text.loadFailedDescription}
+          action={{ label: text.tryAgain, onClick: () => refetch() }}
         />
       ) : (
         <Box
@@ -167,35 +175,38 @@ export default function OverviewClient() {
           }}
         >
           <StatCard
-            label="Subscribers"
-            value={(overview?.total_subscribers ?? 0).toLocaleString()}
+            label={text.stats.subscribers}
+            value={(overview?.total_subscribers ?? 0).toLocaleString(locale)}
             icon={Users}
             href="/email-marketing/subscribers"
             isLoading={isLoading}
           />
           <StatCard
-            label="Mailing lists"
-            value={(overview?.total_mailing_lists ?? 0).toLocaleString()}
+            label={text.stats.mailingLists}
+            value={(overview?.total_mailing_lists ?? 0).toLocaleString(locale)}
             icon={ListChecks}
             href="/email-marketing/mailing-lists"
             isLoading={isLoading}
           />
           <StatCard
-            label="Sent in last 30 days"
-            value={(overview?.campaigns_sent_last_30_days ?? 0).toLocaleString()}
-            hint={`${(overview?.total_campaigns ?? 0).toLocaleString()} campaigns in total`}
+            label={text.stats.sent30}
+            value={(overview?.campaigns_sent_last_30_days ?? 0).toLocaleString(locale)}
+            hint={pluralText(text.stats.totalCampaigns, overview?.total_campaigns ?? 0, locale)}
             icon={Send}
             href="/email-marketing/campaigns"
             isLoading={isLoading}
           />
           <StatCard
-            label="Open rate · last 30 days"
+            label={text.stats.openRate30}
             value={rate(overview?.open_rate_last_30_days)}
             hint={
               overview?.open_rate_all_time !== null &&
               overview?.open_rate_all_time !== undefined
-                ? `All time: ${rate(overview.open_rate_all_time)} of ${overview.delivered_all_time.toLocaleString()} delivered`
-                : "No delivery data yet"
+                ? formatText(text.stats.allTime, {
+                    rate: rate(overview.open_rate_all_time),
+                    count: overview.delivered_all_time.toLocaleString(locale),
+                  })
+                : text.stats.noDelivery
             }
             icon={MailOpen}
             isLoading={isLoading}
@@ -216,14 +227,14 @@ export default function OverviewClient() {
           }}
         >
           <Typography component="h2" variant="subtitle1" sx={{ fontWeight: 600 }}>
-            Latest campaigns
+            {text.latest}
           </Typography>
           <AppButton
             variantStyle="text"
             endIcon={<ArrowRight size={16} />}
             onClick={() => router.push("/email-marketing/campaigns")}
           >
-            View all
+            {text.viewAll}
           </AppButton>
         </Box>
 
@@ -237,10 +248,10 @@ export default function OverviewClient() {
           <Box sx={{ p: 2 }}>
             <EmptyState
               icon={Mail}
-              title="No campaigns yet"
-              description="Write your first campaign and send it to a mailing list."
+              title={text.emptyTitle}
+              description={text.emptyDescription}
               action={{
-                label: "Add Campaign",
+                label: text.addCampaign,
                 onClick: () => router.push("/email-marketing/campaigns/new"),
                 icon: <Plus size={16} />,
               }}
@@ -269,10 +280,14 @@ export default function OverviewClient() {
                   </Typography>
                   <Typography variant="caption" sx={{ color: "text.secondary" }}>
                     {campaign.sent_at
-                      ? `Sent ${format(new Date(campaign.sent_at), "dd MMM yyyy, HH:mm")}`
-                      : "Not sent yet"}
+                      ? formatText(text.sentAt, {
+                          date: format(new Date(campaign.sent_at), "dd MMM yyyy, HH:mm", {
+                            locale: dateFnsLocale(language),
+                          }),
+                        })
+                      : text.notSent}
                     {" · "}
-                    {(campaign.total_target ?? 0).toLocaleString()} recipients
+                    {pluralText(text.recipients, campaign.total_target ?? 0, locale)}
                   </Typography>
                 </Box>
                 <Chip

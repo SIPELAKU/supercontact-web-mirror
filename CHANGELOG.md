@@ -9,6 +9,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.189.0] - 2026-12-14
+
+### Detail Versi 1.189.0
+
+#### ✨ Email Marketing › Ringkasan dan Subscriber dalam Bahasa Indonesia dan Inggris (M6a)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M6a, awal modul Email Marketing (M6 dipecah: M6a Ringkasan + Subscriber, M6b Mailing List, M6c daftar dan statistik Kampanye, M6d penyusun Kampanye). Dikerjakan di branch yang sama dengan M5 (`feat/language-wa-marketing`). Halaman Email Marketing masih bahasa Inggris di mode Indonesia.
+  - **Perubahan:**
+    - **Ringkasan (`/email-marketing`):** judul, keterangan, breadcrumb, tombol Tambah Kampanye, 4 kartu angka (label, keterangan "Total N kampanye", "Sepanjang waktu: X dari N terkirim", "Belum ada data pengiriman"), angka dan persen ikut format bahasa, daftar Kampanye terbaru ("Dikirim <tanggal>", "Belum dikirim", "N penerima", tanggal ikut bahasa), tampilan kosong dan pesan gagal muat.
+    - **Subscriber (`/email-marketing/subscribers`):** judul, keterangan, breadcrumb, tombol Riwayat / Impor / Tambah Subscriber, menu ⋮ (Hapus semua subscriber), kolom tabel, pencarian, tampilan kosong, aksi baris dan aksi massal (Simpan Sebagai, Duplikat, Hapus), konfirmasi hapus dan hapus semua, semua notifikasi.
+    - **Modal Tambah / Ubah Subscriber** (juga dibuka dari halaman Mailing List): judul, pilihan Manual / Impor dari Kontak, label, placeholder, pesan wajib isi (ikut bahasa walau bahasa diganti saat pesan tampil), Kolom Kustom, tombol, konfirmasi buang data, notifikasi.
+    - **Popup pratinjau subscriber** (dari halaman Mailing List): label, tanggal ikut bahasa, chip Berlangganan / Tidak Berlangganan, Info Tambahan.
+  - **Belum termasuk:** data subscriber, nama kolom kustom, nama mailing list, subjek kampanye, pesan error dari server (data); status kampanye di daftar Kampanye terbaru adalah nilai dari API yang di kode lama tampil apa adanya, jadi tetap; nama berkas ekspor tetap "Subscribers".
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):**
+    - Pencarian Subscriber "Cari email, nama, atau perusahaan" menjadi "Search email, name or company".
+    - "subscriber(s)" di notifikasi hapus / duplikat / impor dan konfirmasi hapus menjadi bentuk tunggal atau jamak sesuai jumlah ("1 subscriber deleted successfully.", "2 subscribers deleted successfully.").
+    - Ringkasan: "1 campaigns in total" menjadi "1 campaign in total", "1 recipients" menjadi "1 recipient".
+  - **Technical Notes:**
+    - Grup `emailOverview` dan `emailSubscribers` (form, preview) di `lib/constants/i18n/en.ts` dan `id.ts`
+    - Modal Tambah / Ubah Subscriber menyimpan pesan wajib isi sebagai kunci (`{ key }`), bukan kalimat; pesan server tetap teks apa adanya
+  - **Rilis:** aman, dengan perubahan teks bahasa Inggris di atas.
+
+- **🧪 Testing:** tidak ada tes baru (tidak ada logika baru di luar komponen); seluruhnya 1339 dari 1341 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih. Lint: 1 error dan 1 warning lama di baris yang tidak diubah (`useState` sesudah early return di `EditSubscriberModal`, dependensi useEffect di `AddSubscriberModal`). Tes manual belum.
+
+---
+
 ## [1.188.0] - 2026-12-14
 
 ### Detail Versi 1.188.0

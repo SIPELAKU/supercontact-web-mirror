@@ -3,6 +3,8 @@ import { Subscriber } from "@/lib/types/email-marketing";
 import { Dialog, DialogContent, DialogTitle, IconButton, Typography, Chip, Divider } from "@mui/material";
 import { X, Mail, Phone, Building2, MapPin, Briefcase, Calendar, UserRound } from "lucide-react";
 import { format } from "date-fns";
+import { useT } from "@/lib/hooks/useT";
+import { dateFnsLocale } from "@/lib/utils/dateFnsLocale";
 
 interface SubscriberPreviewPopupProps {
     subscriber: Subscriber | null;
@@ -10,12 +12,12 @@ interface SubscriberPreviewPopupProps {
 }
 
 export const SubscriberPreviewPopup = ({ subscriber, onClose }: SubscriberPreviewPopupProps) => {
-    // House format: dd MMM yyyy, and English like the rest of the
-    // authenticated app — this was the one place still rendering an
-    // Indonesian ("id-ID") date.
+    const { t, language } = useT();
+    const text = t.emailSubscribers.preview;
+    // House format: dd MMM yyyy, with month names in the app language.
     const formatDate = (dateStr: string) => {
         try {
-            return format(new Date(dateStr), "dd MMM yyyy");
+            return format(new Date(dateStr), "dd MMM yyyy", { locale: dateFnsLocale(language) });
         } catch {
             return "-";
         }
@@ -60,7 +62,7 @@ export const SubscriberPreviewPopup = ({ subscriber, onClose }: SubscriberPrevie
                                 component={Link}
                                 href={`/contact/detail/${subscriber.id}?tab=email`}
                                 size="small"
-                                title="View full contact profile"
+                                title={text.openProfile}
                             >
                                 <UserRound size={18} />
                             </IconButton>
@@ -81,7 +83,7 @@ export const SubscriberPreviewPopup = ({ subscriber, onClose }: SubscriberPrevie
                                         <Mail size={16} className="text-blue-600" />
                                     </div>
                                     <div>
-                                        <p className="text-xs text-gray-500">Email</p>
+                                        <p className="text-xs text-gray-500">{text.email}</p>
                                         <p className="text-sm font-medium text-gray-900">{subscriber.email}</p>
                                     </div>
                                 </div>
@@ -93,7 +95,7 @@ export const SubscriberPreviewPopup = ({ subscriber, onClose }: SubscriberPrevie
                                         <Phone size={16} className="text-green-600" />
                                     </div>
                                     <div>
-                                        <p className="text-xs text-gray-500">Phone</p>
+                                        <p className="text-xs text-gray-500">{text.phone}</p>
                                         <p className="text-sm font-medium text-gray-900">{subscriber.phone_number}</p>
                                     </div>
                                 </div>
@@ -105,7 +107,7 @@ export const SubscriberPreviewPopup = ({ subscriber, onClose }: SubscriberPrevie
                                         <Building2 size={16} className="text-purple-600" />
                                     </div>
                                     <div>
-                                        <p className="text-xs text-gray-500">Company</p>
+                                        <p className="text-xs text-gray-500">{text.company}</p>
                                         <p className="text-sm font-medium text-gray-900">{subscriber.company}</p>
                                     </div>
                                 </div>
@@ -117,7 +119,7 @@ export const SubscriberPreviewPopup = ({ subscriber, onClose }: SubscriberPrevie
                                         <Briefcase size={16} className="text-orange-600" />
                                     </div>
                                     <div>
-                                        <p className="text-xs text-gray-500">Position</p>
+                                        <p className="text-xs text-gray-500">{text.position}</p>
                                         <p className="text-sm font-medium text-gray-900">{subscriber.position}</p>
                                     </div>
                                 </div>
@@ -129,7 +131,7 @@ export const SubscriberPreviewPopup = ({ subscriber, onClose }: SubscriberPrevie
                                         <MapPin size={16} className="text-rose-600" />
                                     </div>
                                     <div>
-                                        <p className="text-xs text-gray-500">Address</p>
+                                        <p className="text-xs text-gray-500">{text.address}</p>
                                         <p className="text-sm font-medium text-gray-900">{subscriber.address}</p>
                                     </div>
                                 </div>
@@ -141,7 +143,7 @@ export const SubscriberPreviewPopup = ({ subscriber, onClose }: SubscriberPrevie
                                         <Calendar size={16} className="text-gray-600" />
                                     </div>
                                     <div>
-                                        <p className="text-xs text-gray-500">Created</p>
+                                        <p className="text-xs text-gray-500">{text.created}</p>
                                         <p className="text-sm font-medium text-gray-900">{formatDate(subscriber.created_at)}</p>
                                     </div>
                                 </div>
@@ -151,7 +153,7 @@ export const SubscriberPreviewPopup = ({ subscriber, onClose }: SubscriberPrevie
                         {/* Subscription Status */}
                         <div className="mt-4 flex items-center gap-2">
                             <Chip
-                                label={subscriber.is_subscribed ? "Subscribed" : "Not Subscribed"}
+                                label={subscriber.is_subscribed ? text.subscribed : text.notSubscribed}
                                 size="small"
                                 color={subscriber.is_subscribed ? "success" : "default"}
                                 sx={{ fontWeight: 600, fontSize: '0.75rem' }}
@@ -163,7 +165,7 @@ export const SubscriberPreviewPopup = ({ subscriber, onClose }: SubscriberPrevie
                             <>
                                 <Divider sx={{ my: 2.5 }} />
                                 <Typography variant="subtitle2" fontWeight={600} gutterBottom>
-                                    Additional Info
+                                    {text.additionalInfo}
                                 </Typography>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                     {Object.entries(subscriber.custom_fields).map(([key, value]) => (

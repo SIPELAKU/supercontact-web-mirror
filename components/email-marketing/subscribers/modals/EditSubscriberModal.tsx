@@ -22,6 +22,12 @@ import {
 } from '@mui/material';
 import { Plus, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useT } from '@/lib/hooks/useT';
+import { formatText } from '@/lib/utils/language';
+
+// A check of our own is kept as its key, so its sentence follows the language;
+// a server message is shown as it came.
+type ValidationKey = 'emailRequired' | 'nameRequired';
 
 interface EditSubscriberModalProps {
   open: boolean;
@@ -40,7 +46,9 @@ const EditSubscriberModal = ({ open, onClose, onSuccess, subscriberData }: EditS
   const [address, setAddress] = useState('');
   const [customFields, setCustomFields] = useState<Record<string, string>>({});
   const [newFieldKey, setNewFieldKey] = useState('');
-  const [error, setError] = useState('');
+  const [error, setError] = useState<string | { key: ValidationKey }>('');
+  const { t } = useT();
+  const text = t.emailSubscribers.form;
 
   useEffect(() => {
     if (open && subscriberData) {
@@ -74,11 +82,11 @@ const EditSubscriberModal = ({ open, onClose, onSuccess, subscriberData }: EditS
 
     // Validate required fields
     if (!email.trim()) {
-      setError("Email is required.");
+      setError({ key: 'emailRequired' });
       return;
     }
     if (!name.trim()) {
-      setError("Name is required.");
+      setError({ key: 'nameRequired' });
       return;
     }
 
@@ -97,11 +105,11 @@ const EditSubscriberModal = ({ open, onClose, onSuccess, subscriberData }: EditS
         }
       });
 
-      notify.success('Subscriber updated successfully.');
+      notify.success(text.toasts.updated);
       onSuccess();
       handleClose();
     } catch (err: any) {
-      const errorMessage = err.message || 'Failed to update subscriber.';
+      const errorMessage = err.message || text.toasts.updateFailed;
       setError(errorMessage);
       notify.error(errorMessage);
     }
@@ -110,9 +118,9 @@ const EditSubscriberModal = ({ open, onClose, onSuccess, subscriberData }: EditS
   if (open && !subscriberData) {
     return (
       <Dialog open={open} onClose={handleClose} maxWidth="sm" fullWidth>
-        <DialogTitle>Edit Subscriber</DialogTitle>
-        <DialogContent dividers><Alert severity="warning">Subscriber data not found.</Alert></DialogContent>
-        <DialogActions><Button onClick={handleClose}>Close</Button></DialogActions>
+        <DialogTitle>{text.editTitle}</DialogTitle>
+        <DialogContent dividers><Alert severity="warning">{text.notFound}</Alert></DialogContent>
+        <DialogActions><Button onClick={handleClose}>{text.close}</Button></DialogActions>
       </Dialog>
     );
   }
@@ -121,12 +129,16 @@ const EditSubscriberModal = ({ open, onClose, onSuccess, subscriberData }: EditS
 
   return (
     <Dialog open={open} onClose={() => setShowCloseConfirmation(true)} maxWidth="sm" fullWidth>
-      <DialogTitle>Edit Subscriber</DialogTitle>
+      <DialogTitle>{text.editTitle}</DialogTitle>
       <DialogContent dividers>
-        {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+        {error && (
+          <Alert severity="error" sx={{ mb: 2 }}>
+            {typeof error === 'string' ? error : text.validation[error.key]}
+          </Alert>
+        )}
         <Stack spacing={3} sx={{ mt: 1 }}>
           <Box>
-            <label>Email</label>
+            <label>{text.email}</label>
             <AppInput
               type="email"
               value={email}
@@ -136,11 +148,11 @@ const EditSubscriberModal = ({ open, onClose, onSuccess, subscriberData }: EditS
               disabled
               isBgWhite
               error={Boolean(error && !email.trim())}
-              helperText="Email cannot be changed"
+              helperText={text.emailLocked}
             />
           </Box>
           <Box>
-            <label>Name</label>
+            <label>{text.name}</label>
             <AppInput
               value={name}
               isBgWhite
@@ -148,11 +160,11 @@ const EditSubscriberModal = ({ open, onClose, onSuccess, subscriberData }: EditS
               fullWidth
               required
               error={Boolean(error && !name.trim())}
-              helperText={error && !name.trim() ? "Name is required" : ""}
+              helperText={error && !name.trim() ? text.helper.nameRequired : ""}
             />
           </Box>
           <Box>
-            <label>Phone Number</label>
+            <label>{text.phone}</label>
             <AppInput
               type="text"
               inputMode='numeric'
@@ -168,7 +180,7 @@ const EditSubscriberModal = ({ open, onClose, onSuccess, subscriberData }: EditS
             />
           </Box>
           <Box>
-            <label>Position</label>
+            <label>{text.position}</label>
             <AppInput
               value={position}
               isBgWhite
@@ -177,7 +189,7 @@ const EditSubscriberModal = ({ open, onClose, onSuccess, subscriberData }: EditS
             />
           </Box>
           <Box>
-            <label>Company</label>
+            <label>{text.company}</label>
             <AppInput
               value={company}
               isBgWhite
@@ -186,7 +198,7 @@ const EditSubscriberModal = ({ open, onClose, onSuccess, subscriberData }: EditS
             />
           </Box>
           <Box>
-            <label>Address</label>
+            <label>{text.address}</label>
             <AppTextarea
               value={address}
               isBgWhite
@@ -200,7 +212,7 @@ const EditSubscriberModal = ({ open, onClose, onSuccess, subscriberData }: EditS
           {/* Custom Fields */}
           {Object.keys(customFields).length > 0 && (
             <Box>
-              <label className="font-semibold text-gray-700">Custom Fields</label>
+              <label className="font-semibold text-gray-700">{text.customFields}</label>
               <Stack spacing={2} sx={{ mt: 1 }}>
                 {Object.entries(customFields).map(([key, value]) => (
                   <Box key={key} sx={{ display: 'flex', alignItems: 'flex-end', gap: 1 }}>
@@ -211,7 +223,7 @@ const EditSubscriberModal = ({ open, onClose, onSuccess, subscriberData }: EditS
                         isBgWhite
                         onChange={(e) => setCustomFields(prev => ({ ...prev, [key]: e.target.value }))}
                         fullWidth
-                        placeholder={`Enter ${key.replace(/_/g, ' ')}`}
+                        placeholder={formatText(text.customFieldPlaceholder, { field: key.replace(/_/g, ' ') })}
                       />
                     </Box>
                     <IconButton
@@ -234,13 +246,13 @@ const EditSubscriberModal = ({ open, onClose, onSuccess, subscriberData }: EditS
           {/* Add Custom Field */}
           <Box sx={{ display: 'flex', alignItems: 'flex-end', gap: 1 }}>
             <Box sx={{ flex: 1 }}>
-              <label className="text-sm text-gray-600">Add Custom Field</label>
+              <label className="text-sm text-gray-600">{text.addCustomField}</label>
               <AppInput
                 value={newFieldKey}
                 isBgWhite
                 onChange={(e) => setNewFieldKey(e.target.value)}
                 fullWidth
-                placeholder="Field name (e.g. occupation)"
+                placeholder={text.customFieldNamePlaceholder}
               />
             </Box>
             <AppButton
@@ -256,7 +268,7 @@ const EditSubscriberModal = ({ open, onClose, onSuccess, subscriberData }: EditS
               disabled={!newFieldKey.trim()}
               sx={{ minWidth: 'auto', px: 2 }}
             >
-              <Plus size={16} className="mr-1" /> Add
+              <Plus size={16} className="mr-1" /> {text.addField}
             </AppButton>
           </Box>
         </Stack>
@@ -279,10 +291,10 @@ const EditSubscriberModal = ({ open, onClose, onSuccess, subscriberData }: EditS
           color="gray"
           disabled={updateMutation.isPending}
         >
-          Cancel
+          {text.cancel}
         </AppButton>
         <AppButton onClick={handleSubmit} variantStyle="primary" color='primary' disabled={updateMutation.isPending}>
-          {updateMutation.isPending ? <CircularProgress size={24} color="inherit" /> : 'Save Changes'}
+          {updateMutation.isPending ? <CircularProgress size={24} color="inherit" /> : text.saveChanges}
         </AppButton>
       </DialogActions>
 
@@ -293,10 +305,10 @@ const EditSubscriberModal = ({ open, onClose, onSuccess, subscriberData }: EditS
           setShowCloseConfirmation(false);
           handleClose();
         }}
-        title="Are you sure?"
-        description="This will discard your current record."
-        confirmText="Discard record"
-        cancelText="Cancel"
+        title={text.discard.title}
+        description={text.discard.description}
+        confirmText={text.discard.confirm}
+        cancelText={text.discard.cancel}
         variant="discard"
       />
     </Dialog>

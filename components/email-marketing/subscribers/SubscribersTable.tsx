@@ -11,6 +11,8 @@ import { SuperTable } from '@/components/ui/super-table';
 import type { MRT_ColumnDef } from '@/components/ui/super-table/types';
 import { AppButton } from '@/components/ui/app-button';
 import { Subscriber } from '@/lib/types/email-marketing';
+import { useT } from '@/lib/hooks/useT';
+import { formatText } from '@/lib/utils/language';
 
 interface SubscribersTableProps {
   subscribers: Subscriber[];
@@ -47,6 +49,8 @@ const SubscribersTable = ({
   isDuplicating,
   onSuccess,
 }: SubscribersTableProps) => {
+  const { t } = useT();
+  const text = t.emailSubscribers;
   const [isSaveAsModalOpen, setIsSaveAsModalOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [clearSelectionFn, setClearSelectionFn] = useState<(() => void) | null>(null);
@@ -61,7 +65,7 @@ const SubscribersTable = ({
     () => [
       {
         accessorKey: 'email',
-        header: 'Email',
+        header: text.columns.email,
         size: 280,
         Cell: ({ cell }) => (
           <span className="font-medium text-gray-900">{cell.getValue<string>()}</span>
@@ -69,31 +73,31 @@ const SubscribersTable = ({
       },
       {
         accessorKey: 'name',
-        header: 'Name',
+        header: text.columns.name,
         size: 220,
         Cell: ({ cell }) => cell.getValue<string>() || '-',
       },
       {
         accessorKey: 'company',
-        header: 'Company',
+        header: text.columns.company,
         size: 220,
         Cell: ({ cell }) => cell.getValue<string>() || '-',
       },
       {
         accessorKey: 'position',
-        header: 'Position',
+        header: text.columns.position,
         size: 180,
         Cell: ({ cell }) => cell.getValue<string>() || '-',
       },
     ],
-    []
+    [text]
   );
 
   return (
     <>
       <SuperTable<Subscriber>
-        entityLabel="subscriber"
-        searchPlaceholder="Cari email, nama, atau perusahaan"
+        entityLabel={text.entity}
+        searchPlaceholder={text.searchPlaceholder}
         tableId="subscribers-table"
         urlKey=""
         exportFileName="Subscribers"
@@ -109,9 +113,9 @@ const SubscribersTable = ({
         renderEmptyState={() => (
           <EmptyState
             icon={MailPlus}
-            title="No subscribers found"
-            description="Add subscribers manually or import a list to start emailing."
-            action={{ label: "Add Subscriber", onClick: onAdd, icon: <Plus size={16} /> }}
+            title={text.emptyTitle}
+            description={text.emptyDescription}
+            action={{ label: text.add, onClick: onAdd, icon: <Plus size={16} /> }}
           />
         )}
         manualPagination={true}
@@ -157,7 +161,7 @@ const SubscribersTable = ({
                 setIsSaveAsModalOpen(true);
               }}
             >
-              Save As
+              {text.bulk.saveAs}
             </AppButton>
             <AppButton
               variantStyle="outline"
@@ -169,7 +173,7 @@ const SubscribersTable = ({
                 clearSelection();
               }}
             >
-              {isDuplicating ? "Duplicating…" : `Duplicate (${selectedRows.length})`}
+              {isDuplicating ? text.bulk.duplicating : formatText(text.bulk.duplicate, { count: selectedRows.length })}
             </AppButton>
             <AppButton
               variantStyle="danger"
@@ -181,20 +185,20 @@ const SubscribersTable = ({
                 clearSelection();
               }}
             >
-              {`Delete (${selectedRows.length})`}
+              {formatText(text.bulk.delete, { count: selectedRows.length })}
             </AppButton>
           </Stack>
         )}
         rowActions={[
           {
             id: 'edit',
-            label: 'Edit',
+            label: text.actions.edit,
             icon: <Pencil size={16} />,
             onClick: (row) => onEdit(row),
           },
           {
             id: 'duplicate',
-            label: 'Duplicate',
+            label: text.actions.duplicate,
             icon: <Copy size={16} />,
             hidden: () => !onDuplicate,
             onClick: (row) => onDuplicate?.([row.id]),
@@ -204,7 +208,7 @@ const SubscribersTable = ({
             // list is daily work here, and burying Delete behind two clicks
             // would be a real regression for the people who do it.
             id: 'delete',
-            label: 'Delete',
+            label: text.actions.delete,
             icon: <Trash2 size={16} />,
             placement: 'quick',
             destructive: true,

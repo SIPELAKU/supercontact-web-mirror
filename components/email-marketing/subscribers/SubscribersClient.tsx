@@ -26,9 +26,15 @@ import { fetchSubscribers } from '@/lib/api/email-marketing/subscribers';
 import { Subscriber } from '@/lib/types/email-marketing';
 import { ConfirmationPopup } from '@/components/ui/confirmation-popup';
 import { EXPORT_MAX_PAGES, EXPORT_PAGE_SIZE } from '@/lib/constants/export';
+import { useT } from '@/lib/hooks/useT';
+import { dateLocale, pluralText } from '@/lib/utils/language';
+import { richText } from '@/lib/utils/richText';
 
 export default function SubscribersClient() {
   const queryClient = useQueryClient();
+  const { t, language, nav } = useT();
+  const text = t.emailSubscribers;
+  const locale = dateLocale(language);
   useImportDataChanged('subscribers', () => queryClient.invalidateQueries({ queryKey: ['subscribers'] }));
 
   const [isAddModalOpen, setAddModalOpen] = useState(false);
@@ -112,10 +118,10 @@ export default function SubscribersClient() {
         await bulkDeleteMutation.mutateAsync(selectedToDelete);
       }
 
-      notify.success(`${selectedToDelete.length} subscriber(s) deleted successfully.`);
+      notify.success(pluralText(text.toasts.deleted, selectedToDelete.length, locale));
       refetch();
     } catch (err: any) {
-      const errorMessage = err.message || 'Failed to delete subscriber(s).';
+      const errorMessage = err.message || text.toasts.deleteFailed;
       notify.error(errorMessage);
     } finally {
       setConfirmOpen(false);
@@ -126,10 +132,10 @@ export default function SubscribersClient() {
   const handleConfirmDeleteAll = async () => {
     try {
       await deleteAllMutation.mutateAsync();
-      notify.success("All subscribers have been deleted successfully.");
+      notify.success(text.toasts.deletedAll);
       refetch();
     } catch (err: any) {
-      notify.error(err.message || "Failed to delete all subscribers.");
+      notify.error(err.message || text.toasts.deleteAllFailed);
     } finally {
       setConfirmAllOpen(false);
     }
@@ -141,10 +147,10 @@ export default function SubscribersClient() {
         target: 'subscriber',
         contact_ids: ids
       });
-      notify.success(`${ids.length} subscriber(s) duplicated successfully.`);
+      notify.success(pluralText(text.toasts.duplicated, ids.length, locale));
       refetch();
     } catch (err: any) {
-      notify.error(err.message || "Failed to duplicate subscriber(s).");
+      notify.error(err.message || text.toasts.duplicateFailed);
     }
   };
 
@@ -205,11 +211,11 @@ export default function SubscribersClient() {
   return (
     <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 space-y-6">
       <PageHeader
-        title="Subscribers"
-        description="Everyone who can receive an email campaign. Add them one at a time, or import a spreadsheet."
+        title={text.title}
+        description={text.description}
         breadcrumbs={[
-          { label: "Email Marketing", href: "/email-marketing" },
-          { label: "Subscribers" },
+          { label: nav("Email Marketing"), href: "/email-marketing" },
+          { label: nav("Subscribers") },
         ]}
         actions={
           <>
@@ -220,7 +226,7 @@ export default function SubscribersClient() {
               startIcon={<History size={16} />}
               className="whitespace-nowrap"
             >
-              History
+              {text.history}
             </AppButton>
             <AppButton
               variantStyle="outline"
@@ -228,7 +234,7 @@ export default function SubscribersClient() {
               startIcon={<Upload size={16} />}
               className="whitespace-nowrap"
             >
-              Import
+              {text.import}
             </AppButton>
             <AppButton
               variantStyle="primary"
@@ -236,10 +242,10 @@ export default function SubscribersClient() {
               startIcon={<Plus size={16} />}
               className="whitespace-nowrap"
             >
-              Add Subscriber
+              {text.add}
             </AppButton>
             <IconButton
-              aria-label="More actions"
+              aria-label={text.moreActions}
               aria-haspopup="true"
               onClick={(e) => setMoreAnchor(e.currentTarget)}
               size="small"
@@ -261,7 +267,7 @@ export default function SubscribersClient() {
                 <ListItemIcon sx={{ color: 'error.main', minWidth: 32 }}>
                   <Trash2 size={16} />
                 </ListItemIcon>
-                <ListItemText primary="Delete all subscribers" />
+                <ListItemText primary={text.deleteAll} />
               </MenuItem>
             </Menu>
           </>
@@ -307,10 +313,10 @@ export default function SubscribersClient() {
         isOpen={confirmOpen}
         onClose={() => setConfirmOpen(false)}
         onConfirm={handleConfirmDelete}
-        title="Confirm Deletion"
-        description={`Are you sure you want to delete ${selectedToDelete?.length} selected subscriber(s)? This action cannot be undone.`}
-        confirmText="Delete"
-        cancelText="Cancel"
+        title={text.deleteConfirm.title}
+        description={pluralText(text.deleteConfirm.description, selectedToDelete?.length ?? 0, locale)}
+        confirmText={text.deleteConfirm.confirm}
+        cancelText={text.deleteConfirm.cancel}
         variant="danger"
         isLoading={deleteMutation.isPending || bulkDeleteMutation.isPending}
       />
@@ -319,10 +325,13 @@ export default function SubscribersClient() {
         isOpen={confirmAllOpen}
         onClose={() => setConfirmAllOpen(false)}
         onConfirm={handleConfirmDeleteAll}
-        title="Delete All Data"
-        description={<><strong>WARNING:</strong> Are you sure you want to delete <strong>all subscribers</strong> in your account? This action is highly destructive and cannot be undone.</>}
-        confirmText="Delete All"
-        cancelText="Cancel"
+        title={text.deleteAllConfirm.title}
+        description={richText(text.deleteAllConfirm.description, {
+          warning: <strong>{text.deleteAllConfirm.warning}</strong>,
+          all: <strong>{text.deleteAllConfirm.all}</strong>,
+        })}
+        confirmText={text.deleteAllConfirm.confirm}
+        cancelText={text.deleteAllConfirm.cancel}
         variant="danger"
         isLoading={deleteAllMutation.isPending}
       />

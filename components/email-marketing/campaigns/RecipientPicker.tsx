@@ -22,9 +22,11 @@ import { AppButton } from "@/components/ui/app-button";
 import { AppInput } from "@/components/ui/app-input";
 import { useMailingLists } from "@/lib/hooks/useMailingLists";
 import { useSubscribers } from "@/lib/hooks/useSubscribers";
+import { useT } from "@/lib/hooks/useT";
 import { BRAND_PRIMARY } from "@/lib/theme";
 import RecipientSourceSelector from "./RecipientSourceSelector";
 import { themed } from "@/lib/constants/theme";
+import { dateLocale, formatText, pluralText } from "@/lib/utils/language";
 
 export type RecipientSource = "mailing_list" | "subscriber";
 
@@ -49,6 +51,9 @@ export function RecipientPicker({
   onSubscribersChange,
   error,
 }: RecipientPickerProps) {
+  const { t, language } = useT();
+  const text = t.emailComposer.picker;
+  const locale = dateLocale(language);
   const [mailingListSearch, setMailingListSearch] = useState("");
   const [subscriberSearch, setSubscriberSearch] = useState("");
   const [subscriberPage, setSubscriberPage] = useState(1);
@@ -105,10 +110,10 @@ export function RecipientPicker({
         }}
       >
         <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-          {source === "mailing_list" ? "Mailing lists" : "Subscribers"}
+          {source === "mailing_list" ? text.mailingLists : text.subscribers}
           {selectedCount > 0 && (
             <Typography component="span" variant="body2" sx={{ color: "text.secondary", ml: 1 }}>
-              {selectedCount} selected
+              {formatText(t.emailComposer.selected, { count: selectedCount.toLocaleString(locale) })}
             </Typography>
           )}
         </Typography>
@@ -128,8 +133,8 @@ export function RecipientPicker({
             }}
           >
             {(source === "mailing_list" ? allListsSelected : allSubscribersSelected)
-              ? "Deselect all"
-              : "Select all"}
+              ? text.deselectAll
+              : text.selectAll}
           </AppButton>
         )}
       </Box>
@@ -139,7 +144,7 @@ export function RecipientPicker({
           {mailingLists.length > 0 && (
             <AppInput
               fullWidth
-              placeholder="Search mailing lists…"
+              placeholder={text.searchLists}
               value={mailingListSearch}
               onChange={(e) => setMailingListSearch(e.target.value)}
               sx={{ mb: 2 }}
@@ -149,9 +154,9 @@ export function RecipientPicker({
           )}
 
           {mailingLists.length === 0 ? (
-            <EmptyBox text="No mailing lists yet. Create one first." />
+            <EmptyBox text={text.noLists} />
           ) : filteredMailingLists.length === 0 ? (
-            <EmptyBox text={`No mailing lists match "${mailingListSearch}".`} />
+            <EmptyBox text={formatText(text.noListMatch, { search: mailingListSearch })} />
           ) : (
             <Box sx={{ maxHeight: 320, overflowY: "auto", pr: 0.5 }}>
               <Grid container spacing={1.5}>
@@ -163,7 +168,7 @@ export function RecipientPicker({
                         toggle(selectedMailingLists, list.id, onMailingListsChange)
                       }
                       title={list.name}
-                      subtitle={`${list.subscriber_count.toLocaleString()} subscribers`}
+                      subtitle={pluralText(text.subscriberCount, list.subscriber_count, locale)}
                       icon={<Users className="w-3 h-3 text-gray-400" />}
                     />
                   </Grid>
@@ -176,7 +181,7 @@ export function RecipientPicker({
         <>
           <AppInput
             fullWidth
-            placeholder="Search subscribers by email or name…"
+            placeholder={text.searchSubscribers}
             value={subscriberSearch}
             onChange={(e) => {
               setSubscriberSearch(e.target.value);
@@ -194,8 +199,8 @@ export function RecipientPicker({
             <EmptyBox
               text={
                 subscriberSearch
-                  ? `No subscribers match "${subscriberSearch}".`
-                  : "No subscribers yet. Add some first."
+                  ? formatText(text.noSubscriberMatch, { search: subscriberSearch })
+                  : text.noSubscribers
               }
             />
           ) : (
@@ -233,7 +238,7 @@ export function RecipientPicker({
               {/* Selecting across pages is easy to lose track of, so say it out loud. */}
               {selectedSubscribers.length > 0 && totalSubscriberPages > 1 && (
                 <Typography variant="caption" sx={{ color: "text.secondary", mt: 1, display: "block" }}>
-                  {selectedSubscribers.length} subscriber(s) selected across all pages.
+                  {pluralText(text.selectedAcrossPages, selectedSubscribers.length, locale)}
                 </Typography>
               )}
             </>

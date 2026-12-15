@@ -5,11 +5,13 @@ import { useRouter } from "next/navigation";
 
 import CampaignComposer, { CampaignSubmitPayload } from "./CampaignComposer";
 import { useCreateCampaign } from "@/lib/hooks/useCampaigns";
+import { useT } from "@/lib/hooks/useT";
 import { notify } from "@/lib/notifications";
 
 export default function NewCampaignClient() {
   const router = useRouter();
   const createMutation = useCreateCampaign();
+  const text = useT().t.emailComposer.toasts;
   const [apiErrors, setApiErrors] = useState<any[] | null>(null);
 
   const handleSubmit = async (payload: CampaignSubmitPayload) => {
@@ -41,19 +43,19 @@ export default function NewCampaignClient() {
 
       notify.success(
         payload.action === "draft"
-          ? "Campaign saved as draft."
-          : "Campaign created and queued for sending."
+          ? text.draftSaved
+          : text.created
       );
       router.push("/email-marketing/campaigns");
     } catch (err: any) {
       if (err?.details && Array.isArray(err.details)) {
         setApiErrors(err.details);
-        notify.error("The server rejected this campaign.");
+        notify.error(text.rejected);
       } else {
         const message =
           typeof err?.message === "string"
             ? err.message.replace(/_/g, " ")
-            : "Failed to create campaign.";
+            : text.createFailed;
         notify.error(message);
       }
     }

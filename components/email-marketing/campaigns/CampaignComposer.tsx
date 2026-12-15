@@ -34,8 +34,11 @@ import { resolveListHref } from "@/components/ui/super-table";
 import EmailTabbedEditor, { EmailTabbedEditorRef } from "./EmailTabbedEditor";
 import RecipientPicker, { RecipientSource } from "./RecipientPicker";
 import { useMailServers } from "@/lib/hooks/useMailServers";
+import { useT } from "@/lib/hooks/useT";
 import { notify } from "@/lib/notifications";
 import { Campaign } from "@/lib/types/email-marketing";
+import { Dictionary } from "@/lib/constants/i18n/en";
+import { dateLocale, formatText } from "@/lib/utils/language";
 
 export interface CampaignDraft {
   subject: string;
@@ -62,8 +65,13 @@ interface CampaignComposerProps {
   onSubmit: (payload: CampaignSubmitPayload) => Promise<void>;
 }
 
+/** Which message a field shows, not its text: the text follows the language
+ *  when it is switched while the message is on screen. */
 type FieldErrors = Partial<
-  Record<"subject" | "mailServer" | "content" | "recipients", string>
+  Record<
+    "subject" | "mailServer" | "content" | "recipients",
+    keyof Dictionary["emailComposer"]["errors"]
+  >
 >;
 
 const DRAFT_STORAGE_KEY = "email-marketing:campaign-draft:new";
@@ -86,6 +94,8 @@ export function CampaignComposer({
   onSubmit,
 }: CampaignComposerProps) {
   const router = useRouter();
+  const { t, language, nav } = useT();
+  const text = t.emailComposer;
   const editorRef = useRef<EmailTabbedEditorRef>(null);
 
   const [draft, setDraft] = useState<CampaignDraft>(EMPTY_DRAFT);
@@ -159,15 +169,15 @@ export function CampaignComposer({
   // ── Validation, per field ────────────────────────────────────────────────
   const validate = (action: "draft" | "send", html: string): FieldErrors => {
     const next: FieldErrors = {};
-    if (!draft.subject.trim()) next.subject = "Subject is required";
+    if (!draft.subject.trim()) next.subject = "subject";
 
     if (action === "send") {
-      if (!html.trim()) next.content = "Write the email content before sending";
+      if (!html.trim()) next.content = "content";
       if (draft.recipientSource === "mailing_list" && draft.mailingListIds.length === 0) {
-        next.recipients = "Select at least one mailing list";
+        next.recipients = "mailingLists";
       }
       if (draft.recipientSource === "subscriber" && draft.subscriberIds.length === 0) {
-        next.recipients = "Select at least one subscriber";
+        next.recipients = "subscribers";
       }
     }
     return next;
@@ -184,8 +194,8 @@ export function CampaignComposer({
     const fieldErrors = validate(action, html);
     setErrors(fieldErrors);
     if (Object.keys(fieldErrors).length > 0) {
-      notify.error("Please fix the highlighted fields", {
-        description: Object.values(fieldErrors)[0],
+      notify.error(text.fixFields, {
+        description: text.errors[Object.values(fieldErrors)[0]],
       });
       return;
     }
@@ -193,6 +203,11 @@ export function CampaignComposer({
     await onSubmit({ ...draft, htmlContent: html, action, editorType });
     if (mode === "create") clearStoredDraft();
     setDirty(false);
+  };
+
+  const errorText = (field: keyof FieldErrors) => {
+    const error = errors[field];
+    return error && text.errors[error];
   };
 
   const backHref = "/email-marketing/campaigns";
@@ -219,11 +234,11 @@ export function CampaignComposer({
     if (platformSender?.selected) {
       options.unshift({
         value: "",
-        label: `Pengirim default perusahaan (${platformSender.from_email})`,
+        label: formatText(text.defaultSenderWith, { email: platformSender.from_email }),
       });
     }
     return options;
-  }, [mailServers, platformSender]);
+  }, [mailServers, platformSender, text]);
 
   const recipientCount =
     draft.recipientSource === "mailing_list"
@@ -233,20 +248,18 @@ export function CampaignComposer({
   return (
     <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 pb-24 space-y-6">
       <PageHeader
-        title={mode === "create" ? "New Campaign" : "Edit Campaign"}
+        title={mode === "create" ? text.createTitle : text.editTitle}
         description={
-          mode === "create"
-            ? "Write your email, choose who receives it, then save it as a draft or send it."
-            : "Draft and failed campaigns can be edited and re-sent."
+          mode === "create" ? text.createDescription : text.editDescription
         }
         breadcrumbs={[
-          { label: "Email Marketing", href: "/email-marketing" },
-          { label: "Campaigns", href: backHref },
-          { label: mode === "create" ? "New" : "Edit" },
+          { label: nav("Email Marketing"), href: "/email-marketing" },
+          { label: nav("Campaigns"), href: backHref },
+          { label: mode === "create" ? text.createCrumb : text.editCrumb },
         ]}
         // onBack, not backHref: leaving with unsaved changes asks first.
         onBack={handleBack}
-        backLabel="Back to Campaigns"
+        backLabel={text.back}
       />
 
       {restoredDraft && (
@@ -262,18 +275,18 @@ export function CampaignComposer({
                 setDirty(false);
               }}
             >
-              Start fresh
+              {text.startFresh}
             </AppButton>
           }
         >
-          We restored an unsent draft from this browser.
+          {text.restored}
         </Alert>
       )}
 
       {apiErrors && apiErrors.length > 0 && (
         <Alert severity="error">
           <Typography sx={{ fontWeight: 600, mb: 0.5 }}>
-            The server rejected this campaign:
+            {text.rejected}
           </Typography>
           <ApiErrorDisplay errors={apiErrors} maxHeight="150px" />
         </Alert>
@@ -281,7 +294,7 @@ export function CampaignComposer({
 
       {isLoading ? (
         <Paper variant="outlined" sx={{ p: 6, borderRadius: 3, textAlign: "center" }}>
-          <Typography color="text.secondary">Loading campaign…</Typography>
+          <Typography color="text.secondary">{text.loading}</Typography>
         </Paper>
       ) : (
         <Box
@@ -296,10 +309,10 @@ export function CampaignComposer({
           <Stack spacing={3} sx={{ minWidth: 0 }}>
             <Paper variant="outlined" sx={{ p: 3, borderRadius: 3 }}>
               <AppInput
-                label="Email subject"
+                label={text.subject}
                 required
                 id="email-subject"
-                placeholder="What will land in the inbox?"
+                placeholder={text.subjectPlaceholder}
                 value={draft.subject}
                 onChange={(e) => {
                   set("subject", e.target.value);
@@ -308,13 +321,13 @@ export function CampaignComposer({
                 fullWidth
                 isBgWhite
                 error={Boolean(errors.subject)}
-                helperText={errors.subject}
+                helperText={errorText("subject")}
               />
             </Paper>
 
             <Paper variant="outlined" sx={{ p: 3, borderRadius: 3 }}>
               <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1.5 }}>
-                Email content
+                {text.content}
               </Typography>
               <EmailTabbedEditor
                 ref={editorRef}
@@ -325,7 +338,7 @@ export function CampaignComposer({
               />
               {errors.content && (
                 <Typography variant="body2" sx={{ color: "error.main", mt: 1 }}>
-                  {errors.content}
+                  {errorText("content")}
                 </Typography>
               )}
             </Paper>
@@ -335,10 +348,10 @@ export function CampaignComposer({
           <Stack spacing={3} sx={{ minWidth: 0, position: { lg: "sticky" }, top: { lg: 24 } }}>
             <Paper variant="outlined" sx={{ p: 3, borderRadius: 3 }}>
               <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1.5 }}>
-                Send from
+                {text.sendFrom}
               </Typography>
               <AppSelect
-                placeholder={isLoadingMailServers ? "Loading mail servers…" : "Pengirim default perusahaan"}
+                placeholder={isLoadingMailServers ? text.loadingServers : text.defaultSender}
                 value={draft.mailServerId}
                 onChange={(e) => {
                   set("mailServerId", e.target.value as string);
@@ -347,24 +360,24 @@ export function CampaignComposer({
                 options={mailServerOptions}
                 isBgWhite
                 error={Boolean(errors.mailServer)}
-                helperText={errors.mailServer}
+                helperText={errorText("mailServer")}
               />
               <Alert severity="info" sx={{ mt: 1.5, "& .MuiAlert-message": { fontSize: "0.8rem" } }}>
                 {draft.mailServerId
-                  ? "Delivery, open and click tracking depend on the SMTP server you pick — some servers report none of it."
+                  ? text.serverNote
                   : platformSender?.available
-                    ? `Dikirim lewat pengirim default perusahaan — saat ini ${platformSender.from_email}. Penerima melihat alamat itu, dan campaign ikut berubah kalau default perusahaan diganti.`
-                    : "Belum ada pengirim. Tambahkan mail server di Settings › Email › Servers, atau pakai pengirim platform."}
+                    ? formatText(text.defaultSenderNote, { email: platformSender.from_email })
+                    : text.noSenderNote}
               </Alert>
             </Paper>
 
             <Paper variant="outlined" sx={{ p: 3, borderRadius: 3 }}>
               <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 1 }}>
                 <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                  Recipients
+                  {text.recipients}
                 </Typography>
                 {recipientCount > 0 && (
-                  <Chip size="small" color="primary" label={`${recipientCount} selected`} />
+                  <Chip size="small" color="primary" label={formatText(text.selected, { count: recipientCount.toLocaleString(dateLocale(language)) })} />
                 )}
               </Box>
               <RecipientPicker
@@ -383,7 +396,7 @@ export function CampaignComposer({
                   set("subscriberIds", ids);
                   if (errors.recipients) setErrors((p) => ({ ...p, recipients: undefined }));
                 }}
-                error={errors.recipients}
+                error={errorText("recipients")}
               />
             </Paper>
           </Stack>
@@ -413,11 +426,11 @@ export function CampaignComposer({
         }}
       >
         <Typography variant="body2" sx={{ color: "text.secondary" }}>
-          {dirty ? "Unsaved changes" : mode === "create" ? "Nothing written yet" : "No changes"}
+          {dirty ? text.unsaved : mode === "create" ? text.nothingWritten : text.noChanges}
         </Typography>
         <Stack direction="row" spacing={1}>
           <AppButton variantStyle="outline" color="gray" onClick={handleBack} disabled={isSaving}>
-            Cancel
+            {text.cancel}
           </AppButton>
           <AppButton
             variantStyle="outline"
@@ -425,7 +438,7 @@ export function CampaignComposer({
             onClick={() => handleSubmit("draft")}
             isLoading={isSaving}
           >
-            Save as Draft
+            {text.saveDraft}
           </AppButton>
           <AppButton
             variantStyle="primary"
@@ -433,7 +446,7 @@ export function CampaignComposer({
             onClick={() => handleSubmit("send")}
             isLoading={isSaving}
           >
-            {mode === "create" ? "Create & Send" : "Save & Send"}
+            {mode === "create" ? text.createAndSend : text.saveAndSend}
           </AppButton>
         </Stack>
       </Box>
@@ -445,10 +458,10 @@ export function CampaignComposer({
           setConfirmLeave(false);
           leave();
         }}
-        title="Leave without saving?"
-        description="Your changes to this campaign have not been saved yet."
-        confirmText="Leave"
-        cancelText="Keep editing"
+        title={text.leave.title}
+        description={text.leave.description}
+        confirmText={text.leave.confirm}
+        cancelText={text.leave.cancel}
         variant="discard"
       />
     </div>

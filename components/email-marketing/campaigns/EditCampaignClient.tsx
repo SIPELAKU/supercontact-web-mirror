@@ -8,8 +8,10 @@ import CampaignComposer, { CampaignSubmitPayload } from "./CampaignComposer";
 import { AppButton } from "@/components/ui/app-button";
 import PageHeader from "@/components/ui/page-header";
 import { useCampaignDetail, useUpdateCampaign } from "@/lib/hooks/useCampaigns";
-import { canEditCampaign, campaignEditBlockedReason } from "@/lib/constants/campaign-status";
+import { canEditCampaign } from "@/lib/constants/campaign-status";
+import { useT } from "@/lib/hooks/useT";
 import { notify } from "@/lib/notifications";
+import { richText } from "@/lib/utils/richText";
 
 export default function EditCampaignClient() {
   const params = useParams();
@@ -18,6 +20,8 @@ export default function EditCampaignClient() {
 
   const { data, isLoading, isError } = useCampaignDetail(campaignId);
   const updateMutation = useUpdateCampaign();
+  const { t, nav } = useT();
+  const text = t.emailComposer;
   const [apiErrors, setApiErrors] = useState<any[] | null>(null);
 
   const campaign = data?.data ?? null;
@@ -54,37 +58,41 @@ export default function EditCampaignClient() {
 
       notify.success(
         payload.action === "draft"
-          ? "Campaign saved as draft."
-          : "Campaign queued for sending."
+          ? text.toasts.draftSaved
+          : text.toasts.queued
       );
       router.push("/email-marketing/campaigns");
     } catch (err: any) {
       if (err?.details && Array.isArray(err.details)) {
         setApiErrors(err.details);
-        notify.error("The server rejected this campaign.");
+        notify.error(text.toasts.rejected);
       } else {
         const message =
           typeof err?.message === "string"
             ? err.message.replace(/_/g, " ")
-            : "Failed to update campaign.";
+            : text.toasts.updateFailed;
         notify.error(message);
       }
     }
   };
+
+  const header = (
+    <PageHeader
+      title={text.editTitle}
+      breadcrumbs={[
+        { label: nav("Email Marketing"), href: "/email-marketing" },
+        { label: nav("Campaigns"), href: "/email-marketing/campaigns" },
+        { label: text.editCrumb },
+      ]}
+    />
+  );
 
   // Guard the route the same way the API does, so a bookmarked /edit URL for a
   // Sent campaign explains itself instead of failing on submit.
   if (!isLoading && campaign && !canEditCampaign(campaign.status)) {
     return (
       <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 space-y-6">
-        <PageHeader
-          title="Edit Campaign"
-          breadcrumbs={[
-            { label: "Email Marketing", href: "/email-marketing" },
-            { label: "Campaigns", href: "/email-marketing/campaigns" },
-            { label: "Edit" },
-          ]}
-        />
+        {header}
         <Alert
           severity="warning"
           action={
@@ -92,12 +100,11 @@ export default function EditCampaignClient() {
               variantStyle="outline"
               onClick={() => router.push("/email-marketing/campaigns")}
             >
-              Back to Campaigns
+              {text.back}
             </AppButton>
           }
         >
-          {campaignEditBlockedReason(campaign.status)} — this one is{" "}
-          <strong>{campaign.status}</strong>.
+          {richText(text.notEditable, { status: <strong>{campaign.status}</strong> })}
         </Alert>
       </div>
     );
@@ -106,14 +113,7 @@ export default function EditCampaignClient() {
   if (isError) {
     return (
       <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 space-y-6">
-        <PageHeader
-          title="Edit Campaign"
-          breadcrumbs={[
-            { label: "Email Marketing", href: "/email-marketing" },
-            { label: "Campaigns", href: "/email-marketing/campaigns" },
-            { label: "Edit" },
-          ]}
-        />
+        {header}
         <Alert
           severity="error"
           action={
@@ -121,11 +121,11 @@ export default function EditCampaignClient() {
               variantStyle="outline"
               onClick={() => router.push("/email-marketing/campaigns")}
             >
-              Back to Campaigns
+              {text.back}
             </AppButton>
           }
         >
-          We could not load this campaign.
+          {text.loadFailed}
         </Alert>
       </div>
     );

@@ -9,6 +9,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.192.0] - 2026-12-15
+
+### Detail Versi 1.192.0
+
+#### ✨ Email Marketing › halaman buat dan ubah Kampanye dalam Bahasa Indonesia dan Inggris (M6d)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M6d, bagian terakhir Email Marketing. Halaman penyusun kampanye masih bercampur: sebagian besar bahasa Inggris, sedangkan pengirim dan tab editor bahasa Indonesia, di kedua mode.
+  - **Perubahan:**
+    - Halaman Buat dan Ubah Kampanye: judul, breadcrumb, kolom, pesan validasi, info pengirim, draft yang dipulihkan, tombol, konfirmasi keluar, dan notifikasi
+    - Pemilih penerima: sumber, pencarian, pilih semua, jumlah terpilih, dan teks kosong
+    - Editor email: tab, label, dan Panduan Template Email Aman (contoh kode tetap sama)
+    - Toolbar teks (tebal, miring, daftar, dan lain-lain). Toolbar ini juga dipakai penulis email di Omnichannel, jadi ikut berubah di sana
+  - **Tidak diterjemahkan:** status kampanye dan pesan error dari API, nama dan alamat mail server, isi Visual Builder (editor pihak ketiga, Unlayer)
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):**
+    - "Pengirim default perusahaan" → "Company default sender", beserta info di bawahnya
+    - "Belum ada pengirim…" → "No sender yet…"
+    - "Editor Sederhana" → "Simple Editor", "Visual Builder (Dengan AI)" → "Visual Builder (With AI)", "Isi Email" → "Email Content", tooltip "Panduan Template Email Aman" → "Email-Safe Template Guide"
+    - "N subscriber(s) selected across all pages." → "1 subscriber…" atau "N subscribers…", dan "1 subscribers" → "1 subscriber" di kartu mailing list
+  - **Technical Notes:**
+    - Grup kamus baru: `emailComposer` dan `common.textEditor`
+    - Error validasi di `CampaignComposer` disimpan sebagai kunci kamus, jadi pesannya ikut berganti saat bahasa diganti
+    - `campaignEditBlockedReason` dan `campaignDeleteBlockedReason` dihapus dari `lib/constants/campaign-status.ts` karena tidak dipakai lagi
+  - **Rilis:** aman, tidak butuh perubahan API.
+
+- **🧪 Testing:** 1365 dari 1367 tes lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa error. Teks Inggris panduan dibandingkan dengan versi lama: sama persis. Tes manual belum.
+
+---
+
 ## [1.191.2] - 2026-12-15
 
 ### Detail Versi 1.191.2

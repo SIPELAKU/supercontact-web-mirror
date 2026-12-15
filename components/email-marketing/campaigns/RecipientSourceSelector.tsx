@@ -1,6 +1,7 @@
 import React from 'react';
 import { FormControl, FormLabel, RadioGroup, FormControlLabel, Radio } from '@mui/material';
 import { themed } from "@/lib/constants/theme";
+import { useT } from "@/lib/hooks/useT";
 
 interface RecipientSourceSelectorProps {
   value: 'mailing_list' | 'subscriber';
@@ -17,6 +18,7 @@ const RecipientSourceSelector: React.FC<RecipientSourceSelectorProps> = ({
   onChange, 
   disabled = false 
 }) => {
+  const text = useT().t.emailComposer.picker;
   const handleChange = (newValue: 'mailing_list' | 'subscriber') => {
     onChange(newValue);
   };
@@ -24,7 +26,7 @@ const RecipientSourceSelector: React.FC<RecipientSourceSelectorProps> = ({
   return (
     <FormControl component="fieldset" disabled={disabled}>
       <FormLabel component="legend" sx={{ fontSize: '0.875rem', fontWeight: 500, mb: 1, color: themed('text', '#374151') }}>
-        Recipient Source
+        {text.source}
       </FormLabel>
       <RadioGroup
         value={value}
@@ -33,13 +35,13 @@ const RecipientSourceSelector: React.FC<RecipientSourceSelectorProps> = ({
         <FormControlLabel 
           value="mailing_list" 
           control={<Radio size="small" />} 
-          label="Mailing List" 
+          label={text.sourceMailingList} 
           slotProps={{ typography: { fontSize: '0.875rem' } }}
         />
         <FormControlLabel 
           value="subscriber" 
           control={<Radio size="small" />} 
-          label="Contact (Subscribers)" 
+          label={text.sourceSubscriber} 
           slotProps={{ typography: { fontSize: '0.875rem' } }}
         />
       </RadioGroup>

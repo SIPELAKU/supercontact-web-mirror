@@ -37,20 +37,24 @@ import {
     subscriberExportFileName,
     type ExportableSubscriberStatus,
 } from './subscriberExport';
+import { useT } from '@/lib/hooks/useT';
+import { dateLocale, formatText, pluralText } from '@/lib/utils/language';
+import { dateFnsLocale } from '@/lib/utils/dateFnsLocale';
 
 // The table's status filter, in sending order. Cumulative like the cards:
 // Delivered also lists those who opened or clicked, Bounced also the failed.
-const SUBSCRIBER_STATUS_FILTER_OPTIONS: { value: CampaignSubscriber['status']; label: string }[] = [
-    { value: 'pending', label: 'Pending' },
-    { value: 'sent', label: 'Sent' },
-    { value: 'delivered', label: 'Delivered' },
-    { value: 'opened', label: 'Opened' },
-    { value: 'clicked', label: 'Clicked' },
-    { value: 'bounced', label: 'Bounced' },
-    { value: 'dropped', label: 'Dropped' },
-    { value: 'complained', label: 'Marked as Spam' },
-    { value: 'failed', label: 'Failed' },
-    { value: 'simulated', label: 'Simulated' },
+// Labels come from the dictionary (emailCampaigns.stats.statusOptions).
+const SUBSCRIBER_STATUS_FILTER_VALUES: CampaignSubscriber['status'][] = [
+    'pending',
+    'sent',
+    'delivered',
+    'opened',
+    'clicked',
+    'bounced',
+    'dropped',
+    'complained',
+    'failed',
+    'simulated',
 ];
 
 const StatCard = ({
@@ -71,6 +75,8 @@ const StatCard = ({
     exporting?: boolean;
     disabled?: boolean;
 }) => {
+    const { t } = useT();
+    const text = t.emailCampaigns.stats;
     const body = (
         <Box sx={{ p: 2.5, display: 'flex', alignItems: 'center', gap: 2, position: 'relative' }}>
             {onExport && (
@@ -110,13 +116,13 @@ const StatCard = ({
     // The tooltip sits on the Paper, not on the action area: a disabled button
     // cannot host a tooltip, and the area is disabled while any export runs.
     return (
-        <Tooltip title={`Export ${title} subscribers (CSV or Excel)`}>
+        <Tooltip title={formatText(text.exportCard, { status: title })}>
             <Paper elevation={0} sx={paperSx}>
                 <CardActionArea
                     onClick={(event) => onExport(event.currentTarget)}
                     disabled={disabled}
                     aria-haspopup="menu"
-                    aria-label={`Export ${title} subscribers`}
+                    aria-label={formatText(text.exportCardLabel, { status: title })}
                 >
                     {body}
                 </CardActionArea>
@@ -142,6 +148,9 @@ export function CampaignStatsPanel({
     headerActions,
     showHeading = true,
 }: CampaignStatsPanelProps) {
+    const { t, language } = useT();
+    const text = t.emailCampaigns.stats;
+    const locale = dateLocale(language);
     const [currentCampaign, setCurrentCampaign] = useState<Campaign | null>(campaign);
     const [tableState, setTableState] = useState({
         pageIndex: 0,
@@ -187,22 +196,23 @@ export function CampaignStatsPanel({
     // how far each one got. The Bounced file also says why each one bounced.
     const handleExport = async (status: ExportableSubscriberStatus, fileFormat: ExportFileFormat) => {
         if (!currentCampaign || exportSubscribers.isPending) return;
-        const label = statusLabel(status);
+        const label = text.cards[status];
         try {
             const rows = await exportSubscribers.mutateAsync({ campaignId: currentCampaign.id, status });
             if (rows.length === 0) {
-                notify.warning(`No ${label} subscribers to export`);
+                notify.warning(formatText(text.noneToExport, { status: label }));
                 return;
             }
+            // The file itself (name, sheet, headers) stays in English, like the
+            // other exports.
             const fileName = subscriberExportFileName(currentCampaign.subject, status, fileFormat);
-            await downloadRows(fileName, subscriberExportColumns(status), rows, fileFormat, label);
-            notify.success(
-                `Exported ${rows.length.toLocaleString()} subscriber${rows.length === 1 ? '' : 's'}`,
-                { description: `Saved as ${fileName}` }
-            );
+            await downloadRows(fileName, subscriberExportColumns(status), rows, fileFormat, statusLabel(status));
+            notify.success(pluralText(text.exported, rows.length, locale), {
+                description: formatText(text.savedAs, { file: fileName }),
+            });
         } catch (err: any) {
-            notify.error('Export failed', {
-                description: err?.message || 'Could not build the file. Please try again.',
+            notify.error(text.exportFailed, {
+                description: err?.message || text.exportFailedDescription,
             });
         }
     };
@@ -223,16 +233,17 @@ export function CampaignStatsPanel({
     const columns = useMemo<MRT_ColumnDef<CampaignSubscriber>[]>(() => [
         {
             accessorKey: 'name',
-            header: 'Name',
+            header: text.columns.name,
             Cell: ({ cell }) => cell.getValue<string>() || '-',
         },
         {
             accessorKey: 'email',
-            header: 'Email',
+            header: text.columns.email,
         },
         {
             accessorKey: 'status',
-            header: 'Status',
+            header: text.columns.status,
+            // The API's value, shown as it comes; only its colour is ours.
             Cell: ({ cell }) => {
                 const val = cell.getValue<string>()?.toLowerCase();
                 let color: "primary" | "info" | "success" | "error" | "default" | "warning" = "default";
@@ -251,12 +262,12 @@ export function CampaignStatsPanel({
                     default: color = "default";
                 }
 
-                return <Chip label={val || 'unknown'} color={color as any} size="small" variant="outlined" />;
+                return <Chip label={val || text.unknownStatus} color={color as any} size="small" variant="outlined" />;
             },
         },
         {
             accessorKey: 'error_message',
-            header: 'Error Message',
+            header: text.columns.errorMessage,
             // Not one of the API's sort keys.
             enableSorting: false,
             Cell: ({ row, cell }) => {
@@ -268,7 +279,7 @@ export function CampaignStatsPanel({
                 return val || '-';
             }
         },
-    ], []);
+    ], [text]);
 
     if (!currentCampaign) return null;
 
@@ -303,7 +314,7 @@ export function CampaignStatsPanel({
                     {showHeading && (
                         <Box>
                             <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                                Campaign Statistics
+                                {text.heading}
                             </Typography>
                             <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
                                 {currentCampaign.subject}
@@ -312,8 +323,8 @@ export function CampaignStatsPanel({
                     )}
                     <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, ml: 'auto' }}>
                         {headerActions}
-                        <Tooltip title="Refresh statistics">
-                            <IconButton onClick={handleRefresh} disabled={isRefetching} aria-label="Refresh statistics">
+                        <Tooltip title={text.refresh}>
+                            <IconButton onClick={handleRefresh} disabled={isRefetching} aria-label={text.refresh}>
                                 <RefreshCcw
                                     size={20}
                                     style={{ animation: isRefetching ? 'spin 1s linear infinite' : 'none' }}
@@ -340,26 +351,29 @@ export function CampaignStatsPanel({
                         >
                             <Box>
                                 <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
-                                    Status
+                                    {text.status}
                                 </Typography>
+                                {/* The API's value, shown as it comes. */}
                                 <Typography variant="body2" sx={{ fontWeight: 600, textTransform: 'capitalize' }}>
                                     {currentCampaign.status.replace('_', ' ')}
                                 </Typography>
                             </Box>
                             <Box>
                                 <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
-                                    Sent Date
+                                    {text.sentDate}
                                 </Typography>
                                 <Typography variant="body2" sx={{ fontWeight: 500 }}>
-                                    {currentCampaign.sent_at ? format(new Date(currentCampaign.sent_at), 'dd MMM yyyy, HH:mm') : 'Not sent yet'}
+                                    {currentCampaign.sent_at
+                                        ? format(new Date(currentCampaign.sent_at), 'dd MMM yyyy, HH:mm', { locale: dateFnsLocale(language) })
+                                        : text.notSentYet}
                                 </Typography>
                             </Box>
                             <Box>
                                 <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 0.5 }}>
-                                    Total Target
+                                    {text.totalTarget}
                                 </Typography>
                                 <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                                    {currentCampaign.total_target.toLocaleString()} recipients
+                                    {pluralText(text.recipients, currentCampaign.total_target, locale)}
                                 </Typography>
                             </Box>
                         </Box>
@@ -372,15 +386,15 @@ export function CampaignStatsPanel({
 
                         {stats.simulated > 0 && (
                             <Alert severity="info" variant="outlined" icon={<FlaskConical size={18} />}>
-                                {stats.simulated.toLocaleString()} email{stats.simulated === 1 ? '' : 's'} simulated in this environment&apos;s sandbox mode - no real email was sent, and delivered/opened/clicked stats won&apos;t update for {stats.simulated === 1 ? 'it' : 'them'}.
+                                {pluralText(text.simulated, stats.simulated, locale)}
                             </Alert>
                         )}
 
                         <Grid container spacing={2}>
                             <Grid item xs={12} sm={6}>
                                 <StatCard
-                                    title="Delivered"
-                                    value={stats.delivered.toLocaleString()}
+                                    title={text.cards.delivered}
+                                    value={stats.delivered.toLocaleString(locale)}
                                     icon={Mail}
                                     color="#0ea5e9"
                                     {...exportProps('delivered')}
@@ -388,8 +402,8 @@ export function CampaignStatsPanel({
                             </Grid>
                             <Grid item xs={12} sm={6}>
                                 <StatCard
-                                    title="Opened"
-                                    value={stats.opened.toLocaleString()}
+                                    title={text.cards.opened}
+                                    value={stats.opened.toLocaleString(locale)}
                                     icon={Activity}
                                     color="#10b981"
                                     {...exportProps('opened')}
@@ -397,8 +411,8 @@ export function CampaignStatsPanel({
                             </Grid>
                             <Grid item xs={12} sm={6}>
                                 <StatCard
-                                    title="Clicked"
-                                    value={stats.clicked.toLocaleString()}
+                                    title={text.cards.clicked}
+                                    value={stats.clicked.toLocaleString(locale)}
                                     icon={MousePointerClick}
                                     color="#8b5cf6"
                                     {...exportProps('clicked')}
@@ -406,8 +420,8 @@ export function CampaignStatsPanel({
                             </Grid>
                             <Grid item xs={12} sm={6}>
                                 <StatCard
-                                    title="Bounced"
-                                    value={stats.bounced.toLocaleString()}
+                                    title={text.cards.bounced}
+                                    value={stats.bounced.toLocaleString(locale)}
                                     icon={RefreshCcw}
                                     color="#ef4444"
                                     {...exportProps('bounced')}
@@ -415,8 +429,8 @@ export function CampaignStatsPanel({
                             </Grid>
                             <Grid item xs={12} sm={6}>
                                 <StatCard
-                                    title="Bounce Rate"
-                                    value={`${(stats.bounce_rate * 100).toFixed(1)}%`}
+                                    title={text.cards.bounceRate}
+                                    value={`${(stats.bounce_rate * 100).toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`}
                                     icon={Percent}
                                     // Industry reference points, not this
                                     // campaign's own history - see the
@@ -426,8 +440,8 @@ export function CampaignStatsPanel({
                             </Grid>
                             <Grid item xs={12} sm={6}>
                                 <StatCard
-                                    title="Complaint Rate"
-                                    value={`${(stats.complaint_rate * 100).toFixed(2)}%`}
+                                    title={text.cards.complaintRate}
+                                    value={`${(stats.complaint_rate * 100).toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`}
                                     icon={ShieldAlert}
                                     color={stats.complaint_rate > 0.001 ? '#ef4444' : '#0ea5e9'}
                                 />
@@ -435,8 +449,8 @@ export function CampaignStatsPanel({
                             {stats.dropped > 0 && (
                                 <Grid item xs={12} sm={6}>
                                     <StatCard
-                                        title="Dropped"
-                                        value={stats.dropped.toLocaleString()}
+                                        title={text.cards.dropped}
+                                        value={stats.dropped.toLocaleString(locale)}
                                         icon={Ban}
                                         color="#f97316"
                                     />
@@ -445,8 +459,8 @@ export function CampaignStatsPanel({
                             {stats.complained > 0 && (
                                 <Grid item xs={12} sm={6}>
                                     <StatCard
-                                        title="Marked as Spam"
-                                        value={stats.complained.toLocaleString()}
+                                        title={text.cards.complained}
+                                        value={stats.complained.toLocaleString(locale)}
                                         icon={AlertTriangle}
                                         color="#ef4444"
                                     />
@@ -455,8 +469,8 @@ export function CampaignStatsPanel({
                             {stats.simulated > 0 && (
                                 <Grid item xs={12} sm={6}>
                                     <StatCard
-                                        title="Simulated (sandbox)"
-                                        value={stats.simulated.toLocaleString()}
+                                        title={text.cards.simulated}
+                                        value={stats.simulated.toLocaleString(locale)}
                                         icon={FlaskConical}
                                         color="#6b7280"
                                     />
@@ -466,7 +480,7 @@ export function CampaignStatsPanel({
 
                         <ExportFormatMenu
                             anchorEl={exportMenu?.anchor ?? null}
-                            title={`Export ${exportMenu ? statusLabel(exportMenu.status) : ''} subscribers`}
+                            title={formatText(text.exportCardLabel, { status: exportMenu ? text.cards[exportMenu.status] : '' })}
                             onClose={() => setExportMenu(null)}
                             onChoose={handleChooseFormat}
                         />
@@ -491,7 +505,7 @@ export function CampaignStatsPanel({
                 >
                     <Box sx={{ p: 2, borderBottom: `1px solid ${themed('line', '#E5E7EB')}`, bgcolor: themed('surface', 'white'), flexShrink: 0 }}>
                         <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
-                            Message Preview
+                            {text.preview}
                         </Typography>
                     </Box>
                     <Box sx={{ flex: 1, minHeight: 0, p: 2, display: 'flex' }}>
@@ -514,12 +528,12 @@ export function CampaignStatsPanel({
                                     // The email itself: white in dark mode too.
                                     backgroundColor: '#fff'
                                 }}
-                                title="Campaign Preview"
+                                title={text.previewFrame}
                             />
                         ) : (
                             <Box sx={{ display: 'flex', flex: 1, alignItems: 'center', justifyContent: 'center', border: `1px dashed ${themed('line', '#D1D5DB')}`, borderRadius: 2 }}>
                                 <Typography variant="body2" color="text.secondary">
-                                    No preview available
+                                    {text.noPreview}
                                 </Typography>
                             </Box>
                         )}
@@ -530,12 +544,12 @@ export function CampaignStatsPanel({
             {/* Bottom Section: Subscribers Status Table */}
             <Box sx={{ p: 3, bgcolor: themed('surface', '#fff'), borderTop: `1px solid ${themed('line', '#E5E7EB')}` }}>
                 <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 2 }}>
-                    Subscribers Status
+                    {text.subscribersStatus}
                 </Typography>
                 <Box className="super-table-container-mini">
                     <SuperTable<CampaignSubscriber>
-                        entityLabel="penerima"
-                        searchPlaceholder="Cari email penerima"
+                        entityLabel={text.subscriberEntity}
+                        searchPlaceholder={text.searchSubscribers}
                         tableId="campaign-subscribers-table"
                         data={subscribersData?.data?.contacts || []}
                         columns={columns}
@@ -545,8 +559,8 @@ export function CampaignStatsPanel({
                         renderEmptyState={() => (
                             <EmptyState
                                 icon={Users}
-                                title="No subscribers"
-                                description="No subscribers match this campaign yet."
+                                title={text.emptyTitle}
+                                description={text.emptyDescription}
                             />
                         )}
                         manualPagination={true}
@@ -557,10 +571,13 @@ export function CampaignStatsPanel({
                         filters={[
                             {
                                 id: "status",
-                                label: "Status",
+                                label: text.statusFilter,
                                 type: "select",
                                 pinned: true,
-                                options: SUBSCRIBER_STATUS_FILTER_OPTIONS,
+                                options: SUBSCRIBER_STATUS_FILTER_VALUES.map((value) => ({
+                                    value,
+                                    label: text.statusOptions[value],
+                                })),
                             },
                         ]}
                         onStateChange={(state) => {

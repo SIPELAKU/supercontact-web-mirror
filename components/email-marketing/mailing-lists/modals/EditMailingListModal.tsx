@@ -18,6 +18,7 @@ import {
 } from '@mui/material';
 import { useEffect, useState } from 'react';
 import { notify } from '@/lib/notifications';
+import { useT } from '@/lib/hooks/useT';
 
 interface EditMailingListModalProps {
   open: boolean;
@@ -29,7 +30,12 @@ interface EditMailingListModalProps {
 const EditMailingListModal = ({ open, onClose, onSuccess, mailingList }: EditMailingListModalProps) => {
   const updateMutation = useUpdateMailingList();
   const [name, setName] = useState('');
-  const [error, setError] = useState('');
+  // A check of our own is kept as a flag, so its sentence follows the
+  // language; a server message is shown as it came.
+  const [error, setError] = useState<string | { key: 'nameRequired' }>('');
+  const [showCloseConfirmation, setShowCloseConfirmation] = useState(false);
+  const { t } = useT();
+  const text = t.emailLists.editForm;
 
   useEffect(() => {
     if (open && mailingList) {
@@ -48,7 +54,7 @@ const EditMailingListModal = ({ open, onClose, onSuccess, mailingList }: EditMai
     if (!mailingList) return;
 
     if (!name.trim()) {
-      setError("Mailing list name is required.");
+      setError({ key: 'nameRequired' });
       return;
     }
 
@@ -59,11 +65,11 @@ const EditMailingListModal = ({ open, onClose, onSuccess, mailingList }: EditMai
         data: { name: name.trim() }
       });
 
-      notify.success('Mailing list updated successfully.');
+      notify.success(text.updated);
       onSuccess();
       handleClose();
     } catch (err: any) {
-      const errorMessage = err.message || 'Failed to update mailing list.';
+      const errorMessage = err.message || text.updateFailed;
       setError(errorMessage);
       notify.error(errorMessage);
     }
@@ -72,26 +78,24 @@ const EditMailingListModal = ({ open, onClose, onSuccess, mailingList }: EditMai
   if (open && !mailingList) {
     return (
       <Dialog open={open} onClose={handleClose} maxWidth="sm" fullWidth>
-        <DialogTitle>Edit Mailing List</DialogTitle>
+        <DialogTitle>{text.title}</DialogTitle>
         <DialogContent dividers>
-          <Alert severity="warning">Mailing list data not found.</Alert>
+          <Alert severity="warning">{text.notFound}</Alert>
         </DialogContent>
         <DialogActions>
-          <Button onClick={handleClose}>Close</Button>
+          <Button onClick={handleClose}>{text.close}</Button>
         </DialogActions>
       </Dialog>
     );
   }
 
-  const [showCloseConfirmation, setShowCloseConfirmation] = useState(false);
-
   return (
     <Dialog open={open} onClose={() => setShowCloseConfirmation(true)} maxWidth="sm" fullWidth>
-      <DialogTitle>Edit Mailing List</DialogTitle>
+      <DialogTitle>{text.title}</DialogTitle>
       <DialogContent dividers>
-        {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+        {error && <Alert severity="error" sx={{ mb: 2 }}>{typeof error === 'string' ? error : text.nameRequired}</Alert>}
         <Stack spacing={1} sx={{ mt: 1 }}>
-          <label htmlFor="name">Mailing List Name</label>
+          <label htmlFor="name">{text.name}</label>
           <AppInput
             id="name"
             value={name}
@@ -100,9 +104,9 @@ const EditMailingListModal = ({ open, onClose, onSuccess, mailingList }: EditMai
             isBgWhite
             required
             autoFocus
-            placeholder="e.g., Newsletter Subscribers, VIP Customers"
+            placeholder={text.placeholder}
             error={Boolean(error && !name.trim())}
-            helperText={error && !name.trim() ? "Mailing list name is required" : ""}
+            helperText={error && !name.trim() ? text.nameHelper : ""}
           />
         </Stack>
       </DialogContent>
@@ -117,10 +121,10 @@ const EditMailingListModal = ({ open, onClose, onSuccess, mailingList }: EditMai
           variantStyle='outline'
           disabled={updateMutation.isPending}
         >
-          Cancel
+          {t.emailLists.formCancel}
         </AppButton>
         <AppButton onClick={handleSubmit} variantStyle="primary" disabled={updateMutation.isPending}>
-          {updateMutation.isPending ? <CircularProgress size={24} color="inherit" /> : 'Save Changes'}
+          {updateMutation.isPending ? <CircularProgress size={24} color="inherit" /> : text.save}
         </AppButton>
       </DialogActions>
 
@@ -131,10 +135,10 @@ const EditMailingListModal = ({ open, onClose, onSuccess, mailingList }: EditMai
           setShowCloseConfirmation(false);
           handleClose();
         }}
-        title="Are you sure?"
-        description="This will discard your current record."
-        confirmText="Discard record"
-        cancelText="Cancel"
+        title={t.emailLists.discard.title}
+        description={t.emailLists.discard.description}
+        confirmText={t.emailLists.discard.confirm}
+        cancelText={t.emailLists.discard.cancel}
         variant="discard"
       />
     </Dialog>

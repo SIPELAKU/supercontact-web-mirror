@@ -85,6 +85,10 @@ const AddSubscriberModal = ({ open, onClose, onSuccess, defaultListId, target = 
                 }
             }
         }
+        // listOptions is a new array on every render (`|| []`): listing it would
+        // run this reset on every render and wipe what the user typed. The length
+        // is enough to pick the default list once the lists have loaded.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [open, defaultListId, listOptions.length]);
 
     const handleClose = () => { onClose(); };

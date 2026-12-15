@@ -19,6 +19,7 @@ import { TableToolbarActions } from '../components/TableToolbarActions';
 import { RowActionsCell } from '../components/RowActionsCell';
 import { FilterPanel } from '../components/FilterPanel';
 import { SearchField } from '../components/SearchField';
+import { searchDelay } from '../components/searchDraft';
 import { SortControl } from '../components/SortControl';
 import { TableFooter } from '../components/TableFooter';
 import { MRT_Localization_ID } from 'material-react-table/locales/id';
@@ -176,7 +177,7 @@ export function useTableConfig<TData extends object>(
 
       pagination: paginationState,
       sorting: tableState.sorting,
-      globalFilter: tableState.globalFilter, // Biarkan ui input tetap snappy
+      globalFilter: tableState.globalFilter,
       columnFilters: tableState.columnFilters.map((f) => {
         const colDef = props.columns?.find((c: any) => c.accessorKey === f.id || c.id === f.id) as any;
         if (colDef && colDef.filterVariant === 'multi-select') {
@@ -286,7 +287,7 @@ export function useTableConfig<TData extends object>(
     onPaginationChange:
       isLazy && !lazy.isServer ? undefined : tableState.setPagination,
     onSortingChange: tableState.setSorting,
-    onGlobalFilterChange: tableState.setGlobalFilter,
+    onGlobalFilterChange: tableState.search,
     onColumnFiltersChange: tableState.setColumnFilters,
     onColumnVisibilityChange: tableState.setColumnVisibility,
     onColumnOrderChange: tableState.setColumnOrder,
@@ -503,10 +504,11 @@ export function useTableConfig<TData extends object>(
       {globalFilter && (
         <SearchField
           value={tableState.globalFilter}
-          onChange={tableState.setGlobalFilter}
+          onChange={tableState.search}
+          delay={searchDelay(props)}
           placeholder={props.searchPlaceholder}
           resultLabel={
-            tableState.debouncedGlobalFilter
+            tableState.globalFilter
               ? formatText(t.table.matches, {
                   count: lazy.loadedCount,
                   entity: language === 'id' ? lazy.entityLabel : t.table.rows,
@@ -596,7 +598,7 @@ export function useTableConfig<TData extends object>(
           {props.renderEmptyState({
             clearFilters: () => tableState.setFilterValues({}),
             hasActiveFilters: tableState.columnFilters.length > 0,
-            hasSearch: Boolean(tableState.debouncedGlobalFilter),
+            hasSearch: Boolean(tableState.globalFilter),
           })}
         </>
       );

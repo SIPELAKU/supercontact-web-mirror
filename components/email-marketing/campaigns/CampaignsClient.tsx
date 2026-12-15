@@ -12,7 +12,8 @@ import { AppButton } from '@/components/ui/app-button';
 import CampaignsTable from '@/components/email-marketing/campaigns/CampaignsTable';
 import ViewCampaignStatsModal from '@/components/email-marketing/campaigns/modals/ViewCampaignStatsModal';
 import PageHeader from '@/components/ui/page-header';
-import { useDeleteCampaign, useCampaigns, useDuplicateCampaigns, useUpdateCampaign } from '@/lib/hooks/useCampaigns';
+import { campaignsKey, useDeleteCampaign, useCampaigns, useDuplicateCampaigns, useUpdateCampaign } from '@/lib/hooks/useCampaigns';
+import { useListRefresh } from '@/lib/hooks/useListRefresh';
 import { fetchCampaigns } from '@/lib/api';
 import { Campaign } from '@/lib/types/email-marketing';
 import { ConfirmationPopup } from '@/components/ui/confirmation-popup';
@@ -21,9 +22,15 @@ import {
   deletingLosesHistory,
 } from '@/lib/constants/campaign-status';
 import { EXPORT_MAX_PAGES, EXPORT_PAGE_SIZE } from '@/lib/constants/export';
+import { useT } from '@/lib/hooks/useT';
+import { dateLocale, formatText, pluralText } from '@/lib/utils/language';
+import { richText } from '@/lib/utils/richText';
 
 export default function CampaignsClient() {
   const router = useRouter();
+  const { t, language, nav } = useT();
+  const text = t.emailCampaigns;
+  const locale = dateLocale(language);
   const [isViewModalOpen, setViewModalOpen] = useState(false);
   const [selectedCampaign, setSelectedCampaign] = useState<Campaign | null>(null);
 
@@ -89,6 +96,14 @@ export default function CampaignsClient() {
   const campaigns = campaignsResponse?.data?.campaigns || [];
   const totalCount = campaignsResponse?.data?.total || 0;
 
+  // Loading state and batch-1 refresh around every write on this page. A
+  // plain refetch is not enough: the lazy table keeps a batch whose row count
+  // and first and last ids did not change, so a stopped campaign still read
+  // "In Queue" - with Delete locked - until F5.
+  const listRefresh = useListRefresh({
+    batchIndex: tableState.pageIndex,
+    firstBatchKey: campaignsKey(1, limitParam, searchParam, statusParam, sortByParam, sortOrderParam),
+  });
 
   const handleExportRequest = useCallback(
     async ({ onProgress }: { onProgress?: (fetched: number, total: number) => void }): Promise<Campaign[]> => {
@@ -138,7 +153,7 @@ export default function CampaignsClient() {
   const bulkDeletable = bulkDeleteTarget?.campaigns.filter((c) => canDeleteCampaign(c.status)) ?? [];
   const bulkSkipped = bulkDeleteTarget?.campaigns.filter((c) => !canDeleteCampaign(c.status)) ?? [];
 
-  const performBulkDelete = async () => {
+  const performBulkDelete = () => listRefresh.run(async () => {
     if (!bulkDeleteTarget) return;
     const { clearSelection } = bulkDeleteTarget;
     setIsBulkDeleting(true);
@@ -158,65 +173,75 @@ export default function CampaignsClient() {
     setBulkDeleteTarget(null);
     clearSelection();
 
-    if (successCount > 0) notify.success(`${successCount} campaign(s) deleted successfully`);
-    if (failCount > 0) notify.error(`${failCount} campaign(s) failed to delete`);
+    if (successCount > 0) notify.success(pluralText(text.toasts.deletedMany, successCount, locale));
+    if (failCount > 0) notify.error(pluralText(text.toasts.deleteManyFailed, failCount, locale));
     if (bulkSkipped.length > 0) {
-      notify.warning(`${bulkSkipped.length} campaign(s) skipped — stop them before deleting`, {
+      notify.warning(pluralText(text.toasts.skipped, bulkSkipped.length, locale), {
         description: bulkSkipped.map((c) => `${c.subject} (${c.status})`).join(', '),
       });
     }
-    refetch();
-  };
+    await listRefresh.refresh();
+  });
 
-  const handleDuplicate = async (campaign: Campaign) => {
-    try {
-      await duplicateMutation.mutateAsync([campaign.id]);
-      notify.success(`Campaign "${campaign.subject}" duplicated successfully.`);
-    } catch (err: any) {
-      notify.error(handleError(err, "Duplicate Campaign"));
-    }
-  };
+  const handleDuplicate = (campaign: Campaign) =>
+    listRefresh.run(async () => {
+      try {
+        await duplicateMutation.mutateAsync([campaign.id]);
+        notify.success(formatText(text.toasts.duplicated, { name: campaign.subject }));
+        await listRefresh.refresh();
+      } catch (err: any) {
+        notify.error(handleError(err, "Duplicate Campaign", text.toasts.duplicateFailed));
+      }
+    });
 
-  const handleResend = async (campaign: Campaign) => {
-    setResendingCampaignId(campaign.id);
-    try {
-      await updateMutation.mutateAsync({ campaignId: campaign.id, data: { action: 'send' } });
-      notify.success(`Campaign "${campaign.subject}" has been queued for resending.`);
-    } catch (err: any) {
-      notify.error(handleError(err, "Resend Campaign"));
-    } finally {
-      setResendingCampaignId(null);
-    }
-  };
+  // Resend and Stop change the status of a row in place, so the list has to
+  // start over (`restart`) for the new status to show.
+  const handleResend = (campaign: Campaign) =>
+    listRefresh.run(async () => {
+      setResendingCampaignId(campaign.id);
+      try {
+        await updateMutation.mutateAsync({ campaignId: campaign.id, data: { action: 'send' } });
+        notify.success(formatText(text.toasts.resendQueued, { name: campaign.subject }));
+        await listRefresh.refresh({ restart: true });
+      } catch (err: any) {
+        notify.error(handleError(err, "Resend Campaign", text.toasts.resendFailed));
+      } finally {
+        setResendingCampaignId(null);
+      }
+    });
 
   // The API has supported `action: 'stop'` all along and the type was already
   // declared in the frontend, but nothing ever called it — so an In Queue
   // campaign could neither be stopped nor deleted (deletion requires stopping
   // first), leaving no way out but waiting for the send to finish.
-  const handleStop = async (campaign: Campaign) => {
-    setStoppingCampaignId(campaign.id);
-    try {
-      await updateMutation.mutateAsync({ campaignId: campaign.id, data: { action: 'stop' } });
-      notify.success(`Campaign "${campaign.subject}" stopped.`);
-    } catch (err: any) {
-      notify.error(handleError(err, "Stop Campaign"));
-    } finally {
-      setStoppingCampaignId(null);
-    }
-  };
+  const handleStop = (campaign: Campaign) =>
+    listRefresh.run(async () => {
+      setStoppingCampaignId(campaign.id);
+      try {
+        await updateMutation.mutateAsync({ campaignId: campaign.id, data: { action: 'stop' } });
+        notify.success(formatText(text.toasts.stopped, { name: campaign.subject }));
+        await listRefresh.refresh({ restart: true });
+      } catch (err: any) {
+        notify.error(handleError(err, "Stop Campaign", text.toasts.stopFailed));
+      } finally {
+        setStoppingCampaignId(null);
+      }
+    });
 
-  const handleBulkDuplicate = async (selectedCampaigns: Campaign[], clearSelection: () => void) => {
-    setIsBulkDuplicating(true);
-    try {
-      await duplicateMutation.mutateAsync(selectedCampaigns.map((c) => c.id));
-      notify.success(`${selectedCampaigns.length} campaigns duplicated successfully.`);
-      clearSelection();
-    } catch (err: any) {
-      notify.error(handleError(err, "Bulk Duplicate Campaigns"));
-    } finally {
-      setIsBulkDuplicating(false);
-    }
-  };
+  const handleBulkDuplicate = (selectedCampaigns: Campaign[], clearSelection: () => void) =>
+    listRefresh.run(async () => {
+      setIsBulkDuplicating(true);
+      try {
+        await duplicateMutation.mutateAsync(selectedCampaigns.map((c) => c.id));
+        notify.success(pluralText(text.toasts.duplicatedMany, selectedCampaigns.length, locale));
+        clearSelection();
+        await listRefresh.refresh();
+      } catch (err: any) {
+        notify.error(handleError(err, "Bulk Duplicate Campaigns", text.toasts.duplicateFailed));
+      } finally {
+        setIsBulkDuplicating(false);
+      }
+    });
 
   const handleAdd = () => router.push('/email-marketing/campaigns/new');
   const handleEdit = (campaign: Campaign) =>
@@ -233,31 +258,34 @@ export default function CampaignsClient() {
     setConfirmOpen(true);
   };
 
-  const handleConfirmDelete = async () => {
-    if (!campaignToDelete) return;
-    try {
-      await deleteMutation.mutateAsync(campaignToDelete.id);
-      notify.success(`Campaign "${campaignToDelete.subject}" deleted successfully.`);
-    } catch (err: any) {
-      notify.error(err.message || 'Failed to delete campaign.');
-    } finally {
-      setConfirmOpen(false);
-      setCampaignToDelete(null);
-    }
-  };
+  const handleConfirmDelete = () =>
+    listRefresh.run(async () => {
+      if (!campaignToDelete) return;
+      try {
+        await deleteMutation.mutateAsync(campaignToDelete.id);
+        notify.success(formatText(text.toasts.deleted, { name: campaignToDelete.subject }));
+      } catch (err: any) {
+        notify.error(err.message || text.toasts.deleteFailed);
+      } finally {
+        setConfirmOpen(false);
+        setCampaignToDelete(null);
+      }
+      // After the popup has closed, so it does not wait on the list.
+      await listRefresh.refresh();
+    });
 
   return (
     <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 space-y-6">
       <PageHeader
-        title="Campaigns"
-        description="Every email blast you have written, with its delivery and open figures."
+        title={text.title}
+        description={text.description}
         breadcrumbs={[
-          { label: "Email Marketing", href: "/email-marketing" },
-          { label: "Campaigns" },
+          { label: nav("Email Marketing"), href: "/email-marketing" },
+          { label: nav("Campaigns") },
         ]}
         actions={
           <AppButton variantStyle="primary" onClick={handleAdd} startIcon={<Plus size={16} />}>
-            Add Campaign
+            {text.add}
           </AppButton>
         }
       />
@@ -267,16 +295,17 @@ export default function CampaignsClient() {
         activeSearch={searchParam}
         onClearFilters={() => setTableState((prev) => ({ ...prev, status: undefined, pageIndex: 0 }))}
         campaigns={campaigns}
-        isLoading={isLoading}
+        isLoading={isLoading || listRefresh.isRefreshing}
         isFetching={isFetching}
         isError={isError}
-        errorMessage={isError && error ? handleError(error, "Fetch Campaigns") : undefined}
+        errorMessage={isError && error ? handleError(error, "Fetch Campaigns", text.toasts.loadFailed) : undefined}
         onRetry={() => refetch()}
         onAdd={handleAdd}
         rowCount={totalCount}
         onStateChange={handleTableStateChange}
         onExportRequest={handleExportRequest as any}
         resetPageKey={statusParam ?? ''}
+        restartKey={listRefresh.restartKey}
         onEdit={handleEdit}
         onDelete={handleDeleteRequest}
         onView={handleView}
@@ -306,23 +335,15 @@ export default function CampaignsClient() {
         isOpen={confirmOpen}
         onClose={() => setConfirmOpen(false)}
         onConfirm={handleConfirmDelete}
-        title="Confirm Deletion"
-        description={
-          campaignToDelete && deletingLosesHistory(campaignToDelete.status) ? (
-            <>
-              Delete <strong>&quot;{campaignToDelete.subject}&quot;</strong>? It has already been
-              sent, so its delivery and open statistics will be deleted with it. This cannot be
-              undone.
-            </>
-          ) : (
-            <>
-              Are you sure you want to delete campaign{" "}
-              <strong>&quot;{campaignToDelete?.subject}&quot;</strong>? This action cannot be undone.
-            </>
-          )
-        }
-        confirmText="Delete"
-        cancelText="Cancel"
+        title={text.deleteConfirm.title}
+        description={richText(
+          campaignToDelete && deletingLosesHistory(campaignToDelete.status)
+            ? text.deleteConfirm.sent
+            : text.deleteConfirm.notSent,
+          { subject: <strong>&quot;{campaignToDelete?.subject}&quot;</strong> }
+        )}
+        confirmText={text.deleteConfirm.confirm}
+        cancelText={text.deleteConfirm.cancel}
         variant="danger"
         isLoading={deleteMutation.isPending}
       />
@@ -331,26 +352,20 @@ export default function CampaignsClient() {
         isOpen={!!bulkDeleteTarget}
         onClose={() => setBulkDeleteTarget(null)}
         onConfirm={performBulkDelete}
-        title={`Delete ${bulkDeletable.length} campaign(s)?`}
+        title={pluralText(text.bulkDeleteConfirm.title, bulkDeletable.length, locale)}
         description={
           <>
             {bulkDeletable.some((c) => deletingLosesHistory(c.status)) && (
-              <>
-                Some of these have already been sent — their delivery and open statistics go with
-                them.{" "}
-              </>
+              <>{text.bulkDeleteConfirm.losesHistory}{" "}</>
             )}
             {bulkSkipped.length > 0 && (
-              <>
-                {bulkSkipped.length} campaign(s) will be skipped because they are still sending;
-                stop them first.{" "}
-              </>
+              <>{pluralText(text.bulkDeleteConfirm.skipped, bulkSkipped.length, locale)}{" "}</>
             )}
-            This action cannot be undone.
+            {text.bulkDeleteConfirm.cannotUndo}
           </>
         }
-        confirmText="Delete"
-        cancelText="Cancel"
+        confirmText={text.deleteConfirm.confirm}
+        cancelText={text.deleteConfirm.cancel}
         variant="danger"
         isLoading={isBulkDeleting}
       />

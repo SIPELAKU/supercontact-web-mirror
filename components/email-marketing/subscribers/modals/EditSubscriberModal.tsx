@@ -47,6 +47,7 @@ const EditSubscriberModal = ({ open, onClose, onSuccess, subscriberData }: EditS
   const [customFields, setCustomFields] = useState<Record<string, string>>({});
   const [newFieldKey, setNewFieldKey] = useState('');
   const [error, setError] = useState<string | { key: ValidationKey }>('');
+  const [showCloseConfirmation, setShowCloseConfirmation] = useState(false);
   const { t } = useT();
   const text = t.emailSubscribers.form;
 
@@ -124,8 +125,6 @@ const EditSubscriberModal = ({ open, onClose, onSuccess, subscriberData }: EditS
       </Dialog>
     );
   }
-
-  const [showCloseConfirmation, setShowCloseConfirmation] = useState(false);
 
   return (
     <Dialog open={open} onClose={() => setShowCloseConfirmation(true)} maxWidth="sm" fullWidth>

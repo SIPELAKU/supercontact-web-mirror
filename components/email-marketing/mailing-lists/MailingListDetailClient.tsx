@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useQueryClient } from '@tanstack/react-query';
 import { Box, CircularProgress } from '@mui/material';
@@ -23,14 +23,19 @@ import {
   useBulkDeleteMailingListSubscribers,
   useDeleteAllMailingListSubscribers,
   useDeleteMailingListSubscriber,
+  mailingListDetailKey,
   useMailingListCampaigns,
   useMailingListDetail,
 } from '@/lib/hooks/useMailingLists';
+import { markListsStale, useListRefresh } from '@/lib/hooks/useListRefresh';
 import { fetchMailingListDetail } from '@/lib/api';
 import { notify } from '@/lib/notifications';
 import { Campaign, Subscriber } from '@/lib/types/email-marketing';
 import { EXPORT_MAX_PAGES, EXPORT_PAGE_SIZE } from '@/lib/constants/export';
 import { campaignColumns, subscriberColumns } from './detail-columns';
+import { useT } from '@/lib/hooks/useT';
+import { dateLocale, formatText, pluralText } from '@/lib/utils/language';
+import { richText } from '@/lib/utils/richText';
 
 type ListTab = 'subscribers' | 'campaigns';
 const VALID_TABS: ListTab[] = ['subscribers', 'campaigns'];
@@ -50,13 +55,12 @@ export default function MailingListDetailClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const queryClient = useQueryClient();
+  const { t, language, nav } = useT();
+  const text = t.emailLists.detail;
+  const locale = dateLocale(language);
+  const subscriberCols = useMemo(() => subscriberColumns(text.subscriberColumns), [text]);
+  const campaignCols = useMemo(() => campaignColumns(text.campaignColumns, language), [text, language]);
   const listId = String(params.id);
-  const refreshListData = () => {
-    queryClient.invalidateQueries({ queryKey: ['subscribers'] });
-    queryClient.invalidateQueries({ queryKey: ['mailing-lists'] });
-    queryClient.invalidateQueries({ queryKey: ['mailing-list', listId] });
-  };
-  useImportDataChanged('subscribers', refreshListData);
 
   const [activeTab, setActiveTab] = useState<ListTab>(() => {
     const fromUrl = searchParams.get('tab') as ListTab | null;
@@ -98,6 +102,28 @@ export default function MailingListDetailClient() {
     activeTab === 'campaigns'
   );
 
+  // Loading state and batch-1 refresh around every write to this list's
+  // subscribers. A plain refetch is not enough: the lazy table keeps the
+  // batches it has loaded, so with more than one loaded a removed subscriber
+  // stayed and a new one never showed until F5.
+  const listRefresh = useListRefresh({
+    batchIndex: subscriberPage,
+    firstBatchKey: mailingListDetailKey(
+      listId,
+      1,
+      subscriberRowsPerPage,
+      activeTab === 'subscribers' ? searchQuery : undefined
+    ),
+  });
+  // After an import, or a subscriber added here: the subscribers page and the
+  // mailing lists counts refetch when next shown; this list refreshes now.
+  const refreshListData = () => {
+    markListsStale(queryClient, ['subscribers']);
+    markListsStale(queryClient, ['mailing-lists']);
+    void listRefresh.refreshAfterSave();
+  };
+  useImportDataChanged('subscribers', refreshListData);
+
   const deleteSubscriberMutation = useDeleteMailingListSubscriber();
   const bulkDeleteSubscriberMutation = useBulkDeleteMailingListSubscribers();
   const deleteAllSubscriberMutation = useDeleteAllMailingListSubscribers();
@@ -131,47 +157,54 @@ export default function MailingListDetailClient() {
     router.replace(withTab(`/email-marketing/mailing-lists/${listId}`, searchParams, tab), { scroll: false });
   };
 
-  const handleRemoveOne = async () => {
-    if (!subscriberToDelete) return;
-    try {
-      await deleteSubscriberMutation.mutateAsync({
-        mailingListId: listId,
-        subscriberId: subscriberToDelete.id,
-      });
-      notify.success('Subscriber removed from list successfully');
-    } catch (err: any) {
-      notify.error(err.message || 'Failed to remove subscriber');
-    } finally {
-      setSubscriberToDelete(null);
-    }
-  };
+  const handleRemoveOne = () =>
+    listRefresh.run(async () => {
+      if (!subscriberToDelete) return;
+      try {
+        await deleteSubscriberMutation.mutateAsync({
+          mailingListId: listId,
+          subscriberId: subscriberToDelete.id,
+        });
+        notify.success(text.toasts.removed);
+      } catch (err: any) {
+        notify.error(err.message || text.toasts.removeFailed);
+      } finally {
+        setSubscriberToDelete(null);
+      }
+      // After the popup has closed, so it does not wait on the list.
+      await listRefresh.refresh();
+    });
 
-  const handleRemoveBulk = async () => {
-    if (!bulkTarget) return;
-    try {
-      await bulkDeleteSubscriberMutation.mutateAsync({
-        mailingListId: listId,
-        contactIds: bulkTarget.ids,
-      });
-      notify.success(`${bulkTarget.ids.length} subscriber(s) removed from list successfully`);
-      bulkTarget.clearSelection();
-    } catch (err: any) {
-      notify.error(err.message || 'Failed to remove subscribers');
-    } finally {
-      setBulkTarget(null);
-    }
-  };
+  const handleRemoveBulk = () =>
+    listRefresh.run(async () => {
+      if (!bulkTarget) return;
+      try {
+        await bulkDeleteSubscriberMutation.mutateAsync({
+          mailingListId: listId,
+          contactIds: bulkTarget.ids,
+        });
+        notify.success(pluralText(text.toasts.removedMany, bulkTarget.ids.length, locale));
+        bulkTarget.clearSelection();
+      } catch (err: any) {
+        notify.error(err.message || text.toasts.removeManyFailed);
+      } finally {
+        setBulkTarget(null);
+      }
+      await listRefresh.refresh();
+    });
 
-  const handleConfirmDeleteAll = async () => {
-    try {
-      await deleteAllSubscriberMutation.mutateAsync(listId);
-      notify.success('All subscribers removed from list successfully');
-    } catch (err: any) {
-      notify.error(err.message || 'Failed to remove all subscribers');
-    } finally {
-      setConfirmAllOpen(false);
-    }
-  };
+  const handleConfirmDeleteAll = () =>
+    listRefresh.run(async () => {
+      try {
+        await deleteAllSubscriberMutation.mutateAsync(listId);
+        notify.success(text.toasts.removedAll);
+      } catch (err: any) {
+        notify.error(err.message || text.toasts.removeAllFailed);
+      } finally {
+        setConfirmAllOpen(false);
+      }
+      await listRefresh.refresh();
+    });
 
   const handleExportSubscribers = useCallback(
     async ({ onProgress }: { onProgress?: (fetched: number, total: number) => void }) => {
@@ -204,18 +237,18 @@ export default function MailingListDetailClient() {
     return (
       <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 space-y-6">
         <PageHeader
-          title="Mailing List"
+          title={text.fallbackTitle}
           breadcrumbs={[
-            { label: 'Email Marketing', href: '/email-marketing' },
-            { label: 'Mailing Lists', href: '/email-marketing/mailing-lists' },
+            { label: nav('Email Marketing'), href: '/email-marketing' },
+            { label: nav('Mailing Lists'), href: '/email-marketing/mailing-lists' },
           ]}
         />
         <EmptyState
           icon={Mail}
-          title="We could not load this mailing list"
-          description="It may have been deleted, or the request failed. Try again, or go back to the list."
+          title={text.loadFailedTitle}
+          description={text.loadFailedDescription}
           action={{
-            label: 'Back to Mailing Lists',
+            label: text.back,
             onClick: () => router.push('/email-marketing/mailing-lists'),
           }}
         />
@@ -241,14 +274,14 @@ export default function MailingListDetailClient() {
           an English-only app. The breadcrumb is the way back. */}
       <PageHeader
         title={mailingList.name}
-        description={`${(mailingList.subscriber_count ?? 0).toLocaleString()} subscriber(s) in this list.`}
+        description={pluralText(text.subscriberCount, mailingList.subscriber_count ?? 0, locale)}
         breadcrumbs={[
-          { label: 'Email Marketing', href: '/email-marketing' },
-          { label: 'Mailing Lists', href: '/email-marketing/mailing-lists' },
+          { label: nav('Email Marketing'), href: '/email-marketing' },
+          { label: nav('Mailing Lists'), href: '/email-marketing/mailing-lists' },
           { label: mailingList.name },
         ]}
         backHref="/email-marketing/mailing-lists"
-        backLabel="Back to Mailing Lists"
+        backLabel={text.back}
         actions={
           activeTab === 'subscribers' ? (
             <>
@@ -258,21 +291,21 @@ export default function MailingListDetailClient() {
                 startIcon={<History size={16} />}
                 onClick={() => setShowImportHistoryModal(true)}
               >
-                History
+                {text.history}
               </AppButton>
               <AppButton
                 variantStyle="outline"
                 startIcon={<Upload size={16} />}
                 onClick={() => setShowImportModal(true)}
               >
-                Import
+                {text.import}
               </AppButton>
               <AppButton
                 variantStyle="primary"
                 startIcon={<UserPlus size={16} />}
                 onClick={() => setShowAddSubscriberModal(true)}
               >
-                Add Subscriber
+                {text.addSubscriber}
               </AppButton>
             </>
           ) : undefined
@@ -283,33 +316,34 @@ export default function MailingListDetailClient() {
         value={activeTab}
         onChange={handleTabChange}
         tabs={[
-          { value: 'subscribers', label: 'Subscribers' },
-          { value: 'campaigns', label: 'Sent Campaigns' },
+          { value: 'subscribers', label: text.tabs.subscribers },
+          { value: 'campaigns', label: text.tabs.campaigns },
         ]}
       />
 
       {activeTab === 'subscribers' && (
         <SuperTable<Subscriber>
-          entityLabel="subscriber"
-          searchPlaceholder="Cari email atau nama"
+          entityLabel={text.subscriberEntity}
+          searchPlaceholder={text.searchSubscribers}
           tableId="mailing-list-subscribers-table"
           urlKey="subs"
           exportFileName={`${mailingList.name} Subscribers`}
           data={subscribers}
-          columns={subscriberColumns}
+          columns={subscriberCols}
           getRowId={(row) => row.id}
-          isLoading={isLoading}
+          isLoading={isLoading || listRefresh.isRefreshing}
           isFetching={isFetching}
+          restartKey={listRefresh.restartKey}
           isError={!!error}
           errorMessage={error instanceof Error ? error.message : undefined}
           onRetry={() => refetch()}
           renderEmptyState={() => (
             <EmptyState
               icon={UserPlus}
-              title="No subscribers in this list"
-              description="Add subscribers or import a list to grow this mailing list."
+              title={text.emptySubscribersTitle}
+              description={text.emptySubscribersDescription}
               action={{
-                label: 'Add Subscriber',
+                label: text.addSubscriber,
                 onClick: () => setShowAddSubscriberModal(true),
                 icon: <UserPlus size={16} />,
               }}
@@ -350,13 +384,13 @@ export default function MailingListDetailClient() {
           rowActions={[
             {
               id: 'preview',
-              label: 'Preview',
+              label: text.actions.preview,
               icon: <Eye size={16} />,
               onClick: (row) => setPreviewSubscriber(row),
             },
             {
               id: 'remove',
-              label: 'Remove from list',
+              label: text.actions.remove,
               icon: <Trash2 size={16} />,
               destructive: true,
               onClick: (row) => setSubscriberToDelete(row),
@@ -378,7 +412,7 @@ export default function MailingListDetailClient() {
                   })
                 }
               >
-                Remove ({selectedRows.length})
+                {formatText(text.bulk.remove, { count: selectedRows.length })}
               </AppButton>
               <AppButton
                 variantStyle="soft"
@@ -386,7 +420,7 @@ export default function MailingListDetailClient() {
                 startIcon={<Trash2 size={16} />}
                 onClick={() => setConfirmAllOpen(true)}
               >
-                Remove all
+                {text.bulk.removeAll}
               </AppButton>
             </div>
           )}
@@ -399,7 +433,7 @@ export default function MailingListDetailClient() {
           urlKey="camp"
           exportFileName={`${mailingList.name} Campaigns`}
           data={campaigns}
-          columns={campaignColumns}
+          columns={campaignCols}
           getRowId={(row) => row.id}
           isLoading={isLoadingCampaigns}
           isFetching={isFetchingCampaigns}
@@ -409,8 +443,8 @@ export default function MailingListDetailClient() {
           renderEmptyState={() => (
             <EmptyState
               icon={Mail}
-              title="No campaigns sent to this list"
-              description="Campaigns sent to this mailing list will appear here."
+              title={text.emptyCampaignsTitle}
+              description={text.emptyCampaignsDescription}
             />
           )}
           rowCount={totalCampaigns}
@@ -443,7 +477,7 @@ export default function MailingListDetailClient() {
           rowActions={[
             {
               id: 'view-stats',
-              label: 'View statistics',
+              label: text.actions.viewStats,
               icon: <Eye size={16} />,
               onClick: (row) => {
                 setSelectedCampaign(row);
@@ -457,7 +491,10 @@ export default function MailingListDetailClient() {
       <AddSubscriberModal
         open={showAddSubscriberModal}
         onClose={() => setShowAddSubscriberModal(false)}
-        onSuccess={() => setShowAddSubscriberModal(false)}
+        onSuccess={() => {
+          setShowAddSubscriberModal(false);
+          void listRefresh.refreshAfterSave();
+        }}
         defaultListId={listId}
         target="mailing_list"
       />
@@ -489,15 +526,12 @@ export default function MailingListDetailClient() {
           if (!deleteSubscriberMutation.isPending) setSubscriberToDelete(null);
         }}
         onConfirm={handleRemoveOne}
-        title="Remove Subscriber"
-        description={
-          <>
-            Are you sure you want to remove <strong>{subscriberToDelete?.email}</strong> from this
-            mailing list?
-          </>
-        }
-        confirmText="Remove"
-        cancelText="Cancel"
+        title={text.removeOne.title}
+        description={richText(text.removeOne.description, {
+          email: <strong>{subscriberToDelete?.email}</strong>,
+        })}
+        confirmText={text.remove}
+        cancelText={text.cancel}
         variant="danger"
         isLoading={deleteSubscriberMutation.isPending}
       />
@@ -508,15 +542,13 @@ export default function MailingListDetailClient() {
           if (!bulkDeleteSubscriberMutation.isPending) setBulkTarget(null);
         }}
         onConfirm={handleRemoveBulk}
-        title="Remove Subscribers"
-        description={
-          <>
-            Are you sure you want to remove <strong>{bulkTarget?.ids.length}</strong> selected
-            subscriber(s) from this mailing list?
-          </>
-        }
-        confirmText="Remove"
-        cancelText="Cancel"
+        title={text.removeMany.title}
+        description={richText(
+          (bulkTarget?.ids.length ?? 0) === 1 ? text.removeMany.description.one : text.removeMany.description.other,
+          { count: <strong>{(bulkTarget?.ids.length ?? 0).toLocaleString(locale)}</strong> },
+        )}
+        confirmText={text.remove}
+        cancelText={text.cancel}
         variant="danger"
         isLoading={bulkDeleteSubscriberMutation.isPending}
       />
@@ -539,16 +571,13 @@ export default function MailingListDetailClient() {
         isOpen={confirmAllOpen}
         onClose={() => setConfirmAllOpen(false)}
         onConfirm={handleConfirmDeleteAll}
-        title="Remove All Subscribers"
-        description={
-          <>
-            <strong>WARNING:</strong> Are you sure you want to remove <strong>all subscribers</strong>{' '}
-            from this mailing list? This only removes them from the list — the contacts themselves
-            are kept.
-          </>
-        }
-        confirmText="Remove All"
-        cancelText="Cancel"
+        title={text.removeAll.title}
+        description={richText(text.removeAll.description, {
+          warning: <strong>{text.removeAll.warning}</strong>,
+          all: <strong>{text.removeAll.all}</strong>,
+        })}
+        confirmText={text.removeAll.confirm}
+        cancelText={text.cancel}
         variant="danger"
         isLoading={deleteAllSubscriberMutation.isPending}
       />

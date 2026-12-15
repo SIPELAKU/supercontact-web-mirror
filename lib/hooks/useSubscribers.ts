@@ -14,9 +14,30 @@ import type {
   DeleteSubscriberResponse,
   SubscribersResponse
 } from '@/lib/types/email-marketing';
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import Cookies from 'js-cookie';
 import { UpdateSubscriberData } from '@/lib/api/email-marketing/subscribers';
+import { markListsStale } from './useListRefresh';
+
+/** Query key of one batch of the subscribers list. */
+export const subscribersKey = (
+  page: number,
+  limit: number,
+  search?: string,
+  sortBy?: string,
+  sortOrder?: 'asc' | 'desc'
+) => ['subscribers', page, limit, search, sortBy, sortOrder] as const;
+
+// Writes below mark the lists stale only. The page that shows the list
+// refreshes it itself with useListRefresh (SubscribersClient,
+// MailingListDetailClient): a plain refetch of a lazy SuperTable drops an
+// edit, because the batch keeps the same rows (see useListRefresh). A stale
+// list on any other screen refetches the next time it is shown.
+function markSubscriberListsStale(queryClient: QueryClient) {
+  markListsStale(queryClient, ['subscribers']);
+  markListsStale(queryClient, ['mailing-lists']);
+  markListsStale(queryClient, ['mailing-list']);
+}
 
 export function useSubscribers(
   page: number = 1,
@@ -26,7 +47,7 @@ export function useSubscribers(
   sortOrder?: 'asc' | 'desc'
 ) {
   return useQuery<SubscribersResponse>({
-    queryKey: ['subscribers', page, limit, search, sortBy, sortOrder],
+    queryKey: subscribersKey(page, limit, search, sortBy, sortOrder),
     queryFn: () => {
       const token = Cookies.get('access_token');
       if (!token) throw new Error('No authentication token');
@@ -49,9 +70,7 @@ export function useCreateSubscriber() {
       return createSubscriber(token, data);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['subscribers'] });
-      queryClient.invalidateQueries({ queryKey: ['mailing-lists'] });
-      queryClient.invalidateQueries({ queryKey: ['mailing-list'] });
+      markSubscriberListsStale(queryClient);
     },
   });
 }
@@ -66,9 +85,7 @@ export function useDeleteSubscriber() {
       return deleteSubscriber(token, subscriberId);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['subscribers'] });
-      queryClient.invalidateQueries({ queryKey: ['mailing-lists'] });
-      queryClient.invalidateQueries({ queryKey: ['mailing-list'] });
+      markSubscriberListsStale(queryClient);
     },
   });
 }
@@ -83,9 +100,7 @@ export function useBulkDeleteSubscribers() {
       return bulkDeleteSubscribers(token, contactIds);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['subscribers'] });
-      queryClient.invalidateQueries({ queryKey: ['mailing-lists'] });
-      queryClient.invalidateQueries({ queryKey: ['mailing-list'] });
+      markSubscriberListsStale(queryClient);
     },
   });
 }
@@ -101,9 +116,7 @@ export function useDeleteAllSubscribers() {
       return deleteAllSubscribers(token);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['subscribers'] });
-      queryClient.invalidateQueries({ queryKey: ['mailing-lists'] });
-      queryClient.invalidateQueries({ queryKey: ['mailing-list'] });
+      markSubscriberListsStale(queryClient);
     },
   });
 }
@@ -118,9 +131,7 @@ export function useUpdateSubscriber() {
       return updateSubscriber(token, subscriberId, data);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['subscribers'] });
-      queryClient.invalidateQueries({ queryKey: ['mailing-lists'] });
-      queryClient.invalidateQueries({ queryKey: ['mailing-list'] });
+      markSubscriberListsStale(queryClient);
     },
   });
 }
@@ -139,9 +150,7 @@ export function useDuplicateSubscribers() {
       return duplicateSubscribers(token, data);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['subscribers'] });
-      queryClient.invalidateQueries({ queryKey: ['mailing-lists'] });
-      queryClient.invalidateQueries({ queryKey: ['mailing-list'] });
+      markSubscriberListsStale(queryClient);
     },
   });
 }

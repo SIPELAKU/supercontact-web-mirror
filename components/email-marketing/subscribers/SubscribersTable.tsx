@@ -22,6 +22,8 @@ interface SubscribersTableProps {
   errorMessage?: string;
   onRetry?: () => void;
   totalCount: number;
+  /** Bumped after a write: the lazy list starts over from batch 1. */
+  restartKey?: number;
   onAdd: () => void;
   onEdit: (subscriber: Subscriber) => void;
   onDeleteRequest: (ids: string[]) => void;
@@ -40,6 +42,7 @@ const SubscribersTable = ({
   errorMessage,
   onRetry,
   totalCount,
+  restartKey,
   onAdd,
   onEdit,
   onDeleteRequest,
@@ -104,6 +107,7 @@ const SubscribersTable = ({
         data={subscribers}
         columns={columns}
         rowCount={totalCount}
+        restartKey={restartKey}
         isLoading={isLoading}
         isFetching={isFetching}
         isError={isError}

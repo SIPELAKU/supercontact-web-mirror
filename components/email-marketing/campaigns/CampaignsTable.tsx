@@ -10,12 +10,15 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { CircleStop, Copy, Mail, Pencil, Plus, RotateCw, Trash2 } from "lucide-react";
 import {
   CAMPAIGN_STATUS_OPTIONS,
-  campaignDeleteBlockedReason,
-  campaignEditBlockedReason,
   campaignStatusChipColor,
+  canDeleteCampaign,
+  canEditCampaign,
   canResendCampaign,
   canStopCampaign,
 } from "@/lib/constants/campaign-status";
+import { useT } from "@/lib/hooks/useT";
+import { dateLocale, formatText } from "@/lib/utils/language";
+import { dateFnsLocale } from "@/lib/utils/dateFnsLocale";
 
 interface CampaignsTableProps {
   campaigns: Campaign[];
@@ -30,6 +33,8 @@ interface CampaignsTableProps {
   onExportRequest?: (params: any) => Promise<Campaign[]>;
   /** Bumped by the page when the status filter changes. */
   resetPageKey?: string | number;
+  /** Bumped after a write: the lazy list starts over from batch 1. */
+  restartKey?: number;
   /** Filter controls rendered inside the table toolbar, left of any actions. */
   renderFilters?: () => React.ReactNode;
   /** Active filter in words, e.g. "Draft" — used by the empty state. */
@@ -69,8 +74,12 @@ const getStatusChip = (status: string, failureReason?: string | null) => {
   );
 };
 
-const percent = (part: number, whole: number) =>
-  whole > 0 ? `${((part / whole) * 100).toFixed(1)}%` : "—";
+// The rate in the reader's number format ("33.3%" / "33,3%"); "—" when
+// nothing was delivered, which is no rate rather than a rate of zero.
+const percent = (part: number, whole: number, locale: string) =>
+  whole > 0
+    ? `${((part / whole) * 100).toLocaleString(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`
+    : "—";
 
 export default function CampaignsTable({
   campaigns,
@@ -84,6 +93,7 @@ export default function CampaignsTable({
   onStateChange,
   onExportRequest,
   resetPageKey,
+  restartKey,
   renderFilters,
   activeFilterSummary,
   activeSearch,
@@ -101,12 +111,16 @@ export default function CampaignsTable({
   resendingCampaignId,
   stoppingCampaignId,
 }: CampaignsTableProps) {
+  const { t, language } = useT();
+  const text = t.emailCampaigns;
+  const locale = dateLocale(language);
+
   const columns = useMemo<MRT_ColumnDef<Campaign>[]>(
     () => [
       {
         id: "subject",
         accessorKey: "subject",
-        header: "Subject",
+        header: text.columns.subject,
         Cell: ({ row }) => (
           <span
             className="font-medium text-gray-900 inline-block max-w-50 sm:max-w-75 truncate"
@@ -119,7 +133,7 @@ export default function CampaignsTable({
       {
         id: "status",
         accessorKey: "status",
-        header: "Status",
+        header: text.columns.status,
         // Filtering happens through the page's filter bar (which the API now
         // honours), not through a column filter.
         enableColumnFilter: false,
@@ -136,9 +150,9 @@ export default function CampaignsTable({
       {
         id: "total_target",
         accessorKey: "total_target",
-        header: "Recipients",
+        header: text.columns.recipients,
         size: 110,
-        Cell: ({ row }) => (row.original.total_target ?? 0).toLocaleString(),
+        Cell: ({ row }) => (row.original.total_target ?? 0).toLocaleString(locale),
       },
       // The list response has carried delivered/opened/clicked/bounced on every
       // row all along; you previously had to open a modal per campaign to see
@@ -152,21 +166,21 @@ export default function CampaignsTable({
       // any column without an accessor.
       {
         id: "delivered",
-        header: "Delivered",
+        header: text.columns.delivered,
         accessorFn: (row) => row.stats?.delivered ?? 0,
         size: 110,
-        Cell: ({ row }) => (row.original.stats?.delivered ?? 0).toLocaleString(),
+        Cell: ({ row }) => (row.original.stats?.delivered ?? 0).toLocaleString(locale),
       },
       {
         id: "opened",
-        header: "Opened",
+        header: text.columns.opened,
         accessorFn: (row) => row.stats?.opened ?? 0,
         size: 100,
-        Cell: ({ row }) => (row.original.stats?.opened ?? 0).toLocaleString(),
+        Cell: ({ row }) => (row.original.stats?.opened ?? 0).toLocaleString(locale),
       },
       {
         id: "open_rate",
-        header: "Open Rate",
+        header: text.columns.openRate,
         // A number, not "25.0%", so the exported column stays computable in a
         // spreadsheet. `null` when nothing was delivered: no rate, not zero.
         accessorFn: (row) => {
@@ -176,16 +190,18 @@ export default function CampaignsTable({
         },
         size: 110,
         Cell: ({ row }) =>
-          percent(row.original.stats?.opened ?? 0, row.original.stats?.delivered ?? 0),
+          percent(row.original.stats?.opened ?? 0, row.original.stats?.delivered ?? 0, locale),
       },
       {
         id: "sent_at",
         accessorKey: "sent_at",
-        header: "Sent",
+        header: text.columns.sent,
         Cell: ({ row }) => (
           <span>
             {row.original.sent_at
-              ? format(new Date(row.original.sent_at), "dd MMM yyyy, HH:mm")
+              ? format(new Date(row.original.sent_at), "dd MMM yyyy, HH:mm", {
+                  locale: dateFnsLocale(language),
+                })
               : "-"}
           </span>
         ),
@@ -193,14 +209,14 @@ export default function CampaignsTable({
       {
         id: "user_fullname",
         accessorKey: "user_fullname",
-        header: "Created By",
+        header: text.columns.createdBy,
         // The author used to arrive via selectinload only, which is a separate
         // query and cannot be ordered on; the repository now joins users when
         // this key is requested, so the arrow is real.
-        Cell: ({ row }) => <span>{row.original.user_fullname || "N/A"}</span>,
+        Cell: ({ row }) => <span>{row.original.user_fullname || text.notAvailable}</span>,
       },
     ],
-    []
+    [text, language, locale]
   );
 
   return (
@@ -233,29 +249,29 @@ export default function CampaignsTable({
       renderEmptyState={({ clearFilters, hasActiveFilters, hasSearch }) =>
         isFetching ? (
           <Box sx={{ py: 6, textAlign: "center", color: "text.secondary" }}>
-            Loading campaigns…
+            {text.loading}
           </Box>
         ) : hasActiveFilters || hasSearch ? (
           <EmptyState
             icon={Mail}
             title={
               activeFilterSummary && !hasSearch
-                ? `No ${activeFilterSummary} campaigns`
-                : "No matching campaigns"
+                ? formatText(text.emptyStatusTitle, { status: activeFilterSummary })
+                : text.emptyMatchTitle
             }
             description={
               activeSearch && activeFilterSummary
-                ? `No campaign matches "${activeSearch}" with status ${activeFilterSummary}.`
+                ? formatText(text.emptySearchStatus, { search: activeSearch, status: activeFilterSummary })
                 : activeSearch
-                  ? `No campaign matches "${activeSearch}".`
-                  : "No campaign matches the filter you have applied."
+                  ? formatText(text.emptySearch, { search: activeSearch })
+                  : text.emptyFilter
             }
             // Clears SuperTable's own filter state, which is where the value
             // now lives - so the chip in the toolbar disappears with it.
             action={
               hasActiveFilters
                 ? {
-                    label: "Clear filter",
+                    label: text.clearFilter,
                     onClick: () => {
                       clearFilters();
                       onClearFilters?.();
@@ -267,10 +283,10 @@ export default function CampaignsTable({
         ) : (
           <EmptyState
             icon={Mail}
-            title="No campaigns found"
-            description="Create an email campaign to reach your subscribers."
+            title={text.emptyTitle}
+            description={text.emptyDescription}
             action={
-              onAdd ? { label: "Add Campaign", onClick: onAdd, icon: <Plus size={16} /> } : undefined
+              onAdd ? { label: text.add, onClick: onAdd, icon: <Plus size={16} /> } : undefined
             }
           />
         )
@@ -278,8 +294,9 @@ export default function CampaignsTable({
       onStateChange={onStateChange}
       onExportRequest={onExportRequest}
       resetPageKey={resetPageKey}
-      entityLabel="kampanye"
-      searchPlaceholder="Cari nama kampanye atau subjek"
+      restartKey={restartKey}
+      entityLabel={text.entity}
+      searchPlaceholder={text.searchPlaceholder}
       // Declared here rather than passed in from the page: the options come
       // straight from the API's CampaignStatus enum, so they belong to the
       // table, and the value now rides SuperTable's own filter state instead
@@ -288,9 +305,10 @@ export default function CampaignsTable({
       filters={[
         {
           id: "status",
-          label: "Status",
+          label: text.statusFilter,
           type: "select",
-          anyLabel: "Semua status",
+          anyLabel: text.anyStatus,
+          // The API's own values, shown as they come.
           options: CAMPAIGN_STATUS_OPTIONS.map((v) => ({ value: v, label: v })),
         },
       ]}
@@ -302,7 +320,9 @@ export default function CampaignsTable({
             disabled={isBulkDuplicating}
             onClick={() => onBulkDuplicate?.(selectedRows as Campaign[], clearSelection)}
           >
-            {isBulkDuplicating ? "Duplicating…" : `Duplicate (${selectedRows.length})`}
+            {isBulkDuplicating
+              ? text.bulk.duplicating
+              : formatText(text.bulk.duplicate, { count: selectedRows.length.toLocaleString(locale) })}
           </AppButton>
           <AppButton
             variantStyle="danger"
@@ -310,7 +330,9 @@ export default function CampaignsTable({
             disabled={isBulkDeleting}
             onClick={() => onBulkDelete?.(selectedRows as Campaign[], clearSelection)}
           >
-            {isBulkDeleting ? "Deleting…" : `Delete (${selectedRows.length})`}
+            {isBulkDeleting
+              ? text.bulk.deleting
+              : formatText(text.bulk.delete, { count: selectedRows.length.toLocaleString(locale) })}
           </AppButton>
         </Box>
       )}
@@ -325,7 +347,7 @@ export default function CampaignsTable({
       rowActions={(campaign) => [
         {
           id: "stop",
-          label: "Stop sending",
+          label: text.actions.stop,
           icon: <CircleStop size={16} />,
           hidden: () => !onStop || !canStopCampaign(campaign.status),
           isLoading: () => stoppingCampaignId === campaign.id,
@@ -333,7 +355,7 @@ export default function CampaignsTable({
         },
         {
           id: "resend",
-          label: "Resend",
+          label: text.actions.resend,
           icon: <RotateCw size={16} />,
           hidden: () => !onResend || !canResendCampaign(campaign.status),
           isLoading: () => resendingCampaignId === campaign.id,
@@ -341,26 +363,26 @@ export default function CampaignsTable({
         },
         {
           id: "edit",
-          label: "Edit",
+          label: text.actions.edit,
           icon: <Pencil size={16} />,
           // A string here becomes readable text under the label, instead of a
           // tooltip on a disabled button nobody can focus.
-          disabled: (row) => campaignEditBlockedReason(row.status) ?? false,
+          disabled: (row) => (canEditCampaign(row.status) ? false : text.editBlocked),
           onClick: (row) => onEdit(row),
         },
         {
           id: "duplicate",
-          label: "Duplicate",
+          label: text.actions.duplicate,
           icon: <Copy size={16} />,
           hidden: () => !onDuplicate,
           onClick: (row) => onDuplicate?.(row),
         },
         {
           id: "delete",
-          label: "Delete",
+          label: text.actions.delete,
           icon: <Trash2 size={16} />,
           destructive: true,
-          disabled: (row) => campaignDeleteBlockedReason(row.status) ?? false,
+          disabled: (row) => (canDeleteCampaign(row.status) ? false : text.deleteBlocked),
           onClick: (row) => onDelete(row),
         },
       ]}

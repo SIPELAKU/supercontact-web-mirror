@@ -23,17 +23,22 @@ import {
   canDeleteCampaign,
   canEditCampaign,
   canResendCampaign,
-  campaignDeleteBlockedReason,
 } from "@/lib/constants/campaign-status";
 import { ConfirmationPopup } from "@/components/ui/confirmation-popup";
 import { notify } from "@/lib/notifications";
 import { handleError } from "@/lib/utils/errorHandler";
 import { useState } from "react";
+import { useT } from "@/lib/hooks/useT";
+import { dateLocale, formatText, pluralText } from "@/lib/utils/language";
+import { richText } from "@/lib/utils/richText";
 
 export default function CampaignDetailClient() {
   const params = useParams();
   const router = useRouter();
   const campaignId = String(params.id);
+  const { t, language, nav } = useT();
+  const text = t.emailCampaigns;
+  const detail = text.detail;
 
   const { data, isLoading, isError } = useCampaignDetail(campaignId);
   const updateMutation = useUpdateCampaign();
@@ -52,9 +57,9 @@ export default function CampaignDetailClient() {
     if (!campaign) return;
     try {
       await updateMutation.mutateAsync({ campaignId, data: { action: "send" } });
-      notify.success(`Campaign "${campaign.subject}" has been queued for resending.`);
+      notify.success(formatText(text.toasts.resendQueued, { name: campaign.subject }));
     } catch (err: any) {
-      notify.error(handleError(err, "Resend Campaign"));
+      notify.error(handleError(err, "Resend Campaign", text.toasts.resendFailed));
     }
   };
 
@@ -62,34 +67,34 @@ export default function CampaignDetailClient() {
     if (!campaign) return;
     try {
       await deleteMutation.mutateAsync(campaignId);
-      notify.success(`Campaign "${campaign.subject}" deleted.`);
+      notify.success(formatText(detail.deleted, { name: campaign.subject }));
       router.push("/email-marketing/campaigns");
     } catch (err: any) {
-      notify.error(err.message || "Failed to delete campaign.");
+      notify.error(err.message || text.toasts.deleteFailed);
     } finally {
       setConfirmDelete(false);
     }
   };
 
   const crumbs = [
-    { label: "Email Marketing", href: "/email-marketing" },
-    { label: "Campaigns", href: "/email-marketing/campaigns" },
-    { label: campaign?.subject ?? "Campaign" },
+    { label: nav("Email Marketing"), href: "/email-marketing" },
+    { label: nav("Campaigns"), href: "/email-marketing/campaigns" },
+    { label: campaign?.subject ?? detail.fallbackTitle },
   ];
 
   if (isError) {
     return (
       <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 space-y-6">
-        <PageHeader title="Campaign" breadcrumbs={crumbs} />
+        <PageHeader title={detail.fallbackTitle} breadcrumbs={crumbs} />
         <Alert
           severity="error"
           action={
             <AppButton variantStyle="outline" onClick={() => router.push("/email-marketing/campaigns")}>
-              Back to Campaigns
+              {detail.back}
             </AppButton>
           }
         >
-          We could not load this campaign.
+          {detail.loadFailed}
         </Alert>
       </div>
     );
@@ -107,13 +112,15 @@ export default function CampaignDetailClient() {
     <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 space-y-6">
       <PageHeader
         title={campaign.subject}
-        description={`${campaign.status} · ${(campaign.total_target ?? 0).toLocaleString()} recipients`}
+        description={pluralText(detail.description, campaign.total_target ?? 0, dateLocale(language), {
+          status: campaign.status,
+        })}
         breadcrumbs={crumbs}
         // A record page needs one obvious way out besides the small breadcrumb;
         // the header's back arrow resolves through the list cursor, so it
         // returns to the page, search and filters the user left.
         backHref="/email-marketing/campaigns"
-        backLabel="Back to Campaigns"
+        backLabel={detail.back}
         actions={
           <>
             {canResendCampaign(campaign.status) && (
@@ -123,7 +130,7 @@ export default function CampaignDetailClient() {
                 onClick={handleResend}
                 isLoading={updateMutation.isPending}
               >
-                Resend
+                {text.actions.resend}
               </AppButton>
             )}
             {canEditCampaign(campaign.status) && (
@@ -132,17 +139,17 @@ export default function CampaignDetailClient() {
                 startIcon={<Pencil size={16} />}
                 onClick={() => router.push(`/email-marketing/campaigns/${campaignId}/edit`)}
               >
-                Edit
+                {text.actions.edit}
               </AppButton>
             )}
             <AppButton
               variantStyle="danger"
               startIcon={<Trash2 size={16} />}
               disabled={!canDeleteCampaign(campaign.status)}
-              title={campaignDeleteBlockedReason(campaign.status)}
+              title={canDeleteCampaign(campaign.status) ? undefined : text.deleteBlocked}
               onClick={() => setConfirmDelete(true)}
             >
-              Delete
+              {text.actions.delete}
             </AppButton>
           </>
         }
@@ -156,15 +163,12 @@ export default function CampaignDetailClient() {
         isOpen={confirmDelete}
         onClose={() => setConfirmDelete(false)}
         onConfirm={handleDelete}
-        title="Confirm Deletion"
-        description={
-          <>
-            Delete <strong>&quot;{campaign.subject}&quot;</strong>? It has already been sent, so its
-            delivery and open statistics go with it. This cannot be undone.
-          </>
-        }
-        confirmText="Delete"
-        cancelText="Cancel"
+        title={text.deleteConfirm.title}
+        description={richText(detail.deleteDescription, {
+          subject: <strong>&quot;{campaign.subject}&quot;</strong>,
+        })}
+        confirmText={text.deleteConfirm.confirm}
+        cancelText={text.deleteConfirm.cancel}
         variant="danger"
         isLoading={deleteMutation.isPending}
       />

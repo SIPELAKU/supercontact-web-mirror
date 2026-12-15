@@ -9,6 +9,158 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.191.2] - 2026-12-15
+
+### Detail Versi 1.191.2
+
+#### ⚡ Semua tabel › Mengetik di kotak search tidak lagi berat
+
+- **Deskripsi:**
+  - **Latar belakang:** teks search disimpan sebagai state seluruh tabel, jadi setiap huruf menggambar ulang semua baris yang tampil. Jeda 500 ms yang sudah ada hanya menunda request ke server. Makin banyak baris termuat, makin berat mengetiknya. Perilaku lama, bukan dari pekerjaan bahasa.
+  - **Perubahan:** teks yang sedang diketik sekarang disimpan di kotak search saja. Tabel menerimanya satu kali, setelah berhenti mengetik. Berlaku untuk semua tabel yang memakai `SuperTable` (67 berkas).
+  - **Yang terlihat berubah:**
+    - Huruf langsung muncul saat diketik, berapa pun jumlah barisnya
+    - Tabel server: hasil tetap muncul setelah jeda 500 ms, sama seperti sebelumnya
+    - Tabel client (20 berkas, misalnya tab Pengaturan Tiket, Agen, Integrasi, varian dan unit produk): hasil muncul setelah jeda 200 ms, sebelumnya di setiap huruf
+    - Tombol X dan `Esc` langsung memuat semua baris tanpa menunggu jeda
+    - Link dengan `?q=`: teks search dipakai segera, sebelumnya setelah 500 ms. Nomor halaman `?p=` tetap dipertahankan
+    - Mengetik lalu menghapusnya lagi sebelum jeda habis tidak mengembalikan daftar ke atas
+  - **Technical Notes:**
+    - Logika jeda ada di `components/ui/super-table/components/searchDraft.ts`, dipakai `SearchField`
+    - `useTableState`: `debouncedGlobalFilter` dihapus, tinggal `globalFilter`. `search` untuk pencarian oleh user (kembali ke halaman 1), `setGlobalFilter` untuk pemulihan dari URL
+    - `features.globalFilterDebounce` tetap berlaku kalau diisi
+  - **Pengukuran** (jsdom, React production, median per huruf): 25 baris 150 → 2 ms, 50 baris 255 → 2 ms, 250 baris 1.500 → 2 ms. Sel yang digambar ulang per huruf: 0.
+  - **Rilis:** aman, tanpa perubahan teks atau API. Komponen bersama, jadi cek beberapa tabel dari modul berbeda sebelum ke staging.
+
+- **🧪 Testing:** 8 tes baru di `searchDraft.test.ts`. Seluruhnya 1365 dari 1367 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa error. Uji `SuperTable` asli di luar repo lulus: link `?p=3&q=`, Esc, X, tabel client, dan search setelah batch 2. Tes manual belum.
+
+---
+
+## [1.191.1] - 2026-12-15
+
+### Detail Versi 1.191.1
+
+#### 🐛 Email Marketing › Status kampanye di daftar langsung berubah tanpa F5
+
+- **Deskripsi:**
+  - **Latar belakang:** penyebabnya sama dengan 1.190.2 (Subscriber dan Mailing List). Tabel infinite scroll hanya mengganti satu batch kalau jumlah baris atau ID baris pertama/terakhirnya berubah. Hentikan pengiriman dan Kirim ulang hanya mengubah status, jadi chip tetap menampilkan status lama dan aksi Hapus tetap terkunci sampai F5. Dengan lebih dari satu batch termuat, kampanye yang dihapus bisa tetap tampil dan hasil duplikat tidak muncul. Ditemukan dari kode, bug lama.
+  - **Perubahan:** di daftar Kampanye (`/email-marketing/campaigns`), setelah Hentikan pengiriman, Kirim ulang, Duplikat, dan Hapus (satu atau banyak), daftar dimuat ulang dari batch pertama.
+  - **Yang terlihat berubah:** selama aksi berjalan, tabel tampil memuat sebentar. Kalau sebelumnya sudah di-scroll melewati batch pertama, daftar kembali ke atas. Sama dengan Subscriber, Mailing List, dan WA Marketing.
+  - **Technical Notes:**
+    - `CampaignsClient` memakai `useListRefresh` dan meneruskan `restartKey` lewat `CampaignsTable`
+    - Mutation hook di `lib/hooks/useCampaigns.ts` memakai `markListsStale` untuk daftar, supaya tidak ada request ganda; `useUpdateCampaign` tetap me-refetch detail kampanyenya, karena halaman detail menampilkan status yang sama
+    - Key query baru: `campaignsKey`
+  - **Rilis:** aman, tanpa perubahan teks.
+
+- **🧪 Testing:** 3 tes baru di `lib/hooks/emailMarketingListKeys.test.ts` (key daftar kampanye, mutation hanya menandai usang, update tetap me-refetch detail). Seluruhnya 1357 dari 1359 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc dan lint bersih. Tes manual belum.
+
+---
+
+## [1.191.0] - 2026-12-15
+
+### Detail Versi 1.191.0
+
+#### ✨ Email Marketing › daftar dan statistik Kampanye dalam Bahasa Indonesia dan Inggris (M6c)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M6c, lanjutan M6b (1.190.x) di branch yang sama (`feat/language-wa-marketing`). Daftar Kampanye, halaman kampanye, dan statistiknya masih bahasa Inggris di mode Indonesia, dengan beberapa teks bahasa Indonesia yang tertanam di kode (pencarian, filter status) sehingga tetap Indonesia di mode Inggris.
+  - **Perubahan:**
+    - **Daftar Kampanye (`/email-marketing/campaigns`):** judul, keterangan, breadcrumb, tombol Tambah Kampanye, kolom tabel, angka, persen Tingkat Dibuka, dan tanggal Dikirim ikut bahasa, pencarian, filter Status ("Semua status"), aksi baris (Hentikan pengiriman / Kirim ulang / Ubah / Duplikat / Hapus) beserta alasan saat tidak bisa diubah atau dihapus, aksi massal Duplikat (N) / Hapus (N), tampilan kosong dan hasil filter kosong, konfirmasi hapus satu dan banyak, semua notifikasi.
+    - **Halaman kampanye (`/email-marketing/campaigns/[id]`):** breadcrumb, keterangan "Status · N penerima", tombol kembali, Kirim ulang / Ubah / Hapus, konfirmasi hapus, notifikasi, pesan gagal muat.
+    - **Panel statistik** (di halaman kampanye dan di modal Lihat statistik dari halaman Mailing List): judul, muat ulang, Status / Tanggal Kirim / Total Target, peringatan sandbox, kartu angka (Terkirim, Dibuka, Diklik, Bounce, Tingkat Bounce, Tingkat Komplain, Dibuang, Ditandai Spam, Disimulasikan) dengan angka dan persen ikut bahasa, tooltip dan menu ekspor kartu, notifikasi ekspor, Pratinjau Pesan, tabel Status Subscriber (kolom, pencarian, pilihan filter status, tampilan kosong).
+    - **Modal statistik kampanye:** tombol Kirim Ulang Kampanye / Tutup.
+  - **Belum termasuk:** subjek dan isi kampanye, nama pembuat, pesan error dari server, alasan gagal (data); status kampanye (Draft, Sent, In Queue, ...) dan status kirim subscriber di chip adalah nilai dari API yang di kode lama tampil apa adanya, jadi tetap; isi dan nama berkas ekspor tetap bahasa Inggris; penyusun kampanye (`/new`, `/[id]/edit`) menyusul di M6d.
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):**
+    - Teks bahasa Indonesia yang tertanam di kode menjadi bahasa Inggris: pencarian daftar "Cari nama kampanye atau subjek" menjadi "Search campaign name or subject", filter "Semua status" menjadi "All statuses", label entitas tabel "kampanye" menjadi "campaign"; di tabel Status Subscriber "Cari email penerima" menjadi "Search recipient email" dan "penerima" menjadi "recipient".
+    - "campaign(s)" di notifikasi hapus banyak, gagal hapus, dilewati, dan judul konfirmasi hapus banyak menjadi bentuk tunggal atau jamak sesuai jumlah ("Delete 1 campaign?", "Delete 2 campaigns?"); "1 campaigns duplicated successfully." menjadi "1 campaign duplicated successfully.".
+    - "1 recipients" di Total Target dan keterangan halaman kampanye menjadi "1 recipient".
+    - Saat server tidak mengirim pesan error yang terbaca, notifikasi gagal duplikat / kirim ulang / hentikan dan pesan gagal muat daftar menjadi kalimat yang jelas ("Failed to duplicate campaign.") alih-alih "An error occurred".
+  - **Technical Notes:**
+    - Grup `emailCampaigns` (daftar, detail, stats, modal) di `lib/constants/i18n/en.ts` dan `id.ts`
+    - `CampaignsTable` dan `CampaignDetailClient` memakai `canEditCampaign` / `canDeleteCampaign` + teks kamus, bukan `campaignEditBlockedReason` / `campaignDeleteBlockedReason` (yang pertama masih dipakai `EditCampaignClient`, menyusul di M6d)
+    - Label filter status subscriber di panel statistik pindah ke kamus (`stats.statusOptions`); nilainya tetap nilai API
+    - Nama sheet ekspor tetap `statusLabel(status)` (bahasa Inggris), seperti ekspor WA
+  - **Rilis:** aman, dengan perubahan teks bahasa Inggris di atas.
+
+- **🧪 Testing:** tsc dan lint bersih. Vitest: 1354 dari 1356 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. Tes manual belum.
+
+---
+
+## [1.190.2] - 2026-12-15
+
+### Detail Versi 1.190.2
+
+#### 🐛 Email Marketing › Data yang diubah langsung tampil tanpa F5 (Subscriber dan Mailing List)
+
+- **Deskripsi:**
+  - **Latar belakang:** setelah Ubah Subscriber lalu Simpan, tabel tetap menampilkan nama lama, dan modal yang dibuka lagi juga berisi data lama. Data baru muncul hanya setelah halaman di-reload (F5). BE sudah menyimpan dengan benar.
+  - **Penyebab:** tabel memakai SuperTable mode infinite scroll. Mode ini menyimpan sendiri baris yang sudah dimuat per batch, dan hanya mengganti satu batch kalau jumlah barisnya atau ID baris pertama/terakhirnya berubah. Mengubah nama tidak mengubah ketiganya, jadi data baru dari API diabaikan. Dengan lebih dari satu batch termuat, baris yang dihapus atau dikeluarkan juga bisa tetap tampil, dan baris baru tidak muncul. Keterbatasan ini sudah tercatat di `useListRefresh`, dan obatnya sudah dipakai di semua tabel WA Marketing dan Kontak, tapi belum di Email Marketing. Bug lama, kemungkinan besar juga ada di PROD.
+  - **Perubahan:**
+    - **Subscriber (`/email-marketing/subscribers`):** setelah Tambah, Ubah, Hapus, Hapus semua, Duplikat, Simpan Sebagai, dan impor selesai, daftar dimuat ulang dari batch pertama.
+    - **Daftar Mailing List (`/email-marketing/mailing-lists`):** sama, setelah Tambah, Ubah nama, dan Hapus.
+    - **Halaman Mailing List (`/email-marketing/mailing-lists/[id]`), tab Subscriber:** sama, setelah Tambah Subscriber, Keluarkan (satu, banyak, semua), dan impor selesai. Jumlah subscriber di keterangan halaman ikut diperbarui.
+  - **Yang terlihat berubah:** selama simpan atau hapus, tabel tampil memuat sebentar. Kalau sebelumnya sudah di-scroll melewati batch pertama, daftar kembali ke atas. Ini sama dengan perilaku tabel WA Marketing.
+  - **Technical Notes:**
+    - Halaman memakai `useListRefresh` (`refreshAfterSave` untuk modal, `run` + `refresh` untuk hapus/duplikat) dan meneruskan `restartKey` ke SuperTable
+    - Mutation hook di `lib/hooks/useSubscribers.ts` dan `lib/hooks/useMailingLists.ts` sekarang `markListsStale` (tandai usang tanpa refetch), bukan `invalidateQueries`, supaya tidak ada request ganda
+    - Key query baru: `subscribersKey`, `mailingListsKey`, `mailingListDetailKey`. Halaman memakai key yang sama persis untuk batch pertama
+    - Query dan state tabel daftar Mailing List pindah dari `MailingListsTable` ke `MailingListsClient`, seperti halaman Subscriber; tabelnya sekarang hanya menampilkan data
+    - Daftar kampanye (Email Marketing › Kampanye) belum disentuh; dicek di M6c
+  - **Rilis:** aman, tanpa perubahan teks.
+
+- **🧪 Testing:** tes baru `lib/hooks/emailMarketingListKeys.test.ts` (11 tes): key batch pertama sama dengan key query untuk ketiga daftar, dan semua mutation Subscriber / Mailing List hanya menandai usang tanpa refetch. Seluruhnya 1354 dari 1356 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc dan lint bersih. Tes manual belum.
+
+---
+
+## [1.190.1] - 2026-12-15
+
+### Detail Versi 1.190.1
+
+#### 🔧 Email Marketing › Urutan hook di modal Subscriber dan Mailing List dirapikan
+
+- **Deskripsi:**
+  - **Latar belakang:** lint menandai 1 error dan 1 warning lama di modal Email Marketing. Di modal Ubah Subscriber dan Ubah Mailing List, `useState(showCloseConfirmation)` dipanggil sesudah `if (open && !data) return …`. React mewajibkan hook dipanggil dengan jumlah dan urutan yang sama di setiap render. Kalau modal sempat tampil tanpa data lalu datanya datang, jumlah hook berubah dan React bisa error ("Rendered more hooks than during the previous render"). Belum pernah terjadi karena modal selalu dibuka bersama datanya, tapi bisa terjadi kalau cara membukanya berubah.
+  - **Perubahan:**
+    - **Modal Ubah Subscriber dan Ubah Mailing List:** baris `useState(showCloseConfirmation)` dipindah ke atas, bersama `useState` lainnya, sebelum early return. Hanya urutan yang berubah.
+    - **Modal Tambah Subscriber:** dependency `useEffect` pengosong form tetap `listOptions.length`, ditambah komentar `eslint-disable` beserta alasannya. `listOptions` dibuat ulang setiap render (`|| []`), jadi kalau dimasukkan ke dependency, form akan dikosongkan setiap render.
+  - **Tidak ada perubahan tampilan atau perilaku.**
+  - **Technical Notes:**
+    - `components/email-marketing/subscribers/modals/EditSubscriberModal.tsx`
+    - `components/email-marketing/mailing-lists/modals/EditMailingListModal.tsx`
+    - `components/email-marketing/subscribers/modals/AddSubscriberModal.tsx`
+  - **Rilis:** aman.
+
+- **🧪 Testing:** lint ketiga file bersih (sebelumnya 1 error + 1 warning). tsc bersih. Vitest: 1343 dari 1345 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`.
+
+---
+
+## [1.190.0] - 2026-12-15
+
+### Detail Versi 1.190.0
+
+#### ✨ Email Marketing › Mailing List dalam Bahasa Indonesia dan Inggris (M6b)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M6b modul Email Marketing, lanjutan M6a (1.189.0) di branch yang sama (`feat/language-wa-marketing`). Daftar dan halaman Mailing List masih bahasa Inggris di mode Indonesia.
+  - **Perubahan:**
+    - **Daftar Mailing List (`/email-marketing/mailing-lists`):** judul, keterangan, breadcrumb, tombol Tambah Mailing List, kolom tabel, jumlah dan tanggal ikut bahasa, pencarian, aksi baris (Ubah / Hapus), tampilan kosong, pesan gagal muat, konfirmasi hapus, notifikasi.
+    - **Modal Tambah / Ubah Mailing List:** judul, label, placeholder, pesan wajib isi (ikut bahasa walau bahasa diganti saat pesan tampil), tombol, konfirmasi buang data, notifikasi.
+    - **Halaman Mailing List (`/email-marketing/mailing-lists/[id]`):** keterangan "N subscriber di list ini.", breadcrumb, tombol kembali, Riwayat / Impor / Tambah Subscriber, tab Subscriber / Kampanye Terkirim, kolom kedua tabel (angka, persen Tingkat Dibuka, dan tanggal ikut bahasa), pencarian, tampilan kosong, aksi Pratinjau / Keluarkan dari list / Lihat statistik, aksi massal Keluarkan (N) / Keluarkan semua, ketiga konfirmasi keluarkan, notifikasi, halaman gagal muat.
+  - **Belum termasuk:** nama mailing list, email dan data subscriber, subjek kampanye, pesan error dari server (data); nama berkas ekspor tetap "Mailing Lists", "<nama list> Subscribers"; modal statistik kampanye (dari aksi Lihat statistik) menyusul di M6c.
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):**
+    - Pencarian daftar "Cari nama mailing list" menjadi "Search mailing list name"; pencarian subscriber di halaman list "Cari email atau nama" menjadi "Search email or name".
+    - "subscriber(s)" di keterangan halaman, notifikasi keluarkan banyak, dan konfirmasi keluarkan banyak menjadi bentuk tunggal atau jamak sesuai jumlah ("1 subscriber in this list.", "2 subscribers in this list.").
+  - **Technical Notes:**
+    - Grup `emailLists` (addForm, editForm, discard, detail) di `lib/constants/i18n/en.ts` dan `id.ts`
+    - `detail-columns.tsx`: `subscriberColumns(labels?)` dan `campaignColumns(labels?, language?)` sekarang fungsi (default bahasa Inggris), dipanggil lewat `useMemo` di `MailingListDetailClient`
+    - Kolom `MailingListsTable` pindah ke dalam komponen (`useMemo`)
+    - Modal Tambah / Ubah Mailing List menyimpan pesan wajib isi sebagai kunci, bukan kalimat
+  - **Rilis:** aman, dengan perubahan teks bahasa Inggris di atas.
+
+- **🧪 Testing:** tes baru `detail-columns.test.ts` (4 tes: judul kolom Inggris dan Indonesia, format angka dan persen per bahasa, "—" saat belum ada yang terkirim); seluruhnya 1343 dari 1345 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih. Lint: 1 error lama di baris yang tidak diubah (`useState` sesudah early return di `EditMailingListModal`). Tes manual belum.
+
+---
+
 ## [1.189.0] - 2026-12-14
 
 ### Detail Versi 1.189.0

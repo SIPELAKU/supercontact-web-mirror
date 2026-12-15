@@ -10,6 +10,7 @@ import { AppButton } from '@/components/ui/app-button';
 import { Box, Dialog, DialogActions, DialogContent } from '@mui/material';
 import { Campaign } from '@/lib/types/email-marketing';
 import { CampaignStatsPanel } from '../CampaignStatsPanel';
+import { useT } from '@/lib/hooks/useT';
 
 interface ViewCampaignStatsModalProps {
     open: boolean;
@@ -20,10 +21,12 @@ interface ViewCampaignStatsModalProps {
 }
 
 const ViewCampaignStatsModal = ({ open, onClose, campaign, onResend, isResending }: ViewCampaignStatsModalProps) => {
+    const { t } = useT();
+    const text = t.emailCampaigns.modal;
     if (!campaign) return null;
 
     return (
-        <Dialog open={open} onClose={onClose} maxWidth="lg" fullWidth aria-label="Campaign statistics">
+        <Dialog open={open} onClose={onClose} maxWidth="lg" fullWidth aria-label={text.label}>
             {/* No DialogTitle: the panel already carries the heading, the
                 subject and the refresh control, and printing the title twice
                 is exactly the duplication this refactor is removing. */}
@@ -40,11 +43,11 @@ const ViewCampaignStatsModal = ({ open, onClose, campaign, onResend, isResending
                         disabled={isResending}
                         variantStyle="primary"
                     >
-                        {isResending ? 'Resending…' : 'Resend Campaign'}
+                        {isResending ? text.resending : text.resend}
                     </AppButton>
                 )}
                 <AppButton onClick={onClose} variantStyle="outline">
-                    Close
+                    {text.close}
                 </AppButton>
             </DialogActions>
         </Dialog>

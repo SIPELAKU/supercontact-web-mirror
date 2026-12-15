@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo, type SetStateAction } from 'react';
 import {
   MRT_SortingState,
   MRT_ColumnFiltersState,
@@ -38,12 +38,9 @@ export function useTableState<TData extends object>(
     props.initialState?.sorting ?? []
   );
   
-  // globalFilter menampung text raw yg ngetik real time di input (controlled)
+  // The text the list is searched by. Text still being typed is not here: it
+  // stays inside SearchField until typing pauses.
   const [globalFilter, setGlobalFilter] = useState<string>(
-    props.initialState?.globalFilter ?? ''
-  );
-  // debouncedGlobalFilter nilai asli yg dilempar/dipakai query
-  const [debouncedGlobalFilter, setDebouncedGlobalFilter] = useState<string>(
     props.initialState?.globalFilter ?? ''
   );
   
@@ -88,35 +85,20 @@ export function useTableState<TData extends object>(
     props.initialState?.rowSelection ?? {}
   );
 
-  // ─── DEBOUNCE GLOBAL SEARCH LOGIC ─────────────────────────────────
-  // 500ms. 300ms was shorter than the pause between keys of normal typing
-  // (~300-400ms), so "tanaka" sent six requests (t, ta, tan, ...) instead of
-  // one. The old rows stay put while the search runs (keepPreviousData), so
-  // the longer wait does not flash the table.
-  const debounceTime = props.features?.globalFilterDebounce ?? 500;
-  
-  // The first debounce tick is the mount itself, not a search. It must NOT
-  // reset the page, or a deep link like `?p=3&q=budi` would land on page 1
-  // 300ms after useUrlSync restored page 3.
-  const debounceSettled = useRef(false);
-
-  useEffect(() => {
-    const handler = setTimeout(() => {
-      setDebouncedGlobalFilter(globalFilter);
-      if (!debounceSettled.current) {
-        debounceSettled.current = true;
-        return;
-      }
-      // Reset to page 1 in the SAME batch as the search change. With
-      // manualPagination, TanStack sets autoResetPageIndex to false, so nothing
-      // does this for us: searching from page 5 used to keep pageIndex at 4,
-      // which asked the server for page 5 of a smaller result set (an empty
-      // table) and left the paginator highlighting a page that no longer
-      // existed. Batching both keeps it to a single fetch.
-      setPagination((prev) => (prev.pageIndex === 0 ? prev : { ...prev, pageIndex: 0 }));
-    }, debounceTime);
-    return () => clearTimeout(handler);
-  }, [globalFilter, debounceTime]);
+  // ─── GLOBAL SEARCH ────────────────────────────────────────────────
+  // A search by the user. `setGlobalFilter` alone is for useUrlSync, which
+  // restores `?p=3&q=budi` and must keep page 3.
+  //
+  // Reset to page 1 in the SAME batch as the search change. With
+  // manualPagination, TanStack sets autoResetPageIndex to false, so nothing
+  // does this for us: searching from page 5 used to keep pageIndex at 4,
+  // which asked the server for page 5 of a smaller result set (an empty
+  // table) and left the paginator highlighting a page that no longer
+  // existed. Batching both keeps it to a single fetch.
+  const search = useCallback((text: SetStateAction<string>) => {
+    setGlobalFilter(text);
+    setPagination((prev) => (prev.pageIndex === 0 ? prev : { ...prev, pageIndex: 0 }));
+  }, []);
 
   // Same rule for the table's own column filters.
   //
@@ -259,7 +241,7 @@ export function useTableState<TData extends object>(
   const currentState: SuperTableState = {
     pagination,
     sorting,
-    globalFilter: debouncedGlobalFilter,
+    globalFilter,
     columnFilters,
     columnVisibility,
     columnOrder,
@@ -294,7 +276,7 @@ export function useTableState<TData extends object>(
   }, [
     pagination,
     sorting,
-    debouncedGlobalFilter,
+    globalFilter,
     columnFilters,
     columnVisibility,
     columnOrder,
@@ -308,7 +290,7 @@ export function useTableState<TData extends object>(
   // Trigger effect hanya jika state yang berdampak server ganti
   useEffect(() => {
     handleStateChange();
-  }, [pagination, sorting, debouncedGlobalFilter, columnFilters, handleStateChange]);
+  }, [pagination, sorting, globalFilter, columnFilters, handleStateChange]);
 
   // ─── HELPERS ──────────────────────────────────────────────────────
   const clearSelection = useCallback(() => {
@@ -325,7 +307,7 @@ export function useTableState<TData extends object>(
     // Search / Global Filter
     globalFilter,
     setGlobalFilter,
-    debouncedGlobalFilter,
+    search,
     // Filters Header
     columnFilters,
     setColumnFilters,

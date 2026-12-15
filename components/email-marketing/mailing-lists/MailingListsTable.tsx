@@ -3,113 +3,89 @@
 
 import { format } from 'date-fns';
 import { Mail, Pencil, Plus, Trash2 } from 'lucide-react';
-import Cookies from 'js-cookie';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useState } from 'react';
+import { useMemo } from 'react';
 
 import { EmptyState } from '@/components/ui/empty-state';
 import { SuperTable, MRT_ColumnDef, SuperTableState } from '@/components/ui/super-table';
-import { fetchMailingLists } from '@/lib/api';
-import { useMailingLists } from '@/lib/hooks/useMailingLists';
-import { notify } from '@/lib/notifications';
 import { MailingList } from '@/lib/types/email-marketing';
-import { EXPORT_MAX_PAGES, EXPORT_PAGE_SIZE } from '@/lib/constants/export';
+import { useT } from '@/lib/hooks/useT';
+import { dateLocale } from '@/lib/utils/language';
+import { dateFnsLocale } from '@/lib/utils/dateFnsLocale';
 
+// The page owns the query (MailingListsClient), as on Subscribers: the writes
+// happen there, and it has to refresh the list after each one.
 interface MailingListsTableProps {
+  lists: MailingList[];
+  totalCount: number;
+  isLoading: boolean;
+  isFetching?: boolean;
+  isError?: boolean;
+  onRetry?: () => void;
+  /** Bumped after a write: the lazy list starts over from batch 1. */
+  restartKey?: number;
+  onStateChange: (state: SuperTableState) => void;
+  onExportRequest: (params: {
+    onProgress?: (fetched: number, total: number) => void;
+  }) => Promise<MailingList[]>;
   onAdd: () => void;
   onEdit: (list: MailingList) => void;
   onDeleteRequest: (list: MailingList) => void;
 }
 
-const columns: MRT_ColumnDef<MailingList>[] = [
-  {
-    accessorKey: 'name',
-    header: 'Name',
-    Cell: ({ cell }) => (
-      <span className="font-semibold text-gray-900">{cell.getValue<string>()}</span>
-    ),
-  },
-  {
-    accessorKey: 'subscriber_count',
-    header: 'Subscribers',
-    size: 130,
-    Cell: ({ cell }) => <>{cell.getValue<number>()?.toLocaleString() ?? 0}</>,
-  },
-  {
-    accessorKey: 'created_at',
-    header: 'Created',
-    Cell: ({ cell }) => {
-      const value = cell.getValue<string>();
-      return (
-        <span className="text-sm text-gray-600">
-          {value ? format(new Date(value), 'dd MMM yyyy, HH:mm') : '-'}
-        </span>
-      );
-    },
-  },
-];
-
-const MailingListsTable = ({ onAdd, onEdit, onDeleteRequest }: MailingListsTableProps) => {
+const MailingListsTable = ({
+  lists,
+  totalCount,
+  isLoading,
+  isFetching,
+  isError,
+  onRetry,
+  restartKey,
+  onStateChange,
+  onExportRequest,
+  onAdd,
+  onEdit,
+  onDeleteRequest,
+}: MailingListsTableProps) => {
   const router = useRouter();
+  const { t, language } = useT();
+  const text = t.emailLists;
 
-  const [tableState, setTableState] = useState({
-    pageIndex: 0,
-    pageSize: 25,
-    globalFilter: '',
-    sorting: [] as { id: string; desc: boolean }[],
-  });
-
-  const sort = tableState.sorting[0];
-  const sortBy = sort?.id;
-  const sortOrder: 'asc' | 'desc' | undefined = sort ? (sort.desc ? 'desc' : 'asc') : undefined;
-
-  const { data, isLoading, isFetching, isError, error, refetch } = useMailingLists(
-    tableState.pageIndex + 1,
-    tableState.pageSize,
-    tableState.globalFilter,
-    sortBy,
-    sortOrder
-  );
-
-  const lists = data?.data?.mailing_lists || [];
-  const totalCount = data?.data?.total || 0;
-
-  useEffect(() => {
-    if (isError && error) {
-      notify.error('Failed to fetch mailing lists.');
-    }
-  }, [isError, error]);
-
-  const handleExportRequest = useCallback(
-    async ({ onProgress }: { onProgress?: (fetched: number, total: number) => void }) => {
-      const token = Cookies.get('access_token');
-      if (!token) return [];
-      let allData: MailingList[] = [];
-      let currentPage = 1;
-      let totalPages = 1;
-      do {
-        const res = await fetchMailingLists(
-          token,
-          currentPage,
-          EXPORT_PAGE_SIZE,
-          tableState.globalFilter,
-          sortBy,
-          sortOrder
-        );
-        allData = [...allData, ...(res?.data?.mailing_lists || [])];
-        totalPages = Math.min(res?.data?.total_pages || 1, EXPORT_MAX_PAGES);
-        onProgress?.(allData.length, res?.data?.total || allData.length);
-        currentPage++;
-      } while (currentPage <= totalPages);
-      return allData;
-    },
-    [tableState.globalFilter, sortBy, sortOrder]
+  const columns = useMemo<MRT_ColumnDef<MailingList>[]>(
+    () => [
+      {
+        accessorKey: 'name',
+        header: text.columns.name,
+        Cell: ({ cell }) => (
+          <span className="font-semibold text-gray-900">{cell.getValue<string>()}</span>
+        ),
+      },
+      {
+        accessorKey: 'subscriber_count',
+        header: text.columns.subscribers,
+        size: 130,
+        Cell: ({ cell }) => <>{cell.getValue<number>()?.toLocaleString(dateLocale(language)) ?? 0}</>,
+      },
+      {
+        accessorKey: 'created_at',
+        header: text.columns.created,
+        Cell: ({ cell }) => {
+          const value = cell.getValue<string>();
+          return (
+            <span className="text-sm text-gray-600">
+              {value ? format(new Date(value), 'dd MMM yyyy, HH:mm', { locale: dateFnsLocale(language) }) : '-'}
+            </span>
+          );
+        },
+      },
+    ],
+    [text, language]
   );
 
   return (
     <SuperTable<MailingList>
-      entityLabel="mailing list"
-      searchPlaceholder="Cari nama mailing list"
+      entityLabel={text.entity}
+      searchPlaceholder={text.searchPlaceholder}
       tableId="mailing-lists-table"
       urlKey=""
       exportFileName="Mailing Lists"
@@ -119,28 +95,15 @@ const MailingListsTable = ({ onAdd, onEdit, onDeleteRequest }: MailingListsTable
       isLoading={isLoading}
       isFetching={isFetching}
       isError={isError}
-      errorMessage="Failed to load mailing lists. Please try again."
-      onRetry={() => refetch()}
+      errorMessage={text.loadFailed}
+      onRetry={onRetry}
+      restartKey={restartKey}
       manualPagination={true}
       manualSorting={true}
       manualFiltering={true}
       rowCount={totalCount}
-      onStateChange={(state: SuperTableState) => {
-        setTableState((prev) => {
-          const searchChanged = state.globalFilter !== prev.globalFilter;
-          const sizeChanged = state.pagination.pageSize !== prev.pageSize;
-          return {
-            // manualPagination turns off TanStack's autoResetPageIndex, so this
-            // reset has to be explicit — otherwise searching from page 4 asks
-            // for page 4 of the filtered result and shows an empty table.
-            pageIndex: searchChanged || sizeChanged ? 0 : state.pagination.pageIndex,
-            pageSize: state.pagination.pageSize,
-            globalFilter: state.globalFilter,
-            sorting: state.sorting || [],
-          };
-        });
-      }}
-      onExportRequest={handleExportRequest as any}
+      onStateChange={onStateChange}
+      onExportRequest={onExportRequest as any}
       // The name is the way in: a real link, so it works with middle-click,
       // Cmd-click and the keyboard. Row click stays as a mouse convenience.
       primaryColumn={{
@@ -151,13 +114,13 @@ const MailingListsTable = ({ onAdd, onEdit, onDeleteRequest }: MailingListsTable
       rowActions={[
         {
           id: 'edit',
-          label: 'Edit',
+          label: text.actions.edit,
           icon: <Pencil size={16} />,
           onClick: (row) => onEdit(row),
         },
         {
           id: 'delete',
-          label: 'Delete',
+          label: text.actions.delete,
           icon: <Trash2 size={16} />,
           destructive: true,
           onClick: (row) => onDeleteRequest(row),
@@ -166,9 +129,9 @@ const MailingListsTable = ({ onAdd, onEdit, onDeleteRequest }: MailingListsTable
       renderEmptyState={() => (
         <EmptyState
           icon={Mail}
-          title="No mailing lists yet"
-          description="Create a mailing list to start collecting subscribers."
-          action={{ label: 'Add Mailing List', onClick: onAdd, icon: <Plus size={16} /> }}
+          title={text.emptyTitle}
+          description={text.emptyDescription}
+          action={{ label: text.add, onClick: onAdd, icon: <Plus size={16} /> }}
         />
       )}
       features={{

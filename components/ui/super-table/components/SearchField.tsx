@@ -12,15 +12,22 @@
 //   · focuses on "/" from anywhere on the page, and clears + blurs on Escape
 //   · keeps a persistent clear button so the control never changes width
 //   · announces the result count to screen readers via aria-live
+//   · keeps the text being typed to itself and hands it to the table after a
+//     pause, so a key redraws this field and not the rows (see searchDraft.ts)
 
 import * as React from "react";
 import { IconButton, InputAdornment, TextField, Tooltip } from "@mui/material";
 import { Search, X } from "lucide-react";
 import { useT } from "@/lib/hooks/useT";
+import { createSearchDraft } from "./searchDraft";
 
 interface SearchFieldProps {
+  /** The text the table is searching for, not the text being typed. */
   value: string;
+  /** Called once typing pauses, and at once when the field is cleared. */
   onChange: (value: string) => void;
+  /** How long typing must pause, in ms. */
+  delay: number;
   placeholder?: string;
   /** Shown under the field for screen readers; e.g. "12.431 kontak". */
   resultLabel?: string;
@@ -29,12 +36,26 @@ interface SearchFieldProps {
 export function SearchField({
   value,
   onChange,
+  delay,
   placeholder: placeholderProp,
   resultLabel,
 }: SearchFieldProps) {
   const { t } = useT();
   const placeholder = placeholderProp ?? t.table.search;
   const inputRef = React.useRef<HTMLInputElement>(null);
+
+  const [text, setText] = React.useState(value);
+  const [draft] = React.useState(() => createSearchDraft(value));
+
+  React.useEffect(() => {
+    if (draft.receive(value)) setText(value);
+  }, [draft, value]);
+  React.useEffect(() => draft.cancel, [draft]);
+
+  const clear = () => {
+    setText("");
+    draft.commit("", onChange);
+  };
 
   React.useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -61,15 +82,18 @@ export function SearchField({
     <TextField
       inputRef={inputRef}
       size="small"
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
+      value={text}
+      onChange={(e) => {
+        setText(e.target.value);
+        draft.type(e.target.value, delay, onChange);
+      }}
       onKeyDown={(e) => {
         if (e.key !== "Escape") return;
         // Escape clears rather than just blurring: a stale search term is the
         // most common reason a list "has no rows".
-        if (value) {
+        if (text) {
           e.stopPropagation();
-          onChange("");
+          clear();
         } else {
           inputRef.current?.blur();
         }
@@ -88,13 +112,13 @@ export function SearchField({
         ),
         endAdornment: (
           <InputAdornment position="end">
-            {value ? (
+            {text ? (
               <Tooltip arrow title={t.table.clearSearchHint}>
                 <IconButton
                   size="small"
                   edge="end"
                   onClick={() => {
-                    onChange("");
+                    clear();
                     inputRef.current?.focus();
                   }}
                   aria-label={t.table.clearSearch}

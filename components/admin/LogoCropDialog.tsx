@@ -11,6 +11,7 @@ import Slider from "@mui/material/Slider";
 import Typography from "@mui/material/Typography";
 import { ZoomIn, ZoomOut } from "lucide-react";
 import { AppButton } from "@/components/ui/app-button";
+import { useT } from "@/lib/hooks/useT";
 import { notify } from "@/lib/notifications";
 import { cropLogoImage, fitWholeZoom } from "./logoCrop";
 
@@ -34,6 +35,7 @@ const CHECKERBOARD = "repeating-conic-gradient(#e2e8f0 0% 25%, #ffffff 0% 50%) 5
  * Give it a new `key` per image so it starts afresh.
  */
 export default function LogoCropDialog({ source, onCancel, onConfirm }: LogoCropDialogProps) {
+  const text = useT().t.companyProfile.logo;
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
   const [minZoom, setMinZoom] = useState(0.5);
@@ -48,8 +50,9 @@ export default function LogoCropDialog({ source, onCancel, onConfirm }: LogoCrop
     try {
       onConfirm(await cropLogoImage(source.url, area, source.name));
     } catch (err) {
-      notify.error("Logo not prepared", {
-        description: err instanceof Error ? err.message : "Please try another image.",
+      const unreadable = err instanceof Error && err.message === "unreadable";
+      notify.error(text.notPrepared, {
+        description: unreadable ? text.prepareErrors.unreadable : text.prepareErrors.notPrepared,
       });
     } finally {
       setPreparing(false);
@@ -65,9 +68,9 @@ export default function LogoCropDialog({ source, onCancel, onConfirm }: LogoCrop
       PaperProps={{ sx: { borderRadius: "16px" } }}
     >
       <DialogTitle sx={{ pb: 0.5 }}>
-        <Typography component="span" display="block" fontSize={18} fontWeight={600}>Adjust logo</Typography>
+        <Typography component="span" display="block" fontSize={18} fontWeight={600}>{text.adjustTitle}</Typography>
         <Typography component="span" display="block" variant="body2" color="text.secondary">
-          Drag to move it and zoom to fit it in the square.
+          {text.adjustDescription}
         </Typography>
       </DialogTitle>
 
@@ -100,33 +103,33 @@ export default function LogoCropDialog({ source, onCancel, onConfirm }: LogoCrop
         </div>
 
         <div className="mt-4 flex items-center gap-2">
-          <IconButton size="small" aria-label="Zoom out" onClick={() => zoomBy(-ZOOM_STEP)} disabled={zoom <= minZoom}>
+          <IconButton size="small" aria-label={text.zoomOut} onClick={() => zoomBy(-ZOOM_STEP)} disabled={zoom <= minZoom}>
             <ZoomOut className="h-4 w-4" />
           </IconButton>
           <Slider
             size="small"
-            aria-label="Zoom"
+            aria-label={text.zoom}
             value={zoom}
             min={minZoom}
             max={MAX_ZOOM}
             step={0.01}
             onChange={(_, value) => setZoom(value as number)}
           />
-          <IconButton size="small" aria-label="Zoom in" onClick={() => zoomBy(ZOOM_STEP)} disabled={zoom >= MAX_ZOOM}>
+          <IconButton size="small" aria-label={text.zoomIn} onClick={() => zoomBy(ZOOM_STEP)} disabled={zoom >= MAX_ZOOM}>
             <ZoomIn className="h-4 w-4" />
           </IconButton>
         </div>
         <Typography variant="caption" color="text.secondary">
-          Empty space in the square stays transparent.
+          {text.transparent}
         </Typography>
       </DialogContent>
 
       <DialogActions sx={{ px: 3, pb: 2.5 }}>
         <AppButton variantStyle="outline" color="gray" onClick={onCancel} disabled={preparing}>
-          Cancel
+          {text.cancel}
         </AppButton>
         <AppButton variantStyle="primary" onClick={handleSave} disabled={!area} isLoading={preparing}>
-          Save
+          {text.save}
         </AppButton>
       </DialogActions>
     </Dialog>

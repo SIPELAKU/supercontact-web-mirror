@@ -28,14 +28,17 @@ export function whatsappLink(phone: string): string | null {
   return digits.length >= 9 ? `https://wa.me/${digits}` : null;
 }
 
-const PRESENCE: Record<string, { label: string; dot: string }> = {
-  online: { label: "Online", dot: "bg-green-500" },
-  away: { label: "Away", dot: "bg-yellow-400" },
-  offline: { label: "Offline", dot: "bg-slate-300" },
+type Presence = "online" | "away" | "offline";
+
+const PRESENCE: Record<string, { status: Presence; dot: string }> = {
+  online: { status: "online", dot: "bg-green-500" },
+  away: { status: "away", dot: "bg-yellow-400" },
+  offline: { status: "offline", dot: "bg-slate-300" },
 };
 
-/** The Workspace status of an agent; null for anyone else, who gets no dot. */
-export function presenceBadge(presence?: string | null): { label: string; dot: string } | null {
+/** The Workspace status of an agent, named by the dictionary's
+ *  keyPeople.presence; null for anyone else, who gets no dot. */
+export function presenceBadge(presence?: string | null): { status: Presence; dot: string } | null {
   return PRESENCE[(presence ?? "").trim().toLowerCase()] ?? null;
 }
 

@@ -9,6 +9,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.193.0] - 2026-12-15
+
+### Detail Versi 1.193.0
+
+#### ✨ Settings › Perusahaan dan Tokoh Kunci dalam Bahasa Indonesia dan Inggris (M7a)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M7a, bagian pertama Settings. Halaman Perusahaan masih bercampur: kartu pengaturan quotation berbahasa Indonesia, sisanya bahasa Inggris, di kedua mode.
+  - **Perubahan:**
+    - Halaman Perusahaan (`/settings/general/company`): kartu statistik, profil, struktur organisasi, tokoh kunci, sinyal terbaru, dokumen, dan pengaturan quotation, termasuk dialog, validasi, dan notifikasinya
+    - Logo perusahaan: tombol, dialog potong gambar, dan pesan file yang ditolak
+    - Tokoh Kunci: daftar, pencarian, status online, tombol salin, dan halaman profil orangnya
+    - Kerangka semua halaman Settings: tombol menu dan pesan akses ditolak (juga dipakai Persetujuan Quotation)
+    - Profil Saya (`/profile`), karena memakai kartu yang sama dengan profil Tokoh Kunci
+  - **Tidak diterjemahkan:** nilai dari API, yaitu status perusahaan, tag industri, isi sinyal, nama dokumen, jabatan, level, departemen, dan pesan error
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):**
+    - Kartu "Pengaturan Quotation" seluruhnya menjadi bahasa Inggris: "Quotation Settings", "Default currency", "Default VAT rate (%)", "Prices include VAT", "Quotation terms & conditions", "Payment terms", beserta bantuan, validasi, dan notifikasinya
+    - "Dokumen Perusahaan" → "Company Documents"
+  - **Technical Notes:**
+    - Grup kamus baru: `settingsShell`, `companyProfile`, `keyPeople`, dan `profile`
+    - Error validasi logo, pengaturan quotation, dan potong gambar disimpan sebagai tanda, jadi pesannya ikut berganti saat bahasa diganti
+    - `presenceBadge` mengembalikan `status`, bukan teks. `formatJoinedDate` menerima locale dan mengembalikan tanggalnya saja
+    - `LocalizationProvider` di dalam `CompanyProfileClient` dihapus, karena menutupi bahasa kalender dari provider aplikasi
+    - `CompanyAbout` juga dipakai Company 360 di Data Intelligence, jadi ikut berubah di sana
+  - **Rilis:** aman, tidak butuh perubahan API.
+
+- **🧪 Testing:** 1365 dari 1367 tes lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa error. Tes manual belum.
+
+---
+
 ## [1.192.0] - 2026-12-15
 
 ### Detail Versi 1.192.0

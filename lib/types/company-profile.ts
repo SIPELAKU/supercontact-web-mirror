@@ -1,5 +1,9 @@
 export interface CompanyProfileStatsItem {
   title: string;
+  /** Set when the title (or subtitle) is ours, not the API's: its key in the
+   *  dictionary's companyProfile.stats. */
+  titleKey?: "total_employees" | "active_employees" | "departments_count" | "headquarters";
+  subtitleKey?: "currentEstimate" | "mainOffice";
   value: string | number;
   subtitle: string;
   growth?: {

@@ -6,6 +6,8 @@ import { Box, Stack, Typography } from "@mui/material";
 import { CalendarToday, CheckCircle, Email, LocationOn, Lock, Person, Phone, Star } from "@mui/icons-material";
 import { fetchProfile } from "@/lib/api";
 import { useAuth } from "@/lib/context/AuthContext";
+import { useT } from "@/lib/hooks/useT";
+import { dateLocale, formatText } from "@/lib/utils/language";
 import { formatJoinedDate } from "@/lib/utils/profileFormat";
 import { AppButton } from "../ui/app-button";
 import PageHeader from "../ui/page-header";
@@ -17,6 +19,8 @@ const iconSx = { color: "text.secondary", fontSize: 20 };
 export default function ProfileClient() {
   const router = useRouter();
   const { getToken } = useAuth();
+  const { t, language } = useT();
+  const text = t.profile;
   const [profile, setProfile] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
@@ -38,27 +42,27 @@ export default function ProfileClient() {
     loadData();
   }, []);
 
-  if (loading) return <Box p={4}>Loading...</Box>;
+  if (loading) return <Box p={4}>{text.loading}</Box>;
 
   return (
     <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 space-y-6">
       <Stack spacing={4}>
         <PageHeader
-          title="Profile"
-          breadcrumbs={[{ label: "Home", href: "/" }, { label: "Profile" }]}
+          title={text.title}
+          breadcrumbs={[{ label: text.home, href: "/" }, { label: text.title }]}
         />
 
         <ProfileHeroCard
-          name={profile?.fullname || "User Name"}
+          name={profile?.fullname || text.noName}
           avatarUrl={profile?.avatar_url || "/assets/Avatar-profile.png"}
           meta={[
-            { icon: <Person fontSize="small" />, text: profile?.role || "User" },
-            { icon: <LocationOn fontSize="small" />, text: profile?.country || "Location" },
-            { icon: <CalendarToday fontSize="small" />, text: formatJoinedDate(profile?.joined_date) },
+            { icon: <Person fontSize="small" />, text: profile?.role || text.noRole },
+            { icon: <LocationOn fontSize="small" />, text: profile?.country || text.noLocation },
+            { icon: <CalendarToday fontSize="small" />, text: formatText(text.joined, { date: formatJoinedDate(profile?.joined_date, dateLocale(language)) }) },
           ]}
           action={
             <AppButton startIcon={<Lock />} onClick={() => router.push('/profile-user-setting')} variantStyle={"primary"}>
-              Settings
+              {text.settings}
             </AppButton>
           }
         />
@@ -66,28 +70,28 @@ export default function ProfileClient() {
         <ProfileInfoCard
           sections={[
             {
-              heading: "ABOUT",
+              heading: text.about,
               rows: [
-                { icon: <Person sx={iconSx} />, label: "Full Name", value: profile?.fullname || "-" },
+                { icon: <Person sx={iconSx} />, label: text.fullName, value: profile?.fullname || "-" },
                 {
                   icon: <CheckCircle sx={iconSx} />,
-                  label: "Status",
+                  label: text.status,
                   value: (
                     <Typography variant="body2" fontWeight={600} color="success.main">
-                      Active
+                      {text.active}
                     </Typography>
                   ),
                 },
-                { icon: <Star sx={iconSx} />, label: "Role", value: profile?.role || "User" },
-                { icon: "🏳️", label: "Country", value: profile?.country || "-" },
-                { icon: "🌐", label: "Language", value: profile?.language || "English" },
+                { icon: <Star sx={iconSx} />, label: text.role, value: profile?.role || text.noRole },
+                { icon: "🏳️", label: text.country, value: profile?.country || "-" },
+                { icon: "🌐", label: text.language, value: profile?.language || "English" },
               ],
             },
             {
-              heading: "CONTACTS",
+              heading: text.contacts,
               rows: [
-                { icon: <Phone sx={iconSx} />, label: "Contact", value: profile?.phone || "-" },
-                { icon: <Email sx={iconSx} />, label: "Email", value: profile?.email || "-" },
+                { icon: <Phone sx={iconSx} />, label: text.contact, value: profile?.phone || "-" },
+                { icon: <Email sx={iconSx} />, label: text.email, value: profile?.email || "-" },
                 { icon: "💬", label: "Skype", value: profile?.skype || "-" },
               ],
             },

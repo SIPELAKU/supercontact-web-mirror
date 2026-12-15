@@ -40,20 +40,24 @@ function stringArray(value: unknown): string[] {
     .filter(Boolean);
 }
 
+// Metrics arrive as a key and a number; the page names them.
+const METRIC_TITLES: Record<string, { title: string; titleKey: CompanyProfileStatsItem["titleKey"] }> = {
+  total_employees: { title: "Total Employees", titleKey: "total_employees" },
+  active_employees: { title: "Active Employees", titleKey: "active_employees" },
+  departments_count: { title: "Departments Count", titleKey: "departments_count" },
+};
+
 function mapStats(rawStats: unknown): CompanyProfileStatsItem[] {
   if (!Array.isArray(rawStats)) return [];
   return rawStats
     .map((item) => asObject(item))
     .map((item) => {
       const growthValue = firstNumber(item.growth?.value, item.growth_value, item.growth);
-      const metricKey = firstString(item.key);
-      const metricTitleMap: Record<string, string> = {
-        total_employees: "Total Employees",
-        active_employees: "Active Employees",
-        departments_count: "Departments Count",
-      };
+      const apiTitle = firstString(item.title, item.label);
+      const metric = apiTitle ? undefined : METRIC_TITLES[firstString(item.key)];
       return {
-        title: firstString(item.title, item.label, metricTitleMap[metricKey]),
+        title: apiTitle || metric?.title || "",
+        titleKey: metric?.titleKey,
         value: item.value ?? "-",
         subtitle: firstString(item.subtitle, item.description, item.note),
         growth: growthValue !== undefined ? { value: growthValue } : undefined,
@@ -72,6 +76,7 @@ function mapCompanyProfilePayload(payload: unknown): CompanyProfileData {
   const fallbackStats: CompanyProfileStatsItem[] = [
     {
       title: "Total Employees",
+      titleKey: "total_employees",
       value:
         firstString(
           company.employee_range,
@@ -79,11 +84,14 @@ function mapCompanyProfilePayload(payload: unknown): CompanyProfileData {
           company.total_employees
         ) || "-",
       subtitle: "Current estimate",
+      subtitleKey: "currentEstimate",
     },
     {
       title: "Headquarters",
+      titleKey: "headquarters",
       value: firstString(company.headquarters, company.location) || "-",
       subtitle: "Main office",
+      subtitleKey: "mainOffice",
     },
   ];
 
@@ -96,10 +104,8 @@ function mapCompanyProfilePayload(payload: unknown): CompanyProfileData {
     : undefined;
 
   return {
-    name: firstString(overview.name, company.name, raw.name, raw.company_name) || "Company Profile",
-    description:
-      firstString(overview.about, company.description, raw.description) ||
-      "Company profile information is not available.",
+    name: firstString(overview.name, company.name, raw.name, raw.company_name),
+    description: firstString(overview.about, company.description, raw.description),
     tags: stringArray(company.tags).length ? stringArray(company.tags) : stringArray(raw.tags),
     founded:
       firstString(

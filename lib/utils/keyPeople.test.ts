@@ -20,8 +20,8 @@ describe("whatsappLink", () => {
 
 describe("presenceBadge", () => {
   it("online, away and offline", () => {
-    expect(presenceBadge("online")).toEqual({ label: "Online", dot: "bg-green-500" });
-    expect(presenceBadge(" Away ")?.label).toBe("Away");
+    expect(presenceBadge("online")).toEqual({ status: "online", dot: "bg-green-500" });
+    expect(presenceBadge(" Away ")?.status).toBe("away");
     expect(presenceBadge("offline")?.dot).toBe("bg-slate-300");
   });
 

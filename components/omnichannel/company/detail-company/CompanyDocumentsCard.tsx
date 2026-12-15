@@ -5,6 +5,7 @@ import CardContent from "@mui/material/CardContent";
 import Typography from "@mui/material/Typography";
 import { FileCheck, Pencil, Eye } from "lucide-react";
 
+import { useT } from "@/lib/hooks/useT";
 import { CompanyDocument } from "@/lib/types/company-profile";
 
 interface CompanyDocumentsCardProps {
@@ -15,11 +16,12 @@ interface CompanyDocumentsCardProps {
 }
 
 export default function CompanyDocumentsCard({ documents = [], isLoading, onEdit, onView }: CompanyDocumentsCardProps) {
+    const text = useT().t.companyProfile.documents;
     return (
         <Card className="rounded-2xl! shadow-lg!">
             <CardContent className="p-6!">
                 <div className="flex items-center justify-between mb-6">
-                    <Typography className="text-lg! font-semibold!">Dokumen Perusahaan</Typography>
+                    <Typography className="text-lg! font-semibold!">{text.title}</Typography>
                     <button
                         onClick={onEdit}
                         className="text-slate-500 hover:text-slate-700 transition-colors cursor-pointer"
@@ -29,9 +31,9 @@ export default function CompanyDocumentsCard({ documents = [], isLoading, onEdit
                 </div>
 
                 {isLoading ? (
-                    <Typography className="text-sm! text-slate-500!">Loading documents...</Typography>
+                    <Typography className="text-sm! text-slate-500!">{text.loading}</Typography>
                 ) : documents.length === 0 ? (
-                    <Typography className="text-sm! text-slate-500!">No documents uploaded yet</Typography>
+                    <Typography className="text-sm! text-slate-500!">{text.empty}</Typography>
                 ) : (
                     <div className="space-y-4">
                         {documents.map((doc, index) => (

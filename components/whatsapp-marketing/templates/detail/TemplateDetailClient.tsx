@@ -23,7 +23,9 @@ import { BroadcastTemplateType, BroadcastTemplateCategory } from '@/lib/types/wh
 import { templatesListHref } from '@/lib/hooks/useSelectedWaAccount';
 import { Send } from 'lucide-react';
 import { primaryContentType } from '@/lib/utils/whatsapp-template';
+import { useT } from '@/lib/hooks/useT';
 
+// WhatsApp's own category names: not translated.
 const APPROVAL_CATEGORY_OPTIONS: { value: BroadcastTemplateCategory; label: string }[] = [
   { value: 'Marketing', label: 'Marketing' },
   { value: 'Utility', label: 'Utility' },
@@ -33,6 +35,8 @@ const APPROVAL_CATEGORY_OPTIONS: { value: BroadcastTemplateCategory; label: stri
 export default function TemplateDetailClient() {
   const { id } = useParams() as { id: string };
   const router = useRouter();
+  const { t, nav } = useT();
+  const text = t.waTemplates.detail;
   const { data, isLoading, isError, refetch } = useBroadcastTemplateDetail(id);
   const updateMutation = useUpdateBroadcastTemplate();
   const requestApprovalMutation = useRequestTemplateApproval();
@@ -98,6 +102,7 @@ export default function TemplateDetailClient() {
         matches.forEach(match => {
           const num = match.replace(/[{}]/g, '');
           if (!finalVariables[num]) {
+            // Sample data sent to the API: stays English like other data.
             finalVariables[num] = `Variable ${num}`;
           }
         });
@@ -112,11 +117,11 @@ export default function TemplateDetailClient() {
           types: editTypeData,
         }
       });
-      notify.success('Template updated successfully');
+      notify.success(text.toasts.updated);
       setIsEditing(false);
       refetch();
     } catch (err: any) {
-      notify.error(err.message || 'Failed to update template');
+      notify.error(err.message || text.toasts.updateFailed);
     }
   };
 
@@ -130,16 +135,16 @@ export default function TemplateDetailClient() {
 
   const handleSubmitForApproval = async () => {
     if (!editCategory) {
-      notify.error('Choose a category before submitting for approval');
+      notify.error(text.toasts.chooseCategory);
       return;
     }
     try {
       await requestApprovalMutation.mutateAsync({ id, whatsapp_category: editCategory });
-      notify.success('Template submitted for WhatsApp approval');
+      notify.success(text.toasts.submitted);
       setIsEditing(false);
       refetch();
     } catch (err: any) {
-      notify.error(err.message || 'Failed to submit template for approval');
+      notify.error(err.message || text.toasts.submitFailed);
     }
   };
 
@@ -154,8 +159,8 @@ export default function TemplateDetailClient() {
   if (isError || !template) {
     return (
       <Box sx={{ p: 4, textAlign: 'center' }}>
-        <Typography variant="h6" color="error">Failed to load template details.</Typography>
-        <AppButton onClick={() => router.push(templatesListHref(template?.account_id))} sx={{ mt: 2 }}>Back to Templates</AppButton>
+        <Typography variant="h6" color="error">{text.loadFailed}</Typography>
+        <AppButton onClick={() => router.push(templatesListHref(template?.account_id))} sx={{ mt: 2 }}>{text.back}</AppButton>
       </Box>
     );
   }
@@ -163,14 +168,14 @@ export default function TemplateDetailClient() {
   return (
     <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 pb-20 space-y-6">
       <PageHeader
-        title={isEditing ? 'Edit Template' : 'Template Details'}
+        title={isEditing ? text.titleEdit : text.titleView}
         breadcrumbs={[
-          { label: 'Whatsapp Marketing' },
-          { label: 'Template Broadcasting', href: templatesListHref(template.account_id) },
+          { label: nav("WhatsApp Marketing") },
+          { label: nav("Templates"), href: templatesListHref(template.account_id) },
           { label: template.friendly_name },
         ]}
         backHref={templatesListHref(template.account_id)}
-        backLabel="Back to Templates"
+        backLabel={text.back}
       />
 
       <Grid container spacing={3}>
@@ -199,8 +204,8 @@ export default function TemplateDetailClient() {
                 {canSubmitForApproval && (
                   <Box sx={{ maxWidth: 320 }}>
                     <AppSelect
-                      label="WhatsApp category"
-                      placeholder="Choose a category"
+                      label={text.category}
+                      placeholder={text.chooseCategory}
                       options={APPROVAL_CATEGORY_OPTIONS}
                       value={editCategory}
                       onChange={(e) => setEditCategory(e.target.value as BroadcastTemplateCategory)}
@@ -214,7 +219,7 @@ export default function TemplateDetailClient() {
                     onClick={onPreSave}
                     disabled={updateMutation.isPending}
                   >
-                    {updateMutation.isPending ? 'Saving...' : 'Save'}
+                    {updateMutation.isPending ? text.saving : text.save}
                   </AppButton>
                   {canSubmitForApproval && (
                     <AppButton
@@ -223,14 +228,14 @@ export default function TemplateDetailClient() {
                       onClick={handleSubmitForApproval}
                       disabled={requestApprovalMutation.isPending}
                     >
-                      {requestApprovalMutation.isPending ? 'Submitting...' : 'Submit for Approval'}
+                      {requestApprovalMutation.isPending ? text.submitting : text.submit}
                     </AppButton>
                   )}
                   <AppButton
                     variantStyle="outline"
                     onClick={() => setIsEditing(false)}
                   >
-                    Cancel
+                    {text.cancel}
                   </AppButton>
                 </Box>
               </>

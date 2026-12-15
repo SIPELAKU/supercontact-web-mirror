@@ -249,8 +249,8 @@ export interface SuperTableFeatures {
   fullScreenToggle?: boolean;
   
   /** 
-   * Waktu jeda (MS) saat pengetikan search global (debounce interval). 
-   * @default 500 
+   * Waktu jeda (MS) setelah ketikan terakhir sebelum search dijalankan.
+   * @default 500 untuk tabel server (salah satu `manual*`), 200 untuk tabel client
    */
   globalFilterDebounce?: number;
   /** 

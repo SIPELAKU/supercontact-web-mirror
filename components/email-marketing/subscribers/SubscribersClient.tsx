@@ -3,7 +3,6 @@
 import { useCallback, useState } from 'react';
 import { notify } from '@/lib/notifications';
 import Cookies from 'js-cookie';
-import { useQueryClient } from '@tanstack/react-query';
 import {
   IconButton,
   ListItemIcon,
@@ -21,15 +20,20 @@ import { useImportDataChanged } from '@/lib/hooks/useImportDataChanged';
 import ImportHistoryModal from '@/components/import-history/ImportHistoryModal';
 import PageHeader from '@/components/ui/page-header';
 import { AppButton } from '@/components/ui/app-button';
-import { useSubscribers, useDeleteSubscriber, useBulkDeleteSubscribers, useDeleteAllSubscribers, useDuplicateSubscribers } from '@/lib/hooks/useSubscribers';
+import { useSubscribers, useDeleteSubscriber, useBulkDeleteSubscribers, useDeleteAllSubscribers, useDuplicateSubscribers, subscribersKey } from '@/lib/hooks/useSubscribers';
+import { useListRefresh } from '@/lib/hooks/useListRefresh';
 import { fetchSubscribers } from '@/lib/api/email-marketing/subscribers';
 import { Subscriber } from '@/lib/types/email-marketing';
 import { ConfirmationPopup } from '@/components/ui/confirmation-popup';
 import { EXPORT_MAX_PAGES, EXPORT_PAGE_SIZE } from '@/lib/constants/export';
+import { useT } from '@/lib/hooks/useT';
+import { dateLocale, pluralText } from '@/lib/utils/language';
+import { richText } from '@/lib/utils/richText';
 
 export default function SubscribersClient() {
-  const queryClient = useQueryClient();
-  useImportDataChanged('subscribers', () => queryClient.invalidateQueries({ queryKey: ['subscribers'] }));
+  const { t, language, nav } = useT();
+  const text = t.emailSubscribers;
+  const locale = dateLocale(language);
 
   const [isAddModalOpen, setAddModalOpen] = useState(false);
   const [isEditModalOpen, setEditModalOpen] = useState(false);
@@ -57,6 +61,15 @@ export default function SubscribersClient() {
   const subscribers = data?.data?.contacts || [];
   const totalCount = data?.data?.total || 0;
 
+  // Loading state and batch-1 refresh around every write on this page. A
+  // plain refetch is not enough: the lazy table keeps a batch whose row count
+  // and first and last ids did not change, so an edit never showed until F5.
+  const listRefresh = useListRefresh({
+    batchIndex: page - 1,
+    firstBatchKey: subscribersKey(1, limit, searchQuery, sortBy, sortOrder),
+  });
+  useImportDataChanged('subscribers', () => void listRefresh.refreshAfterSave());
+
   const deleteMutation = useDeleteSubscriber();
   const bulkDeleteMutation = useBulkDeleteSubscribers();
   const deleteAllMutation = useDeleteAllSubscribers();
@@ -73,18 +86,16 @@ export default function SubscribersClient() {
     setSelectedSubscriber(null);
   };
 
-  // Invalidate rather than the old blind `setTimeout(refetch, 2000)` — a guess
-  // that was always either too early for an import or too slow for a single
-  // add.
+  // Add and Edit save inside their modals and call this afterwards.
   const handleSuccess = () => {
     handleCloseModals();
-    queryClient.invalidateQueries({ queryKey: ['subscribers'] });
+    void listRefresh.refreshAfterSave();
   };
 
   // An import runs as a background job, so there is nothing to refetch yet when
   // the wizard closes. Hand the user straight to Import History, which polls
-  // the job and invalidates ['subscribers'] the moment it finishes — the
-  // mechanism the 2-second timer was blindly guessing at.
+  // the job and refreshes this list the moment it finishes — the mechanism
+  // the 2-second timer was blindly guessing at.
   const handleImportSuccess = () => {
     handleCloseModals();
     setHistoryModalOpen(true);
@@ -102,51 +113,55 @@ export default function SubscribersClient() {
     }
   };
 
-  const handleConfirmDelete = async () => {
-    if (!selectedToDelete) return;
+  const handleConfirmDelete = () =>
+    listRefresh.run(async () => {
+      if (!selectedToDelete) return;
 
-    try {
-      if (selectedToDelete.length === 1) {
-        await deleteMutation.mutateAsync(selectedToDelete[0]);
-      } else {
-        await bulkDeleteMutation.mutateAsync(selectedToDelete);
+      try {
+        if (selectedToDelete.length === 1) {
+          await deleteMutation.mutateAsync(selectedToDelete[0]);
+        } else {
+          await bulkDeleteMutation.mutateAsync(selectedToDelete);
+        }
+
+        notify.success(pluralText(text.toasts.deleted, selectedToDelete.length, locale));
+      } catch (err: any) {
+        const errorMessage = err.message || text.toasts.deleteFailed;
+        notify.error(errorMessage);
+      } finally {
+        setConfirmOpen(false);
+        setSelectedToDelete(null);
       }
+      // After the popup has closed, so it does not wait on the list.
+      await listRefresh.refresh();
+    });
 
-      notify.success(`${selectedToDelete.length} subscriber(s) deleted successfully.`);
-      refetch();
-    } catch (err: any) {
-      const errorMessage = err.message || 'Failed to delete subscriber(s).';
-      notify.error(errorMessage);
-    } finally {
-      setConfirmOpen(false);
-      setSelectedToDelete(null);
-    }
-  };
+  const handleConfirmDeleteAll = () =>
+    listRefresh.run(async () => {
+      try {
+        await deleteAllMutation.mutateAsync();
+        notify.success(text.toasts.deletedAll);
+      } catch (err: any) {
+        notify.error(err.message || text.toasts.deleteAllFailed);
+      } finally {
+        setConfirmAllOpen(false);
+      }
+      await listRefresh.refresh();
+    });
 
-  const handleConfirmDeleteAll = async () => {
-    try {
-      await deleteAllMutation.mutateAsync();
-      notify.success("All subscribers have been deleted successfully.");
-      refetch();
-    } catch (err: any) {
-      notify.error(err.message || "Failed to delete all subscribers.");
-    } finally {
-      setConfirmAllOpen(false);
-    }
-  };
-
-  const handleDuplicate = async (ids: string[]) => {
-    try {
-      await duplicateMutation.mutateAsync({
-        target: 'subscriber',
-        contact_ids: ids
-      });
-      notify.success(`${ids.length} subscriber(s) duplicated successfully.`);
-      refetch();
-    } catch (err: any) {
-      notify.error(err.message || "Failed to duplicate subscriber(s).");
-    }
-  };
+  const handleDuplicate = (ids: string[]) =>
+    listRefresh.run(async () => {
+      try {
+        await duplicateMutation.mutateAsync({
+          target: 'subscriber',
+          contact_ids: ids
+        });
+        notify.success(pluralText(text.toasts.duplicated, ids.length, locale));
+        await listRefresh.refresh();
+      } catch (err: any) {
+        notify.error(err.message || text.toasts.duplicateFailed);
+      }
+    });
 
   // Handle state changes from SuperTable
   const handleStateChange = useCallback((state: { page: number; limit: number; search: string; sorting: { id: string; desc: boolean }[] }) => {
@@ -205,11 +220,11 @@ export default function SubscribersClient() {
   return (
     <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 space-y-6">
       <PageHeader
-        title="Subscribers"
-        description="Everyone who can receive an email campaign. Add them one at a time, or import a spreadsheet."
+        title={text.title}
+        description={text.description}
         breadcrumbs={[
-          { label: "Email Marketing", href: "/email-marketing" },
-          { label: "Subscribers" },
+          { label: nav("Email Marketing"), href: "/email-marketing" },
+          { label: nav("Subscribers") },
         ]}
         actions={
           <>
@@ -220,7 +235,7 @@ export default function SubscribersClient() {
               startIcon={<History size={16} />}
               className="whitespace-nowrap"
             >
-              History
+              {text.history}
             </AppButton>
             <AppButton
               variantStyle="outline"
@@ -228,7 +243,7 @@ export default function SubscribersClient() {
               startIcon={<Upload size={16} />}
               className="whitespace-nowrap"
             >
-              Import
+              {text.import}
             </AppButton>
             <AppButton
               variantStyle="primary"
@@ -236,10 +251,10 @@ export default function SubscribersClient() {
               startIcon={<Plus size={16} />}
               className="whitespace-nowrap"
             >
-              Add Subscriber
+              {text.add}
             </AppButton>
             <IconButton
-              aria-label="More actions"
+              aria-label={text.moreActions}
               aria-haspopup="true"
               onClick={(e) => setMoreAnchor(e.currentTarget)}
               size="small"
@@ -261,7 +276,7 @@ export default function SubscribersClient() {
                 <ListItemIcon sx={{ color: 'error.main', minWidth: 32 }}>
                   <Trash2 size={16} />
                 </ListItemIcon>
-                <ListItemText primary="Delete all subscribers" />
+                <ListItemText primary={text.deleteAll} />
               </MenuItem>
             </Menu>
           </>
@@ -270,8 +285,9 @@ export default function SubscribersClient() {
 
       <SubscribersTable
         subscribers={subscribers}
-        isLoading={isLoading}
+        isLoading={isLoading || listRefresh.isRefreshing}
         isFetching={isFetching}
+        restartKey={listRefresh.restartKey}
         isError={isError}
         errorMessage={error instanceof Error ? error.message : undefined}
         onRetry={() => refetch()}
@@ -292,7 +308,7 @@ export default function SubscribersClient() {
         open={isHistoryModalOpen}
         onClose={() => setHistoryModalOpen(false)}
         view="subscribers"
-        onDataChanged={() => queryClient.invalidateQueries({ queryKey: ['subscribers'] })}
+        onDataChanged={() => void listRefresh.refreshAfterSave()}
       />
       {selectedSubscriber && (
         <EditSubscriberModal
@@ -307,10 +323,10 @@ export default function SubscribersClient() {
         isOpen={confirmOpen}
         onClose={() => setConfirmOpen(false)}
         onConfirm={handleConfirmDelete}
-        title="Confirm Deletion"
-        description={`Are you sure you want to delete ${selectedToDelete?.length} selected subscriber(s)? This action cannot be undone.`}
-        confirmText="Delete"
-        cancelText="Cancel"
+        title={text.deleteConfirm.title}
+        description={pluralText(text.deleteConfirm.description, selectedToDelete?.length ?? 0, locale)}
+        confirmText={text.deleteConfirm.confirm}
+        cancelText={text.deleteConfirm.cancel}
         variant="danger"
         isLoading={deleteMutation.isPending || bulkDeleteMutation.isPending}
       />
@@ -319,10 +335,13 @@ export default function SubscribersClient() {
         isOpen={confirmAllOpen}
         onClose={() => setConfirmAllOpen(false)}
         onConfirm={handleConfirmDeleteAll}
-        title="Delete All Data"
-        description={<><strong>WARNING:</strong> Are you sure you want to delete <strong>all subscribers</strong> in your account? This action is highly destructive and cannot be undone.</>}
-        confirmText="Delete All"
-        cancelText="Cancel"
+        title={text.deleteAllConfirm.title}
+        description={richText(text.deleteAllConfirm.description, {
+          warning: <strong>{text.deleteAllConfirm.warning}</strong>,
+          all: <strong>{text.deleteAllConfirm.all}</strong>,
+        })}
+        confirmText={text.deleteAllConfirm.confirm}
+        cancelText={text.deleteAllConfirm.cancel}
         variant="danger"
         isLoading={deleteAllMutation.isPending}
       />

@@ -21,6 +21,8 @@ import BroadcastTemplatesTable from './BroadcastTemplatesTable';
 import AccountSelect from '@/components/omnichannel/AccountSelect';
 import { useSelectedWaAccount } from '@/lib/hooks/useSelectedWaAccount';
 import { toApiSort } from '@/lib/utils/apiSort';
+import { useT } from '@/lib/hooks/useT';
+import { dateLocale, pluralText } from '@/lib/utils/language';
 import type { SuperTableState } from '@/components/ui/super-table';
 import {
   BROADCAST_TEMPLATE_SORT_KEYS,
@@ -31,6 +33,9 @@ import {
 
 export default function BroadcastTemplatesClient() {
   const router = useRouter();
+  const { t, language, nav } = useT();
+  const text = t.waTemplates;
+  const locale = dateLocale(language);
 
   const {
     data: waAccounts,
@@ -108,10 +113,10 @@ export default function BroadcastTemplatesClient() {
     listRefresh.run(async () => {
       try {
         await duplicateMutation.mutateAsync({ template_ids: ids });
-        notify.success(`${ids.length} template(s) duplicated successfully.`);
+        notify.success(pluralText(text.toasts.duplicated, ids.length, locale));
         await listRefresh.refresh();
       } catch (err: any) {
-        notify.error(err.message || 'Failed to duplicate template(s).');
+        notify.error(err.message || text.toasts.duplicateFailed);
       }
     });
 
@@ -130,9 +135,9 @@ export default function BroadcastTemplatesClient() {
         } else {
           await bulkDeleteMutation.mutateAsync(selectedToDelete);
         }
-        notify.success(`${selectedToDelete.length} template(s) deleted successfully.`);
+        notify.success(pluralText(text.toasts.deleted, selectedToDelete.length, locale));
       } catch (err: any) {
-        notify.error(err.message || 'Failed to delete template(s).');
+        notify.error(err.message || text.toasts.deleteFailed);
       } finally {
         setConfirmOpen(false);
         setSelectedToDelete(null);
@@ -145,17 +150,17 @@ export default function BroadcastTemplatesClient() {
   return (
     <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 space-y-6">
       <PageHeader
-        title="Broadcast Template"
+        title={text.title}
         breadcrumbs={[
-          { label: 'Whatsapp Marketing' },
-          { label: 'Broadcast Template' },
+          { label: nav("WhatsApp Marketing") },
+          { label: nav("Templates") },
         ]}
       />
 
       {accounts.length > 1 && (
         <Box sx={{ maxWidth: 360 }}>
           <Typography variant="body2" sx={{ mb: 1, fontWeight: 500 }}>
-            WhatsApp Account
+            {text.account}
           </Typography>
           <AccountSelect
             accounts={accounts}
@@ -164,7 +169,7 @@ export default function BroadcastTemplatesClient() {
               setAccountId(id);
               setPage(1);
             }}
-            placeholder="Choose a WhatsApp account"
+            placeholder={text.chooseAccount}
           />
         </Box>
       )}
@@ -185,8 +190,8 @@ export default function BroadcastTemplatesClient() {
         isError={isError || isAccountsError}
         errorMessage={
           isAccountsError
-            ? 'Failed to load WhatsApp accounts.'
-            : 'Failed to load broadcast templates.'
+            ? text.loadAccountsFailed
+            : text.loadFailed
         }
         onRetry={() => (isAccountsError ? refetchAccounts() : refetch())}
         // The account is a scope, not a filter the table knows about: without
@@ -207,10 +212,10 @@ export default function BroadcastTemplatesClient() {
         isOpen={confirmOpen}
         onClose={() => setConfirmOpen(false)}
         onConfirm={handleConfirmDelete}
-        title="Confirm Deletion"
-        description={`Are you sure you want to delete ${selectedToDelete?.length} selected template(s)? This action cannot be undone.`}
-        confirmText="Delete"
-        cancelText="Cancel"
+        title={text.deleteConfirm.title}
+        description={pluralText(text.deleteConfirm.description, selectedToDelete?.length ?? 0, locale)}
+        confirmText={text.deleteConfirm.confirm}
+        cancelText={text.deleteConfirm.cancel}
         variant="danger"
         isLoading={deleteMutation.isPending || bulkDeleteMutation.isPending}
       />

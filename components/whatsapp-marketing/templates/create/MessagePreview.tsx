@@ -4,6 +4,9 @@
 import { Box, Typography, Stack } from '@mui/material';
 import { List as ListIcon, ExternalLink, Phone, Reply, Copy, ShoppingBag } from 'lucide-react';
 import { BroadcastTemplateType } from '@/lib/types/whatsapp-marketing';
+import { useT } from '@/lib/hooks/useT';
+import { dateLocale, formatText, pluralText } from '@/lib/utils/language';
+import { richText } from '@/lib/utils/richText';
 
 interface MessagePreviewProps {
   type: BroadcastTemplateType;
@@ -17,6 +20,10 @@ const INCOMING_BG = '#FFFFFF';
 const OUTGOING_BG = '#E7FFDB';
 const ACTION_BLUE = '#00A5F4';
 const HAIRLINE = 'rgba(0,0,0,0.08)';
+// WhatsApp's text colours. Fixed, not the theme's: the phone is always drawn
+// light, so in dark mode the theme's white text vanished on the bubbles.
+const WA_TEXT = '#111B21';
+const WA_MUTED = '#667781';
 
 const Hairline = () => <Box sx={{ height: '1px', bgcolor: HAIRLINE }} />;
 
@@ -37,7 +44,7 @@ const formatMessage = (text: string) => {
 const Timestamp = () => (
   <Typography
     variant="caption"
-    sx={{ color: 'text.secondary', fontSize: '10px', display: 'block', mt: 0.5, textAlign: 'right' }}
+    sx={{ color: WA_MUTED, fontSize: '10px', display: 'block', mt: 0.5, textAlign: 'right' }}
   >
     10:13
   </Typography>
@@ -80,6 +87,7 @@ const iconFor = (kind?: string) => {
 
 /** The stacked, hairline-separated button rows WhatsApp puts under a bubble. */
 const ButtonRows = ({ actions }: { actions: any[] }) => {
+  const { t } = useT();
   if (!actions?.length) return null;
   return (
     <Box>
@@ -95,7 +103,7 @@ const ButtonRows = ({ actions }: { actions: any[] }) => {
           >
             {iconFor(a.type)}
             <Typography sx={{ fontSize: '13.5px', fontWeight: 500, color: ACTION_BLUE }}>
-              {a.title || 'Button'}
+              {a.title || t.waTemplateForm.preview.button}
             </Typography>
           </Stack>
         </Box>
@@ -116,20 +124,22 @@ const MediaSlot = ({ label }: { label: string }) => (
       px: 1,
     }}
   >
-    <Typography variant="caption" color="text.secondary" textAlign="center">
+    <Typography variant="caption" color={WA_MUTED} textAlign="center">
       {label}
     </Typography>
   </Box>
 );
 
 const MediaBlock = ({ url }: { url?: string }) => {
+  const { t } = useT();
+  const text = t.waTemplateForm.preview;
   // A media slot holding a VARIABLE has no image to draw - the value arrives
   // per recipient at send time. Rendering `<img src="{{4}}">` and hiding it
   // onError left an unexplained gap, which reads as "the media is missing"
   // rather than "the media is a variable".
   const isVariable = /^\s*\{\{\s*\w+\s*\}\}\s*$/.test(url || '');
   if (isVariable) {
-    return <MediaSlot label={`Gambar dari ${(url || '').trim()}`} />;
+    return <MediaSlot label={formatText(text.mediaFrom, { variable: (url || '').trim() })} />;
   }
   return url ? (
     <Box
@@ -152,14 +162,18 @@ const MediaBlock = ({ url }: { url?: string }) => {
         justifyContent: 'center',
       }}
     >
-      <Typography variant="caption" color="text.secondary">
-        Media
+      <Typography variant="caption" color={WA_MUTED}>
+        {text.media}
       </Typography>
     </Box>
   );
 };
 
 export default function MessagePreview({ type, formData }: MessagePreviewProps) {
+  const { t, language } = useT();
+  const text = t.waTemplateForm.preview;
+  const sample = text.samples;
+  const locale = dateLocale(language);
   const body = formData.body;
 
   const renderContent = () => {
@@ -168,7 +182,7 @@ export default function MessagePreview({ type, formData }: MessagePreviewProps) 
         return (
           <Bubble>
             <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', fontSize: '14px' }}>
-              {formatMessage(body || 'Hi {{1}}, how can I help you?')}
+              {formatMessage(body || sample.text)}
             </Typography>
             <Timestamp />
           </Bubble>
@@ -180,7 +194,7 @@ export default function MessagePreview({ type, formData }: MessagePreviewProps) 
             <MediaBlock url={formData.media?.[0]} />
             <Box sx={{ p: 1 }}>
               <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', fontSize: '14px' }}>
-                {formatMessage(body || 'Thank you for your order {{1}}')}
+                {formatMessage(body || sample.media)}
               </Typography>
               <Timestamp />
             </Box>
@@ -193,7 +207,7 @@ export default function MessagePreview({ type, formData }: MessagePreviewProps) 
           <Bubble padded={false}>
             <Box sx={{ p: 1 }}>
               <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', fontSize: '14px' }}>
-                {formatMessage(body || 'Pesan Anda muncul di sini')}
+                {formatMessage(body || sample.buttons)}
               </Typography>
               <Timestamp />
             </Box>
@@ -212,12 +226,12 @@ export default function MessagePreview({ type, formData }: MessagePreviewProps) 
                 </Typography>
               ) : null}
               {formData.subtitle ? (
-                <Typography sx={{ fontSize: '12.5px', color: 'text.secondary' }}>
+                <Typography sx={{ fontSize: '12.5px', color: WA_MUTED }}>
                   {formatMessage(formData.subtitle)}
                 </Typography>
               ) : null}
               <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', fontSize: '14px', mt: 0.5 }}>
-                {formatMessage(body || 'Rincian penawaran')}
+                {formatMessage(body || sample.card)}
               </Typography>
               <Timestamp />
             </Box>
@@ -231,7 +245,7 @@ export default function MessagePreview({ type, formData }: MessagePreviewProps) 
           <Stack spacing={1} sx={{ width: '100%' }}>
             <Bubble>
               <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', fontSize: '14px' }}>
-                {formatMessage(body || 'Lihat pilihan kami')}
+                {formatMessage(body || sample.carousel)}
               </Typography>
               <Timestamp />
             </Bubble>
@@ -270,7 +284,7 @@ export default function MessagePreview({ type, formData }: MessagePreviewProps) 
                       </Typography>
                     ) : null}
                     <Typography sx={{ fontSize: '13px', whiteSpace: 'pre-wrap' }}>
-                      {formatMessage(card.body || `Card ${i + 1}`)}
+                      {formatMessage(card.body || formatText(text.cardN, { n: i + 1 }))}
                     </Typography>
                   </Box>
                   <ButtonRows actions={card.actions || []} />
@@ -287,7 +301,7 @@ export default function MessagePreview({ type, formData }: MessagePreviewProps) 
           <Bubble padded={false}>
             <Box sx={{ p: 1 }}>
               <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', fontSize: '14px' }}>
-                {formatMessage(body || 'Pilih salah satu')}
+                {formatMessage(body || sample.listPicker)}
               </Typography>
               <Timestamp />
             </Box>
@@ -304,30 +318,30 @@ export default function MessagePreview({ type, formData }: MessagePreviewProps) 
             >
               <ListIcon size={13} />
               <Typography sx={{ fontSize: '13.5px', fontWeight: 500, color: ACTION_BLUE }}>
-                {formData.button || 'Lihat pilihan'}
+                {formData.button || text.seeOptions}
               </Typography>
             </Stack>
             {items.length ? (
               <Box sx={{ bgcolor: 'rgba(0,0,0,0.03)', px: 1, py: 0.75 }}>
-                <Typography sx={{ fontSize: '10px', color: 'text.secondary', mb: 0.5 }}>
-                  MEMBUKA DAFTAR
+                <Typography sx={{ fontSize: '10px', color: WA_MUTED, mb: 0.5 }}>
+                  {text.opensList}
                 </Typography>
                 <Stack spacing={0.5}>
                   {items.slice(0, 3).map((it: any, i: number) => (
                     <Box key={i}>
                       <Typography sx={{ fontSize: '12px', fontWeight: 600 }}>
-                        {it.item || `Item ${i + 1}`}
+                        {it.item || formatText(text.itemN, { n: i + 1 })}
                       </Typography>
                       {it.description ? (
-                        <Typography sx={{ fontSize: '11px', color: 'text.secondary' }}>
+                        <Typography sx={{ fontSize: '11px', color: WA_MUTED }}>
                           {it.description}
                         </Typography>
                       ) : null}
                     </Box>
                   ))}
                   {items.length > 3 ? (
-                    <Typography sx={{ fontSize: '11px', color: 'text.secondary' }}>
-                      +{items.length - 3} lainnya
+                    <Typography sx={{ fontSize: '11px', color: WA_MUTED }}>
+                      {formatText(text.more, { count: items.length - 3 })}
                     </Typography>
                   ) : null}
                 </Stack>
@@ -347,7 +361,7 @@ export default function MessagePreview({ type, formData }: MessagePreviewProps) 
                 </Typography>
               ) : null}
               <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', fontSize: '14px' }}>
-                {formatMessage(body || 'Lihat katalog kami')}
+                {formatMessage(body || sample.catalog)}
               </Typography>
               <Timestamp />
             </Box>
@@ -363,8 +377,8 @@ export default function MessagePreview({ type, formData }: MessagePreviewProps) 
             >
               <ShoppingBag size={13} />
               <Typography sx={{ fontSize: '13.5px', fontWeight: 500, color: ACTION_BLUE }}>
-                Lihat katalog
-                {formData.items?.length ? ` (${formData.items.length} item)` : ''}
+                {text.viewCatalog}
+                {formData.items?.length ? pluralText(text.catalogItems, formData.items.length, locale) : ''}
               </Typography>
             </Stack>
           </Bubble>
@@ -379,7 +393,7 @@ export default function MessagePreview({ type, formData }: MessagePreviewProps) 
               </Typography>
             ) : null}
             <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', fontSize: '14px' }}>
-              {formatMessage(body || 'Gunakan {{1}}')}
+              {formatMessage(body || sample.whatsappCard)}
             </Typography>
             <Timestamp />
           </Bubble>
@@ -393,17 +407,18 @@ export default function MessagePreview({ type, formData }: MessagePreviewProps) 
               {/* WhatsApp writes this copy itself - it is shown greyed to make
                   clear the author cannot change it. */}
               <Typography variant="body2" sx={{ fontSize: '14px' }}>
-                <Box component="span" sx={{ fontWeight: 800 }}>123456</Box> adalah kode
-                verifikasi Anda.
+                {richText(text.authCode, {
+                  code: <Box component="span" sx={{ fontWeight: 800 }}>123456</Box>,
+                })}
               </Typography>
               {formData.add_security_recommendation ? (
                 <Typography sx={{ fontSize: '13px', mt: 0.5 }}>
-                  Demi keamanan, jangan bagikan kode ini.
+                  {text.authSecurity}
                 </Typography>
               ) : null}
               {minutes ? (
-                <Typography sx={{ fontSize: '11px', color: 'text.secondary', mt: 0.5 }}>
-                  Kode ini kedaluwarsa dalam {minutes} menit.
+                <Typography sx={{ fontSize: '11px', color: WA_MUTED, mt: 0.5 }}>
+                  {pluralText(text.authExpires, Number(minutes), locale)}
                 </Typography>
               ) : null}
               <Timestamp />
@@ -418,7 +433,7 @@ export default function MessagePreview({ type, formData }: MessagePreviewProps) 
             >
               <Copy size={13} />
               <Typography sx={{ fontSize: '13.5px', fontWeight: 500, color: ACTION_BLUE }}>
-                {formData.actions?.[0]?.copy_code_text || 'Salin kode'}
+                {formData.actions?.[0]?.copy_code_text || text.copyCode}
               </Typography>
             </Stack>
           </Bubble>
@@ -431,7 +446,7 @@ export default function MessagePreview({ type, formData }: MessagePreviewProps) 
           <Bubble padded={false}>
             <Box sx={{ p: 1 }}>
               <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap', fontSize: '14px' }}>
-                {formatMessage(body || 'Isi survei singkat kami')}
+                {formatMessage(body || sample.flows)}
               </Typography>
               <Timestamp />
             </Box>
@@ -445,15 +460,15 @@ export default function MessagePreview({ type, formData }: MessagePreviewProps) 
             >
               <ExternalLink size={13} />
               <Typography sx={{ fontSize: '13.5px', fontWeight: 500, color: ACTION_BLUE }}>
-                {formData.button_text || 'Mulai'}
+                {formData.button_text || text.start}
               </Typography>
             </Stack>
             {/* The screens open OUTSIDE the chat, so previewing them in the
                 bubble would be a lie. The count is the useful signal. */}
             {formData.pages?.length ? (
               <Box sx={{ bgcolor: 'rgba(0,0,0,0.03)', px: 1, py: 0.6 }}>
-                <Typography sx={{ fontSize: '10px', color: 'text.secondary' }}>
-                  MEMBUKA {formData.pages.length} LAYAR
+                <Typography sx={{ fontSize: '10px', color: WA_MUTED }}>
+                  {pluralText(text.opensScreens, formData.pages.length, locale)}
                 </Typography>
               </Box>
             ) : null}
@@ -463,8 +478,8 @@ export default function MessagePreview({ type, formData }: MessagePreviewProps) 
       default:
         return (
           <Bubble>
-            <Typography variant="body2" color="text.secondary">
-              Pratinjau untuk {type} belum tersedia.
+            <Typography variant="body2" color={WA_MUTED}>
+              {formatText(text.unavailable, { type })}
             </Typography>
           </Bubble>
         );
@@ -474,7 +489,7 @@ export default function MessagePreview({ type, formData }: MessagePreviewProps) 
   return (
     <Box>
       <Typography variant="h6" fontWeight="bold" align="center" gutterBottom>
-        Message Preview
+        {text.title}
       </Typography>
 
       <Box
@@ -483,6 +498,7 @@ export default function MessagePreview({ type, formData }: MessagePreviewProps) 
           width: '280px',
           height: '560px',
           bgcolor: '#DCF8C6',
+          color: WA_TEXT,
           borderRadius: '40px',
           border: '12px solid #333',
           position: 'relative',
@@ -500,7 +516,7 @@ export default function MessagePreview({ type, formData }: MessagePreviewProps) 
 
         <Box sx={{ bgcolor: '#075E54', p: 3.5, pb: 1.5, color: 'white' }}>
           <Typography variant="caption" fontWeight="bold">
-            Your phone number
+            {text.phone}
           </Typography>
         </Box>
 
@@ -515,8 +531,8 @@ export default function MessagePreview({ type, formData }: MessagePreviewProps) 
           }}
         >
           <Box sx={{ alignSelf: 'center', bgcolor: '#F0F2F5', px: 1, py: 0.5, borderRadius: 1.5, my: 1 }}>
-            <Typography sx={{ fontSize: '10px', color: 'text.secondary', fontWeight: 'bold' }}>
-              TODAY
+            <Typography sx={{ fontSize: '10px', color: WA_MUTED, fontWeight: 'bold' }}>
+              {text.today}
             </Typography>
           </Box>
 

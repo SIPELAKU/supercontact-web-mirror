@@ -15,6 +15,7 @@ import {
 } from '@mui/material';
 import { useState, useEffect } from 'react';
 import { notify } from '@/lib/notifications';
+import { useT } from '@/lib/hooks/useT';
 import { GroupBroadcast } from '@/lib/types/whatsapp-marketing';
 
 interface EditGroupBroadcastModalProps {
@@ -25,7 +26,10 @@ interface EditGroupBroadcastModalProps {
 }
 
 const EditGroupBroadcastModal = ({ open, onClose, onSuccess, broadcast }: EditGroupBroadcastModalProps) => {
+  const text = useT().t.waGroups;
   const [name, setName] = useState('');
+  // A server message, or "required" for the empty-name check (shown in the
+  // current language).
   const [error, setError] = useState('');
 
   const updateMutation = useUpdateGroupBroadcast();
@@ -46,7 +50,7 @@ const EditGroupBroadcastModal = ({ open, onClose, onSuccess, broadcast }: EditGr
     if (!broadcast) return;
     
     if (!name.trim()) {
-      setError("Broadcast group name is required.");
+      setError('required');
       return;
     }
 
@@ -54,11 +58,11 @@ const EditGroupBroadcastModal = ({ open, onClose, onSuccess, broadcast }: EditGr
 
     try {
       await updateMutation.mutateAsync({ id: broadcast.id, name: name.trim() });
-      notify.success('Broadcast group updated successfully.');
+      notify.success(text.toasts.updated);
       onSuccess();
       handleClose();
     } catch (err: any) {
-      const errorMessage = err.message || 'Failed to update broadcast group.';
+      const errorMessage = err.message || text.toasts.updateFailed;
       setError(errorMessage);
       notify.error(errorMessage);
     }
@@ -78,11 +82,15 @@ const EditGroupBroadcastModal = ({ open, onClose, onSuccess, broadcast }: EditGr
 
   return (
     <Dialog open={open} onClose={handleAttemptClose} maxWidth="sm" fullWidth>
-      <DialogTitle>Edit Group Broadcast</DialogTitle>
+      <DialogTitle>{text.form.editTitle}</DialogTitle>
       <DialogContent dividers>
-        {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+        {error && (
+          <Alert severity="error" sx={{ mb: 2 }}>
+            {error === 'required' ? text.form.nameRequired : error}
+          </Alert>
+        )}
         <label htmlFor="edit-name" style={{ display: 'block', marginBottom: '8px', fontSize: '0.875rem', fontWeight: 500 }}>
-          Broadcast Group Name
+          {text.form.name}
         </label>
         <AppInput
           id="edit-name"
@@ -92,9 +100,9 @@ const EditGroupBroadcastModal = ({ open, onClose, onSuccess, broadcast }: EditGr
           isBgWhite
           required
           autoFocus
-          placeholder='Enter broadcast group name'
+          placeholder={text.form.namePlaceholder}
           error={Boolean(error && !name.trim())}
-          helperText={error && !name.trim() ? "Broadcast group name is required" : ""}
+          helperText={error && !name.trim() ? text.form.nameRequired : ""}
         />
       </DialogContent>
       <DialogActions sx={{ p: '16px 24px' }}>
@@ -104,10 +112,10 @@ const EditGroupBroadcastModal = ({ open, onClose, onSuccess, broadcast }: EditGr
           variantStyle='outline'
           disabled={updateMutation.isPending}
         >
-          Cancel
+          {text.form.cancel}
         </AppButton>
         <AppButton onClick={handleSubmit} variantStyle="primary" disabled={updateMutation.isPending || !isChanged}>
-          {updateMutation.isPending ? <CircularProgress size={24} color="inherit" /> : 'Save Changes'}
+          {updateMutation.isPending ? <CircularProgress size={24} color="inherit" /> : text.form.save}
         </AppButton>
       </DialogActions>
 
@@ -118,10 +126,10 @@ const EditGroupBroadcastModal = ({ open, onClose, onSuccess, broadcast }: EditGr
           setShowCloseConfirmation(false);
           handleClose();
         }}
-        title="Are you sure?"
-        description="This will discard your current changes."
-        confirmText="Discard changes"
-        cancelText="Cancel"
+        title={text.form.discardTitle}
+        description={text.form.discardChanges}
+        confirmText={text.form.discardChangesConfirm}
+        cancelText={text.form.cancel}
         variant="discard"
       />
     </Dialog>

@@ -29,6 +29,8 @@ import { BroadcastCampaign, WaRecipient, GroupBroadcast, BroadcastTemplateType, 
 import MessagePreview from '../../templates/create/MessagePreview';
 import AccountSelect from '@/components/omnichannel/AccountSelect';
 import { primaryContentType } from '@/lib/utils/whatsapp-template';
+import { useT } from '@/lib/hooks/useT';
+import { dateLocale, formatText, pluralText } from '@/lib/utils/language';
 
 interface EditBroadcastModalProps {
   open: boolean;
@@ -39,6 +41,8 @@ interface EditBroadcastModalProps {
 }
 
 export default function EditBroadcastModal({ open, onClose, broadcast, onSaved }: EditBroadcastModalProps) {
+  const { t, language } = useT();
+  const form = t.waBroadcasts.form;
   // Form State
   const [name, setName] = useState('');
   const [accountId, setAccountId] = useState('');
@@ -123,22 +127,22 @@ export default function EditBroadcastModal({ open, onClose, broadcast, onSaved }
   };
 
   const validateForm = (action: 'send' | 'draft') => {
-    if (!name.trim()) return 'Broadcast name is required';
-    if (accounts.length > 1 && !accountId) return 'Choose which WhatsApp account this broadcast sends from';
-    if (recipientSource === 'recipient' && selectedContacts.length === 0) return 'At least one contact must be selected';
-    if (recipientSource === 'broadcast_group' && selectedGroups.length === 0) return 'At least one broadcast group must be selected';
+    if (!name.trim()) return form.errors.nameRequired;
+    if (accounts.length > 1 && !accountId) return form.errors.accountRequired;
+    if (recipientSource === 'recipient' && selectedContacts.length === 0) return form.errors.contactsRequired;
+    if (recipientSource === 'broadcast_group' && selectedGroups.length === 0) return form.errors.groupsRequired;
 
     if (action === 'send') {
-      if (!templateId) return 'Template is required for sending';
+      if (!templateId) return form.errors.templateRequired;
       if (selectedTemplate && selectedTemplate.whatsapp_approval_status !== 'Approved') {
-        return `This template's WhatsApp approval status is '${selectedTemplate.whatsapp_approval_status}', not 'Approved' - it cannot be sent yet.`;
+        return formatText(form.errors.notApproved, { status: selectedTemplate.whatsapp_approval_status });
       }
       for (const v of templateVariables) {
         if (!variables[v]?.trim()) {
-          return `Variable {{${v}}} is required`;
+          return formatText(form.errors.variableRequired, { n: v });
         }
         if (variables[v].includes('{{') && !variables[v].includes('||')) {
-          return `Variable {{${v}}} contains a placeholder but is missing a default value (e.g. ||Guest)`;
+          return formatText(form.errors.variableDefault, { n: v });
         }
       }
     }
@@ -170,15 +174,15 @@ export default function EditBroadcastModal({ open, onClose, broadcast, onSaved }
 
     try {
       await updateMutation.mutateAsync({ id: broadcast.id, data: payload });
-      notify.success(`Broadcast "${name}" updated successfully.`);
+      notify.success(formatText(form.toasts.updated, { name }));
       handleClose();
       onSaved?.();
     } catch (err: any) {
       if (err.data?.error?.code === 'TEMPLATE_VARIABLES_INVALID') {
         setValidationErrors(err.data.error.details || {});
-        setError('Some template variables are invalid. Please check the fields below.');
+        setError(form.errors.invalidVariables);
       } else {
-        setError(err.message || 'Failed to update broadcast');
+        setError(err.message || form.errors.updateFailed);
       }
     }
   };
@@ -220,7 +224,7 @@ export default function EditBroadcastModal({ open, onClose, broadcast, onSaved }
 
   return (
     <Dialog open={open} onClose={handleClose} maxWidth="lg" fullWidth>
-      <DialogTitle>Edit WhatsApp Broadcast</DialogTitle>
+      <DialogTitle>{form.editTitle}</DialogTitle>
       <DialogContent dividers>
         <Grid container spacing={4} sx={{ mt: 0 }}>
           <Grid item xs={12} lg={selectedTemplate ? 7 : 12}>
@@ -230,11 +234,11 @@ export default function EditBroadcastModal({ open, onClose, broadcast, onSaved }
               <Grid container spacing={2}>
                 <Grid item xs={12} md={6}>
                   <AppInput
-                    label="Broadcast Name"
+                    label={form.name}
                     required
                     isBgWhite
                     fullWidth
-                    placeholder="e.g. Ramadan Promotion 2024"
+                    placeholder={form.namePlaceholder}
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                   />
@@ -242,7 +246,7 @@ export default function EditBroadcastModal({ open, onClose, broadcast, onSaved }
                 {accounts.length > 1 && (
                   <Grid item xs={12} md={6}>
                     <Typography variant="body2" sx={{ mb: 1, fontWeight: 500 }}>
-                      Send From <span className="text-red-500">*</span>
+                      {form.sendFrom} <span className="text-red-500">*</span>
                     </Typography>
                     <AccountSelect
                       accounts={accounts}
@@ -251,13 +255,13 @@ export default function EditBroadcastModal({ open, onClose, broadcast, onSaved }
                         setAccountId(id);
                         setTemplateId('');
                       }}
-                      placeholder="Choose a WhatsApp account"
+                      placeholder={form.chooseAccount}
                     />
                   </Grid>
                 )}
                 <Grid item xs={12} md={6}>
                   <Typography variant="body2" sx={{ mb: 1, fontWeight: 500 }}>
-                    Select Template {isLoadingTemplateDetail && <CircularProgress size={16} sx={{ ml: 1 }} />}
+                    {form.template} {isLoadingTemplateDetail && <CircularProgress size={16} sx={{ ml: 1 }} />}
                   </Typography>
                   <AppSelect
                     isBgWhite
@@ -276,8 +280,8 @@ export default function EditBroadcastModal({ open, onClose, broadcast, onSaved }
                     }))}
                     placeholder={
                       !accountId
-                        ? "Choose an account first"
-                        : isLoadingTemplates ? "Loading templates..." : "Choose a template"
+                        ? form.chooseAccountFirst
+                        : isLoadingTemplates ? form.loadingTemplates : form.chooseTemplate
                     }
                     disabled={isLoadingTemplates || !accountId}
                   />
@@ -288,7 +292,7 @@ export default function EditBroadcastModal({ open, onClose, broadcast, onSaved }
 
               <Box>
                 <Typography variant="body2" sx={{ mb: 2, fontWeight: 500 }}>
-                  Audience Selection <span className="text-red-500">*</span>
+                  {form.audience} <span className="text-red-500">*</span>
                 </Typography>
                 <Stack direction="row" spacing={2} sx={{ mb: 2 }}>
                   <AppButton
@@ -296,14 +300,14 @@ export default function EditBroadcastModal({ open, onClose, broadcast, onSaved }
                     onClick={() => setRecipientSource('recipient')}
                     size="small"
                   >
-                    Individual Contacts
+                    {form.individual}
                   </AppButton>
                   <AppButton
                     variantStyle={recipientSource === 'broadcast_group' ? 'primary' : 'outline'}
                     onClick={() => setRecipientSource('broadcast_group')}
                     size="small"
                   >
-                    Broadcast Groups
+                    {form.groups}
                   </AppButton>
                 </Stack>
 
@@ -314,7 +318,7 @@ export default function EditBroadcastModal({ open, onClose, broadcast, onSaved }
                     getOptionLabel={(option: string | WaRecipient) => typeof option === 'string' ? option : `${option.name} (${option.phone_number})`}
                     value={selectedContacts}
                     onChange={(_, newValue) => setSelectedContacts(newValue as WaRecipient[])}
-                    placeholder={isLoadingRecipients ? "Loading contacts..." : "Search and select contacts..."}
+                    placeholder={isLoadingRecipients ? form.loadingContacts : form.searchContacts}
                     isBgWhite
                     renderTags={(value, getTagProps) =>
                       value.map((option, index) => (
@@ -331,10 +335,14 @@ export default function EditBroadcastModal({ open, onClose, broadcast, onSaved }
                   <AppAutocomplete
                     multiple
                     options={allGroups}
-                    getOptionLabel={(option: string | GroupBroadcast) => typeof option === 'string' ? option : `${option.name} (${option.recipient_count} recipients)`}
+                    getOptionLabel={(option: string | GroupBroadcast) =>
+                      typeof option === 'string'
+                        ? option
+                        : pluralText(form.groupOption, option.recipient_count, dateLocale(language), { name: option.name })
+                    }
                     value={selectedGroups}
                     onChange={(_, newValue) => setSelectedGroups(newValue as GroupBroadcast[])}
-                    placeholder={isLoadingGroups ? "Loading groups..." : "Search and select groups..."}
+                    placeholder={isLoadingGroups ? form.loadingGroups : form.searchGroups}
                     isBgWhite
                     renderTags={(value, getTagProps) =>
                       value.map((option, index) => (
@@ -355,24 +363,24 @@ export default function EditBroadcastModal({ open, onClose, broadcast, onSaved }
                   <Divider />
                   <Box>
                     <Typography variant="body2" sx={{ mb: 2, fontWeight: 500 }}>
-                      Template Variables Mapping
+                      {form.variablesTitle}
                     </Typography>
                     {isLoadingTemplateDetail ? (
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                         <CircularProgress size={20} />
-                        <Typography variant="caption">Fetching variable requirements...</Typography>
+                        <Typography variant="caption">{form.fetchingVariables}</Typography>
                       </Box>
                     ) : (
                       <Grid container spacing={2}>
                         {templateVariables.map(v => (
                           <Grid item xs={12} key={v}>
                             <Typography variant="caption" sx={{ fontWeight: 600, display: 'block', mb: 0.5 }}>
-                              Variable &#123;&#123;{v}&#125;&#125;
+                              {formatText(form.variable, { n: v })}
                             </Typography>
                             <AppInput
                               fullWidth
                               size="small"
-                              placeholder="Static text or {{contact.name||Guest}}"
+                              placeholder={form.variablePlaceholder}
                               value={variables[v] || ''}
                               onChange={(e) => setVariables({ ...variables, [v]: e.target.value })}
                               error={!!validationErrors[v]}
@@ -410,7 +418,7 @@ export default function EditBroadcastModal({ open, onClose, broadcast, onSaved }
       </DialogContent>
       <DialogActions sx={{ p: 2, justifyContent: 'space-between' }}>
         <AppButton variantStyle="outline" onClick={handleClose}>
-          Cancel
+          {form.cancel}
         </AppButton>
         <Box sx={{ display: 'flex', gap: 1 }}>
           <AppButton
@@ -418,7 +426,7 @@ export default function EditBroadcastModal({ open, onClose, broadcast, onSaved }
             onClick={() => handleSubmit('draft')}
             isLoading={updateMutation.isPending}
           >
-            Update Draft
+            {form.updateDraft}
           </AppButton>
           <AppButton
             variantStyle="primary"
@@ -426,7 +434,7 @@ export default function EditBroadcastModal({ open, onClose, broadcast, onSaved }
             isLoading={updateMutation.isPending}
             disabled={!templateId}
           >
-            Update & Send
+            {form.updateSend}
           </AppButton>
         </Box>
       </DialogActions>

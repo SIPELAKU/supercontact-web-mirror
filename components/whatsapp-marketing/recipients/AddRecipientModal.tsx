@@ -14,6 +14,12 @@ import { IconUser, IconUsers } from '@tabler/icons-react';
 import { AppAutocomplete } from '@/components/ui/app-autocomplete';
 import { useContacts } from '@/lib/hooks/useContacts';
 import { useGroupBroadcasts } from '@/lib/hooks/useGroupBroadcasts';
+import { useT } from '@/lib/hooks/useT';
+import { formatText } from '@/lib/utils/language';
+import { en } from '@/lib/constants/i18n/en';
+
+// Validation errors are kept as these keys and shown in the current language.
+type FieldErrorKey = keyof typeof en.waRecipients.form.errors;
 
 
 // ---------------------------------------------------------------------------
@@ -84,9 +90,14 @@ const AddRecipientModal: React.FC<AddRecipientModalProps> = ({
   broadcastGroupId,
 }) => {
   const isEdit = !!initialData;
+  const text = useT().t.waRecipients.form;
 
   const [form, setForm] = useState(EMPTY_FORM);
-  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [errors, setErrors] = useState<Record<string, FieldErrorKey | "">>({});
+  const errorText = (field: string) => {
+    const key = errors[field];
+    return key ? text.errors[key] : undefined;
+  };
   const [showCloseConfirmation, setShowCloseConfirmation] = useState(false);
   const [creationMode, setCreationMode] = useState<'manual' | 'from_contacts'>('manual');
   const [selectedContacts, setSelectedContacts] = useState<any[]>([]);
@@ -146,39 +157,39 @@ const AddRecipientModal: React.FC<AddRecipientModalProps> = ({
       setForm((s) => ({ ...s, [field]: e.target.value }));
 
   const validate = () => {
-    const errs: Record<string, string> = {};
+    const errs: Record<string, FieldErrorKey> = {};
 
     if (creationMode === 'manual') {
       const hasIdentity =
         form.name.trim() || form.email.trim() || form.phone_number.trim();
 
       if (!hasIdentity) {
-        errs.name = "At least one of Name, Email, or Phone Number is required";
+        errs.name = "identityRequired";
       }
 
       if (form.phone_number && /[a-zA-Z]/.test(form.phone_number)) {
-        errs.phone_number = "Cannot contain letters";
+        errs.phone_number = "noLetters";
       }
 
       if (form.position && form.position.length < 3) {
-        errs.position = "Must be at least 3 characters";
+        errs.position = "min3";
       }
 
       if (form.company && form.company.length < 3) {
-        errs.company = "Must be at least 3 characters";
+        errs.company = "min3";
       }
 
       if (form.address && form.address.length < 6) {
-        errs.address = "Must be at least 6 characters";
+        errs.address = "min6";
       }
     } else {
       if (!isEdit && selectedContacts.length === 0) {
-        errs.contacts = "Please select at least one contact to import.";
+        errs.contacts = "contactsRequired";
       }
     }
 
     if (!isEdit && target === 'broadcast_group' && selectedGroups.length === 0) {
-      errs.broadcastGroups = "At least one broadcast group is required.";
+      errs.broadcastGroups = "groupsRequired";
     }
 
     return errs;
@@ -218,8 +229,8 @@ const AddRecipientModal: React.FC<AddRecipientModalProps> = ({
           id: initialData.id,
           data: updatePayload,
         });
-        notify.success("Recipient updated!", {
-          description: "Recipient has been updated successfully",
+        notify.success(text.toasts.updated, {
+          description: text.toasts.updatedDescription,
         });
       } else {
         if (creationMode === 'from_contacts') {
@@ -231,7 +242,7 @@ const AddRecipientModal: React.FC<AddRecipientModalProps> = ({
             ...(groupIdsToSend.length > 0 && { broadcast_group_ids: groupIdsToSend }),
           };
           await createMutation.mutateAsync(createPayload);
-          notify.success("Recipients imported!", { description: "Recipients imported successfully" });
+          notify.success(text.toasts.imported, { description: text.toasts.importedDescription });
         } else {
           const createPayload: CreateWaRecipientData = {
             target: target,
@@ -242,8 +253,8 @@ const AddRecipientModal: React.FC<AddRecipientModalProps> = ({
             ...(groupIdsToSend.length > 0 && { broadcast_group_ids: groupIdsToSend })
           };
           await createMutation.mutateAsync(createPayload);
-          notify.success("Recipient added!", {
-            description: "Recipient has been added successfully",
+          notify.success(text.toasts.added, {
+            description: text.toasts.addedDescription,
           });
         }
       }
@@ -251,7 +262,7 @@ const AddRecipientModal: React.FC<AddRecipientModalProps> = ({
       handleClose();
     } catch (err: any) {
       const message = handleError(err, isEdit ? "Updating recipient" : "Adding recipient");
-      notify.error("Error", { description: message });
+      notify.error(text.toasts.error, { description: message });
     }
   };
 
@@ -270,12 +281,10 @@ const AddRecipientModal: React.FC<AddRecipientModalProps> = ({
         >
           <div className="p-6">
             <h2 className="text-2xl font-bold text-[#5479EE]">
-              {isEdit ? "Edit Recipient" : "Add Recipient"}
+              {isEdit ? text.editTitle : text.addTitle}
             </h2>
             <p className="text-gray-600 text-md mt-1">
-              {isEdit
-                ? "Update the details of the recipient below."
-                : "Fill in the details below to add a new recipient."}
+              {isEdit ? text.editSubtitle : text.addSubtitle}
             </p>
 
             <div className="mt-6 flex flex-col gap-4">
@@ -294,10 +303,10 @@ const AddRecipientModal: React.FC<AddRecipientModalProps> = ({
                     sx={{ borderRadius: '8px', border: '1px solid #ccc' }}
                   >
                     <ToggleButton value="manual" aria-label="manual" sx={{ textTransform: 'none' }}>
-                      <IconUser size="1rem" style={{ marginRight: 8 }} /> Buat Manual
+                      <IconUser size="1rem" style={{ marginRight: 8 }} /> {text.manual}
                     </ToggleButton>
                     <ToggleButton value="from_contacts" aria-label="import" sx={{ textTransform: 'none' }}>
-                      <IconUsers size="1rem" style={{ marginRight: 8 }} /> Import dari Kontak
+                      <IconUsers size="1rem" style={{ marginRight: 8 }} /> {text.fromContacts}
                     </ToggleButton>
                   </ToggleButtonGroup>
                 </Box>
@@ -308,32 +317,32 @@ const AddRecipientModal: React.FC<AddRecipientModalProps> = ({
                   {/* Left column */}
                   <div className="w-full md:w-1/2 flex flex-col gap-4">
                     <InputField
-                      label="Name"
+                      label={text.fields.name}
                       value={form.name}
                       onChange={set("name")}
-                      placeholder="Enter name"
-                      error={errors.name}
+                      placeholder={text.placeholders.name}
+                      error={errorText("name")}
                     />
                     <InputField
-                      label="Email"
+                      label={text.fields.email}
                       value={form.email}
                       onChange={set("email")}
-                      placeholder="Enter email"
-                      error={errors.email}
+                      placeholder={text.placeholders.email}
+                      error={errorText("email")}
                     />
                     <InputField
-                      label="Company"
+                      label={text.fields.company}
                       value={form.company}
                       onChange={set("company")}
-                      placeholder="Enter company"
-                      error={errors.company}
+                      placeholder={text.placeholders.company}
+                      error={errorText("company")}
                     />
                   </div>
 
                   {/* Right column */}
                   <div className="w-full md:w-1/2 flex flex-col gap-4">
                     <InputField
-                      label="Phone Number"
+                      label={text.fields.phone}
                       value={form.phone_number}
                       onChange={(e) => {
                         const val = e.target.value;
@@ -342,22 +351,22 @@ const AddRecipientModal: React.FC<AddRecipientModalProps> = ({
                           setErrors((p) => ({ ...p, phone_number: "" }));
                         }
                       }}
-                      placeholder="Enter phone number"
-                      error={errors.phone_number}
+                      placeholder={text.placeholders.phone}
+                      error={errorText("phone_number")}
                     />
                     <InputField
-                      label="Position"
+                      label={text.fields.position}
                       value={form.position}
                       onChange={set("position")}
-                      placeholder="Enter position"
-                      error={errors.position}
+                      placeholder={text.placeholders.position}
+                      error={errorText("position")}
                     />
                     <InputField
-                      label="Address"
+                      label={text.fields.address}
                       value={form.address}
                       onChange={set("address")}
-                      placeholder="Enter address"
-                      error={errors.address}
+                      placeholder={text.placeholders.address}
+                      error={errorText("address")}
                     />
                   </div>
                 </div>
@@ -367,17 +376,22 @@ const AddRecipientModal: React.FC<AddRecipientModalProps> = ({
                   isBgWhite
                   options={contactOptions}
                   loading={isLoadingContacts}
-                  getOptionLabel={(option) => `${option.name || 'No Name'} (${option.phone_number || 'No Phone Number'})`}
+                  getOptionLabel={(option) =>
+                    formatText(text.contactOption, {
+                      name: option.name || text.noName,
+                      phone: option.phone_number || text.noPhone,
+                    })
+                  }
                   value={selectedContacts}
                   onChange={(_, newValue) => setSelectedContacts(newValue)}
                   onInputChange={(_, newInputValue) => {
                     setContactSearchQuery(newInputValue);
                   }}
                   isOptionEqualToValue={(option, value) => option.id === value.id}
-                  label="Select contacts to import"
-                  placeholder="Search name or email..."
+                  label={text.selectContacts}
+                  placeholder={text.searchContacts}
                   error={Boolean(errors.contacts)}
-                  helperText={errors.contacts}
+                  helperText={errorText("contacts")}
                 />
               )}
 
@@ -391,10 +405,10 @@ const AddRecipientModal: React.FC<AddRecipientModalProps> = ({
                     value={selectedGroups}
                     onChange={(_, newValue) => setSelectedGroups(newValue)}
                     isOptionEqualToValue={(option, value) => option.id === value.id}
-                    label={target === 'broadcast_group' ? "Add to Broadcast Group *" : "Add to Broadcast Group (Optional)"}
-                    placeholder="Search broadcast group..."
+                    label={target === 'broadcast_group' ? text.groupRequired : text.groupOptional}
+                    placeholder={text.searchGroups}
                     error={Boolean(errors.broadcastGroups)}
-                    helperText={errors.broadcastGroups}
+                    helperText={errorText("broadcastGroups")}
                   />
                 </div>
               )}
@@ -402,15 +416,15 @@ const AddRecipientModal: React.FC<AddRecipientModalProps> = ({
 
             <div className="flex justify-end gap-3 mt-8 font-medium">
               <AppButton onClick={handleClose} variantStyle="outline" color="primary">
-                Cancel
+                {text.cancel}
               </AppButton>
               <AppButton onClick={handleSubmit} disabled={isPending}>
                 {isPending ? (
                   <Loader2 className="animate-spin" />
                 ) : isEdit ? (
-                  "Save Changes"
+                  text.saveChanges
                 ) : (
-                  "Save Recipient"
+                  text.save
                 )}
               </AppButton>
             </div>
@@ -425,10 +439,10 @@ const AddRecipientModal: React.FC<AddRecipientModalProps> = ({
           setShowCloseConfirmation(false);
           handleClose();
         }}
-        title="Are you sure?"
-        description="This will discard your current changes."
-        confirmText="Discard"
-        cancelText="Cancel"
+        title={text.discard.title}
+        description={text.discard.description}
+        confirmText={text.discard.confirm}
+        cancelText={text.discard.cancel}
         variant="discard"
       />
     </>

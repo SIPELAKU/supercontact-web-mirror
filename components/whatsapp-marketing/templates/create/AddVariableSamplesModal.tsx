@@ -16,6 +16,8 @@ import { X, ChevronDown, ShieldCheck } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { AppInput } from '@/components/ui/app-input';
 import { AppButton } from '@/components/ui/app-button';
+import { useT } from '@/lib/hooks/useT';
+import { formatText, valueLabel } from '@/lib/utils/language';
 
 interface AddVariableSamplesModalProps {
   open: boolean;
@@ -36,6 +38,8 @@ export default function AddVariableSamplesModal({
   initialSamples = {},
   isSaving = false
 }: AddVariableSamplesModalProps) {
+  const { t } = useT();
+  const text = t.waTemplateForm.samples;
   const [samples, setSamples] = useState<Record<string, string>>({});
 
   // Detect sections with variables
@@ -53,15 +57,20 @@ export default function AddVariableSamplesModal({
         obj.forEach((item, i) => scan(item, `${label} ${i + 1}`));
       } else if (obj && typeof obj === 'object') {
         Object.entries(obj).forEach(([key, val]) => {
-          const niceKey = key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+          // A known field gets its name in the user's language; any other
+          // key is shown as written, title-cased.
+          const fields: Record<string, string> = text.fields;
+          const niceKey = Object.prototype.hasOwnProperty.call(fields, key)
+            ? valueLabel(fields, key)
+            : key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
           scan(val, niceKey);
         });
       }
     };
 
-    scan(formData, 'Content');
+    scan(formData, text.fields.body);
     return found;
-  }, [formData]);
+  }, [formData, text]);
 
   // All unique variables across all sections
   const allVars = React.useMemo(() => {
@@ -101,7 +110,7 @@ export default function AddVariableSamplesModal({
         </IconButton>
 
         <DialogTitle sx={{ p: 3, pb: 0 }}>
-          Add sample to variable
+          {text.title}
         </DialogTitle>
 
         <DialogContent sx={{ p: 3 }}>
@@ -124,7 +133,7 @@ export default function AddVariableSamplesModal({
             </Box>
             <Box>
               <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.6 }}>
-                To ensure that this template can be used across multiple channels, we recommend that you provide a sample value for all variables. Please note that WhatsApp has a requirement that you submit a sample of the content that you plan to send for each variable in order to obtain approval. If you do not provide these samples at this stage, you will be unable to submit your template for WhatsApp approval at a later time.
+                {text.intro}
               </Typography>
             </Box>
           </Stack>
@@ -155,10 +164,10 @@ export default function AddVariableSamplesModal({
                     {section.vars.map(v => (
                       <Box key={v}>
                         <Typography variant="caption" fontWeight="bold" display="block" mb={0.5}>
-                          Sample for: &#123;&#123;{v}&#125;&#125;
+                          {formatText(text.sampleFor, { variable: `{{${v}}}` })}
                         </Typography>
                         <AppInput
-                          placeholder="Enter Sample data"
+                          placeholder={text.placeholder}
                           value={samples[v] || ''}
                           onChange={(e) => handleSampleChange(v, e.target.value)}
                           isBgWhite
@@ -176,14 +185,14 @@ export default function AddVariableSamplesModal({
         <DialogFooter sx={{ p: 3, pt: 1 }}>
           <Stack direction="row" spacing={2} width="100%" justifyContent="space-between">
             <AppButton variantStyle="outline" onClick={() => onOpenChange(false)} disabled={isSaving}>
-              Cancel
+              {text.cancel}
             </AppButton>
             <Stack direction="row" spacing={2}>
               <AppButton variantStyle="outline" onClick={onSaveWithoutSamples} disabled={isSaving}>
-                Save without samples
+                {text.saveWithout}
               </AppButton>
               <AppButton variantStyle="primary" onClick={handleSaveWithSamples} disabled={isSaving} isLoading={isSaving}>
-                Save with samples
+                {text.saveWith}
               </AppButton>
             </Stack>
           </Stack>

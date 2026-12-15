@@ -88,7 +88,9 @@ Keduanya kontrol permanen di toolbar kanan, bukan ikon yang menyingkap sesuatu.
 
 - **Search** — fokus dengan `/` dari mana saja, `Esc` mengosongkan. Isi
   `searchPlaceholder` dengan APA yang dicari ("Cari nama, email, atau
-  perusahaan"), bukan kata "Search" saja.
+  perusahaan"), bukan kata "Search" saja. Teks yang sedang diketik hanya ada
+  di kotaknya; tabel baru menerimanya setelah jeda (500 ms tabel server,
+  200 ms tabel client, atau `features.globalFilterDebounce`).
 - **Sort** — tombol berlabel yang menyebut urutan yang sedang aktif
   ("Nama ↑") dan membuka daftar kolom. Klik header tetap jalan; ini untuk
   saat header sudah ter-scroll keluar layar atau di ponsel, ketika header ada

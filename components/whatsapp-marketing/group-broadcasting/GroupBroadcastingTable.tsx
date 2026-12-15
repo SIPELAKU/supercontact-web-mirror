@@ -10,6 +10,9 @@ import { format } from 'date-fns';
 import { Megaphone, Plus, Copy, Pencil, Trash2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useMemo } from 'react';
+import { useT } from '@/lib/hooks/useT';
+import { dateFnsLocale } from '@/lib/utils/dateFnsLocale';
+import { dateLocale, formatText } from '@/lib/utils/language';
 
 interface GroupBroadcastingTableProps {
   broadcasts: GroupBroadcast[];
@@ -44,49 +47,51 @@ const GroupBroadcastingTable = ({
   onBulkDeleteRequest,
 }: GroupBroadcastingTableProps) => {
   const router = useRouter();
+  const { t, language } = useT();
+  const text = t.waGroups;
 
   const columns = useMemo<MRT_ColumnDef<GroupBroadcast>[]>(
     () => [
       {
         accessorKey: 'name',
-        header: 'Name',
+        header: text.columns.name,
         Cell: ({ cell }) => (
           <span className="font-semibold text-gray-900">{cell.getValue<string>()}</span>
         ),
       },
       {
         accessorKey: 'recipient_count',
-        header: 'Recipients',
+        header: text.columns.recipients,
         size: 120,
-        Cell: ({ cell }) => <>{cell.getValue<number>()?.toLocaleString() ?? 0}</>,
+        Cell: ({ cell }) => <>{cell.getValue<number>()?.toLocaleString(dateLocale(language)) ?? 0}</>,
       },
       {
         accessorKey: 'created_at',
-        header: 'Created',
+        header: text.columns.created,
         Cell: ({ cell }) => {
           const value = cell.getValue<string>();
           return (
             <span className="text-sm text-gray-600">
-              {value ? format(new Date(value), 'dd MMM yyyy, HH:mm') : '-'}
+              {value ? format(new Date(value), 'dd MMM yyyy, HH:mm', { locale: dateFnsLocale(language) }) : '-'}
             </span>
           );
         },
       },
     ],
-    []
+    [text, language]
   );
 
   return (
     <SuperTable<GroupBroadcast>
-      entityLabel="grup broadcast"
-      searchPlaceholder="Cari nama grup"
+      entityLabel={text.entity}
+      searchPlaceholder={text.searchPlaceholder}
       tableId="group-broadcasting-table"
       urlKey=""
       columns={columns}
       data={broadcasts}
       isLoading={isLoading}
       isError={isError}
-      errorMessage="Failed to load group broadcasts. Please try again."
+      errorMessage={text.loadFailed}
       onRetry={onRetry}
       manualPagination={true}
       manualFiltering={true}
@@ -105,7 +110,7 @@ const GroupBroadcastingTable = ({
           startIcon={<Plus className="w-4 h-4" />}
           onClick={onAdd}
         >
-          Add Group
+          {text.add}
         </AppButton>
       )}
       renderBulkActions={({ selectedRows, clearSelection }) => {
@@ -119,7 +124,7 @@ const GroupBroadcastingTable = ({
               onClick={() => onDuplicate(rows.map((b) => b.id), clearSelection)}
               disabled={duplicatingIds.length > 0}
             >
-              Duplicate ({rows.length})
+              {formatText(text.bulk.duplicate, { count: rows.length })}
             </AppButton>
             <AppButton
               variantStyle="danger"
@@ -132,7 +137,7 @@ const GroupBroadcastingTable = ({
                 clearSelection();
               }}
             >
-              Delete ({rows.length})
+              {formatText(text.bulk.delete, { count: rows.length })}
             </AppButton>
           </Box>
         );
@@ -140,20 +145,20 @@ const GroupBroadcastingTable = ({
       rowActions={[
         {
           id: 'duplicate',
-          label: 'Duplicate',
+          label: text.actions.duplicate,
           icon: <Copy size={16} />,
           isLoading: (row) => duplicatingIds.includes(row.id),
           onClick: (row) => onDuplicate([row.id]),
         },
         {
           id: 'edit',
-          label: 'Edit',
+          label: text.actions.edit,
           icon: <Pencil size={16} />,
           onClick: (row) => onEdit(row),
         },
         {
           id: 'delete',
-          label: 'Delete',
+          label: text.actions.delete,
           icon: <Trash2 size={16} />,
           destructive: true,
           onClick: (row) => onDeleteRequest(row),
@@ -162,9 +167,9 @@ const GroupBroadcastingTable = ({
       renderEmptyState={() => (
         <EmptyState
           icon={Megaphone}
-          title="No group broadcasts yet"
-          description="Create a broadcast group to send WhatsApp campaigns to a set of recipients."
-          action={{ label: 'Add Group', onClick: onAdd, icon: <Plus size={16} /> }}
+          title={text.emptyTitle}
+          description={text.emptyDescription}
+          action={{ label: text.add, onClick: onAdd, icon: <Plus size={16} /> }}
         />
       )}
       features={{

@@ -22,6 +22,9 @@ import { useListRefresh } from '@/lib/hooks/useListRefresh';
 import { BROADCAST_SORT_KEYS, BroadcastCampaign } from '@/lib/types/whatsapp-marketing';
 import { toApiSort } from '@/lib/utils/apiSort';
 import { fetchBroadcasts } from '@/lib/api';
+import { useT } from '@/lib/hooks/useT';
+import { dateLocale, formatText, pluralText } from '@/lib/utils/language';
+import { broadcastStatusChip } from './broadcastStatus';
 
 // Modals (to be created)
 import AddBroadcastModal from '@/components/whatsapp-marketing/broadcasting-wa/modals/AddBroadcastModal';
@@ -29,6 +32,9 @@ import ViewBroadcastStatsModal from '@/components/whatsapp-marketing/broadcastin
 import EditBroadcastModal from './modals/EditBroadcastModal';
 
 export default function BroadcastingWAClient() {
+  const { t, language, nav } = useT();
+  const text = t.waBroadcasts;
+  const locale = dateLocale(language);
   const [isAddModalOpen, setAddModalOpen] = useState(false);
   const [isEditModalOpen, setEditModalOpen] = useState(false);
   const [isViewModalOpen, setViewModalOpen] = useState(false);
@@ -142,7 +148,7 @@ export default function BroadcastingWAClient() {
     listRefresh.run(async () => {
       try {
         await duplicateMutation.mutateAsync([broadcast.id]);
-        notify.success(`Broadcast "${broadcast.name}" duplicated successfully.`);
+        notify.success(formatText(text.toasts.duplicated, { name: broadcast.name }));
         await listRefresh.refresh();
       } catch (err: any) {
         handleError(err, "Duplicate Broadcast");
@@ -155,7 +161,7 @@ export default function BroadcastingWAClient() {
       try {
         const ids = selectedRows.map(r => r.id);
         await duplicateMutation.mutateAsync(ids);
-        notify.success(`${selectedRows.length} broadcasts duplicated successfully.`);
+        notify.success(pluralText(text.toasts.duplicatedMany, selectedRows.length, locale));
         clearSelection();
         await listRefresh.refresh();
       } catch (err: any) {
@@ -185,7 +191,7 @@ export default function BroadcastingWAClient() {
       // Skip if status is not deletable (backend only allows Draft)
       if (broadcast.status.toLowerCase() !== 'draft') {
         skippedCount++;
-        skippedNames.push(`${broadcast.name} (${broadcast.status})`);
+        skippedNames.push(`${broadcast.name} (${broadcastStatusChip(broadcast.status, text.statuses).label})`);
         continue;
       }
 
@@ -201,11 +207,11 @@ export default function BroadcastingWAClient() {
     setBulkDeleteTarget(null);
     clearSelection();
 
-    if (successCount > 0) notify.success(`${successCount} broadcast(s) deleted successfully`);
-    if (failCount > 0) notify.error(`${failCount} broadcast(s) failed to delete`);
+    if (successCount > 0) notify.success(pluralText(text.toasts.deletedMany, successCount, locale));
+    if (failCount > 0) notify.error(pluralText(text.toasts.deleteFailedMany, failCount, locale));
     if (skippedCount > 0) {
       notify.warning(
-        `${skippedCount} broadcast(s) skipped because they cannot be deleted`,
+        pluralText(text.toasts.skippedMany, skippedCount, locale),
         { description: skippedNames.join(', ') }
       );
     }
@@ -223,7 +229,7 @@ export default function BroadcastingWAClient() {
       if (!broadcastToDelete) return;
       try {
         await deleteMutation.mutateAsync(broadcastToDelete.id);
-        notify.success(`Broadcast "${broadcastToDelete.name}" deleted successfully.`);
+        notify.success(formatText(text.toasts.deleted, { name: broadcastToDelete.name }));
       } catch (err: any) {
         handleError(err, "Delete Broadcast");
       } finally {
@@ -237,10 +243,10 @@ export default function BroadcastingWAClient() {
   return (
     <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 space-y-6">
       <PageHeader
-        title="Broadcasts"
+        title={text.title}
         breadcrumbs={[
-          { label: "WhatsApp Marketing" },
-          { label: "Broadcasts" },
+          { label: nav("WhatsApp Marketing") },
+          { label: nav("Broadcasts") },
         ]}
       />
 
@@ -265,7 +271,7 @@ export default function BroadcastingWAClient() {
               onClick={handleOpenAddModal}
               startIcon={<Plus size={16} />}
             >
-              <span className="hidden sm:inline">Create Broadcast</span>
+              <span className="hidden sm:inline">{text.create}</span>
             </AppButton>
           </Box>
         )}
@@ -277,7 +283,7 @@ export default function BroadcastingWAClient() {
               startIcon={<Copy size={16} />}
               isLoading={duplicateMutation.isPending}
             >
-              Duplicate ({selectedRows.length})
+              {formatText(text.bulk.duplicate, { count: selectedRows.length })}
             </AppButton>
             <AppButton
               variantStyle="danger"
@@ -285,7 +291,7 @@ export default function BroadcastingWAClient() {
               startIcon={<Trash2 size={16} />}
               disabled={isBulkDeleting}
             >
-              {isBulkDeleting ? "Deleting..." : `Delete (${selectedRows.length})`}
+              {isBulkDeleting ? text.bulk.deleting : formatText(text.bulk.delete, { count: selectedRows.length })}
             </AppButton>
           </Box>
         )}
@@ -314,10 +320,10 @@ export default function BroadcastingWAClient() {
         isOpen={confirmOpen}
         onClose={() => setConfirmOpen(false)}
         onConfirm={handleConfirmDelete}
-        title="Confirm Deletion"
-        description={`Are you sure you want to delete broadcast "${broadcastToDelete?.name}"? This action cannot be undone.`}
-        confirmText="Delete"
-        cancelText="Cancel"
+        title={text.deleteConfirm.title}
+        description={formatText(text.deleteConfirm.description, { name: broadcastToDelete?.name ?? "" })}
+        confirmText={text.deleteConfirm.confirm}
+        cancelText={text.deleteConfirm.cancel}
         variant="danger"
         isLoading={deleteMutation.isPending}
       />
@@ -326,10 +332,10 @@ export default function BroadcastingWAClient() {
         isOpen={!!bulkDeleteTarget}
         onClose={() => setBulkDeleteTarget(null)}
         onConfirm={performBulkDelete}
-        title={`Delete ${bulkDeleteTarget?.broadcasts.length ?? 0} broadcast(s)?`}
-        description="Only Draft broadcasts will be deleted; broadcasts in other statuses will be skipped. This action cannot be undone."
-        confirmText="Delete"
-        cancelText="Cancel"
+        title={pluralText(text.bulkDeleteConfirm.title, bulkDeleteTarget?.broadcasts.length ?? 0, locale)}
+        description={text.bulkDeleteConfirm.description}
+        confirmText={text.bulkDeleteConfirm.confirm}
+        cancelText={text.bulkDeleteConfirm.cancel}
         variant="danger"
         isLoading={isBulkDeleting}
       />

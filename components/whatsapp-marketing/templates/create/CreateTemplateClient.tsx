@@ -17,9 +17,12 @@ import AddVariableSamplesModal from './AddVariableSamplesModal';
 import AccountSelect from '@/components/omnichannel/AccountSelect';
 import { BroadcastTemplateType, CreateBroadcastTemplateData } from '@/lib/types/whatsapp-marketing';
 import { useSelectedWaAccount, templatesListHref } from '@/lib/hooks/useSelectedWaAccount';
+import { useT } from '@/lib/hooks/useT';
 
 export default function CreateTemplateClient() {
   const router = useRouter();
+  const { t, nav } = useT();
+  const text = t.waTemplateForm.page;
   const mutation = useCreateBroadcastTemplate();
   const { data: waAccounts } = useAccounts('whatsapp');
   // Same remembered scope as the list: arriving from a sender's list pre-selects
@@ -59,11 +62,11 @@ export default function CreateTemplateClient() {
 
   const handleCreate = async (samples?: Record<string, string>) => {
     if (!name) {
-      notify.error('Template name is required');
+      notify.error(text.toasts.nameRequired);
       return;
     }
     if (!accountId) {
-      notify.error('Choose which WhatsApp account this template belongs to');
+      notify.error(text.toasts.accountRequired);
       return;
     }
 
@@ -74,6 +77,7 @@ export default function CreateTemplateClient() {
     if (matches) {
       matches.forEach(match => {
         const num = match.replace(/[{}]/g, '');
+        // The fallback is sample data sent to the API: stays English.
         finalVariables[num] = samples?.[num] || finalVariables[num] || `Variable ${num}`;
       });
     }
@@ -90,21 +94,21 @@ export default function CreateTemplateClient() {
 
     try {
       await mutation.mutateAsync(payload);
-      notify.success('Template created successfully');
+      notify.success(text.toasts.created);
       // Back to the list scoped to the sender this template was created for.
       router.push(templatesListHref(accountId));
     } catch (err: any) {
-      notify.error(err.message || 'Failed to create template');
+      notify.error(err.message || text.toasts.createFailed);
     }
   };
 
   const onPreCreate = () => {
     if (!name) {
-      notify.error('Template name is required');
+      notify.error(text.toasts.nameRequired);
       return;
     }
     if (!accountId) {
-      notify.error('Choose which WhatsApp account this template belongs to');
+      notify.error(text.toasts.accountRequired);
       return;
     }
     if (hasVariables) {
@@ -117,14 +121,14 @@ export default function CreateTemplateClient() {
   return (
     <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 pb-20 space-y-6">
       <PageHeader
-        title="Add Template"
+        title={text.title}
         breadcrumbs={[
-          { label: 'Whatsapp Marketing' },
-          { label: 'Template Broadcasting', href: '/whatsapp-marketing/template-broadcasting' },
-          { label: 'Create Template' },
+          { label: nav("WhatsApp Marketing") },
+          { label: nav("Templates"), href: '/whatsapp-marketing/template-broadcasting' },
+          { label: text.breadcrumb },
         ]}
         backHref="/whatsapp-marketing/template-broadcasting"
-        backLabel="Back to Templates"
+        backLabel={text.back}
       />
 
       <Grid container spacing={3}>
@@ -134,13 +138,13 @@ export default function CreateTemplateClient() {
             {accounts.length > 1 && (
               <Box sx={{ maxWidth: 360 }}>
                 <Typography variant="body2" sx={{ mb: 1, fontWeight: 500 }}>
-                  WhatsApp Account <span style={{ color: 'red' }}>*</span>
+                  {text.account} <span style={{ color: 'red' }}>*</span>
                 </Typography>
                 <AccountSelect
                   accounts={accounts}
                   value={accountId}
                   onChange={setAccountId}
-                  placeholder="Choose a WhatsApp account"
+                  placeholder={text.chooseAccount}
                 />
               </Box>
             )}
@@ -170,13 +174,13 @@ export default function CreateTemplateClient() {
                 onClick={onPreCreate}
                 disabled={mutation.isPending}
               >
-                {mutation.isPending ? 'Creating...' : 'Create'}
+                {mutation.isPending ? text.creating : text.create}
               </AppButton>
               <AppButton
                 variantStyle="outline"
                 onClick={() => router.push('/whatsapp-marketing/template-broadcasting')}
               >
-                Cancel
+                {text.cancel}
               </AppButton>
             </Box>
           </Stack>

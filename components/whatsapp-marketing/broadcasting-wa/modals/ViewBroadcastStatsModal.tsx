@@ -52,6 +52,9 @@ import { EditButton } from '@/components/ui/app-action-buttons-table';
 import AddRecipientModal from '@/components/whatsapp-marketing/recipients/AddRecipientModal';
 import MessagePreview from '../../templates/create/MessagePreview';
 import { primaryContentType } from '@/lib/utils/whatsapp-template';
+import { useT } from '@/lib/hooks/useT';
+import { dateFnsLocale } from '@/lib/utils/dateFnsLocale';
+import { dateLocale, formatText, pluralText } from '@/lib/utils/language';
 
 interface ViewBroadcastStatsModalProps {
   open: boolean;
@@ -60,6 +63,9 @@ interface ViewBroadcastStatsModalProps {
 }
 
 export default function ViewBroadcastStatsModal({ open, onClose, broadcast }: ViewBroadcastStatsModalProps) {
+  const { t, language } = useT();
+  const text = t.waBroadcasts;
+  const detail = text.stats;
   const queryClient = useQueryClient();
   const [tableState, setTableState] = useState({
     pageIndex: 0,
@@ -105,21 +111,19 @@ export default function ViewBroadcastStatsModal({ open, onClose, broadcast }: Vi
   };
   const isReloadBusy = isReloading || isFetchingDetail || isLoading;
 
-  // console.log("recipientsResponse", recipientsResponse);
-
   const columns = useMemo<MRT_ColumnDef<BroadcastRecipient>[]>(() => [
     {
       accessorKey: 'name',
-      header: 'Name',
+      header: detail.columns.name,
       Cell: ({ cell }) => cell.getValue<string>() || '-',
     },
     {
       accessorKey: 'phone_number',
-      header: 'Phone Number',
+      header: detail.columns.phone,
     },
     {
       accessorKey: 'status',
-      header: 'Status',
+      header: detail.columns.status,
       Cell: ({ cell }) => {
         const val = cell.getValue<string>()?.toLowerCase();
         let color: "primary" | "info" | "success" | "error" | "default" | "warning" = "default";
@@ -129,12 +133,19 @@ export default function ViewBroadcastStatsModal({ open, onClose, broadcast }: Vi
         if (val === 'read') color = "success";
         if (val === 'failed' || val === 'undelivered') color = "error";
 
-        return <Chip label={val || 'unknown'} color={color as any} size="small" variant="outlined" />;
+        return (
+          <Chip
+            label={val || detail.unknown}
+            color={color as any}
+            size="small"
+            variant="outlined"
+          />
+        );
       },
     },
     {
       accessorKey: 'error_message',
-      header: 'Error Message',
+      header: detail.columns.error,
       // Not one of the API's sort keys.
       enableSorting: false,
       Cell: ({ row, cell }) => {
@@ -148,14 +159,14 @@ export default function ViewBroadcastStatsModal({ open, onClose, broadcast }: Vi
     },
     {
       id: 'actions',
-      header: 'Actions',
+      header: detail.columns.actions,
       size: 80,
       enableSorting: false,
       Cell: ({ row }) => (
         <EditButton onClick={() => setEditingRecipient(row.original)} />
       ),
     },
-  ], []);
+  ], [detail]);
 
   const recipients = recipientsResponse?.data?.recipients || [];
   const totalRecipients = recipientsResponse?.data?.total || 0;
@@ -170,22 +181,23 @@ export default function ViewBroadcastStatsModal({ open, onClose, broadcast }: Vi
   // far each one got. The Failed file also says why each one failed.
   const handleExport = async (status: ExportableStatus, fileFormat: ExportFileFormat) => {
     if (!activeBroadcast || exportRecipients.isPending) return;
-    const label = statusLabel(status);
+    const label = text.metrics[status];
     try {
       const rows = await exportRecipients.mutateAsync({ broadcastId: activeBroadcast.id, status });
       if (rows.length === 0) {
-        notify.warning(`No ${label} recipients to export`);
+        notify.warning(formatText(detail.noneToExport, { status: label }));
         return;
       }
+      // The file itself (name, sheet, headers) stays in English, like the
+      // other exports.
       const fileName = recipientExportFileName(activeBroadcast.name, status, fileFormat);
-      await downloadRows(fileName, recipientExportColumns(status), rows, fileFormat, label);
-      notify.success(
-        `Exported ${rows.length.toLocaleString()} recipient${rows.length === 1 ? '' : 's'}`,
-        { description: `Saved as ${fileName}` }
-      );
+      await downloadRows(fileName, recipientExportColumns(status), rows, fileFormat, statusLabel(status));
+      notify.success(pluralText(detail.exported, rows.length, dateLocale(language)), {
+        description: formatText(detail.savedAs, { file: fileName }),
+      });
     } catch (err: any) {
-      notify.error('Export failed', {
-        description: err?.message || 'Could not build the file. Please try again.',
+      notify.error(detail.exportFailed, {
+        description: err?.message || detail.exportFailedDescription,
       });
     }
   };
@@ -234,7 +246,7 @@ export default function ViewBroadcastStatsModal({ open, onClose, broadcast }: Vi
   return (
     <Dialog open={open} onClose={onClose} maxWidth="lg" fullWidth>
       <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        Broadcast Details & Statistics
+        {detail.title}
         <AppButton
           variantStyle="outline"
           size="small"
@@ -242,7 +254,7 @@ export default function ViewBroadcastStatsModal({ open, onClose, broadcast }: Vi
           startIcon={<RefreshCw size={16} className={isReloadBusy ? "animate-spin" : ""} />}
           disabled={isReloadBusy}
         >
-          {isReloadBusy ? "Reloading..." : "Reload Data"}
+          {isReloadBusy ? detail.reloading : detail.reload}
         </AppButton>
       </DialogTitle>
       <DialogContent dividers>
@@ -252,10 +264,12 @@ export default function ViewBroadcastStatsModal({ open, onClose, broadcast }: Vi
             <Box sx={{ mb: 3 }}>
               <Typography variant="h6" gutterBottom>{activeBroadcast.name}</Typography>
               <Typography variant="body2" color="text.secondary">
-                Created: {format(new Date(activeBroadcast.created_at), "dd MMM yyyy, HH:mm")}
+                {detail.created}{' '}
+                {format(new Date(activeBroadcast.created_at), "dd MMM yyyy, HH:mm", { locale: dateFnsLocale(language) })}
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                Status: <Chip size="small" sx={{ ml: 1 }} {...broadcastStatusChip(activeBroadcast.status)} />
+                {detail.status}{' '}
+                <Chip size="small" sx={{ ml: 1 }} {...broadcastStatusChip(activeBroadcast.status, text.statuses)} />
               </Typography>
             </Box>
 
@@ -264,7 +278,8 @@ export default function ViewBroadcastStatsModal({ open, onClose, broadcast }: Vi
             <Grid container spacing={2}>
               <Grid item xs={6}>
                 <StatCard
-                  label="Sent"
+                  label={text.metrics.sent}
+                  exportLabel={detail.exportTooltip}
                   value={stats.sent}
                   color="primary.main"
                   onExport={(anchor) => setExportMenu({ anchor, status: 'sent' })}
@@ -274,7 +289,8 @@ export default function ViewBroadcastStatsModal({ open, onClose, broadcast }: Vi
               </Grid>
               <Grid item xs={6}>
                 <StatCard
-                  label="Delivered"
+                  label={text.metrics.delivered}
+                  exportLabel={detail.exportTooltip}
                   value={stats.delivered}
                   color="info.main"
                   onExport={(anchor) => setExportMenu({ anchor, status: 'delivered' })}
@@ -284,7 +300,8 @@ export default function ViewBroadcastStatsModal({ open, onClose, broadcast }: Vi
               </Grid>
               <Grid item xs={6}>
                 <StatCard
-                  label="Read"
+                  label={text.metrics.read}
+                  exportLabel={detail.exportTooltip}
                   value={stats.read}
                   color="success.main"
                   onExport={(anchor) => setExportMenu({ anchor, status: 'read' })}
@@ -294,7 +311,8 @@ export default function ViewBroadcastStatsModal({ open, onClose, broadcast }: Vi
               </Grid>
               <Grid item xs={6}>
                 <StatCard
-                  label="Failed"
+                  label={text.metrics.failed}
+                  exportLabel={detail.exportTooltip}
                   value={stats.failed}
                   color="error.main"
                   onExport={(anchor) => setExportMenu({ anchor, status: 'failed' })}
@@ -306,16 +324,21 @@ export default function ViewBroadcastStatsModal({ open, onClose, broadcast }: Vi
 
             <ExportFormatMenu
               anchorEl={exportMenu?.anchor ?? null}
-              title={`Export ${exportMenu ? statusLabel(exportMenu.status) : ''} recipients`}
+              title={formatText(detail.exportMenu, {
+                status: exportMenu ? text.metrics[exportMenu.status] : '',
+              })}
               onClose={() => setExportMenu(null)}
               onChoose={handleChooseFormat}
             />
 
             <Box sx={{ mt: 4 }}>
-              <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>Configuration</Typography>
+              <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 1 }}>{detail.configuration}</Typography>
               <Stack spacing={1}>
-                <DetailItem label="Total Target" value={activeBroadcast.total_target} />
-                <DetailItem label="Recipient Source" value={activeBroadcast.recipient_source?.replace(/_/g, ' ')} />
+                <DetailItem label={detail.totalTarget} value={activeBroadcast.total_target} />
+                <DetailItem
+                  label={detail.recipientSource}
+                  value={activeBroadcast.recipient_source?.replace(/_/g, ' ')}
+                />
                 {/* <DetailItem label="Template ID" value={activeBroadcast.template_id} /> */}
               </Stack>
             </Box>
@@ -323,7 +346,7 @@ export default function ViewBroadcastStatsModal({ open, onClose, broadcast }: Vi
 
           {/* Right Top Side: Message Preview Mockup */}
           <Grid item xs={12} md={7}>
-            <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 2 }}>Message Preview</Typography>
+            <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 2 }}>{detail.preview}</Typography>
             {activeType && previewData && (
               <MessagePreview
                 type={activeType}
@@ -335,11 +358,11 @@ export default function ViewBroadcastStatsModal({ open, onClose, broadcast }: Vi
 
         {/* Bottom Section: Recipients Table */}
         <Box sx={{ mt: 6 }}>
-          <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 2 }}>Recipients Status</Typography>
+          <Typography variant="subtitle2" sx={{ fontWeight: 600, mb: 2 }}>{detail.recipientsTitle}</Typography>
           <Box className="super-table-container-mini">
             <SuperTable<BroadcastRecipient>
-              entityLabel="penerima"
-              searchPlaceholder="Cari nomor penerima"
+              entityLabel={detail.recipientEntity}
+              searchPlaceholder={detail.searchRecipients}
               tableId="broadcast-recipients-table"
               data={recipients}
               columns={columns}
@@ -349,8 +372,8 @@ export default function ViewBroadcastStatsModal({ open, onClose, broadcast }: Vi
               renderEmptyState={() => (
                 <EmptyState
                   icon={Users}
-                  title="No recipients"
-                  description="Recipients and their delivery status will appear here."
+                  title={detail.emptyTitle}
+                  description={detail.emptyDescription}
                 />
               )}
               manualPagination={true}
@@ -361,10 +384,10 @@ export default function ViewBroadcastStatsModal({ open, onClose, broadcast }: Vi
               filters={[
                 {
                   id: "status",
-                  label: "Status",
+                  label: detail.columns.status,
                   type: "select",
                   pinned: true,
-                  options: ["pending", "sent", "delivered", "read", "failed"].map((v) => ({
+                  options: (["pending", "sent", "delivered", "read", "failed"] as const).map((v) => ({
                     value: v,
                     label: v.charAt(0).toUpperCase() + v.slice(1),
                   })),
@@ -396,7 +419,7 @@ export default function ViewBroadcastStatsModal({ open, onClose, broadcast }: Vi
       </DialogContent>
       <DialogActions sx={{ p: 2 }}>
         <AppButton variantStyle="outline" onClick={onClose}>
-          Close
+          {detail.close}
         </AppButton>
       </DialogActions>
 
@@ -418,6 +441,7 @@ export default function ViewBroadcastStatsModal({ open, onClose, broadcast }: Vi
 
 function StatCard({
   label,
+  exportLabel,
   value,
   color,
   onExport,
@@ -425,6 +449,8 @@ function StatCard({
   disabled = false,
 }: {
   label: string;
+  /** "Export {status} recipients (CSV or Excel)" in the current language. */
+  exportLabel: string;
   value: number;
   color: string;
   /** Makes the card a button; it hands over itself, to anchor the format menu. */
@@ -455,13 +481,13 @@ function StatCard({
   // The tooltip sits on the Card, not on the action area: a disabled button
   // cannot host a tooltip, and the area is disabled while any export runs.
   return (
-    <Tooltip title={`Export ${label} recipients (CSV or Excel)`}>
+    <Tooltip title={formatText(exportLabel, { status: label })}>
       <Card variant="outlined" sx={{ textAlign: 'center', height: '100%', borderColor: color }}>
         <CardActionArea
           onClick={(event) => onExport(event.currentTarget)}
           disabled={disabled}
           aria-haspopup="menu"
-          aria-label={`Export ${label} recipients`}
+          aria-label={formatText(exportLabel, { status: label })}
           sx={{ height: '100%' }}
         >
           {content}

@@ -14,6 +14,22 @@ import {
 } from '../api';
 import type { CampaignSubscribersQuery, CreateCampaignData, UpdateCampaignData } from '../types/email-marketing';
 import Cookies from 'js-cookie';
+import { markListsStale } from './useListRefresh';
+
+/** Query key of one batch of the campaigns list. */
+export const campaignsKey = (
+  page: number,
+  limit: number,
+  search?: string,
+  status?: string,
+  sortBy?: string,
+  sortOrder?: 'asc' | 'desc'
+) => ['campaigns', page, limit, search, status, sortBy, sortOrder] as const;
+
+// Writes below mark the lists stale only. CampaignsClient refreshes the list
+// it shows with useListRefresh: a plain refetch of a lazy SuperTable drops a
+// status change, because the batch keeps the same rows (see useListRefresh).
+// The campaign's own page has no such table, so an update refetches its detail.
 
 // Fetch all campaigns
 export function useCampaigns(
@@ -25,7 +41,7 @@ export function useCampaigns(
   sortOrder?: 'asc' | 'desc'
 ) {
   return useQuery({
-    queryKey: ['campaigns', page, limit, search, status, sortBy, sortOrder],
+    queryKey: campaignsKey(page, limit, search, status, sortBy, sortOrder),
     queryFn: async () => {
       const token = Cookies.get('access_token');
       if (!token) throw new Error('No authentication token');
@@ -61,7 +77,7 @@ export function useCreateCampaign() {
       return createCampaign(token, data);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['campaigns'] });
+      markListsStale(queryClient, ['campaigns']);
     },
   });
 }
@@ -77,7 +93,7 @@ export function useUpdateCampaign() {
       return updateCampaign(token, campaignId, data);
     },
     onSuccess: (_data, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['campaigns'] });
+      markListsStale(queryClient, ['campaigns']);
       queryClient.invalidateQueries({ queryKey: ['campaigns', variables.campaignId] });
     },
   });
@@ -94,7 +110,7 @@ export function useDeleteCampaign() {
       return deleteCampaign(token, campaignId);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['campaigns'] });
+      markListsStale(queryClient, ['campaigns']);
     },
   });
 }
@@ -110,7 +126,7 @@ export function useDuplicateCampaigns() {
       return duplicateCampaigns(token, campaignIds);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['campaigns'] });
+      markListsStale(queryClient, ['campaigns']);
     },
   });
 }

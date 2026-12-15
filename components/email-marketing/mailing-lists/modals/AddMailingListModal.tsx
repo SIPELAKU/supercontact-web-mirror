@@ -16,6 +16,7 @@ import {
 } from '@mui/material';
 import { useState } from 'react';
 import { notify } from '@/lib/notifications';
+import { useT } from '@/lib/hooks/useT';
 
 interface AddMailingListModalProps {
   open: boolean;
@@ -25,7 +26,11 @@ interface AddMailingListModalProps {
 
 const AddMailingListModal = ({ open, onClose, onSuccess }: AddMailingListModalProps) => {
   const [name, setName] = useState('');
-  const [error, setError] = useState('');
+  // A check of our own is kept as a flag, so its sentence follows the
+  // language; a server message is shown as it came.
+  const [error, setError] = useState<string | { key: 'nameRequired' }>('');
+  const { t } = useT();
+  const text = t.emailLists.addForm;
 
   const createMutation = useCreateMailingList();
 
@@ -37,7 +42,7 @@ const AddMailingListModal = ({ open, onClose, onSuccess }: AddMailingListModalPr
 
   const handleSubmit = async () => {
     if (!name.trim()) {
-      setError("List name is required.");
+      setError({ key: 'nameRequired' });
       return;
     }
 
@@ -45,11 +50,11 @@ const AddMailingListModal = ({ open, onClose, onSuccess }: AddMailingListModalPr
 
     try {
       await createMutation.mutateAsync({ name: name.trim() });
-      notify.success('Mailing list created successfully.');
+      notify.success(text.created);
       onSuccess();
       handleClose();
     } catch (err: any) {
-      const errorMessage = err.message || 'Failed to create mailing list.';
+      const errorMessage = err.message || text.createFailed;
       setError(errorMessage);
       notify.error(errorMessage);
     }
@@ -59,10 +64,10 @@ const AddMailingListModal = ({ open, onClose, onSuccess }: AddMailingListModalPr
 
   return (
     <Dialog open={open} onClose={() => setShowCloseConfirmation(true)} maxWidth="sm" fullWidth>
-      <DialogTitle>Add Mailing List</DialogTitle>
+      <DialogTitle>{text.title}</DialogTitle>
       <DialogContent dividers>
-        {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-        <label htmlFor="name">Name</label>
+        {error && <Alert severity="error" sx={{ mb: 2 }}>{typeof error === 'string' ? error : text.nameRequired}</Alert>}
+        <label htmlFor="name">{text.name}</label>
         <AppInput
           id="name"
           value={name}
@@ -71,9 +76,9 @@ const AddMailingListModal = ({ open, onClose, onSuccess }: AddMailingListModalPr
           isBgWhite
           required
           autoFocus
-          placeholder='Enter list name'
+          placeholder={text.placeholder}
           error={Boolean(error && !name.trim())}
-          helperText={error && !name.trim() ? "List name is required" : ""}
+          helperText={error && !name.trim() ? text.nameHelper : ""}
         />
       </DialogContent>
       <DialogActions sx={{ p: '16px 24px' }}>
@@ -87,10 +92,10 @@ const AddMailingListModal = ({ open, onClose, onSuccess }: AddMailingListModalPr
           variantStyle='outline'
           disabled={createMutation.isPending}
         >
-          Cancel
+          {t.emailLists.formCancel}
         </AppButton>
         <AppButton onClick={handleSubmit} variantStyle="primary" disabled={createMutation.isPending}>
-          {createMutation.isPending ? <CircularProgress size={24} color="inherit" /> : 'Create List'}
+          {createMutation.isPending ? <CircularProgress size={24} color="inherit" /> : text.create}
         </AppButton>
       </DialogActions>
 
@@ -101,10 +106,10 @@ const AddMailingListModal = ({ open, onClose, onSuccess }: AddMailingListModalPr
           setShowCloseConfirmation(false);
           handleClose();
         }}
-        title="Are you sure?"
-        description="This will discard your current record."
-        confirmText="Discard record"
-        cancelText="Cancel"
+        title={t.emailLists.discard.title}
+        description={t.emailLists.discard.description}
+        confirmText={t.emailLists.discard.confirm}
+        cancelText={t.emailLists.discard.cancel}
         variant="discard"
       />
     </Dialog>

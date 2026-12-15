@@ -23,15 +23,21 @@ import {
   useGroupBroadcasts,
 } from '@/lib/hooks/useGroupBroadcasts';
 import { useListRefresh } from '@/lib/hooks/useListRefresh';
+import { useT } from '@/lib/hooks/useT';
+import { dateLocale, formatText, pluralText } from '@/lib/utils/language';
 
 export default function GroupBroadcastingClient() {
+  const { t, language, nav } = useT();
+  const text = t.waGroups;
+  const locale = dateLocale(language);
   const [isAddModalOpen, setAddModalOpen] = useState(false);
   const [isEditModalOpen, setEditModalOpen] = useState(false);
   const [broadcastToEdit, setBroadcastToEdit] = useState<GroupBroadcast | null>(null);
 
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [idsToDelete, setIdsToDelete] = useState<string[]>([]);
-  const [deleteDescription, setDeleteDescription] = useState('');
+  // The group's name for a single delete; null for a bulk delete.
+  const [deleteName, setDeleteName] = useState<string | null>(null);
 
   // Page, search and sort driven by SuperTable and applied by the API.
   const [pagination, setPagination] = useState({ pageIndex: 0, pageSize: 25 });
@@ -49,9 +55,9 @@ export default function GroupBroadcastingClient() {
 
   useEffect(() => {
     if (isError && error) {
-      notify.error('Failed to fetch group broadcasts.');
+      notify.error(text.fetchFailed);
     }
-  }, [isError, error]);
+  }, [isError, error, text.fetchFailed]);
 
   const broadcasts = data?.data?.broadcast_groups || [];
   const totalCount = data?.data?.total || 0;
@@ -102,23 +108,23 @@ export default function GroupBroadcastingClient() {
     listRefresh.run(async () => {
       try {
         await duplicateMutation.mutateAsync({ broadcast_group_ids: ids });
-        notify.success(`${ids.length} group(s) duplicated successfully.`);
+        notify.success(pluralText(text.toasts.duplicated, ids.length, locale));
         clearSelection?.();
         await listRefresh.refresh();
       } catch (err: any) {
-        notify.error(err.message || 'Failed to duplicate group(s).');
+        notify.error(err.message || text.toasts.duplicateFailed);
       }
     });
 
   const handleDeleteRequest = (broadcast: GroupBroadcast) => {
     setIdsToDelete([broadcast.id]);
-    setDeleteDescription(`Are you sure you want to delete group broadcast "${broadcast.name}"? This action cannot be undone.`);
+    setDeleteName(broadcast.name);
     setConfirmOpen(true);
   };
 
   const handleBulkDeleteRequest = (ids: string[]) => {
     setIdsToDelete(ids);
-    setDeleteDescription(`Are you sure you want to delete ${ids.length} selected group broadcast(s)? This action cannot be undone.`);
+    setDeleteName(null);
     setConfirmOpen(true);
   };
 
@@ -127,12 +133,12 @@ export default function GroupBroadcastingClient() {
       if (idsToDelete.length === 0) return;
       try {
         await deleteMutation.mutateAsync({ broadcast_group_ids: idsToDelete });
-        notify.success(`${idsToDelete.length} group broadcast(s) deleted successfully.`);
+        notify.success(pluralText(text.toasts.deleted, idsToDelete.length, locale));
         setConfirmOpen(false);
         setIdsToDelete([]);
       } catch (err: any) {
         // The popup stays open to retry; nothing was deleted.
-        notify.error(err.message || 'Failed to delete broadcast group(s).');
+        notify.error(err.message || text.toasts.deleteFailed);
         return;
       }
       await listRefresh.refresh();
@@ -141,10 +147,10 @@ export default function GroupBroadcastingClient() {
   return (
     <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 space-y-6">
       <PageHeader
-        title="Group Broadcasting"
+        title={text.title}
         breadcrumbs={[
-          { label: "WhatsApp Marketing" },
-          { label: "Group Broadcasting" },
+          { label: nav("WhatsApp Marketing") },
+          { label: text.title },
         ]}
       />
 
@@ -183,10 +189,14 @@ export default function GroupBroadcastingClient() {
         isOpen={confirmOpen}
         onClose={() => setConfirmOpen(false)}
         onConfirm={handleConfirmDelete}
-        title="Confirm Deletion"
-        description={deleteDescription}
-        confirmText="Delete"
-        cancelText="Cancel"
+        title={text.deleteConfirm.title}
+        description={
+          deleteName !== null
+            ? formatText(text.deleteConfirm.single, { name: deleteName })
+            : pluralText(text.deleteConfirm.many, idsToDelete.length, locale)
+        }
+        confirmText={text.deleteConfirm.confirm}
+        cancelText={text.deleteConfirm.cancel}
         variant="danger"
         isLoading={deleteMutation.isPending}
       />

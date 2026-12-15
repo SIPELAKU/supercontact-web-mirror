@@ -11,6 +11,8 @@ import type { MRT_ColumnDef } from '@/components/ui/super-table/types';
 import { AppButton } from '@/components/ui/app-button';
 import type { WaRecipient } from '@/lib/types/whatsapp-marketing';
 import { SaveAsModal } from "@/components/modal/SaveAsModal";
+import { useT } from '@/lib/hooks/useT';
+import { formatText } from '@/lib/utils/language';
 
 interface RecipientsTableProps {
   recipients: WaRecipient[];
@@ -51,6 +53,7 @@ const RecipientsTable = ({
   isDuplicating,
   onSuccess,
 }: RecipientsTableProps) => {
+  const text = useT().t.waRecipients;
   const [isSaveAsModalOpen, setIsSaveAsModalOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [clearSelectionFn, setClearSelectionFn] = useState<(() => void) | null>(null);
@@ -60,28 +63,28 @@ const RecipientsTable = ({
       // Every column is one GET /recipients can sort by (WA_RECIPIENT_SORT_KEYS).
       {
         accessorKey: 'phone_number',
-        header: 'Phone Number',
+        header: text.columns.phone,
         Cell: ({ cell }) => (
           <span className="font-medium text-gray-900">{cell.getValue<string>()}</span>
         ),
       },
       {
         accessorKey: 'name',
-        header: 'Name',
+        header: text.columns.name,
         Cell: ({ cell }) => cell.getValue<string>() || '-',
       },
       {
         accessorKey: 'company',
-        header: 'Company',
+        header: text.columns.company,
         Cell: ({ cell }) => cell.getValue<string>() || '-',
       },
       {
         accessorKey: 'position',
-        header: 'Position',
-        Cell: ({ cell }) => cell.getValue<string>() || 'N/A',
+        header: text.columns.position,
+        Cell: ({ cell }) => cell.getValue<string>() || text.notAvailable,
       },
     ],
-    []
+    [text]
   );
 
   return (
@@ -99,9 +102,9 @@ const RecipientsTable = ({
         renderEmptyState={() => (
           <EmptyState
             icon={MessageSquare}
-            title="No recipients found"
-            description="Add recipients manually or import a list to start WhatsApp broadcasting."
-            action={{ label: "Add Recipient", onClick: onAdd, icon: <Plus size={16} /> }}
+            title={text.emptyTitle}
+            description={text.emptyDescription}
+            action={{ label: text.add, onClick: onAdd, icon: <Plus size={16} /> }}
           />
         )}
         manualPagination={true}
@@ -115,8 +118,8 @@ const RecipientsTable = ({
             sorting: state.sorting || [],
           });
         }}
-        entityLabel="penerima"
-        searchPlaceholder="Cari nomor, nama, atau perusahaan"
+        entityLabel={text.entity}
+        searchPlaceholder={text.searchPlaceholder}
         // The four `filterVariant: 'text'` boxes that used to sit under the
         // header are gone. GET /recipients takes page, limit, search, sort_by
         // and sort_order and nothing else, so with `manualFiltering` on they
@@ -141,7 +144,7 @@ const RecipientsTable = ({
                 startIcon={<History size={16} />}
                 color="primary"
               >
-                Import History
+                {text.importHistory}
               </AppButton>
               <AppButton
                 variantStyle="outline"
@@ -149,14 +152,14 @@ const RecipientsTable = ({
                 startIcon={<Upload size={16} />}
                 color="primary"
               >
-                Import
+                {text.import}
               </AppButton>
               <AppButton
                 variantStyle="primary"
                 onClick={onAdd}
                 startIcon={<Plus size={16} />}
               >
-                Add Recipient
+                {text.add}
               </AppButton>
             </div>
 
@@ -165,21 +168,21 @@ const RecipientsTable = ({
               <button
                 onClick={onImportHistory}
                 className="flex items-center justify-center w-9 h-9 rounded-md border border-[#5479EE] text-[#5479EE] hover:bg-blue-50 transition-colors"
-                title="Import History"
+                title={text.importHistory}
               >
                 <History size={16} />
               </button>
               <button
                 onClick={onImport}
                 className="flex items-center justify-center w-9 h-9 rounded-md border border-[#5479EE] text-[#5479EE] hover:bg-blue-50 transition-colors"
-                title="Import Recipients"
+                title={text.importRecipients}
               >
                 <Upload size={16} />
               </button>
               <button
                 onClick={onAdd}
                 className="flex items-center justify-center w-9 h-9 rounded-md bg-[#5479EE] text-white hover:bg-[#3F66E0] transition-colors"
-                title="Add Recipient"
+                title={text.add}
               >
                 <Plus size={16} />
               </button>
@@ -198,7 +201,7 @@ const RecipientsTable = ({
                 setIsSaveAsModalOpen(true);
               }}
             >
-              Save As
+              {text.bulk.saveAs}
             </AppButton>
             <AppButton
               variantStyle="primary"
@@ -209,7 +212,7 @@ const RecipientsTable = ({
                 clearSelection();
               }}
             >
-              {isDuplicating ? 'Duplicating...' : `Duplicate (${selectedRows.length})`}
+              {isDuplicating ? text.bulk.duplicating : formatText(text.bulk.duplicate, { count: selectedRows.length })}
             </AppButton>
             <AppButton
               variantStyle="danger"
@@ -221,7 +224,7 @@ const RecipientsTable = ({
                 clearSelection();
               }}
             >
-              {`Deletes (${selectedRows.length})`}
+              {formatText(text.bulk.delete, { count: selectedRows.length })}
             </AppButton>
             <AppButton
               variantStyle="soft"
@@ -229,17 +232,17 @@ const RecipientsTable = ({
               startIcon={<Trash2 size={16} />}
               onClick={onDeleteAll}
             >
-              Delete All Data
+              {text.bulk.deleteAll}
             </AppButton>
           </Stack>
         )}
         // Class A: no route of its own, so the row opens the edit modal.
         onRowClick={(row) => onEdit(row)}
         rowActions={[
-          { id: 'edit', label: 'Edit', icon: <Pencil size={16} />, onClick: (row) => onEdit(row) },
+          { id: 'edit', label: text.actions.edit, icon: <Pencil size={16} />, onClick: (row) => onEdit(row) },
           {
             id: 'duplicate',
-            label: 'Duplicate',
+            label: text.actions.duplicate,
             icon: <Copy size={16} />,
             hidden: () => !onDuplicate,
             onClick: (row) => onDuplicate?.([row.id], 'recipient'),
@@ -247,7 +250,7 @@ const RecipientsTable = ({
           {
             // Pinned: this is one of the lists people cull daily.
             id: 'delete',
-            label: 'Delete',
+            label: text.actions.delete,
             icon: <Trash2 size={16} />,
             placement: 'quick',
             destructive: true,

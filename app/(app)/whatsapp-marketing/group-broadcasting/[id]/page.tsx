@@ -24,6 +24,9 @@ import ImportHistoryModal from '@/components/import-history/ImportHistoryModal';
 import ViewBroadcastCampaignStatsModal from '@/components/whatsapp-marketing/group-broadcasting/modals/ViewBroadcastCampaignStatsModal';
 import { useQueryClient } from '@tanstack/react-query';
 import { BroadcastCampaign, WaRecipient } from '@/lib/types/whatsapp-marketing';
+import { useT } from '@/lib/hooks/useT';
+import { dateFnsLocale } from '@/lib/utils/dateFnsLocale';
+import { dateLocale, pluralText } from '@/lib/utils/language';
 
 type GroupTab = 'recipients' | 'campaigns';
 const VALID_TABS: GroupTab[] = ['recipients', 'campaigns'];
@@ -43,6 +46,9 @@ const GroupBroadcastDetailPage = () => {
     const router = useRouter();
     const searchParams = useSearchParams();
     const broadcastGroupId = String(params.id);
+    const { t, language, nav } = useT();
+    const text = t.waGroups;
+    const detail = text.detail;
 
     const [activeTab, setActiveTab] = useState<GroupTab>(() => {
         const fromUrl = searchParams.get('tab') as GroupTab | null;
@@ -101,72 +107,72 @@ const GroupBroadcastDetailPage = () => {
         () => [
             {
                 accessorKey: 'name',
-                header: 'Name',
+                header: detail.columns.name,
                 Cell: ({ cell }) => <>{cell.getValue<string>() || '-'}</>,
             },
             {
                 accessorKey: 'email',
-                header: 'Email',
+                header: detail.columns.email,
                 Cell: ({ cell }) => <>{cell.getValue<string>() || '-'}</>,
             },
             {
                 accessorKey: 'phone_number',
-                header: 'Phone Number',
+                header: detail.columns.phone,
                 Cell: ({ cell }) => <>{cell.getValue<string>() || '-'}</>,
             },
             {
                 accessorKey: 'company',
-                header: 'Company',
+                header: detail.columns.company,
                 Cell: ({ cell }) => <>{cell.getValue<string>() || '-'}</>,
             },
         ],
-        []
+        [detail]
     );
 
     const campaignColumns = useMemo<MRT_ColumnDef<BroadcastCampaign>[]>(
         () => [
             {
                 accessorKey: 'name',
-                header: 'Campaign Name',
+                header: detail.columns.campaign,
             },
             {
                 accessorKey: 'sent_at',
-                header: 'Sent Date',
+                header: detail.columns.sentDate,
                 Cell: ({ cell }) => {
                     const value = cell.getValue<string>();
-                    return <>{value ? format(new Date(value), 'dd MMM yyyy, HH:mm') : '-'}</>;
+                    return <>{value ? format(new Date(value), 'dd MMM yyyy, HH:mm', { locale: dateFnsLocale(language) }) : '-'}</>;
                 },
             },
             {
                 id: 'sent',
                 accessorFn: (row) => row.stats.sent,
-                header: 'Sent',
+                header: t.waBroadcasts.metrics.sent,
             },
             {
                 id: 'delivered',
                 accessorFn: (row) => row.stats.delivered,
-                header: 'Delivered',
+                header: t.waBroadcasts.metrics.delivered,
             },
             {
                 id: 'read',
                 accessorFn: (row) => row.stats.read,
-                header: 'Read',
+                header: t.waBroadcasts.metrics.read,
             },
             {
                 id: 'failed',
                 accessorFn: (row) => row.stats.failed,
-                header: 'Failed',
+                header: t.waBroadcasts.metrics.failed,
             },
         ],
-        []
+        [detail, language, t.waBroadcasts.metrics]
     );
 
     if (detailError) {
         return (
             <Box sx={{ p: 3 }}>
-                <Typography color="error">Failed to load group broadcast details</Typography>
+                <Typography color="error">{detail.loadFailed}</Typography>
                 <AppButton onClick={() => router.push('/whatsapp-marketing/group-broadcasting')} sx={{ mt: 2 }} variantStyle="primary">
-                    Back to Group Broadcasting
+                    {detail.back}
                 </AppButton>
             </Box>
         );
@@ -187,12 +193,12 @@ const GroupBroadcastDetailPage = () => {
             <PageHeader
                 title={groupBroadcast.name}
                 breadcrumbs={[
-                    { label: "WhatsApp Marketing" },
-                    { label: "Group Broadcasting", href: "/whatsapp-marketing/group-broadcasting" },
+                    { label: nav("WhatsApp Marketing") },
+                    { label: text.title, href: "/whatsapp-marketing/group-broadcasting" },
                     { label: groupBroadcast.name }
                 ]}
                 backHref="/whatsapp-marketing/group-broadcasting"
-                backLabel="Back to Group Broadcasting"
+                backLabel={detail.back}
             />
 
             <Box sx={{ mb: 3, display: 'flex', alignItems: 'center', gap: 2 }}>
@@ -200,7 +206,7 @@ const GroupBroadcastDetailPage = () => {
                     {groupBroadcast.name}
                 </Typography>
                 <Chip
-                    label={`${groupBroadcast.recipient_count} Recipients`}
+                    label={pluralText(detail.recipientCount, groupBroadcast.recipient_count, dateLocale(language))}
                     color="primary"
                     size="medium"
                 />
@@ -211,8 +217,8 @@ const GroupBroadcastDetailPage = () => {
                     value={activeTab}
                     onChange={handleTabChange}
                     tabs={[
-                        { value: 'recipients', label: 'Recipients' },
-                        { value: 'campaigns', label: 'Broadcast (campaign) sent' },
+                        { value: 'recipients', label: detail.tabs.recipients },
+                        { value: 'campaigns', label: detail.tabs.campaigns },
                     ]}
                 />
             </Box>
@@ -226,8 +232,8 @@ const GroupBroadcastDetailPage = () => {
                     // stays off). Switch to a server `search` param once the backend
                     // supports it.
                     <SuperTable<WaRecipient>
-                        entityLabel="penerima"
-                        searchPlaceholder="Cari nomor atau nama"
+                        entityLabel={detail.recipientEntity}
+                        searchPlaceholder={detail.searchRecipients}
                         tableId="group-broadcast-recipients-table"
                         urlKey=""
                         columns={recipientColumns}
@@ -247,7 +253,7 @@ const GroupBroadcastDetailPage = () => {
                                     startIcon={<History size={16} />}
                                     color="primary"
                                 >
-                                    Import History
+                                    {detail.importHistory}
                                 </AppButton>
                                 <AppButton
                                     variantStyle="outline"
@@ -255,23 +261,23 @@ const GroupBroadcastDetailPage = () => {
                                     startIcon={<Upload size={16} />}
                                     color="primary"
                                 >
-                                    Import
+                                    {detail.import}
                                 </AppButton>
                                 <AppButton
                                     variantStyle="primary"
                                     onClick={() => setAddRecipientModalOpen(true)}
                                     startIcon={<Plus size={16} />}
                                 >
-                                    Add Recipient
+                                    {detail.addRecipient}
                                 </AppButton>
                             </Box>
                         )}
                         renderEmptyState={() => (
                             <EmptyState
                                 icon={Users}
-                                title="No recipients found"
-                                description="Add or import recipients to this broadcast group."
-                                action={{ label: "Add Recipient", onClick: () => setAddRecipientModalOpen(true), icon: <Plus size={16} /> }}
+                                title={detail.emptyRecipientsTitle}
+                                description={detail.emptyRecipientsDescription}
+                                action={{ label: detail.addRecipient, onClick: () => setAddRecipientModalOpen(true), icon: <Plus size={16} /> }}
                             />
                         )}
                         features={{
@@ -290,6 +296,7 @@ const GroupBroadcastDetailPage = () => {
                 {activeTab === 'campaigns' && (
                     <SuperTable<BroadcastCampaign>
                         tableId="group-broadcast-campaigns-table"
+                        entityLabel={detail.campaignEntity}
                         columns={campaignColumns}
                         data={campaigns}
                         isLoading={isLoadingCampaigns}
@@ -308,7 +315,7 @@ const GroupBroadcastDetailPage = () => {
                         rowActions={[
                             {
                                 id: 'view',
-                                label: 'View',
+                                label: detail.view,
                                 icon: <Eye size={16} />,
                                 onClick: (row) => {
                                     setSelectedCampaign(row);
@@ -319,8 +326,8 @@ const GroupBroadcastDetailPage = () => {
                         renderEmptyState={() => (
                             <EmptyState
                                 icon={Send}
-                                title="No campaigns found"
-                                description="Broadcast campaigns sent to this group will appear here."
+                                title={detail.emptyCampaignsTitle}
+                                description={detail.emptyCampaignsDescription}
                             />
                         )}
                         features={{

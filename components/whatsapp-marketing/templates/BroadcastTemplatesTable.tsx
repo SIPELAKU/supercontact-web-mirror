@@ -18,12 +18,11 @@ import { primaryContentType } from '@/lib/utils/whatsapp-template';
 import { Stack } from '@mui/material';
 import { Copy, Trash2, LayoutTemplate } from 'lucide-react';
 import { TemplateApprovalStatusBadge } from './TemplateApprovalBadge';
-import {
-  APPROVED_DELETE_REASON,
-  bulkDeleteBlockReason,
-  isDeletableTemplate,
-} from './templateDeletion';
+import { bulkDeleteBlockReason, isDeletableTemplate } from './templateDeletion';
 import { EmptyState } from '@/components/ui/empty-state';
+import { useT } from '@/lib/hooks/useT';
+import { dateFnsLocale } from '@/lib/utils/dateFnsLocale';
+import { dateLocale, formatText } from '@/lib/utils/language';
 
 interface BroadcastTemplatesTableProps {
   templates: BroadcastTemplate[];
@@ -57,11 +56,14 @@ const BroadcastTemplatesTable = ({
   onDuplicate,
   onDeleteRequest,
 }: BroadcastTemplatesTableProps) => {
+  const { t, language } = useT();
+  const text = t.waTemplates;
+
   const columns = useMemo<MRT_ColumnDef<BroadcastTemplate>[]>(
     () => [
       {
         accessorKey: 'friendly_name',
-        header: 'Campaign Name',
+        header: text.columns.name,
         Cell: ({ row }) => (
           <div className="flex flex-col">
             <span className="font-semibold text-[#5479EE] group-hover:underline">
@@ -75,12 +77,12 @@ const BroadcastTemplatesTable = ({
       },
       {
         accessorKey: 'language',
-        header: 'Language',
+        header: text.columns.language,
         Cell: ({ cell }) => cell.getValue<string>() || '-',
       },
       {
         accessorKey: 'types',
-        header: 'Content Type',
+        header: text.columns.contentType,
         // Not a sort key of GET /broadcast-templates.
         enableSorting: false,
         Cell: ({ row }) => {
@@ -93,21 +95,21 @@ const BroadcastTemplatesTable = ({
       },
       {
         accessorKey: 'whatsapp_approval_status',
-        header: 'Approval Status',
+        header: text.columns.approvalStatus,
         Cell: ({ row }) => (
           <TemplateApprovalStatusBadge status={row.original.whatsapp_approval_status} />
         ),
       },
       {
         accessorKey: 'updated_at',
-        header: 'Updated',
+        header: text.columns.updated,
         Cell: ({ cell }) => {
           const date = cell.getValue<string>();
-          return date ? format(new Date(date), 'dd MMM yyyy, HH:mm') : '-';
+          return date ? format(new Date(date), 'dd MMM yyyy, HH:mm', { locale: dateFnsLocale(language) }) : '-';
         },
       },
     ],
-    []
+    [text, language]
   );
 
   return (
@@ -125,29 +127,33 @@ const BroadcastTemplatesTable = ({
       renderEmptyState={() => (
         <EmptyState
           icon={LayoutTemplate}
-          title="No templates found"
-          description="Create a WhatsApp template and submit it for approval to start broadcasting."
-          action={{ label: "Create Template", onClick: onCreate, icon: <Plus size={16} /> }}
+          title={text.emptyTitle}
+          description={text.emptyDescription}
+          action={{ label: text.create, onClick: onCreate, icon: <Plus size={16} /> }}
         />
       )}
       manualPagination={true}
       manualFiltering={true}
       manualSorting={true}
       onStateChange={onStateChange}
-      entityLabel="template"
-      searchPlaceholder="Cari nama template atau SID"
+      entityLabel={text.entity}
+      searchPlaceholder={text.searchPlaceholder}
       filters={[
         {
           id: 'status',
-          label: 'Approval Status',
+          label: text.filters.approvalStatus,
           type: 'select',
+          // API values: shown as they are, in every language.
           options: BROADCAST_TEMPLATE_APPROVAL_STATUSES.map((status) => ({ value: status, label: status })),
         },
         {
           id: 'language',
-          label: 'Language',
+          label: text.filters.language,
           type: 'select',
-          options: TEMPLATE_LANGUAGES,
+          options: TEMPLATE_LANGUAGES.map((option) => ({
+            value: option.value,
+            label: text.languages[option.value as 'en' | 'id'] ?? option.label,
+          })),
         },
       ]}
       features={{
@@ -165,12 +171,12 @@ const BroadcastTemplatesTable = ({
           onClick={onCreate}
           startIcon={<Plus size={16} />}
         >
-          <span className="hidden sm:inline">Create Template</span>
+          <span className="hidden sm:inline">{text.create}</span>
         </AppButton>
       )}
       renderBulkActions={({ selectedRows, clearSelection }) => {
         const rows = selectedRows as BroadcastTemplate[];
-        const deleteBlocked = bulkDeleteBlockReason(rows);
+        const deleteBlocked = bulkDeleteBlockReason(rows, text.bulkDeleteBlocked, dateLocale(language));
         return (
           <Stack direction="row" spacing={1}>
             <AppButton
@@ -180,7 +186,7 @@ const BroadcastTemplatesTable = ({
                 clearSelection();
               }}
             >
-              Duplicate ({rows.length})
+              {formatText(text.bulk.duplicate, { count: rows.length })}
             </AppButton>
             {/* The span lets the tooltip work on a disabled button. */}
             <Tooltip title={deleteBlocked ?? ''}>
@@ -195,7 +201,7 @@ const BroadcastTemplatesTable = ({
                     clearSelection();
                   }}
                 >
-                  Delete ({rows.length})
+                  {formatText(text.bulk.delete, { count: rows.length })}
                 </AppButton>
               </span>
             </Tooltip>
@@ -205,16 +211,16 @@ const BroadcastTemplatesTable = ({
       rowActions={[
         {
           id: 'duplicate',
-          label: 'Duplicate',
+          label: text.actions.duplicate,
           icon: <Copy size={16} />,
           onClick: (row) => onDuplicate([row.id]),
         },
         {
           id: 'delete',
-          label: 'Delete',
+          label: text.actions.delete,
           icon: <Trash2 size={16} />,
           destructive: true,
-          disabled: (row) => (isDeletableTemplate(row) ? false : APPROVED_DELETE_REASON),
+          disabled: (row) => (isDeletableTemplate(row) ? false : text.approvedDeleteReason),
           onClick: (row) => onDeleteRequest([row.id]),
         },
       ]}

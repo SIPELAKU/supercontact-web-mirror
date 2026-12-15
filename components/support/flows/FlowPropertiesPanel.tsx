@@ -6,7 +6,7 @@
 // when the trigger node is selected. All edits mutate studio-local state;
 // nothing is persisted until "Save draft" in the toolbar.
 
-import { Fragment, useState } from "react";
+import { useState } from "react";
 import { Plus, Trash2, X } from "lucide-react";
 import { AppButton } from "@/components/ui/app-button";
 import { AppSelect } from "@/components/ui/app-select";
@@ -15,6 +15,7 @@ import { AppInput } from "@/components/ui/app-input";
 import { useConversationQueues } from "@/lib/hooks/useAgents";
 import { useT } from "@/lib/hooks/useT";
 import { formatText, valueLabel } from "@/lib/utils/language";
+import { richText } from "@/lib/utils/richText";
 import type {
     ConditionKind,
     FlowChannel,
@@ -57,18 +58,6 @@ const VARIABLE_HINTS = ["{{contact_name}}", "{{company_name}}"];
 // the raw channel strings a channel-condition compares the inbound channel
 // against. Labels: t.flows.channels.
 export const FLOW_CHANNELS: FlowChannel[] = ["whatsapp", "web_widget", "email", "sms", "messenger", "instagram"];
-
-/** A sentence with {tokens} replaced by elements (coloured branch names). */
-function richText(text: string, tokens: Record<string, React.ReactNode>): React.ReactNode {
-    return text.split(/(\{\w+\})/).map((part, index) => {
-        const key = part.slice(1, -1);
-        return /^\{\w+\}$/.test(part) && Object.prototype.hasOwnProperty.call(tokens, key) ? (
-            <Fragment key={index}>{tokens[key]}</Fragment>
-        ) : (
-            part
-        );
-    });
-}
 
 /** Chip-style multi-keyword editor (Enter or comma adds, X removes). */
 export function KeywordsInput({

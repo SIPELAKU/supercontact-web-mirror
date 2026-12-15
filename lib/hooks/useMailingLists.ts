@@ -18,6 +18,30 @@ import type {
 } from '@/lib/types/email-marketing';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Cookies from 'js-cookie';
+import { markListsStale } from './useListRefresh';
+
+/** Query key of one batch of the mailing lists list. */
+export const mailingListsKey = (
+  page: number,
+  limit: number,
+  search?: string,
+  sortBy?: string,
+  sortOrder?: 'asc' | 'desc'
+) => ['mailing-lists', page, limit, search, sortBy, sortOrder] as const;
+
+/** Query key of one batch of a mailing list's subscribers (the detail page). */
+export const mailingListDetailKey = (
+  mailingListId: string,
+  page: number,
+  limit: number,
+  search?: string
+) => ['mailing-list', mailingListId, page, limit, search] as const;
+
+// Writes below mark the lists stale only. The page that shows the list
+// refreshes it itself with useListRefresh (MailingListsClient,
+// MailingListDetailClient): a plain refetch of a lazy SuperTable drops an
+// edit, because the batch keeps the same rows (see useListRefresh). A stale
+// list on any other screen refetches the next time it is shown.
 
 export function useMailingLists(
   page: number = 1,
@@ -27,7 +51,7 @@ export function useMailingLists(
   sortOrder?: 'asc' | 'desc'
 ) {
   return useQuery<MailingListsResponse>({
-    queryKey: ['mailing-lists', page, limit, search, sortBy, sortOrder],
+    queryKey: mailingListsKey(page, limit, search, sortBy, sortOrder),
     queryFn: () => {
       const token = Cookies.get('access_token');
       if (!token) throw new Error('No authentication token');
@@ -39,7 +63,7 @@ export function useMailingLists(
 
 export function useMailingListDetail(mailingListId: string, page: number = 1, limit: number = 10, search?: string) {
   return useQuery<MailingListDetailResponse>({
-    queryKey: ['mailing-list', mailingListId, page, limit, search],
+    queryKey: mailingListDetailKey(mailingListId, page, limit, search),
     queryFn: () => {
       const token = Cookies.get('access_token');
       if (!token) throw new Error('No authentication token');
@@ -73,7 +97,7 @@ export function useCreateMailingList() {
       return createMailingList(token, data);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['mailing-lists'] });
+      markListsStale(queryClient, ['mailing-lists']);
     },
   });
 }
@@ -88,8 +112,8 @@ export function useUpdateMailingList() {
       return updateMailingList(token, mailingListId, data);
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['mailing-lists'] });
-      queryClient.invalidateQueries({ queryKey: ['mailing-list', variables.mailingListId] });
+      markListsStale(queryClient, ['mailing-lists']);
+      markListsStale(queryClient, ['mailing-list', variables.mailingListId]);
     },
   });
 }
@@ -104,7 +128,7 @@ export function useDeleteMailingList() {
       return deleteMailingList(token, mailingListId);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['mailing-lists'] });
+      markListsStale(queryClient, ['mailing-lists']);
     },
   });
 }
@@ -119,8 +143,8 @@ export function useDeleteMailingListSubscriber() {
       return deleteMailingListSubscriber(token, mailingListId, subscriberId);
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['mailing-list', variables.mailingListId] });
-      queryClient.invalidateQueries({ queryKey: ['subscribers'] });
+      markListsStale(queryClient, ['mailing-list', variables.mailingListId]);
+      markListsStale(queryClient, ['subscribers']);
     },
   });
 }
@@ -135,8 +159,8 @@ export function useBulkDeleteMailingListSubscribers() {
       return bulkDeleteMailingListSubscribers(token, mailingListId, contactIds);
     },
     onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ['mailing-list', variables.mailingListId] });
-      queryClient.invalidateQueries({ queryKey: ['subscribers'] });
+      markListsStale(queryClient, ['mailing-list', variables.mailingListId]);
+      markListsStale(queryClient, ['subscribers']);
     },
   });
 }
@@ -150,8 +174,8 @@ export function useDeleteAllMailingListSubscribers() {
       return deleteAllMailingListSubscribers(token, mailingListId);
     },
     onSuccess: (_, mailingListId) => {
-      queryClient.invalidateQueries({ queryKey: ['mailing-list', mailingListId] });
-      queryClient.invalidateQueries({ queryKey: ['subscribers'] });
+      markListsStale(queryClient, ['mailing-list', mailingListId]);
+      markListsStale(queryClient, ['subscribers']);
     },
   });
 }

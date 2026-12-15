@@ -25,6 +25,13 @@ import { notify } from '@/lib/notifications';
 import { AppButton } from '@/components/ui/app-button';
 import { ApiErrorDisplay } from '@/components/ui/api-error-display';
 import { themed } from "@/lib/constants/theme";
+import { useT } from '@/lib/hooks/useT';
+import { dateLocale, pluralText } from '@/lib/utils/language';
+
+// A check of our own is kept as its key, so its sentence follows the language;
+// a server message (string) or field list (array) is shown as it came.
+type ValidationKey = 'emailRequired' | 'nameRequired' | 'contactsRequired';
+type FormError = string | any[] | { key: ValidationKey } | null;
 
 interface AddSubscriberModalProps {
     open: boolean;
@@ -46,7 +53,9 @@ const AddSubscriberModal = ({ open, onClose, onSuccess, defaultListId, target = 
     const [selectedLists, setSelectedLists] = useState<MailingList[]>([]);
     const [contactSearchQuery, setContactSearchQuery] = useState('');
 
-    const [error, setError] = useState<string | any[] | null>(null);
+    const [error, setError] = useState<FormError>(null);
+    const { t, language } = useT();
+    const text = t.emailSubscribers.form;
 
     const createMutation = useCreateSubscriber();
     const { data: mailingListsData } = useMailingLists();
@@ -76,6 +85,10 @@ const AddSubscriberModal = ({ open, onClose, onSuccess, defaultListId, target = 
                 }
             }
         }
+        // listOptions is a new array on every render (`|| []`): listing it would
+        // run this reset on every render and wipe what the user typed. The length
+        // is enough to pick the default list once the lists have loaded.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [open, defaultListId, listOptions.length]);
 
     const handleClose = () => { onClose(); };
@@ -87,7 +100,7 @@ const AddSubscriberModal = ({ open, onClose, onSuccess, defaultListId, target = 
 
             if (creationMode === 'from_contacts') {
                 if (selectedContacts.length === 0) {
-                    setError("Please select at least one contact to import.");
+                    setError({ key: 'contactsRequired' });
                     return;
                 }
 
@@ -100,18 +113,18 @@ const AddSubscriberModal = ({ open, onClose, onSuccess, defaultListId, target = 
                     mailing_list_ids: listIdsToSend
                 });
 
-                notify.success(`${selectedContacts.length} subscriber(s) imported successfully.`);
+                notify.success(pluralText(text.toasts.imported, selectedContacts.length, dateLocale(language)));
                 onSuccess();
                 handleClose();
 
             } else {
                 // Validate required fields
                 if (!email.trim()) {
-                    setError("Email is required.");
+                    setError({ key: 'emailRequired' });
                     return;
                 }
                 if (!name.trim()) {
-                    setError("Name is required.");
+                    setError({ key: 'nameRequired' });
                     return;
                 }
 
@@ -129,18 +142,18 @@ const AddSubscriberModal = ({ open, onClose, onSuccess, defaultListId, target = 
                     mailing_list_ids: listIdsToSend
                 });
 
-                notify.success('Subscriber added successfully.');
+                notify.success(text.toasts.added);
                 onSuccess();
                 handleClose();
             }
         } catch (err: any) {
             if (err.details && Array.isArray(err.details)) {
                 setError(err.details);
-                notify.error('Validation failed', {
+                notify.error(text.toasts.validationFailed, {
                     description: <ApiErrorDisplay errors={err.details} />
                 });
             } else {
-                const errorMessage = typeof err.message === 'string' ? err.message.replace(/_/g, " ") : (err.message || 'An error occurred.');
+                const errorMessage = typeof err.message === 'string' ? err.message.replace(/_/g, " ") : (err.message || text.toasts.failed);
                 setError(errorMessage);
                 notify.error(errorMessage);
             }
@@ -151,15 +164,17 @@ const AddSubscriberModal = ({ open, onClose, onSuccess, defaultListId, target = 
 
     return (
         <Dialog open={open} onClose={() => setShowCloseConfirmation(true)} maxWidth="sm" fullWidth>
-            <DialogTitle>Add New Subscriber</DialogTitle>
+            <DialogTitle>{text.addTitle}</DialogTitle>
             <DialogContent dividers>
                 {error && !createMutation.isPending && (
                     <Alert severity="error" sx={{ mb: 2 }}>
                         {typeof error === 'string' ? (
                             error
+                        ) : !Array.isArray(error) ? (
+                            text.validation[error.key]
                         ) : (
                             <div className="text-black">
-                                <p className="font-bold">Please fix the following errors:</p>
+                                <p className="font-bold">{text.fixErrors}</p>
                                 <ApiErrorDisplay errors={error} maxHeight="150px" />
                             </div>
                         )}
@@ -185,10 +200,10 @@ const AddSubscriberModal = ({ open, onClose, onSuccess, defaultListId, target = 
                             sx={{ borderRadius: '8px', border: `1px solid ${themed('line', '#ccc')}` }}
                         >
                             <ToggleButton value="manual" aria-label="manual">
-                                <IconUser size="1rem" style={{ marginRight: 8 }} /> Manual
+                                <IconUser size="1rem" style={{ marginRight: 8 }} /> {text.manual}
                             </ToggleButton>
                             <ToggleButton value="from_contacts" aria-label="import">
-                                <IconUsers size="1rem" style={{ marginRight: 8 }} /> Import from Contacts
+                                <IconUsers size="1rem" style={{ marginRight: 8 }} /> {text.fromContacts}
                             </ToggleButton>
                         </ToggleButtonGroup>
                     </Box>
@@ -197,7 +212,7 @@ const AddSubscriberModal = ({ open, onClose, onSuccess, defaultListId, target = 
                         <>
                             <Box>
                                 <AppInput
-                                    label="Email"
+                                    label={text.email}
                                     isBgWhite
                                     type="email"
                                     value={email}
@@ -205,12 +220,12 @@ const AddSubscriberModal = ({ open, onClose, onSuccess, defaultListId, target = 
                                     fullWidth
                                     required
                                     error={Boolean(error && !email.trim())}
-                                    helperText={error && !email.trim() ? "Email is required" : ""}
+                                    helperText={error && !email.trim() ? text.helper.emailRequired : ""}
                                 />
                             </Box>
                             <Box>
                                 <AppInput
-                                    label="Name"
+                                    label={text.name}
                                     isBgWhite
                                     type="text"
                                     value={name}
@@ -218,12 +233,12 @@ const AddSubscriberModal = ({ open, onClose, onSuccess, defaultListId, target = 
                                     fullWidth
                                     required
                                     error={Boolean(error && !name.trim())}
-                                    helperText={error && !name.trim() ? "Name is required" : ""}
+                                    helperText={error && !name.trim() ? text.helper.nameRequired : ""}
                                 />
                             </Box>
                             <Box>
                                 <AppInput
-                                    label="Phone Number"
+                                    label={text.phone}
                                     isBgWhite
                                     type="tel"
                                     value={phoneNumber}
@@ -234,7 +249,7 @@ const AddSubscriberModal = ({ open, onClose, onSuccess, defaultListId, target = 
 
                             <Box>
                                 <AppInput
-                                    label="Position"
+                                    label={text.position}
                                     isBgWhite
                                     type="text"
                                     value={position}
@@ -244,7 +259,7 @@ const AddSubscriberModal = ({ open, onClose, onSuccess, defaultListId, target = 
                             </Box>
                             <Box>
                                 <AppInput
-                                    label="Company"
+                                    label={text.company}
                                     isBgWhite
                                     type="text"
                                     value={company}
@@ -254,7 +269,7 @@ const AddSubscriberModal = ({ open, onClose, onSuccess, defaultListId, target = 
                             </Box>
                             <Box>
                                 <AppTextarea
-                                    label="Address"
+                                    label={text.address}
                                     isBgWhite
                                     value={address}
                                     onChange={(e) => setAddress(e.target.value)}
@@ -270,17 +285,17 @@ const AddSubscriberModal = ({ open, onClose, onSuccess, defaultListId, target = 
                             isBgWhite
                             options={contactOptions}
                             loading={isLoadingContacts}
-                            getOptionLabel={(option) => `${option.name || 'No Name'} (${option.email || 'No Email'})`}
+                            getOptionLabel={(option) => `${option.name || text.noName} (${option.email || text.noEmail})`}
                             value={selectedContacts}
                             onChange={(_, newValue) => setSelectedContacts(newValue)}
                             onInputChange={(_, newInputValue) => {
                                 setContactSearchQuery(newInputValue);
                             }}
                             isOptionEqualToValue={(option, value) => option.id === value.id}
-                            label="Select Contacts to Import"
-                            placeholder="Search name or email..."
+                            label={text.contacts}
+                            placeholder={text.contactsPlaceholder}
                             error={Boolean(error && creationMode === 'from_contacts' && selectedContacts.length === 0)}
-                            helperText={error && creationMode === 'from_contacts' && selectedContacts.length === 0 ? "Select at least one contact" : ""}
+                            helperText={error && creationMode === 'from_contacts' && selectedContacts.length === 0 ? text.helper.contactsRequired : ""}
                         />
                     )}
 
@@ -296,8 +311,8 @@ const AddSubscriberModal = ({ open, onClose, onSuccess, defaultListId, target = 
                             }
                         }}
                         isOptionEqualToValue={(option, value) => option.id === value.id}
-                        label="Add to Mailing Lists (Optional)"
-                        placeholder="Search mailing list..."
+                        label={text.lists}
+                        placeholder={text.listsPlaceholder}
                     />
                 </Stack>
             </DialogContent>
@@ -310,10 +325,10 @@ const AddSubscriberModal = ({ open, onClose, onSuccess, defaultListId, target = 
                     color='danger'
                     disabled={createMutation.isPending}
                 >
-                    Cancel
+                    {text.cancel}
                 </AppButton>
                 <AppButton onClick={handleSubmit} variantStyle="primary" color='primary' isLoading={createMutation.isPending}>
-                    Save
+                    {text.save}
                 </AppButton>
             </DialogActions>
 
@@ -324,10 +339,10 @@ const AddSubscriberModal = ({ open, onClose, onSuccess, defaultListId, target = 
                     setShowCloseConfirmation(false);
                     handleClose();
                 }}
-                title="Are you sure?"
-                description="This will discard your current record."
-                confirmText="Discard record"
-                cancelText="Cancel"
+                title={text.discard.title}
+                description={text.discard.description}
+                confirmText={text.discard.confirm}
+                cancelText={text.discard.cancel}
                 variant="discard"
             />
         </Dialog>

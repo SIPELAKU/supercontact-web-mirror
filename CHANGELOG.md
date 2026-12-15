@@ -9,6 +9,306 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.191.2] - 2026-12-15
+
+### Detail Versi 1.191.2
+
+#### ⚡ Semua tabel › Mengetik di kotak search tidak lagi berat
+
+- **Deskripsi:**
+  - **Latar belakang:** teks search disimpan sebagai state seluruh tabel, jadi setiap huruf menggambar ulang semua baris yang tampil. Jeda 500 ms yang sudah ada hanya menunda request ke server. Makin banyak baris termuat, makin berat mengetiknya. Perilaku lama, bukan dari pekerjaan bahasa.
+  - **Perubahan:** teks yang sedang diketik sekarang disimpan di kotak search saja. Tabel menerimanya satu kali, setelah berhenti mengetik. Berlaku untuk semua tabel yang memakai `SuperTable` (67 berkas).
+  - **Yang terlihat berubah:**
+    - Huruf langsung muncul saat diketik, berapa pun jumlah barisnya
+    - Tabel server: hasil tetap muncul setelah jeda 500 ms, sama seperti sebelumnya
+    - Tabel client (20 berkas, misalnya tab Pengaturan Tiket, Agen, Integrasi, varian dan unit produk): hasil muncul setelah jeda 200 ms, sebelumnya di setiap huruf
+    - Tombol X dan `Esc` langsung memuat semua baris tanpa menunggu jeda
+    - Link dengan `?q=`: teks search dipakai segera, sebelumnya setelah 500 ms. Nomor halaman `?p=` tetap dipertahankan
+    - Mengetik lalu menghapusnya lagi sebelum jeda habis tidak mengembalikan daftar ke atas
+  - **Technical Notes:**
+    - Logika jeda ada di `components/ui/super-table/components/searchDraft.ts`, dipakai `SearchField`
+    - `useTableState`: `debouncedGlobalFilter` dihapus, tinggal `globalFilter`. `search` untuk pencarian oleh user (kembali ke halaman 1), `setGlobalFilter` untuk pemulihan dari URL
+    - `features.globalFilterDebounce` tetap berlaku kalau diisi
+  - **Pengukuran** (jsdom, React production, median per huruf): 25 baris 150 → 2 ms, 50 baris 255 → 2 ms, 250 baris 1.500 → 2 ms. Sel yang digambar ulang per huruf: 0.
+  - **Rilis:** aman, tanpa perubahan teks atau API. Komponen bersama, jadi cek beberapa tabel dari modul berbeda sebelum ke staging.
+
+- **🧪 Testing:** 8 tes baru di `searchDraft.test.ts`. Seluruhnya 1365 dari 1367 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa error. Uji `SuperTable` asli di luar repo lulus: link `?p=3&q=`, Esc, X, tabel client, dan search setelah batch 2. Tes manual belum.
+
+---
+
+## [1.191.1] - 2026-12-15
+
+### Detail Versi 1.191.1
+
+#### 🐛 Email Marketing › Status kampanye di daftar langsung berubah tanpa F5
+
+- **Deskripsi:**
+  - **Latar belakang:** penyebabnya sama dengan 1.190.2 (Subscriber dan Mailing List). Tabel infinite scroll hanya mengganti satu batch kalau jumlah baris atau ID baris pertama/terakhirnya berubah. Hentikan pengiriman dan Kirim ulang hanya mengubah status, jadi chip tetap menampilkan status lama dan aksi Hapus tetap terkunci sampai F5. Dengan lebih dari satu batch termuat, kampanye yang dihapus bisa tetap tampil dan hasil duplikat tidak muncul. Ditemukan dari kode, bug lama.
+  - **Perubahan:** di daftar Kampanye (`/email-marketing/campaigns`), setelah Hentikan pengiriman, Kirim ulang, Duplikat, dan Hapus (satu atau banyak), daftar dimuat ulang dari batch pertama.
+  - **Yang terlihat berubah:** selama aksi berjalan, tabel tampil memuat sebentar. Kalau sebelumnya sudah di-scroll melewati batch pertama, daftar kembali ke atas. Sama dengan Subscriber, Mailing List, dan WA Marketing.
+  - **Technical Notes:**
+    - `CampaignsClient` memakai `useListRefresh` dan meneruskan `restartKey` lewat `CampaignsTable`
+    - Mutation hook di `lib/hooks/useCampaigns.ts` memakai `markListsStale` untuk daftar, supaya tidak ada request ganda; `useUpdateCampaign` tetap me-refetch detail kampanyenya, karena halaman detail menampilkan status yang sama
+    - Key query baru: `campaignsKey`
+  - **Rilis:** aman, tanpa perubahan teks.
+
+- **🧪 Testing:** 3 tes baru di `lib/hooks/emailMarketingListKeys.test.ts` (key daftar kampanye, mutation hanya menandai usang, update tetap me-refetch detail). Seluruhnya 1357 dari 1359 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc dan lint bersih. Tes manual belum.
+
+---
+
+## [1.191.0] - 2026-12-15
+
+### Detail Versi 1.191.0
+
+#### ✨ Email Marketing › daftar dan statistik Kampanye dalam Bahasa Indonesia dan Inggris (M6c)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M6c, lanjutan M6b (1.190.x) di branch yang sama (`feat/language-wa-marketing`). Daftar Kampanye, halaman kampanye, dan statistiknya masih bahasa Inggris di mode Indonesia, dengan beberapa teks bahasa Indonesia yang tertanam di kode (pencarian, filter status) sehingga tetap Indonesia di mode Inggris.
+  - **Perubahan:**
+    - **Daftar Kampanye (`/email-marketing/campaigns`):** judul, keterangan, breadcrumb, tombol Tambah Kampanye, kolom tabel, angka, persen Tingkat Dibuka, dan tanggal Dikirim ikut bahasa, pencarian, filter Status ("Semua status"), aksi baris (Hentikan pengiriman / Kirim ulang / Ubah / Duplikat / Hapus) beserta alasan saat tidak bisa diubah atau dihapus, aksi massal Duplikat (N) / Hapus (N), tampilan kosong dan hasil filter kosong, konfirmasi hapus satu dan banyak, semua notifikasi.
+    - **Halaman kampanye (`/email-marketing/campaigns/[id]`):** breadcrumb, keterangan "Status · N penerima", tombol kembali, Kirim ulang / Ubah / Hapus, konfirmasi hapus, notifikasi, pesan gagal muat.
+    - **Panel statistik** (di halaman kampanye dan di modal Lihat statistik dari halaman Mailing List): judul, muat ulang, Status / Tanggal Kirim / Total Target, peringatan sandbox, kartu angka (Terkirim, Dibuka, Diklik, Bounce, Tingkat Bounce, Tingkat Komplain, Dibuang, Ditandai Spam, Disimulasikan) dengan angka dan persen ikut bahasa, tooltip dan menu ekspor kartu, notifikasi ekspor, Pratinjau Pesan, tabel Status Subscriber (kolom, pencarian, pilihan filter status, tampilan kosong).
+    - **Modal statistik kampanye:** tombol Kirim Ulang Kampanye / Tutup.
+  - **Belum termasuk:** subjek dan isi kampanye, nama pembuat, pesan error dari server, alasan gagal (data); status kampanye (Draft, Sent, In Queue, ...) dan status kirim subscriber di chip adalah nilai dari API yang di kode lama tampil apa adanya, jadi tetap; isi dan nama berkas ekspor tetap bahasa Inggris; penyusun kampanye (`/new`, `/[id]/edit`) menyusul di M6d.
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):**
+    - Teks bahasa Indonesia yang tertanam di kode menjadi bahasa Inggris: pencarian daftar "Cari nama kampanye atau subjek" menjadi "Search campaign name or subject", filter "Semua status" menjadi "All statuses", label entitas tabel "kampanye" menjadi "campaign"; di tabel Status Subscriber "Cari email penerima" menjadi "Search recipient email" dan "penerima" menjadi "recipient".
+    - "campaign(s)" di notifikasi hapus banyak, gagal hapus, dilewati, dan judul konfirmasi hapus banyak menjadi bentuk tunggal atau jamak sesuai jumlah ("Delete 1 campaign?", "Delete 2 campaigns?"); "1 campaigns duplicated successfully." menjadi "1 campaign duplicated successfully.".
+    - "1 recipients" di Total Target dan keterangan halaman kampanye menjadi "1 recipient".
+    - Saat server tidak mengirim pesan error yang terbaca, notifikasi gagal duplikat / kirim ulang / hentikan dan pesan gagal muat daftar menjadi kalimat yang jelas ("Failed to duplicate campaign.") alih-alih "An error occurred".
+  - **Technical Notes:**
+    - Grup `emailCampaigns` (daftar, detail, stats, modal) di `lib/constants/i18n/en.ts` dan `id.ts`
+    - `CampaignsTable` dan `CampaignDetailClient` memakai `canEditCampaign` / `canDeleteCampaign` + teks kamus, bukan `campaignEditBlockedReason` / `campaignDeleteBlockedReason` (yang pertama masih dipakai `EditCampaignClient`, menyusul di M6d)
+    - Label filter status subscriber di panel statistik pindah ke kamus (`stats.statusOptions`); nilainya tetap nilai API
+    - Nama sheet ekspor tetap `statusLabel(status)` (bahasa Inggris), seperti ekspor WA
+  - **Rilis:** aman, dengan perubahan teks bahasa Inggris di atas.
+
+- **🧪 Testing:** tsc dan lint bersih. Vitest: 1354 dari 1356 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. Tes manual belum.
+
+---
+
+## [1.190.2] - 2026-12-15
+
+### Detail Versi 1.190.2
+
+#### 🐛 Email Marketing › Data yang diubah langsung tampil tanpa F5 (Subscriber dan Mailing List)
+
+- **Deskripsi:**
+  - **Latar belakang:** setelah Ubah Subscriber lalu Simpan, tabel tetap menampilkan nama lama, dan modal yang dibuka lagi juga berisi data lama. Data baru muncul hanya setelah halaman di-reload (F5). BE sudah menyimpan dengan benar.
+  - **Penyebab:** tabel memakai SuperTable mode infinite scroll. Mode ini menyimpan sendiri baris yang sudah dimuat per batch, dan hanya mengganti satu batch kalau jumlah barisnya atau ID baris pertama/terakhirnya berubah. Mengubah nama tidak mengubah ketiganya, jadi data baru dari API diabaikan. Dengan lebih dari satu batch termuat, baris yang dihapus atau dikeluarkan juga bisa tetap tampil, dan baris baru tidak muncul. Keterbatasan ini sudah tercatat di `useListRefresh`, dan obatnya sudah dipakai di semua tabel WA Marketing dan Kontak, tapi belum di Email Marketing. Bug lama, kemungkinan besar juga ada di PROD.
+  - **Perubahan:**
+    - **Subscriber (`/email-marketing/subscribers`):** setelah Tambah, Ubah, Hapus, Hapus semua, Duplikat, Simpan Sebagai, dan impor selesai, daftar dimuat ulang dari batch pertama.
+    - **Daftar Mailing List (`/email-marketing/mailing-lists`):** sama, setelah Tambah, Ubah nama, dan Hapus.
+    - **Halaman Mailing List (`/email-marketing/mailing-lists/[id]`), tab Subscriber:** sama, setelah Tambah Subscriber, Keluarkan (satu, banyak, semua), dan impor selesai. Jumlah subscriber di keterangan halaman ikut diperbarui.
+  - **Yang terlihat berubah:** selama simpan atau hapus, tabel tampil memuat sebentar. Kalau sebelumnya sudah di-scroll melewati batch pertama, daftar kembali ke atas. Ini sama dengan perilaku tabel WA Marketing.
+  - **Technical Notes:**
+    - Halaman memakai `useListRefresh` (`refreshAfterSave` untuk modal, `run` + `refresh` untuk hapus/duplikat) dan meneruskan `restartKey` ke SuperTable
+    - Mutation hook di `lib/hooks/useSubscribers.ts` dan `lib/hooks/useMailingLists.ts` sekarang `markListsStale` (tandai usang tanpa refetch), bukan `invalidateQueries`, supaya tidak ada request ganda
+    - Key query baru: `subscribersKey`, `mailingListsKey`, `mailingListDetailKey`. Halaman memakai key yang sama persis untuk batch pertama
+    - Query dan state tabel daftar Mailing List pindah dari `MailingListsTable` ke `MailingListsClient`, seperti halaman Subscriber; tabelnya sekarang hanya menampilkan data
+    - Daftar kampanye (Email Marketing › Kampanye) belum disentuh; dicek di M6c
+  - **Rilis:** aman, tanpa perubahan teks.
+
+- **🧪 Testing:** tes baru `lib/hooks/emailMarketingListKeys.test.ts` (11 tes): key batch pertama sama dengan key query untuk ketiga daftar, dan semua mutation Subscriber / Mailing List hanya menandai usang tanpa refetch. Seluruhnya 1354 dari 1356 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc dan lint bersih. Tes manual belum.
+
+---
+
+## [1.190.1] - 2026-12-15
+
+### Detail Versi 1.190.1
+
+#### 🔧 Email Marketing › Urutan hook di modal Subscriber dan Mailing List dirapikan
+
+- **Deskripsi:**
+  - **Latar belakang:** lint menandai 1 error dan 1 warning lama di modal Email Marketing. Di modal Ubah Subscriber dan Ubah Mailing List, `useState(showCloseConfirmation)` dipanggil sesudah `if (open && !data) return …`. React mewajibkan hook dipanggil dengan jumlah dan urutan yang sama di setiap render. Kalau modal sempat tampil tanpa data lalu datanya datang, jumlah hook berubah dan React bisa error ("Rendered more hooks than during the previous render"). Belum pernah terjadi karena modal selalu dibuka bersama datanya, tapi bisa terjadi kalau cara membukanya berubah.
+  - **Perubahan:**
+    - **Modal Ubah Subscriber dan Ubah Mailing List:** baris `useState(showCloseConfirmation)` dipindah ke atas, bersama `useState` lainnya, sebelum early return. Hanya urutan yang berubah.
+    - **Modal Tambah Subscriber:** dependency `useEffect` pengosong form tetap `listOptions.length`, ditambah komentar `eslint-disable` beserta alasannya. `listOptions` dibuat ulang setiap render (`|| []`), jadi kalau dimasukkan ke dependency, form akan dikosongkan setiap render.
+  - **Tidak ada perubahan tampilan atau perilaku.**
+  - **Technical Notes:**
+    - `components/email-marketing/subscribers/modals/EditSubscriberModal.tsx`
+    - `components/email-marketing/mailing-lists/modals/EditMailingListModal.tsx`
+    - `components/email-marketing/subscribers/modals/AddSubscriberModal.tsx`
+  - **Rilis:** aman.
+
+- **🧪 Testing:** lint ketiga file bersih (sebelumnya 1 error + 1 warning). tsc bersih. Vitest: 1343 dari 1345 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`.
+
+---
+
+## [1.190.0] - 2026-12-15
+
+### Detail Versi 1.190.0
+
+#### ✨ Email Marketing › Mailing List dalam Bahasa Indonesia dan Inggris (M6b)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M6b modul Email Marketing, lanjutan M6a (1.189.0) di branch yang sama (`feat/language-wa-marketing`). Daftar dan halaman Mailing List masih bahasa Inggris di mode Indonesia.
+  - **Perubahan:**
+    - **Daftar Mailing List (`/email-marketing/mailing-lists`):** judul, keterangan, breadcrumb, tombol Tambah Mailing List, kolom tabel, jumlah dan tanggal ikut bahasa, pencarian, aksi baris (Ubah / Hapus), tampilan kosong, pesan gagal muat, konfirmasi hapus, notifikasi.
+    - **Modal Tambah / Ubah Mailing List:** judul, label, placeholder, pesan wajib isi (ikut bahasa walau bahasa diganti saat pesan tampil), tombol, konfirmasi buang data, notifikasi.
+    - **Halaman Mailing List (`/email-marketing/mailing-lists/[id]`):** keterangan "N subscriber di list ini.", breadcrumb, tombol kembali, Riwayat / Impor / Tambah Subscriber, tab Subscriber / Kampanye Terkirim, kolom kedua tabel (angka, persen Tingkat Dibuka, dan tanggal ikut bahasa), pencarian, tampilan kosong, aksi Pratinjau / Keluarkan dari list / Lihat statistik, aksi massal Keluarkan (N) / Keluarkan semua, ketiga konfirmasi keluarkan, notifikasi, halaman gagal muat.
+  - **Belum termasuk:** nama mailing list, email dan data subscriber, subjek kampanye, pesan error dari server (data); nama berkas ekspor tetap "Mailing Lists", "<nama list> Subscribers"; modal statistik kampanye (dari aksi Lihat statistik) menyusul di M6c.
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):**
+    - Pencarian daftar "Cari nama mailing list" menjadi "Search mailing list name"; pencarian subscriber di halaman list "Cari email atau nama" menjadi "Search email or name".
+    - "subscriber(s)" di keterangan halaman, notifikasi keluarkan banyak, dan konfirmasi keluarkan banyak menjadi bentuk tunggal atau jamak sesuai jumlah ("1 subscriber in this list.", "2 subscribers in this list.").
+  - **Technical Notes:**
+    - Grup `emailLists` (addForm, editForm, discard, detail) di `lib/constants/i18n/en.ts` dan `id.ts`
+    - `detail-columns.tsx`: `subscriberColumns(labels?)` dan `campaignColumns(labels?, language?)` sekarang fungsi (default bahasa Inggris), dipanggil lewat `useMemo` di `MailingListDetailClient`
+    - Kolom `MailingListsTable` pindah ke dalam komponen (`useMemo`)
+    - Modal Tambah / Ubah Mailing List menyimpan pesan wajib isi sebagai kunci, bukan kalimat
+  - **Rilis:** aman, dengan perubahan teks bahasa Inggris di atas.
+
+- **🧪 Testing:** tes baru `detail-columns.test.ts` (4 tes: judul kolom Inggris dan Indonesia, format angka dan persen per bahasa, "—" saat belum ada yang terkirim); seluruhnya 1343 dari 1345 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih. Lint: 1 error lama di baris yang tidak diubah (`useState` sesudah early return di `EditMailingListModal`). Tes manual belum.
+
+---
+
+## [1.189.0] - 2026-12-14
+
+### Detail Versi 1.189.0
+
+#### ✨ Email Marketing › Ringkasan dan Subscriber dalam Bahasa Indonesia dan Inggris (M6a)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M6a, awal modul Email Marketing (M6 dipecah: M6a Ringkasan + Subscriber, M6b Mailing List, M6c daftar dan statistik Kampanye, M6d penyusun Kampanye). Dikerjakan di branch yang sama dengan M5 (`feat/language-wa-marketing`). Halaman Email Marketing masih bahasa Inggris di mode Indonesia.
+  - **Perubahan:**
+    - **Ringkasan (`/email-marketing`):** judul, keterangan, breadcrumb, tombol Tambah Kampanye, 4 kartu angka (label, keterangan "Total N kampanye", "Sepanjang waktu: X dari N terkirim", "Belum ada data pengiriman"), angka dan persen ikut format bahasa, daftar Kampanye terbaru ("Dikirim <tanggal>", "Belum dikirim", "N penerima", tanggal ikut bahasa), tampilan kosong dan pesan gagal muat.
+    - **Subscriber (`/email-marketing/subscribers`):** judul, keterangan, breadcrumb, tombol Riwayat / Impor / Tambah Subscriber, menu ⋮ (Hapus semua subscriber), kolom tabel, pencarian, tampilan kosong, aksi baris dan aksi massal (Simpan Sebagai, Duplikat, Hapus), konfirmasi hapus dan hapus semua, semua notifikasi.
+    - **Modal Tambah / Ubah Subscriber** (juga dibuka dari halaman Mailing List): judul, pilihan Manual / Impor dari Kontak, label, placeholder, pesan wajib isi (ikut bahasa walau bahasa diganti saat pesan tampil), Kolom Kustom, tombol, konfirmasi buang data, notifikasi.
+    - **Popup pratinjau subscriber** (dari halaman Mailing List): label, tanggal ikut bahasa, chip Berlangganan / Tidak Berlangganan, Info Tambahan.
+  - **Belum termasuk:** data subscriber, nama kolom kustom, nama mailing list, subjek kampanye, pesan error dari server (data); status kampanye di daftar Kampanye terbaru adalah nilai dari API yang di kode lama tampil apa adanya, jadi tetap; nama berkas ekspor tetap "Subscribers".
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):**
+    - Pencarian Subscriber "Cari email, nama, atau perusahaan" menjadi "Search email, name or company".
+    - "subscriber(s)" di notifikasi hapus / duplikat / impor dan konfirmasi hapus menjadi bentuk tunggal atau jamak sesuai jumlah ("1 subscriber deleted successfully.", "2 subscribers deleted successfully.").
+    - Ringkasan: "1 campaigns in total" menjadi "1 campaign in total", "1 recipients" menjadi "1 recipient".
+  - **Technical Notes:**
+    - Grup `emailOverview` dan `emailSubscribers` (form, preview) di `lib/constants/i18n/en.ts` dan `id.ts`
+    - Modal Tambah / Ubah Subscriber menyimpan pesan wajib isi sebagai kunci (`{ key }`), bukan kalimat; pesan server tetap teks apa adanya
+  - **Rilis:** aman, dengan perubahan teks bahasa Inggris di atas.
+
+- **🧪 Testing:** tidak ada tes baru (tidak ada logika baru di luar komponen); seluruhnya 1339 dari 1341 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih. Lint: 1 error dan 1 warning lama di baris yang tidak diubah (`useState` sesudah early return di `EditSubscriberModal`, dependensi useEffect di `AddSubscriberModal`). Tes manual belum.
+
+---
+
+## [1.188.0] - 2026-12-14
+
+### Detail Versi 1.188.0
+
+#### ✨ WhatsApp Marketing › form Buat Template dalam Bahasa Indonesia dan Inggris (M5d)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M5d, langkah terakhir modul WhatsApp Marketing, lanjutan M5a–M5c (1.185.0–1.187.0) di branch yang sama. Form Buat Template dan form Ubah di halaman detail Template masih campuran bahasa Inggris dan Indonesia di kedua mode.
+  - **Perubahan:**
+    - **Halaman Buat Template (`/whatsapp-marketing/template-broadcasting/create`):** judul, breadcrumb, tombol kembali, pilihan Akun WhatsApp, tombol Buat / Batal, semua notifikasi (nama wajib, akun wajib, berhasil, gagal).
+    - **Kartu Informasi Umum:** judul, keterangan, label, placeholder, aturan nama template, pilihan bahasa ("Inggris" / "Indonesia").
+    - **Kartu Jenis Konten:** judul dan tanda "Belum tersedia".
+    - **Pengaturan Konten, untuk ke-12 jenis konten:** label, placeholder contoh pesan, tombol Tambah (Aksi, Item, Tombol, Kartu, Komponen, Halaman), "+ Tambah Variabel" dan tooltip-nya, contoh isi variabel, tipe tombol (URL / Nomor Telepon / Balasan Cepat; label tombol carousel tetap memakai kode tipe seperti sebelumnya), batas WhatsApp, semua catatan penjelasan (carousel, autentikasi, Flows, katalog), label aksesibilitas tombol naik / turun / hapus, Teks Cadangan.
+    - **Unggah media:** tombol Unggah, pesan error (tipe tidak didukung, berkas terlalu besar, gagal unggah; ikut bahasa walau bahasa diganti saat pesan tampil), catatan batas ukuran.
+    - **Pratinjau Pesan:** judul, "Nomor telepon Anda", "HARI INI", contoh isi pesan saat Body masih kosong, teks autentikasi ("123456 adalah kode verifikasi Anda", dst.), "Lihat katalog", "MEMBUKA DAFTAR / N LAYAR", "+N lainnya".
+    - **Modal Tambahkan contoh untuk variabel:** judul, penjelasan, nama bagian (Isi pesan, Judul, URL, …), label, placeholder, tombol.
+  - **Belum termasuk:** isi yang diketik pengguna (data); nama jenis konten (Text, Media, Card, Carousel, …), tipe komponen dan input Flows, "Flow ID", "Flow token", "Retailer ID", "Catalog ID (Meta)" (istilah Twilio/Meta); contoh variabel bawaan "Variable N" ikut tersimpan ke server, jadi tetap.
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):**
+    - Semua teks yang tadinya bahasa Indonesia di form menjadi bahasa Inggris: catatan carousel, autentikasi, Flows, katalog; label "Kode berlaku (menit)", "Label tombol salin", "Card media (wajib)", "ID (dikirim balik saat ditekan/dipilih)", "Options (satu per baris: id|judul)"; placeholder contoh pesan Quick Reply, List Picker, Card, Carousel, WhatsApp Card, Flows, katalog; "Batas WhatsApp N tercapai"; "N dipilih — minimal 1"; "Dikembalikan di webhook…"; tombol "Unggah" dan pesan error unggah; catatan ukuran media; "Belum tersedia".
+    - Pratinjau Pesan: contoh isi pesan, teks kode verifikasi, "Salin kode", "Mulai", "Lihat pilihan", "Lihat katalog", "MEMBUKA DAFTAR / N LAYAR", "+N lainnya" menjadi bahasa Inggris.
+    - Quick Reply: judul baris "Reply Button 1" dan tombol "Add Reply Button" (dulu "Reply Button 1" / "Add Reply Button" dari memotong huruf "s", sekarang teks tetap; hasil sama).
+    - Breadcrumb "Whatsapp Marketing › Template Broadcasting" menjadi "WhatsApp Marketing › Templates"; "Give your template unique name" menjadi "Give your template a unique name"; "Enter Sample data" menjadi "Enter sample data".
+  - **Technical Notes:**
+    - Grup `waTemplateForm` (page, general, contentType, samples, media, preview, form) di `lib/constants/i18n/en.ts` dan `id.ts`
+    - `ActionsEditor` punya prop `itemLabel` (nama satu baris) menggantikan `label.replace(/s$/, '')`
+    - `MediaUploadField` menyimpan jenis error, bukan kalimat; prop `label` default dari kamus
+    - `AddVariableSamplesModal` menamai bagian dari kamus `samples.fields` (kunci field template), kunci lain tetap ditulis seperti sebelumnya
+  - **Rilis:** aman, dengan perubahan teks bahasa Inggris di atas.
+
+- **🧪 Testing:** tidak ada tes baru (tidak ada logika baru di luar komponen); seluruhnya 1339 dari 1341 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih. Lint: 2 warning lama di baris yang tidak diubah (dependensi useEffect di `AddVariableSamplesModal`, alt ikon `Image` di `ContentTypeSelector`). Tes manual belum.
+
+---
+
+## [1.187.0] - 2026-12-14
+
+### Detail Versi 1.187.0
+
+#### ✨ WhatsApp Marketing › daftar dan detail Template dalam Bahasa Indonesia dan Inggris (M5c)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M5c modul WhatsApp Marketing, lanjutan M5a–M5b (1.185.0–1.186.0) di branch yang sama. Daftar Template dan halaman detail Template masih bahasa Inggris di mode Indonesia.
+  - **Perubahan:**
+    - **Daftar Template (`/whatsapp-marketing/template-broadcasting`):** judul, breadcrumb, pilihan Akun WhatsApp, kolom tabel, tanggal ikut bahasa, pencarian, label filter Status Persetujuan dan Bahasa (pilihan bahasa "Inggris" / "Indonesia"), tombol Buat Template, aksi massal dan alasan tombol Hapus dinonaktifkan (template sudah disetujui), menu ⋮, tampilan kosong, pesan gagal muat, konfirmasi hapus, semua notifikasi.
+    - **Detail Template (`/whatsapp-marketing/template-broadcasting/[id]`):** judul (Detail / Ubah Template), breadcrumb, tombol kembali, kartu Informasi Umum (label, tombol Perbarui Status / Ubah, peringatan "WhatsApp menolak template ini", bahasa, tanggal), mode ubah: Kategori WhatsApp, tombol Simpan / Ajukan Persetujuan / Batal, semua notifikasi.
+  - **Belum termasuk:** nama template, SID, isi pesan, alasan penolakan dari WhatsApp, pesan error dari server (data); status persetujuan (Approved, Rejected, …, juga pilihan filternya) dan kode bahasa di kolom daftar (`en` / `id`) adalah nilai dari API yang di kode lama tampil apa adanya, jadi tetap; kategori (Marketing / Utility / Authentication), jenis konten, dan nama kanal adalah istilah WhatsApp, tidak diterjemahkan; contoh variabel bawaan "Variable N" ikut tersimpan ke server, jadi tetap. Form isi template (bagian konten, pratinjau, modal contoh variabel) menyusul di M5d.
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):**
+    - Pencarian "Cari nama template atau SID" menjadi "Search template name or SID".
+    - Kolom pertama "Campaign Name" menjadi "Template Name" (isinya nama template).
+    - Breadcrumb "Whatsapp Marketing" menjadi "WhatsApp Marketing"; "Broadcast Template" / "Template Broadcasting" di breadcrumb menjadi "Templates" (nama menu).
+    - Bentuk jamak diperbaiki: "1 template(s) duplicated/deleted", "delete 1 selected template(s)?".
+    - "Failed to duplicate/delete template(s)." menjadi "Failed to duplicate/delete the templates."
+  - **Technical Notes:**
+    - Grup `waTemplates` di `lib/constants/i18n/en.ts` dan `id.ts`
+    - `bulkDeleteBlockReason(rows, forms?, locale?)` di `templateDeletion.ts`: teks default bahasa Inggris; konstanta `APPROVED_DELETE_REASON` dihapus (tidak dipakai lagi)
+  - **Rilis:** aman, dengan perubahan kecil teks bahasa Inggris di atas.
+
+- **🧪 Testing:** 1 tes baru di `templateDeletion.test.ts` (alasan hapus massal dalam bahasa Indonesia); tes bahasa Inggris lama tidak berubah. Seluruhnya 1339 dari 1341 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint bersih. Tes manual belum.
+
+---
+
+## [1.186.0] - 2026-12-14
+
+### Detail Versi 1.186.0
+
+#### ✨ WhatsApp Marketing › Grup Broadcast dan Penerima dalam Bahasa Indonesia dan Inggris (M5b)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M5b modul WhatsApp Marketing, lanjutan M5a (1.185.0) di branch yang sama. Halaman Grup Broadcast, detail grup, dan Penerima masih bahasa Inggris di mode Indonesia, dengan beberapa teks bahasa Indonesia di mode Inggris.
+  - **Perubahan:**
+    - **Grup Broadcast (`/whatsapp-marketing/group-broadcasting`):** judul, breadcrumb, tombol Tambah Grup, kolom tabel, tanggal dan angka ikut bahasa, pencarian, menu ⋮, aksi massal, tampilan kosong, konfirmasi hapus (satu / banyak), semua notifikasi.
+      - **Modal Tambah / Ubah Grup:** judul, label, placeholder, pesan wajib diisi, tombol, konfirmasi buang isian/perubahan.
+    - **Detail grup (`/whatsapp-marketing/group-broadcasting/[id]`):** breadcrumb, tombol kembali, chip "N Penerima", tab Penerima / Broadcast (kampanye) terkirim, kolom kedua tabel, tombol Riwayat Impor / Impor / Tambah Penerima, tampilan kosong, menu Lihat.
+      - **Modal Statistik Kampanye:** judul, tooltip muat ulang, Status, Tanggal Kirim / "Belum dikirim", Total Target "N penerima", empat kartu, Detail Kampanye, Sumber Penerima, Variabel, Tutup.
+    - **Penerima (`/whatsapp-marketing/recipients`):** judul, breadcrumb, kolom tabel, pencarian, tombol Riwayat Impor / Impor / Tambah Penerima (juga ikon di layar kecil), aksi massal (Simpan Sebagai, Duplikat, Hapus, Hapus Semua Data), menu ⋮, tampilan kosong, konfirmasi hapus dan hapus semua, semua notifikasi.
+    - **Modal Tambah / Ubah Penerima** (juga dibuka dari detail grup dan statistik broadcast): judul, keterangan, pilihan Buat Manual / Impor dari Kontak, semua label dan placeholder, pilihan kontak, pilihan grup broadcast, pesan validasi (ikut bahasa walau bahasa diganti saat pesan tampil), tombol, notifikasi, konfirmasi buang.
+  - **Belum termasuk:** nama grup, kampanye, penerima, ID akun/template, nama variabel, pesan error dari server (data); status kampanye dan sumber penerima adalah nilai dari API, tampil apa adanya. Modal Impor dan Riwayat Impor sudah diterjemahkan sebelumnya.
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):**
+    - Teks yang tadinya bahasa Indonesia: pencarian ("Cari nama grup", "Cari nomor atau nama", "Cari nomor, nama, atau perusahaan"), dan pilihan "Buat Manual" / "Import dari Kontak" di modal Tambah Penerima menjadi "Create manually" / "Import from Contacts".
+    - Tombol hapus massal Penerima "Deletes (N)" menjadi "Delete (N)"; breadcrumb "Whatsapp Marketing" menjadi "WhatsApp Marketing".
+    - Bentuk jamak diperbaiki: "1 group(s)", "1 recipient(s)", "1 Recipients", "1 recipients".
+    - Tabel kampanye di detail grup sekarang menyebut "campaign" (dulu memakai nama bawaan tabel).
+  - **Technical Notes:**
+    - Grup `waGroups` dan `waRecipients` di `lib/constants/i18n/en.ts` dan `id.ts`
+    - Konfirmasi hapus grup menyimpan nama grup (bukan kalimat jadi) supaya teks ikut bahasa
+    - `AddRecipientModal` dan modal grup menyimpan kunci error, bukan kalimat
+  - **Rilis:** aman, dengan perubahan kecil teks bahasa Inggris di atas.
+
+- **🧪 Testing:** tidak ada tes baru (tidak ada logika baru di luar komponen); seluruhnya 1338 dari 1340 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih. Lint: 1 warning lama (dependensi useEffect di `AddRecipientModal`). Tes manual belum.
+
+---
+
+## [1.185.0] - 2026-12-14
+
+### Detail Versi 1.185.0
+
+#### ✨ WhatsApp Marketing › Broadcast dalam Bahasa Indonesia dan Inggris (M5a)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah pertama modul WhatsApp Marketing (M5a dari M5a–M5d). Halaman Broadcast masih bahasa Inggris di mode Indonesia, dengan beberapa teks bahasa Indonesia di mode Inggris.
+  - **Perubahan:**
+    - **Daftar broadcast (`/whatsapp-marketing/broadcasting-wa`):** judul, breadcrumb, tombol Buat Broadcast, kolom tabel, chip status (Draf / Dalam antrean / Sedang dikirim / Terkirim / Gagal), label filter Status, kolom Statistik Pengiriman (huruf singkat + keterangan saat kursor diarahkan), tanggal ikut bahasa, pencarian, menu ⋮ (Lihat, Duplikat, Ubah, Hapus) dan alasan tombolnya nonaktif, tampilan kosong.
+      - **Aksi massal:** tombol Duplikat (N) / Hapus (N), konfirmasi hapus banyak, notifikasi berhasil/gagal/dilewati dengan bentuk tunggal/jamak.
+      - **Konfirmasi hapus satu broadcast** dan notifikasinya.
+    - **Modal Buat / Ubah Broadcast:** judul, semua label dan placeholder, pilihan penerima (Kontak Satu per Satu / Grup Broadcast), "N penerima" di pilihan grup, isian variabel template, petunjuk placeholder dinamis, peringatan belum pilih template, semua pesan validasi, tombol, notifikasi.
+    - **Modal Detail & Statistik:** judul, Muat Ulang Data, Dibuat, Status, empat kartu (Terkirim / Sampai / Dibaca / Gagal) dengan tooltip dan menu ekspor, notifikasi ekspor, Konfigurasi, Pratinjau Pesan, tabel Status Penerima (kolom, label filter, pencarian, tampilan kosong), tombol Tutup.
+    - Helper `richText` (kalimat dengan bagian tebal/berwarna/kode) dipindah dari panel Flows ke `lib/utils/richText.tsx` agar bisa dipakai ulang.
+  - **Belum termasuk:** nama broadcast, template, kontak, grup, pesan error dari server (data); nilai dari API yang di kode lama tampil apa adanya tetap apa adanya: pilihan filter status broadcast, status penerima (chip dan filter), sumber penerima, status persetujuan template. **Isi file ekspor** (nama file, nama sheet, judul kolom) tetap bahasa Inggris, sama seperti ekspor Email Marketing dan template impor.
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):**
+    - Pencarian "Cari nama broadcast" / "Cari nomor penerima" menjadi "Search broadcast name" / "Search recipient number".
+    - Chip status penerima yang kosong tadinya "unknown", sekarang "Unknown" (status lain tetap kode API apa adanya).
+    - Bentuk jamak diperbaiki: "1 broadcasts duplicated", "1 broadcast(s) deleted", "Delete 1 broadcast(s)?", "(1 recipients)" menjadi bentuk tunggal/jamak yang benar.
+  - **Technical Notes:**
+    - Grup `waBroadcasts` di `lib/constants/i18n/en.ts` dan `id.ts`
+    - `StatCard` menerima `exportLabel`; `recipientExport.ts` tidak berubah
+    - `broadcastStatusChip(status, labels)` dengan default bahasa Inggris (tes lama tidak berubah)
+  - **Rilis:** aman, dengan perubahan kecil teks bahasa Inggris di atas.
+
+- **🧪 Testing:** 1 tes baru (`broadcastStatusChip` dalam bahasa Indonesia), tes lama tetap lulus tanpa diubah; seluruhnya 1338 dari 1340 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih. Lint: 4 error + 4 warning lama di modal Buat/Ubah (`key` di `renderTags`, dependensi useEffect), tidak berasal dari perubahan ini. Tes manual belum.
+
+---
+
 ## [1.184.0] - 2026-12-14
 
 ### Detail Versi 1.184.0

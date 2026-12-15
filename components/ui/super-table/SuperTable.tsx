@@ -80,7 +80,7 @@ export function SuperTable<TData extends object>(
     currentGlobalFilter: tableState.globalFilter,
     onApplyPreset: (preset: any) => {
       tableState.setColumnFilters(preset.filters);
-      tableState.setGlobalFilter(preset.globalFilter);
+      tableState.search(preset.globalFilter);
     },
   });
 
@@ -135,14 +135,14 @@ export function SuperTable<TData extends object>(
   const listToken = React.useMemo(
     () =>
       JSON.stringify([
-        tableState.debouncedGlobalFilter,
+        tableState.globalFilter,
         tableState.sorting,
         tableState.columnFilters,
         tableState.pagination.pageSize,
         props.resetPageKey ?? null,
       ]),
     [
-      tableState.debouncedGlobalFilter,
+      tableState.globalFilter,
       tableState.sorting,
       tableState.columnFilters,
       tableState.pagination.pageSize,

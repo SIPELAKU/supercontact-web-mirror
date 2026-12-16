@@ -9,6 +9,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.197.0] - 2026-12-16
+
+### Detail Versi 1.197.0
+
+#### ✨ Settings › Daftar Harga dan Kurs Mata Uang dalam Bahasa Indonesia dan Inggris (M7e)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M7e. Kedua halaman berbahasa Indonesia di kedua mode, sedangkan pesan gagal memuat dan teks tabel kosong di Daftar Harga berbahasa Inggris di kedua mode.
+  - **Perubahan:**
+    - Daftar Harga: penjelasan, tabel, filter, form, validasi, konfirmasi, dan notifikasi
+    - Detail Daftar Harga: chip, tab Harga produk, tab Penetapan pelanggan, dialog ubah, dan dialog Ubah harga massal beserta pratinjaunya
+    - Kurs Mata Uang: penjelasan arah kurs, tabel, form, validasi, dan konfirmasi hapus
+    - Pencarian produk di Detail Produk › tab Isi paket ikut berganti bahasa, karena memakai komponen yang sama
+    - Tanggal di kedua halaman dan di panel harga pada Detail Produk mengikuti bahasa: "4 Sep 2026" atau "Sep 4, 2026". Sebelumnya nama bulan selalu Indonesia
+  - **Tidak diterjemahkan:** nilai dari API, yaitu nama, kode, SKU, satuan, nomor kontrak, sumber kurs, alasan produk dilewati di pratinjau, dan pesan error. Rupiah, mata uang lain, dan jumlah tier tetap memakai format Indonesia
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):**
+    - Kedua halaman dan Detail Daftar Harga berubah dari bahasa Indonesia ke bahasa Inggris, judulnya sama dengan menu: "Price Lists" dan "Exchange Rates"
+    - Status harga "Aktif", "Terjadwal", "Ditutup", "Digantikan" → "Active", "Scheduled", "Closed", "Replaced"
+    - Pembulatan "Tanpa pembulatan", "Rupiah terdekat", "Ratusan terdekat", "Ribuan terdekat" → "No rounding", "Nearest rupiah", "Nearest hundred", "Nearest thousand"
+    - Kolom pencarian produk di Detail Produk › tab "Bundle items": "Cari nama atau SKU produk" → "Search product name or SKU"
+    - Tanggal di panel harga pada Detail Produk: "1 Des 2026" → "Dec 1, 2026"
+  - **Mode Indonesia:**
+    - "quotation" → "penawaran", disamakan dengan halaman lain
+    - Jenis target "Tipe Pelanggan" dan "Kanal Penjualan" → "Tipe pelanggan" dan "Kanal penjualan", sama dengan label field-nya
+    - Jumlah baris di Ubah harga massal memakai pemisah ribuan: "1500" → "1.500"
+  - **Technical Notes:**
+    - Grup baru di `catalogSettings`: `priceLists`, `exchangeRates`, `productPicker`. Kata yang dipakai beberapa halaman (Prioritas, Bawaan, Jadikan bawaan, Berlaku dari, Hapus, dan lainnya) pindah ke `catalogSettings.common`, jadi Tipe Pelanggan dan Segmen Pelanggan ikut membacanya dari sana
+    - `price-list.ts`: label pindah ke kamus, yang tersisa daftar nilainya (`PRICE_LIST_ROUNDINGS`, `ASSIGNMENT_TARGET_TYPES`)
+    - `priceGrid.ts`: `formatDateShort` dan `formatValidityRange` menerima bahasa tanggal dan teksnya dari pemanggil. `priceWindowLabel` dan label bawaan berbahasa Indonesia dihapus, status harga dibaca dari `productDetail.prices.windows`
+  - **Rilis:** aman, tidak butuh perubahan API.
+
+- **🧪 Testing:** 1371 dari 1373 tes lulus (3 tes baru: tanggal dan masa berlaku dalam bahasa Inggris, serta label pembulatan), 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint bersih. Versi lama dan baru dijalankan berdampingan di luar repo (187 kondisi: tambah, ubah, arsip, hapus, error, pratinjau massal, dan tiga mata uang perusahaan): data yang dikirim ke API identik, dan teks Indonesia hanya berbeda di istilah yang disamakan. Belum dites manual di browser.
+
+---
+
 ## [1.196.0] - 2026-12-16
 
 ### Detail Versi 1.196.0

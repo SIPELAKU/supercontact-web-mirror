@@ -20,7 +20,7 @@ import {
 } from './commercial-context';
 import { en } from './i18n/en';
 import { id } from './i18n/id';
-import { TARGET_TYPE_LABELS, TARGET_TYPE_OPTIONS } from './price-list';
+import { ASSIGNMENT_TARGET_TYPES, PRICE_LIST_ROUNDINGS } from './price-list';
 
 // These are the `Record<>` tripwires spec I1/I3 asks for: a union that grows
 // without its labels is a tsc error, and these assertions pin the CONTENT the
@@ -147,11 +147,20 @@ describe('segment criteria whitelist', () => {
 });
 
 describe('assignment target types (Phase 3 widening)', () => {
-  it('labels all six kinds the assignment enum now carries', () => {
-    expect(Object.keys(TARGET_TYPE_LABELS).sort()).toEqual(
-      ['contact', 'crm_company', 'customer_type', 'region', 'sales_channel', 'segment'].sort()
-    );
-    expect(TARGET_TYPE_OPTIONS).toHaveLength(6);
-    expect(TARGET_TYPE_OPTIONS.every((option) => option.label.trim().length > 0)).toBe(true);
+  it('offers and labels all six kinds the assignment enum now carries', () => {
+    const kinds = ['contact', 'crm_company', 'customer_type', 'region', 'sales_channel', 'segment'];
+    expect([...ASSIGNMENT_TARGET_TYPES].sort()).toEqual(kinds);
+    for (const text of texts) {
+      expect(Object.keys(text.priceLists.assignments.targetTypes).sort()).toEqual(kinds);
+      expect(Object.keys(text.priceLists.assignments.targetSearch).sort()).toEqual(kinds);
+    }
+  });
+});
+
+describe('price list roundings', () => {
+  it('offers and labels every rounding mode', () => {
+    for (const text of texts) {
+      expect(Object.keys(text.priceLists.roundings)).toEqual([...PRICE_LIST_ROUNDINGS]);
+    }
   });
 });

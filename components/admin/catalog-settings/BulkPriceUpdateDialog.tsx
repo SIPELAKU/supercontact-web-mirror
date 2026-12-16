@@ -31,8 +31,11 @@ import {
     useBulkPricePreview,
     useBulkUpdatePrices,
 } from "@/lib/hooks/usePriceLists";
-import { ROUNDING_OPTIONS } from "@/lib/constants/price-list";
+import { useT } from "@/lib/hooks/useT";
+import { PRICE_LIST_ROUNDINGS } from "@/lib/constants/price-list";
+import { dateLocale, formatText, pluralText, valueLabel } from "@/lib/utils/language";
 import { formatMinQuantity } from "@/lib/utils/priceGrid";
+import { richText } from "@/lib/utils/richText";
 import type { BulkPriceUpdateRequest, PriceList, PriceListRounding } from "@/lib/types/PriceList";
 
 export default function BulkPriceUpdateDialog({
@@ -46,12 +49,20 @@ export default function BulkPriceUpdateDialog({
     priceList: PriceList;
     onDone?: () => void;
 }) {
+    const { t, language } = useT();
+    const listText = t.catalogSettings.priceLists;
+    const text = listText.bulk;
+    const common = t.catalogSettings.common;
+    const locale = dateLocale(language);
     const [sourceId, setSourceId] = useState("");
     const [percent, setPercent] = useState("0");
     const [rounding, setRounding] = useState<PriceListRounding>(priceList.rounding);
     const [includeMissing, setIncludeMissing] = useState(false);
     const [validFrom, setValidFrom] = useState("");
     const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+    /** Local problems are kept as marks (keys of `text.errors`); an API message
+     *  shows as it came. */
+    const errorText = (field: string) => valueLabel(text.errors, fieldErrors[field]) || undefined;
 
     const { data: listsData } = useActivePriceLists({ enabled: open });
     const applyMutation = useBulkUpdatePrices();
@@ -120,8 +131,8 @@ export default function BulkPriceUpdateDialog({
         if (request && !canApply) return;
         if (!request) {
             setFieldErrors({
-                source_price_list_id: sourceId ? "" : "Pilih daftar harga sumber",
-                percent: percentValid ? "" : "Isi persentase",
+                source_price_list_id: sourceId ? "" : "sourceRequired",
+                percent: percentValid ? "" : "percentRequired",
             });
             return;
         }
@@ -130,11 +141,14 @@ export default function BulkPriceUpdateDialog({
                 priceListId: priceList.id,
                 data: { ...request, dry_run: false },
             });
-            notify.success("Harga diperbarui", {
-                description: `${result.closed} baris harga ditutup, ${result.inserted} baris baru dibuat.`,
+            notify.success(text.done, {
+                description: formatText(text.doneDescription, {
+                    closed: result.closed.toLocaleString(locale),
+                    created: result.inserted.toLocaleString(locale),
+                }),
             });
             if (result.skipped.length > 0) {
-                notify.warning(`${result.skipped.length} produk dilewati`, {
+                notify.warning(pluralText(text.skippedToast, result.skipped.length, locale), {
                     description: result.skipped
                         .slice(0, 3)
                         .map((row) => `${row.sku ?? row.product_id}: ${row.reason}`)
@@ -147,7 +161,7 @@ export default function BulkPriceUpdateDialog({
             const fe = extractFieldErrors(error);
             const known = Object.keys(fe).filter((k) => k !== "_");
             if (known.length > 0) setFieldErrors(fe);
-            notify.error("Gagal memperbarui harga", { description: fe._ ?? error?.message });
+            notify.error(text.failed, { description: fe._ ?? error?.message });
         }
     };
 
@@ -156,19 +170,19 @@ export default function BulkPriceUpdateDialog({
             open={open}
             onClose={onClose}
             maxWidth="md"
-            title={`Ubah harga massal - ${priceList.name}`}
-            description="Salin harga dari daftar harga lain, naik atau turun sekian persen."
+            title={formatText(text.title, { name: priceList.name })}
+            description={text.description}
             actions={
                 <>
                     <AppButton variantStyle="outline" onClick={onClose}>
-                        Batal
+                        {common.cancel}
                     </AppButton>
                     <AppButton
                         onClick={handleApply}
                         disabled={!canApply}
                         isLoading={applyMutation.isPending}
                     >
-                        Terapkan
+                        {text.apply}
                     </AppButton>
                 </>
             }
@@ -176,23 +190,21 @@ export default function BulkPriceUpdateDialog({
             <div className="flex flex-col gap-4">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
-                        <label className="mb-1 block text-xs font-medium">Daftar harga sumber</label>
+                        <label className="mb-1 block text-xs font-medium">{text.source}</label>
                         <AppSelect
                             isBgWhite
                             fullWidth
                             value={sourceId}
-                            placeholder={
-                                sourceOptions.length === 0 ? "Belum ada daftar harga lain" : "Pilih sumber"
-                            }
+                            placeholder={sourceOptions.length === 0 ? text.noSource : text.chooseSource}
                             options={sourceOptions}
                             disabled={sourceOptions.length === 0}
                             onChange={(e) => setSourceId(String(e.target.value))}
                             error={!!fieldErrors.source_price_list_id}
-                            helperText={fieldErrors.source_price_list_id}
+                            helperText={errorText("source_price_list_id")}
                         />
                     </div>
                     <div>
-                        <label className="mb-1 block text-xs font-medium">Persentase</label>
+                        <label className="mb-1 block text-xs font-medium">{text.percent}</label>
                         <AppInput
                             isBgWhite
                             type="number"
@@ -201,56 +213,51 @@ export default function BulkPriceUpdateDialog({
                             inputProps={{ step: 0.01 }}
                             endIcon={<span className="text-gray-500">%</span>}
                             error={!!fieldErrors.percent}
-                            helperText={fieldErrors.percent || "Negatif untuk menurunkan harga"}
+                            helperText={errorText("percent") ?? text.percentHint}
                         />
                     </div>
                     <div>
-                        <label className="mb-1 block text-xs font-medium">Pembulatan</label>
+                        <label className="mb-1 block text-xs font-medium">{listText.rounding}</label>
                         <AppSelect
                             isBgWhite
                             fullWidth
                             value={rounding}
-                            options={ROUNDING_OPTIONS}
+                            options={PRICE_LIST_ROUNDINGS.map((value) => ({ value, label: listText.roundings[value] }))}
                             onChange={(e) => setRounding(e.target.value as PriceListRounding)}
-                            helperText="Pembulatan daftar harga ini tetap berlaku saat harga dipakai"
+                            helperText={text.roundingHint}
                         />
                     </div>
                     <div>
-                        <label className="mb-1 block text-xs font-medium">Berlaku dari</label>
+                        <label className="mb-1 block text-xs font-medium">{common.validFrom}</label>
                         <input
                             type="date"
-                            aria-label="Berlaku dari"
+                            aria-label={common.validFrom}
                             value={validFrom}
                             onChange={(e) => setValidFrom(e.target.value)}
                             className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:border-[#5479EE] focus:outline-none"
                         />
-                        <p className="mt-1 text-xs text-gray-500">Kosong = mulai hari ini</p>
+                        <p className="mt-1 text-xs text-gray-500">{common.startsToday}</p>
                     </div>
                 </div>
 
                 <label className="flex items-start gap-2 text-sm">
                     <Switch checked={includeMissing} onCheckedChange={setIncludeMissing} />
                     <span>
-                        Termasuk produk yang belum ada di daftar sumber
-                        <span className="block text-xs text-muted-foreground">
-                            Produk tanpa harga di daftar sumber dihitung dari harga katalognya.
-                        </span>
+                        {text.includeMissing}
+                        <span className="block text-xs text-muted-foreground">{text.includeMissingHint}</span>
                     </span>
                 </label>
 
                 <div className="rounded-lg border bg-muted/30 p-4 text-sm">
                     <div className="mb-2 flex items-center gap-2 font-medium">
-                        Pratinjau
+                        {text.preview}
                         {previewIsStale && request && (
                             <Loader2 className="h-3.5 w-3.5 animate-spin text-gray-500" />
                         )}
                     </div>
 
                     {!request && (
-                        <p className="text-muted-foreground">
-                            Pilih daftar harga sumber dan isi persentase untuk melihat jumlah baris yang
-                            terpengaruh.
-                        </p>
+                        <p className="text-muted-foreground">{text.previewHint}</p>
                     )}
 
                     {/* The figures below belong to the parameters that were
@@ -259,7 +266,7 @@ export default function BulkPriceUpdateDialog({
                         so they are replaced rather than dimmed. */}
                     {request && previewIsStale && (
                         <p className="text-muted-foreground" aria-live="polite">
-                            Menghitung ulang pratinjau...
+                            {text.recalculating}
                         </p>
                     )}
 
@@ -273,46 +280,52 @@ export default function BulkPriceUpdateDialog({
                     {request && !previewIsStale && !previewMessage && preview && (
                         <div className="flex flex-col gap-2">
                             <p>
-                                <span className="font-semibold">{preview.closed}</span> baris harga akan
-                                ditutup, <span className="font-semibold">{preview.inserted}</span> dibuat.
+                                {richText(text.result, {
+                                    closed: (
+                                        <span className="font-semibold">{preview.closed.toLocaleString(locale)}</span>
+                                    ),
+                                    created: (
+                                        <span className="font-semibold">
+                                            {preview.inserted.toLocaleString(locale)}
+                                        </span>
+                                    ),
+                                })}
                             </p>
                             {preview.sample.length > 0 && (
                                 <ul className="space-y-0.5 text-xs text-muted-foreground">
                                     {preview.sample.map((row) => (
                                         <li key={`${row.product_id}-${row.min_quantity}`}>
-                                            {row.sku ?? row.product_id} (tier ≥{" "}
-                                            {formatMinQuantity(row.min_quantity)}):{" "}
-                                            {row.old_price
-                                                ? formatRupiah(row.old_price, { decimals: 2 })
-                                                : "belum ada"}{" "}
-                                            → {formatRupiah(row.new_price, { decimals: 2 })}
+                                            {formatText(text.sample, {
+                                                product: row.sku ?? row.product_id,
+                                                quantity: formatMinQuantity(row.min_quantity),
+                                                from: row.old_price
+                                                    ? formatRupiah(row.old_price, { decimals: 2 })
+                                                    : text.noPriceYet,
+                                                to: formatRupiah(row.new_price, { decimals: 2 }),
+                                            })}
                                         </li>
                                     ))}
                                 </ul>
                             )}
                             {preview.skipped.length > 0 && (
                                 <div className="text-xs text-amber-700">
-                                    {preview.skipped.length} produk dilewati:{" "}
-                                    {preview.skipped
-                                        .slice(0, 3)
-                                        .map((row) => `${row.sku ?? row.product_id} (${row.reason})`)
-                                        .join(", ")}
-                                    {preview.skipped.length > 3 ? ", ..." : ""}
+                                    {pluralText(text.skipped, preview.skipped.length, locale, {
+                                        list:
+                                            preview.skipped
+                                                .slice(0, 3)
+                                                .map((row) => `${row.sku ?? row.product_id} (${row.reason})`)
+                                                .join(", ") + (preview.skipped.length > 3 ? ", ..." : ""),
+                                    })}
                                 </div>
                             )}
                             {preview.inserted === 0 && preview.closed === 0 && (
-                                <p className="text-muted-foreground">
-                                    Tidak ada baris yang terpengaruh dengan pengaturan ini.
-                                </p>
+                                <p className="text-muted-foreground">{text.nothing}</p>
                             )}
                         </div>
                     )}
                 </div>
 
-                <p className="text-xs text-muted-foreground">
-                    Baris harga lama ditutup dan baris baru dibuat pada tanggal berlaku; harga lama tidak
-                    ditimpa.
-                </p>
+                <p className="text-xs text-muted-foreground">{text.note}</p>
             </div>
         </AppDialog>
     );

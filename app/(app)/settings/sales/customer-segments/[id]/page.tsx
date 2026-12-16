@@ -25,7 +25,7 @@ export default function CustomerSegmentDetailPage() {
                     { label: nav("Sales"), href: "/settings" },
                     // Resolved back to wherever the list was left (SettingsBreadcrumb).
                     { label: nav("Segmen Pelanggan"), href: "/settings/sales/customer-segments" },
-                    { label: text.breadcrumb },
+                    { label: t.catalogSettings.common.details },
                 ]}
                 backHref="/settings/sales/customer-segments"
                 backLabel={text.back}

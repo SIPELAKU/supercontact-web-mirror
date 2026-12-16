@@ -26,9 +26,9 @@ export type PriceListRounding = "none" | "unit" | "hundred" | "thousand";
 
 /**
  * The six kinds a price list can be assigned to. Phase 3 widened the server
- * enum from two; `TARGET_TYPE_LABELS` in `lib/constants/price-list.ts` is a
- * `Record<>` over this union, so adding a member is a compile error until its
- * label lands (spec I3).
+ * enum from two; the labels are in the dictionary
+ * (`catalogSettings.priceLists.assignments.targetTypes`) and are read by this
+ * union, so adding a member is a compile error until its label lands (spec I3).
  */
 export type AssignmentTargetType =
   | "contact"

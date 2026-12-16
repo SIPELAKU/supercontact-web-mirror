@@ -4,11 +4,12 @@ import {
   formatDateShort,
   formatMinQuantity,
   formatValidityRange,
-  priceWindowLabel,
   priceWindowState,
   tierLabel,
   todayInJakarta,
 } from './priceGrid';
+import { en } from '../constants/i18n/en';
+import { id } from '../constants/i18n/id';
 
 describe('todayInJakarta', () => {
   it('uses WIB, not the browser timezone, because the server does', () => {
@@ -22,17 +23,24 @@ describe('todayInJakarta', () => {
 
 describe('formatDateShort', () => {
   it('reads an API date the Indonesian way', () => {
-    expect(formatDateShort('2026-09-04')).toBe('4 Sep 2026');
-    expect(formatDateShort('2026-01-31')).toBe('31 Jan 2026');
-    expect(formatDateShort('2026-12-01')).toBe('1 Des 2026');
+    expect(formatDateShort('2026-09-04', 'id-ID')).toBe('4 Sep 2026');
+    expect(formatDateShort('2026-01-31', 'id-ID')).toBe('31 Jan 2026');
+    expect(formatDateShort('2026-05-02', 'id-ID')).toBe('2 Mei 2026');
+    expect(formatDateShort('2026-08-17', 'id-ID')).toBe('17 Agu 2026');
+    expect(formatDateShort('2026-12-01', 'id-ID')).toBe('1 Des 2026');
+  });
+
+  it('reads an API date the English way', () => {
+    expect(formatDateShort('2026-09-04', 'en-US')).toBe('Sep 4, 2026');
+    expect(formatDateShort('2026-12-01', 'en-US')).toBe('Dec 1, 2026');
   });
 
   it('tolerates a timestamp and anything unparsable', () => {
-    expect(formatDateShort('2026-09-04T10:00:00Z')).toBe('4 Sep 2026');
-    expect(formatDateShort('nanti')).toBe('nanti');
-    expect(formatDateShort('2026-13-01')).toBe('2026-13-01');
-    expect(formatDateShort(null)).toBe('');
-    expect(formatDateShort('')).toBe('');
+    expect(formatDateShort('2026-09-04T10:00:00Z', 'id-ID')).toBe('4 Sep 2026');
+    expect(formatDateShort('nanti', 'id-ID')).toBe('nanti');
+    expect(formatDateShort('2026-13-01', 'id-ID')).toBe('2026-13-01');
+    expect(formatDateShort(null, 'id-ID')).toBe('');
+    expect(formatDateShort('', 'id-ID')).toBe('');
   });
 });
 
@@ -89,33 +97,36 @@ describe('priceWindowState', () => {
     expect(priceWindowState({ valid_from: '1900-01-01', valid_until: null })).toBe('open');
   });
 
-  it('labels every state in Indonesian', () => {
-    expect(priceWindowLabel('open')).toBe('Aktif');
-    expect(priceWindowLabel('scheduled')).toBe('Terjadwal');
-    expect(priceWindowLabel('closed')).toBe('Ditutup');
-    expect(priceWindowLabel('empty')).toBe('Digantikan');
+  it('has a label for every state in both languages', () => {
+    const states = ['open', 'scheduled', 'closed', 'empty'];
+    expect(Object.keys(en.productDetail.prices.windows)).toEqual(states);
+    expect(Object.keys(id.productDetail.prices.windows)).toEqual(states);
   });
 });
 
 describe('formatValidityRange', () => {
   const today = '2026-09-04';
+  const range = (valid_from: string, valid_until: string | null) =>
+    formatValidityRange({ valid_from, valid_until }, id.productDetail.prices, 'id-ID', today);
 
   it('reads an open-ended row as a start date', () => {
-    expect(formatValidityRange({ valid_from: '2026-09-01', valid_until: null }, today)).toBe(
-      'Sejak 1 Sep 2026'
-    );
+    expect(range('2026-09-01', null)).toBe('Sejak 1 Sep 2026');
   });
 
   it('reads a bounded row as a range', () => {
-    expect(formatValidityRange({ valid_from: '2026-09-01', valid_until: '2026-09-30' }, today)).toBe(
-      '1 Sep 2026 - 30 Sep 2026'
-    );
+    expect(range('2026-09-01', '2026-09-30')).toBe('1 Sep 2026 - 30 Sep 2026');
   });
 
   it('never prints a backwards range for a superseded row', () => {
-    expect(formatValidityRange({ valid_from: '2026-09-04', valid_until: '2026-09-03' }, today)).toBe(
-      'Digantikan 4 Sep 2026'
-    );
+    expect(range('2026-09-04', '2026-09-03')).toBe('Digantikan 4 Sep 2026');
+  });
+
+  it('follows the language it is given', () => {
+    const english = (valid_until: string | null) =>
+      formatValidityRange({ valid_from: '2026-09-01', valid_until }, en.productDetail.prices, 'en-US', today);
+    expect(english(null)).toBe('Since Sep 1, 2026');
+    expect(english('2026-09-30')).toBe('Sep 1, 2026 - Sep 30, 2026');
+    expect(english('2026-08-31')).toBe('Replaced Sep 1, 2026');
   });
 });
 

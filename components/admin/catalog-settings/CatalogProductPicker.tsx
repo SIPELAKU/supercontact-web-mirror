@@ -21,6 +21,7 @@ import { AppAutocomplete } from "@/components/ui/app-autocomplete";
 import { useAuth } from "@/lib/context/AuthContext";
 import { useDebounce } from "@/lib/hooks/useDebounce";
 import { fetchProductsPage } from "@/lib/api/products";
+import { useT } from "@/lib/hooks/useT";
 import type { Product } from "@/lib/store/product";
 
 export interface ProductPickerOption {
@@ -51,7 +52,7 @@ export default function CatalogProductPicker({
     value,
     onChange,
     label,
-    placeholder = "Cari nama atau SKU produk",
+    placeholder,
     disabled = false,
     error,
     helperText,
@@ -71,6 +72,7 @@ export default function CatalogProductPicker({
     value: string | null;
     onChange: (option: ProductPickerOption | null) => void;
     label?: string;
+    /** Without it: "Search product name or SKU". */
     placeholder?: string;
     disabled?: boolean;
     error?: boolean;
@@ -78,6 +80,8 @@ export default function CatalogProductPicker({
     selectedOption?: ProductPickerOption | null;
     includeVariants?: boolean;
 }) {
+    const { t } = useT();
+    const text = t.catalogSettings.productPicker;
     const { getToken } = useAuth();
     const [search, setSearch] = useState("");
     const debouncedSearch = useDebounce(search, 350);
@@ -119,7 +123,7 @@ export default function CatalogProductPicker({
         <AppAutocomplete<ProductPickerOption, false, false, false>
             isBgWhite
             label={label}
-            placeholder={placeholder}
+            placeholder={placeholder ?? text.placeholder}
             disabled={disabled}
             error={error}
             helperText={helperText}
@@ -139,7 +143,7 @@ export default function CatalogProductPicker({
                 setSticky(next ?? null);
                 onChange(next ?? null);
             }}
-            noOptionsText={debouncedSearch ? "Produk tidak ditemukan" : "Ketik untuk mencari produk"}
+            noOptionsText={debouncedSearch ? text.noMatch : text.typeToSearch}
         />
     );
 }

@@ -267,7 +267,7 @@ export default function CustomerSegmentsTab() {
                 size: 140,
                 Cell: ({ cell }) => <span className="font-mono text-xs">{cell.getValue<string>()}</span>,
             },
-            { accessorKey: "priority", header: text.priority, size: 110 },
+            { accessorKey: "priority", header: common.priority, size: 110 },
             {
                 id: "criteria",
                 accessorFn: (row) => describeCriteria(row.criteria, labelForField, text),
@@ -330,7 +330,7 @@ export default function CustomerSegmentsTab() {
                     />
                 </div>
                 <div className="sm:w-40">
-                    <label className="mb-1 block text-xs font-medium">{text.priority}</label>
+                    <label className="mb-1 block text-xs font-medium">{common.priority}</label>
                     <AppInput
                         isBgWhite
                         type="number"
@@ -338,7 +338,7 @@ export default function CustomerSegmentsTab() {
                         onChange={(e) => setDraft({ ...draft, priority: e.target.value })}
                         inputProps={{ step: 1 }}
                         error={!!fieldErrors.priority}
-                        helperText={errorText("priority") ?? text.priorityHint}
+                        helperText={errorText("priority") ?? common.priorityHint}
                     />
                 </div>
                 <div className="flex gap-2 sm:pt-5">

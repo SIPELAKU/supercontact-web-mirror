@@ -39,6 +39,9 @@ import { useConfirmationPopup } from "@/components/ui/confirmation-popup";
 import { SuperTable, type MRT_ColumnDef, type SuperTableState } from "@/components/ui/super-table";
 import { useAuth } from "@/lib/context/AuthContext";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
+import { dateLocale, formatText, valueLabel } from "@/lib/utils/language";
+import { richText } from "@/lib/utils/richText";
 import { formatMoney, normalizeCurrencyCode } from "@/lib/helper/currency";
 import { extractFieldErrors } from "@/lib/api/catalog-http";
 import {
@@ -74,11 +77,11 @@ const EMPTY_DRAFT: Draft = {
   source: "",
 };
 
-function safeDay(value: string | null | undefined): string {
+function safeDay(value: string | null | undefined, locale: string): string {
   if (!value) return "-";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return String(value);
-  return date.toLocaleDateString("id-ID", { day: "numeric", month: "short", year: "numeric" });
+  return date.toLocaleDateString(locale, { day: "numeric", month: "short", year: "numeric" });
 }
 
 /**
@@ -103,6 +106,10 @@ export function exchangeRateSentence(
 }
 
 export default function ExchangeRatesTab() {
+  const { t, language } = useT();
+  const text = t.catalogSettings.exchangeRates;
+  const common = t.catalogSettings.common;
+  const locale = dateLocale(language);
   const { getToken } = useAuth();
   const { confirm, confirmationPopup } = useConfirmationPopup();
 
@@ -124,6 +131,19 @@ export default function ExchangeRatesTab() {
   });
 
   const baseCurrency = data?.base_currency ?? "";
+  /** The company currency's code, or "company currency" until it is known. */
+  const baseName = normalizeCurrencyCode(baseCurrency) || text.companyCurrency;
+
+  /** Local problems are kept as marks (keys of `text.errors`); an API message
+   *  shows as it came. */
+  const errorText = (field: string) =>
+    valueLabel(
+      {
+        ...text.errors,
+        isCompanyCurrency: formatText(text.errors.isCompanyCurrency, { currency: baseName }),
+      },
+      fieldErrors[field]
+    ) || undefined;
 
   /**
    * GROUPED BY CURRENCY, newest `valid_from` first (spec I7).
@@ -181,20 +201,20 @@ export default function ExchangeRatesTab() {
     const rate = Number(draft.rate);
 
     if (!editing) {
-      if (!currency) problems.currency = "Kode mata uang wajib diisi";
-      else if (!CURRENCY_PATTERN.test(currency)) problems.currency = "Tiga huruf, mis. USD";
+      if (!currency) problems.currency = "currencyRequired";
+      else if (!CURRENCY_PATTERN.test(currency)) problems.currency = "currencyFormat";
       else if (baseCurrency && currency === normalizeCurrencyCode(baseCurrency)) {
         // A rate from the company currency TO itself is always 1 and would make
         // the quotation picker offer the base currency twice.
-        problems.currency = `${currency} adalah mata uang perusahaan - kursnya selalu 1`;
+        problems.currency = "isCompanyCurrency";
       }
-      if (!draft.validFrom) problems.valid_from = "Tanggal mulai berlaku wajib diisi";
+      if (!draft.validFrom) problems.valid_from = "dateRequired";
     }
     if (draft.rate.trim() === "" || !Number.isFinite(rate) || rate <= 0) {
-      problems.rate = "Kurs wajib diisi dan lebih dari 0";
+      problems.rate = "rateRequired";
     }
     if (draft.source.trim().length > SOURCE_MAX_LENGTH) {
-      problems.source = `Maksimal ${SOURCE_MAX_LENGTH} karakter`;
+      problems.source = "sourceTooLong";
     }
     if (Object.keys(problems).length > 0) {
       setFieldErrors(problems);
@@ -211,9 +231,8 @@ export default function ExchangeRatesTab() {
           rate,
           source: draft.source.trim() || null,
         });
-        notify.success("Kurs diubah", {
-          description:
-            "Berlaku untuk quotation berikutnya. Quotation tersimpan memakai kurs yang tercatat di dokumennya.",
+        notify.success(text.updated, {
+          description: text.updatedDescription,
         });
       } else {
         await createExchangeRate(token, {
@@ -222,14 +241,14 @@ export default function ExchangeRatesTab() {
           valid_from: draft.validFrom,
           source: draft.source.trim() || null,
         });
-        notify.success("Kurs ditambahkan", {
+        notify.success(text.added, {
           description: exchangeRateSentence(currency, rate, baseCurrency),
         });
       }
       resetForm();
       bump();
     } catch (error: any) {
-      handleServerError(error, "Gagal menyimpan kurs");
+      handleServerError(error, text.saveFailed);
     } finally {
       setSaving(false);
     }
@@ -238,19 +257,22 @@ export default function ExchangeRatesTab() {
   const handleDelete = (row: ExchangeRate) => {
     confirm({
       variant: "danger",
-      title: "Hapus kurs",
+      title: text.deleteTitle,
       // Says exactly what is and is not affected: a stored quotation carries
       // the NUMBER, not a reference to this row.
-      description: `Hapus ${exchangeRateSentence(row.currency, row.rate, row.base_currency || baseCurrency)}? Quotation yang sudah tersimpan tidak berubah - dokumennya menyimpan kurs yang dipakai. Quotation baru bertanggal setelah ini akan memakai kurs ${row.currency} lain yang masih berlaku, atau ditolak bila tidak ada.`,
-      confirmText: "Hapus",
-      cancelText: "Batal",
+      description: formatText(text.deleteDescription, {
+        rate: exchangeRateSentence(row.currency, row.rate, row.base_currency || baseCurrency),
+        currency: row.currency,
+      }),
+      confirmText: common.delete,
+      cancelText: common.cancel,
       onConfirm: async () => {
         try {
           await deleteExchangeRate(await getToken(), row.id);
-          notify.success("Kurs dihapus");
+          notify.success(text.deletedToast);
           bump();
         } catch (error: any) {
-          notify.error("Gagal menghapus", { description: error?.message });
+          notify.error(common.deleteFailed, { description: error?.message });
         }
       },
     });
@@ -266,14 +288,14 @@ export default function ExchangeRatesTab() {
       {
         id: "currency",
         accessorFn: (row) => row.currency,
-        header: "Mata uang",
+        header: common.currency,
         size: 120,
         enableSorting: false,
         Cell: ({ row }) => (
           <div className="flex items-center gap-2">
             <span className="font-mono text-sm font-semibold">{row.original.currency}</span>
             {row.original.is_current && (
-              <Chip label="Berlaku" color="success" size="small" variant="outlined" />
+              <Chip label={text.current} color="success" size="small" variant="outlined" />
             )}
           </div>
         ),
@@ -284,7 +306,7 @@ export default function ExchangeRatesTab() {
         id: "rate",
         accessorFn: (row) =>
           exchangeRateSentence(row.currency, row.rate, row.base_currency || baseCurrency),
-        header: "Kurs",
+        header: text.rate,
         size: 300,
         enableSorting: false,
         Cell: ({ row }) => (
@@ -297,34 +319,34 @@ export default function ExchangeRatesTab() {
               )}
             </span>
             <span className="text-xs text-gray-500">
-              berlaku sejak {safeDay(row.original.valid_from)}
+              {formatText(text.sinceDate, { date: safeDay(row.original.valid_from, locale) })}
             </span>
           </div>
         ),
       },
       {
         id: "valid_from",
-        accessorFn: (row) => safeDay(row.valid_from),
-        header: "Berlaku sejak",
+        accessorFn: (row) => safeDay(row.valid_from, locale),
+        header: text.since,
         size: 150,
         enableSorting: false,
       },
       {
         id: "source",
         accessorFn: (row) => row.source ?? "-",
-        header: "Sumber",
+        header: text.source,
         size: 160,
         enableSorting: false,
       },
     ],
-    [baseCurrency]
+    [baseCurrency, text, common, locale]
   );
 
   const editorRow = (
     <div className="flex flex-col gap-4 rounded-lg border bg-muted/40 p-4">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div>
-          <label className="mb-1 block text-xs font-medium">Mata uang</label>
+          <label className="mb-1 block text-xs font-medium">{common.currency}</label>
           <AppInput
             isBgWhite
             value={draft.currency}
@@ -334,16 +356,13 @@ export default function ExchangeRatesTab() {
             }
             inputProps={{ maxLength: 3 }}
             error={!!fieldErrors.currency}
-            helperText={
-              fieldErrors.currency ??
-              (editing ? "Tidak bisa diubah - hapus dan buat ulang" : "Tiga huruf, mis. USD")
-            }
+            helperText={errorText("currency") ?? (editing ? text.currencyLocked : text.currencyHint)}
           />
         </div>
 
         <div>
           <label className="mb-1 block text-xs font-medium">
-            Kurs {draft.currency ? `(1 ${draft.currency} = ...)` : ""}
+            {draft.currency ? formatText(text.rateFor, { currency: draft.currency }) : text.rate}
           </label>
           <AppInput
             isBgWhite
@@ -355,17 +374,17 @@ export default function ExchangeRatesTab() {
             // The direction, said again right at the control - not only in the
             // banner above, which a hurried admin scrolls past.
             helperText={
-              fieldErrors.rate ??
-              `Berapa ${normalizeCurrencyCode(baseCurrency) || "mata uang perusahaan"} untuk SATU ${draft.currency || "unit"}`
+              errorText("rate") ??
+              formatText(text.rateHint, { base: baseName, currency: draft.currency || text.unit })
             }
           />
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium">Berlaku sejak</label>
+          <label className="mb-1 block text-xs font-medium">{text.since}</label>
           <input
             type="date"
-            aria-label="Berlaku sejak"
+            aria-label={text.since}
             value={draft.validFrom}
             disabled={!!editing}
             onChange={(e) => setDraft({ ...draft, validFrom: e.target.value })}
@@ -374,22 +393,19 @@ export default function ExchangeRatesTab() {
             }`}
           />
           <p className="mt-1 text-xs text-gray-500">
-            {fieldErrors.valid_from ??
-              (editing
-                ? "Tanggal adalah identitas baris - hapus dan buat ulang bila salah"
-                : "Quotation memakai kurs terbaru yang berlaku pada tanggalnya")}
+            {errorText("valid_from") ?? (editing ? text.dateLocked : text.dateHint)}
           </p>
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium">Sumber</label>
+          <label className="mb-1 block text-xs font-medium">{text.source}</label>
           <AppInput
             isBgWhite
             value={draft.source}
             onChange={(e) => setDraft({ ...draft, source: e.target.value })}
             inputProps={{ maxLength: SOURCE_MAX_LENGTH }}
             error={!!fieldErrors.source}
-            helperText={fieldErrors.source ?? "Opsional, mis. BI / Bank"}
+            helperText={errorText("source") ?? text.sourceHint}
           />
         </div>
       </div>
@@ -399,17 +415,18 @@ export default function ExchangeRatesTab() {
           "1 USD = Rp 0" and stops. */}
       {draft.currency && draft.rate.trim() !== "" && Number(draft.rate) > 0 && (
         <p className="text-sm">
-          Akan tersimpan sebagai:{" "}
-          <b>{exchangeRateSentence(draft.currency, draft.rate, baseCurrency)}</b>
+          {richText(text.savedAs, {
+            rate: <b>{exchangeRateSentence(draft.currency, draft.rate, baseCurrency)}</b>,
+          })}
         </p>
       )}
 
       <div className="flex gap-2">
         <AppButton onClick={handleSave} disabled={saving} isLoading={saving}>
           <Save className="mr-1.5 h-4 w-4" />
-          Simpan
+          {common.save}
         </AppButton>
-        <AppButton variantStyle="outline" onClick={resetForm} aria-label="Batal">
+        <AppButton variantStyle="outline" onClick={resetForm} aria-label={common.cancel}>
           <X className="h-4 w-4" />
         </AppButton>
       </div>
@@ -421,28 +438,12 @@ export default function ExchangeRatesTab() {
       {confirmationPopup}
 
       <div className="rounded-lg border-l-4 border-l-sky-500 bg-sky-50 p-4 text-sm dark:bg-sky-950/30">
-        <p className="font-medium">
-          Kurs ditulis sebagai &ldquo;satu unit mata uang asing sama dengan berapa{" "}
-          {normalizeCurrencyCode(baseCurrency) || "mata uang perusahaan"}&rdquo;.
-        </p>
+        <p className="font-medium">{formatText(text.infoTitle, { currency: baseName })}</p>
         <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-muted-foreground">
-          <li>
-            Contoh: 1 USD = Rp 16.250 ditulis sebagai mata uang <b>USD</b>, kurs{" "}
-            <b>16250</b> - bukan 0,0000615.
-          </li>
-          <li>
-            Harga, daftar harga dan kebijakan diskon tetap dihitung dalam mata uang perusahaan;
-            kurs hanya dipakai saat quotation <b>diterbitkan</b> dalam mata uang lain.
-          </li>
-          <li>
-            Quotation memakai kurs <b>terbaru yang berlaku pada tanggalnya</b>. Tidak ada kurs yang
-            berlaku pada tanggal itu berarti quotation ditolak - bukan dihitung dengan kurs masa
-            depan.
-          </li>
-          <li>
-            Quotation yang sudah tersimpan menyimpan kursnya sendiri, jadi mengubah atau menghapus
-            baris di sini tidak mengubah dokumen yang sudah keluar.
-          </li>
+          <li>{richText(text.infoExample, { currency: <b>USD</b>, rate: <b>16250</b> })}</li>
+          <li>{richText(text.infoUse, { issued: <b>{text.infoIssued}</b> })}</li>
+          <li>{richText(text.infoDate, { newest: <b>{text.infoNewest}</b> })}</li>
+          <li>{text.infoSaved}</li>
         </ul>
       </div>
 
@@ -456,7 +457,7 @@ export default function ExchangeRatesTab() {
             }}
           >
             <Plus className="mr-1.5 h-4 w-4" />
-            Tambah kurs
+            {text.add}
           </AppButton>
         )}
       </div>
@@ -466,15 +467,15 @@ export default function ExchangeRatesTab() {
       <SuperTable<ExchangeRate>
         tableId="exchange-rates-table"
         urlKey=""
-        entityLabel="kurs"
-        searchPlaceholder="Cari mata uang atau sumber"
+        entityLabel={text.entity}
+        searchPlaceholder={text.searchPlaceholder}
         columns={columns}
         data={rows}
         getRowId={(row) => row.id}
         isLoading={isLoading}
         isFetching={isFetching}
         isError={isError}
-        errorMessage="Kurs gagal dimuat. Coba lagi."
+        errorMessage={text.loadFailed}
         onRetry={() => refetch()}
         rowCount={typeof data?.total === "number" ? data.total : undefined}
         manualPagination
@@ -485,14 +486,14 @@ export default function ExchangeRatesTab() {
         rowActions={[
           {
             id: "edit",
-            label: "Ubah kurs",
+            label: text.edit,
             icon: <Pencil size={16} />,
             onClick: (row) => beginEdit(row),
           },
           {
             // A REAL delete, and the only one in Phase 5 (A27).
             id: "delete",
-            label: "Hapus",
+            label: common.delete,
             icon: <Trash2 size={16} />,
             destructive: true,
             onClick: (row) => handleDelete(row),
@@ -501,8 +502,8 @@ export default function ExchangeRatesTab() {
         renderEmptyState={({ hasSearch }) => (
           <EmptyState
             icon={Coins}
-            title={hasSearch ? "Tidak ada kurs yang cocok" : "Belum ada kurs"}
-            description="Tanpa kurs, quotation hanya bisa diterbitkan dalam mata uang perusahaan."
+            title={hasSearch ? text.noMatch : text.empty}
+            description={text.emptyDescription}
           />
         )}
         features={{

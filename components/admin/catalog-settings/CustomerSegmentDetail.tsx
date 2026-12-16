@@ -99,8 +99,8 @@ export default function CustomerSegmentDetail({ segmentId }: { segmentId: string
         return (
             <EmptyState
                 title={text.notFound}
-                description={text.notFoundDescription}
-                action={{ label: text.retry, onClick: () => refetch() }}
+                description={common.notFoundDescription}
+                action={{ label: common.retry, onClick: () => refetch() }}
             />
         );
     }
@@ -186,7 +186,7 @@ export default function CustomerSegmentDetail({ segmentId }: { segmentId: string
                             color={segment.status === "active" ? "success" : "default"}
                             size="small"
                         />
-                        <Chip label={formatText(text.priorityChip, { priority: segment.priority })} size="small" variant="outlined" />
+                        <Chip label={formatText(common.priorityChip, { priority: segment.priority })} size="small" variant="outlined" />
                         <Chip
                             label={
                                 clauseCount === 0
@@ -273,7 +273,7 @@ export default function CustomerSegmentDetail({ segmentId }: { segmentId: string
                 open={editOpen && !!draft}
                 onClose={() => setEditOpen(false)}
                 title={text.editTitle}
-                description={text.editDescription}
+                description={common.codeLockedAfterCreate}
                 maxWidth="sm"
                 actions={
                     <>
@@ -304,7 +304,7 @@ export default function CustomerSegmentDetail({ segmentId }: { segmentId: string
                             />
                         </div>
                         <div>
-                            <label className="mb-1 block text-xs font-medium">{segmentText.priority}</label>
+                            <label className="mb-1 block text-xs font-medium">{common.priority}</label>
                             <AppInput
                                 isBgWhite
                                 type="number"
@@ -312,7 +312,7 @@ export default function CustomerSegmentDetail({ segmentId }: { segmentId: string
                                 onChange={(e) => setDraft({ ...draft, priority: e.target.value })}
                                 inputProps={{ step: 1 }}
                                 error={!!fieldErrors.priority}
-                                helperText={errorText("priority") ?? segmentText.priorityHint}
+                                helperText={errorText("priority") ?? common.priorityHint}
                             />
                         </div>
                     </div>

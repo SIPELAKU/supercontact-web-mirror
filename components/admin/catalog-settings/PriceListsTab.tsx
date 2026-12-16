@@ -11,6 +11,7 @@ import { Switch } from "@/components/ui/switch";
 import { useConfirmationPopup } from "@/components/ui/confirmation-popup";
 import { SuperTable, type MRT_ColumnDef, type SuperTableState } from "@/components/ui/super-table";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
 import { extractFieldErrors } from "@/lib/api/catalog-http";
 import {
     useArchivePriceList,
@@ -18,7 +19,8 @@ import {
     usePriceLists,
     useUpdatePriceList,
 } from "@/lib/hooks/usePriceLists";
-import { PRICE_LIST_STATUS_OPTIONS, ROUNDING_OPTIONS } from "@/lib/constants/price-list";
+import { PRICE_LIST_ROUNDINGS } from "@/lib/constants/price-list";
+import { dateLocale, formatText, valueLabel } from "@/lib/utils/language";
 import { formatValidityRange } from "@/lib/utils/priceGrid";
 import {
     PRICE_LIST_CODE_MAX_LENGTH,
@@ -84,6 +86,11 @@ function optionalDate(value: string): string | undefined {
 }
 
 export default function PriceListsTab() {
+    const { t, language } = useT();
+    const text = t.catalogSettings.priceLists;
+    const common = t.catalogSettings.common;
+    const windowText = t.productDetail.prices;
+    const locale = dateLocale(language);
     const [params, setParams] = useState<PriceListListParams>(INITIAL_PARAMS);
     const { data, isLoading, isFetching, isError, refetch } = usePriceLists(params);
     const rows: PriceList[] = data?.price_lists ?? [];
@@ -97,6 +104,10 @@ export default function PriceListsTab() {
     const [adding, setAdding] = useState(false);
     const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
     const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+    /** Local problems are kept as marks (keys of the two `errors` groups); an
+     *  API message shows as it came. */
+    const errorText = (field: string) =>
+        valueLabel({ ...t.catalogSettings.errors, ...text.errors }, fieldErrors[field]) || undefined;
     // Bumped after every mutation so the lazy list restarts from batch 1.
     const [mutationSeq, setMutationSeq] = useState(0);
     const bump = () => setMutationSeq((s) => s + 1);
@@ -137,17 +148,17 @@ export default function PriceListsTab() {
         const name = draft.name.trim();
         const problems: Record<string, string> = {};
         if (!editing) {
-            if (!code) problems.code = "Kode wajib diisi";
+            if (!code) problems.code = "codeRequired";
             else if (!PRICE_LIST_CODE_PATTERN.test(code))
-                problems.code = `Huruf, angka, _ . - ; maksimal ${PRICE_LIST_CODE_MAX_LENGTH} karakter`;
+                problems.code = "codeFormat";
         }
-        if (!name) problems.name = "Nama wajib diisi";
+        if (!name) problems.name = "nameRequired";
         else if (name.length > PRICE_LIST_NAME_MAX_LENGTH)
-            problems.name = `Maksimal ${PRICE_LIST_NAME_MAX_LENGTH} karakter`;
+            problems.name = "nameTooLong";
         if (draft.markupPercent.trim() !== "" && Number(draft.markupPercent) < 0)
-            problems.markup_percent = "Markup tidak boleh negatif";
+            problems.markup_percent = "markupNegative";
         if (draft.validFrom && draft.validUntil && draft.validUntil < draft.validFrom)
-            problems.valid_until = "Tanggal berakhir harus setelah tanggal mulai";
+            problems.valid_until = "endBeforeStart";
         if (Object.keys(problems).length > 0) {
             setFieldErrors(problems);
             return;
@@ -172,12 +183,12 @@ export default function PriceListsTab() {
                 if ((draft.validUntil || null) !== (editing.valid_until ?? null))
                     patch.valid_until = draft.validUntil || null;
                 if (Object.keys(patch).length === 0) {
-                    notify.info("Tidak ada perubahan");
+                    notify.info(common.noChanges);
                     resetForm();
                     return;
                 }
                 await updateMutation.mutateAsync({ id: editing.id, data: patch });
-                notify.success("Daftar harga diubah");
+                notify.success(text.updated);
             } else {
                 const payload: PriceListCreate = {
                     code,
@@ -191,43 +202,43 @@ export default function PriceListsTab() {
                     valid_until: optionalDate(draft.validUntil),
                 };
                 await createMutation.mutateAsync(payload);
-                notify.success("Daftar harga dibuat", {
-                    description: "Belum ada harga produk di dalamnya - tambahkan dari halaman detail.",
+                notify.success(text.created, {
+                    description: text.createdDescription,
                 });
             }
             resetForm();
             bump();
         } catch (error: any) {
-            handleServerError(error, "Gagal menyimpan");
+            handleServerError(error, common.saveFailed);
         }
     };
 
     const handleMakeDefault = async (row: PriceList) => {
         try {
             await updateMutation.mutateAsync({ id: row.id, data: { is_default: true } });
-            notify.success("Daftar harga bawaan diubah", {
-                description: `"${row.name}" kini dipakai untuk pelanggan tanpa penetapan khusus.`,
+            notify.success(text.defaultChanged, {
+                description: formatText(text.defaultChangedDescription, { name: row.name }),
             });
             bump();
         } catch (error: any) {
-            notify.error("Gagal menjadikan bawaan", { description: error?.message });
+            notify.error(common.defaultFailed, { description: error?.message });
         }
     };
 
     const handleArchive = (row: PriceList) => {
         confirm({
             variant: "warning",
-            title: "Arsipkan daftar harga",
-            description: `"${row.name}" tidak akan dipakai lagi saat harga quotation dihitung. Baris harga di dalamnya tetap tersimpan sebagai riwayat, dan quotation yang sudah ada tidak berubah.`,
-            confirmText: "Arsipkan",
-            cancelText: "Batal",
+            title: text.archiveTitle,
+            description: formatText(text.archiveDescription, { name: row.name }),
+            confirmText: common.archive,
+            cancelText: common.cancel,
             onConfirm: async () => {
                 try {
                     await archiveMutation.mutateAsync(row.id);
-                    notify.success("Daftar harga diarsipkan");
+                    notify.success(text.archivedToast);
                     bump();
                 } catch (error: any) {
-                    notify.error("Gagal mengarsipkan", { description: error?.message });
+                    notify.error(common.archiveFailed, { description: error?.message });
                 }
             },
         });
@@ -236,10 +247,10 @@ export default function PriceListsTab() {
     const handleRestore = async (row: PriceList) => {
         try {
             await updateMutation.mutateAsync({ id: row.id, data: { status: "active" } });
-            notify.success("Daftar harga diaktifkan kembali");
+            notify.success(text.restoredToast);
             bump();
         } catch (error: any) {
-            notify.error("Gagal mengaktifkan", { description: error?.message });
+            notify.error(common.activateFailed, { description: error?.message });
         }
     };
 
@@ -265,21 +276,21 @@ export default function PriceListsTab() {
 
     const columns = useMemo<MRT_ColumnDef<PriceList>[]>(
         () => [
-            { accessorKey: "name", header: "Nama", size: 240 },
+            { accessorKey: "name", header: common.name, size: 240 },
             {
                 accessorKey: "code",
-                header: "Kode",
+                header: common.code,
                 size: 140,
                 Cell: ({ cell }) => <span className="font-mono text-xs">{cell.getValue<string>()}</span>,
             },
             {
                 id: "status",
-                accessorFn: (row) => (row.status === "active" ? "Aktif" : "Diarsipkan"),
-                header: "Status",
+                accessorFn: (row) => (row.status === "active" ? common.active : common.archived),
+                header: common.status,
                 size: 120,
                 Cell: ({ row }) => (
                     <Chip
-                        label={row.original.status === "active" ? "Aktif" : "Diarsipkan"}
+                        label={row.original.status === "active" ? common.active : common.archived}
                         color={row.original.status === "active" ? "success" : "default"}
                         size="small"
                     />
@@ -287,48 +298,52 @@ export default function PriceListsTab() {
             },
             {
                 id: "is_default",
-                accessorFn: (row) => (row.is_default ? "Bawaan" : ""),
-                header: "Bawaan",
+                accessorFn: (row) => (row.is_default ? common.default : ""),
+                header: common.default,
                 size: 110,
                 enableSorting: false,
                 Cell: ({ row }) =>
-                    row.original.is_default ? <Chip label="Bawaan" color="primary" size="small" /> : null,
+                    row.original.is_default ? <Chip label={common.default} color="primary" size="small" /> : null,
             },
-            { accessorKey: "priority", header: "Prioritas", size: 110 },
+            { accessorKey: "priority", header: common.priority, size: 110 },
             {
                 id: "allow_manual_override",
-                accessorFn: (row) => (row.allow_manual_override ? "Ya" : "Tidak"),
-                header: "Harga manual",
+                accessorFn: (row) => (row.allow_manual_override ? text.columns.yes : text.columns.no),
+                header: text.columns.manual,
                 size: 130,
                 enableSorting: false,
             },
-            { accessorKey: "currency", header: "Mata uang", size: 110, enableSorting: false },
+            { accessorKey: "currency", header: common.currency, size: 110, enableSorting: false },
             {
                 id: "validity",
                 accessorFn: (row) =>
                     row.valid_from || row.valid_until
-                        ? formatValidityRange({ valid_from: row.valid_from ?? "", valid_until: row.valid_until })
-                        : "Selalu berlaku",
-                header: "Masa berlaku",
+                        ? formatValidityRange(
+                              { valid_from: row.valid_from ?? "", valid_until: row.valid_until },
+                              windowText,
+                              locale
+                          )
+                        : common.alwaysValid,
+                header: common.validity,
                 size: 200,
                 enableSorting: false,
             },
             {
                 id: "price_count",
                 accessorFn: (row) => row.price_count ?? 0,
-                header: "Harga",
+                header: text.columns.prices,
                 size: 100,
                 enableSorting: false,
             },
             {
                 id: "assignment_count",
                 accessorFn: (row) => row.assignment_count ?? 0,
-                header: "Pelanggan",
+                header: text.columns.customers,
                 size: 110,
                 enableSorting: false,
             },
         ],
-        []
+        [text, common, windowText, locale]
     );
 
     const saving = createMutation.isPending || updateMutation.isPending;
@@ -336,7 +351,7 @@ export default function PriceListsTab() {
     // it (the mirror of "archive the default first"), because an archived
     // default is dropped from the resolution chain - every unassigned line
     // would fall to the catalogue price and no line could be overridden.
-    // The row action "Jadikan bawaan" is already hidden for non-active rows;
+    // The row action "Make default" is already hidden for non-active rows;
     // this editor is the other way in.
     const defaultLocked = !!editing && editing.status !== "active";
 
@@ -344,32 +359,32 @@ export default function PriceListsTab() {
         <div className="flex flex-col gap-4 rounded-lg border bg-muted/40 p-4">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <div>
-                    <label className="mb-1 block text-xs font-medium">Kode</label>
+                    <label className="mb-1 block text-xs font-medium">{common.code}</label>
                     <AppInput
                         isBgWhite
                         value={draft.code}
                         disabled={!!editing}
                         onChange={(e) => setDraft({ ...draft, code: e.target.value })}
-                        placeholder="mis. RESELLER"
+                        placeholder={text.codePlaceholder}
                         inputProps={{ maxLength: PRICE_LIST_CODE_MAX_LENGTH }}
                         error={!!fieldErrors.code}
-                        helperText={fieldErrors.code ?? (editing ? "Kode tidak bisa diubah" : undefined)}
+                        helperText={errorText("code") ?? (editing ? common.codeLocked : undefined)}
                     />
                 </div>
                 <div>
-                    <label className="mb-1 block text-xs font-medium">Nama</label>
+                    <label className="mb-1 block text-xs font-medium">{common.name}</label>
                     <AppInput
                         isBgWhite
                         value={draft.name}
                         onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-                        placeholder="mis. Reseller"
+                        placeholder={text.namePlaceholder}
                         inputProps={{ maxLength: PRICE_LIST_NAME_MAX_LENGTH }}
                         error={!!fieldErrors.name}
-                        helperText={fieldErrors.name ?? "Nama ini yang dibaca sales di baris quotation"}
+                        helperText={errorText("name") ?? text.nameHint}
                     />
                 </div>
                 <div>
-                    <label className="mb-1 block text-xs font-medium">Prioritas</label>
+                    <label className="mb-1 block text-xs font-medium">{common.priority}</label>
                     <AppInput
                         isBgWhite
                         type="number"
@@ -377,49 +392,49 @@ export default function PriceListsTab() {
                         onChange={(e) => setDraft({ ...draft, priority: e.target.value })}
                         inputProps={{ step: 1 }}
                         error={!!fieldErrors.priority}
-                        helperText={fieldErrors.priority ?? "Angka lebih besar menang"}
+                        helperText={errorText("priority") ?? common.priorityHint}
                     />
                 </div>
                 <div>
-                    <label className="mb-1 block text-xs font-medium">Pembulatan</label>
+                    <label className="mb-1 block text-xs font-medium">{text.rounding}</label>
                     <AppSelect
                         isBgWhite
                         fullWidth
                         value={draft.rounding}
-                        options={ROUNDING_OPTIONS}
+                        options={PRICE_LIST_ROUNDINGS.map((value) => ({ value, label: text.roundings[value] }))}
                         onChange={(e) => setDraft({ ...draft, rounding: e.target.value as PriceListRounding })}
                         error={!!fieldErrors.rounding}
-                        helperText={fieldErrors.rounding}
+                        helperText={errorText("rounding")}
                     />
                 </div>
                 <div>
-                    <label className="mb-1 block text-xs font-medium">Markup cost-plus (%)</label>
+                    <label className="mb-1 block text-xs font-medium">{text.markup}</label>
                     <AppInput
                         isBgWhite
                         type="number"
                         value={draft.markupPercent}
                         onChange={(e) => setDraft({ ...draft, markupPercent: e.target.value })}
-                        placeholder="kosong = mati"
+                        placeholder={text.markupPlaceholder}
                         inputProps={{ min: 0, step: 0.01 }}
                         error={!!fieldErrors.markup_percent}
-                        helperText={fieldErrors.markup_percent ?? "Dipakai hanya bila produk punya HPP"}
+                        helperText={errorText("markup_percent") ?? text.markupHint}
                     />
                 </div>
                 <div>
-                    <label className="mb-1 block text-xs font-medium">Berlaku dari</label>
+                    <label className="mb-1 block text-xs font-medium">{common.validFrom}</label>
                     <input
                         type="date"
-                        aria-label="Berlaku dari"
+                        aria-label={common.validFrom}
                         value={draft.validFrom}
                         onChange={(e) => setDraft({ ...draft, validFrom: e.target.value })}
                         className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:border-[#5479EE] focus:outline-none"
                     />
                 </div>
                 <div>
-                    <label className="mb-1 block text-xs font-medium">Berlaku sampai</label>
+                    <label className="mb-1 block text-xs font-medium">{common.validUntil}</label>
                     <input
                         type="date"
-                        aria-label="Berlaku sampai"
+                        aria-label={common.validUntil}
                         value={draft.validUntil}
                         onChange={(e) => setDraft({ ...draft, validUntil: e.target.value })}
                         className={`w-full rounded-lg border bg-white px-3 py-2 text-sm focus:border-[#5479EE] focus:outline-none ${
@@ -427,7 +442,7 @@ export default function PriceListsTab() {
                         }`}
                     />
                     {fieldErrors.valid_until && (
-                        <p className="mt-1 text-xs text-red-600">{fieldErrors.valid_until}</p>
+                        <p className="mt-1 text-xs text-red-600">{errorText("valid_until")}</p>
                     )}
                 </div>
                 <div className="flex flex-col justify-center gap-2">
@@ -437,29 +452,26 @@ export default function PriceListsTab() {
                             disabled={defaultLocked}
                             onCheckedChange={(checked) => setDraft({ ...draft, isDefault: checked })}
                         />
-                        Jadikan daftar harga bawaan
+                        {text.defaultSwitch}
                     </label>
                     {defaultLocked && (
-                        <p className="text-[11px] text-gray-500">
-                            Daftar harga yang diarsipkan tidak bisa dijadikan bawaan. Aktifkan
-                            kembali dulu.
-                        </p>
+                        <p className="text-[11px] text-gray-500">{text.defaultLocked}</p>
                     )}
                     <label className="flex items-center gap-2 text-xs font-medium">
                         <Switch
                             checked={draft.allowManualOverride}
                             onCheckedChange={(checked) => setDraft({ ...draft, allowManualOverride: checked })}
                         />
-                        Izinkan harga manual di quotation
+                        {text.manualSwitch}
                     </label>
                 </div>
             </div>
             <div className="flex gap-2">
                 <AppButton onClick={handleSave} disabled={saving}>
                     <Save className="mr-1.5 h-4 w-4" />
-                    Simpan
+                    {common.save}
                 </AppButton>
-                <AppButton variantStyle="outline" onClick={resetForm} aria-label="Batal">
+                <AppButton variantStyle="outline" onClick={resetForm} aria-label={common.cancel}>
                     <X className="h-4 w-4" />
                 </AppButton>
             </div>
@@ -470,14 +482,12 @@ export default function PriceListsTab() {
         <div className="flex flex-col gap-4">
             {confirmationPopup}
             <div className="rounded-lg border-l-4 border-l-sky-500 bg-sky-50 p-4 text-sm dark:bg-sky-950/30">
-                <p className="font-medium">
-                    Urutan pemakaian: daftar harga milik kontak, lalu milik perusahaannya, lalu daftar harga bawaan.
-                </p>
+                <p className="font-medium">{text.infoTitle}</p>
                 <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-muted-foreground">
-                    <li>Prioritas lebih besar menang. Penetapan ke pelanggan mengalahkan prioritas daftar harga.</li>
-                    <li>Kalau tidak ada yang cocok, harga katalog produk yang dipakai - dan baris quotation menulis &quot;Harga dasar&quot;.</li>
-                    <li>Harga manual di quotation hanya bisa dipakai bila daftar harga yang menang mengizinkannya.</li>
-                    <li>Mengarsipkan tidak menghapus apa pun: baris harga tetap tersimpan sebagai riwayat.</li>
+                    <li>{text.infoPriority}</li>
+                    <li>{text.infoNone}</li>
+                    <li>{text.infoManual}</li>
+                    <li>{text.infoArchive}</li>
                 </ul>
             </div>
 
@@ -491,7 +501,7 @@ export default function PriceListsTab() {
                         }}
                     >
                         <Plus className="mr-1.5 h-4 w-4" />
-                        Tambah daftar harga
+                        {text.add}
                     </AppButton>
                 )}
             </div>
@@ -501,15 +511,15 @@ export default function PriceListsTab() {
             <SuperTable<PriceList>
                 tableId="price-lists-table"
                 urlKey=""
-                entityLabel="daftar harga"
-                searchPlaceholder="Cari nama atau kode daftar harga"
+                entityLabel={text.entity}
+                searchPlaceholder={text.searchPlaceholder}
                 columns={columns}
                 data={rows}
                 getRowId={(row) => row.id}
                 isLoading={isLoading}
                 isFetching={isFetching}
                 isError={isError}
-                errorMessage="Failed to load price lists. Please try again."
+                errorMessage={text.loadFailed}
                 onRetry={() => refetch()}
                 rowCount={typeof data?.total === "number" ? data.total : undefined}
                 manualPagination
@@ -524,49 +534,56 @@ export default function PriceListsTab() {
                     href: (row) => `/settings/sales/price-lists/${row.id}`,
                 }}
                 filters={[
-                    { id: "status", label: "Status", type: "select", options: PRICE_LIST_STATUS_OPTIONS },
-                    { id: "is_default", label: "Bawaan", type: "boolean" },
+                    {
+                        id: "status",
+                        label: common.status,
+                        type: "select",
+                        options: [
+                            { value: "active", label: common.active },
+                            { value: "archived", label: common.archived },
+                        ],
+                    },
+                    { id: "is_default", label: common.default, type: "boolean" },
                 ]}
                 rowActions={[
                     {
                         id: "edit",
-                        label: "Ubah",
+                        label: common.edit,
                         icon: <Pencil size={16} />,
                         onClick: (row) => beginEdit(row),
                     },
                     {
                         id: "make-default",
-                        label: "Jadikan bawaan",
+                        label: common.makeDefault,
                         icon: <Star size={16} />,
                         hidden: (row) => row.is_default || row.status !== "active",
                         onClick: (row) => handleMakeDefault(row),
                     },
                     {
                         id: "restore",
-                        label: "Aktifkan kembali",
+                        label: common.activateAgain,
                         icon: <RotateCcw size={16} />,
                         hidden: (row) => row.status === "active",
                         onClick: (row) => handleRestore(row),
                     },
                     {
                         id: "archive",
-                        label: "Arsipkan",
+                        label: common.archive,
                         icon: <Archive size={16} />,
                         destructive: true,
                         hidden: (row) => row.status !== "active",
                         // Disabled WITH the reason: an archived default would
                         // remove both the fall-through anchor and the manual
                         // override permission in one click.
-                        disabled: (row) =>
-                            row.is_default ? "Daftar harga bawaan tidak bisa diarsipkan" : false,
+                        disabled: (row) => (row.is_default ? text.archiveBlocked : false),
                         onClick: (row) => handleArchive(row),
                     },
                 ]}
                 renderEmptyState={({ hasActiveFilters, hasSearch }) => (
                     <EmptyState
                         icon={ListOrdered}
-                        title={hasActiveFilters || hasSearch ? "No price lists match" : "No price lists yet"}
-                        description="A price list holds per-product prices, quantity tiers and validity windows, and is assigned to the customers it applies to."
+                        title={hasActiveFilters || hasSearch ? text.noMatch : text.empty}
+                        description={text.emptyDescription}
                     />
                 )}
                 features={{

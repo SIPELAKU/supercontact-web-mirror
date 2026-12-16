@@ -17,30 +17,9 @@ import { AppAutocomplete } from "@/components/ui/app-autocomplete";
 import { AppSelect } from "@/components/ui/app-select";
 import { useDebounce } from "@/lib/hooks/useDebounce";
 import { useAssignmentTargetSearch } from "@/lib/hooks/usePriceLists";
-import { TARGET_TYPE_OPTIONS } from "@/lib/constants/price-list";
+import { useT } from "@/lib/hooks/useT";
+import { ASSIGNMENT_TARGET_TYPES } from "@/lib/constants/price-list";
 import type { AssignmentTargetSearchItem, AssignmentTargetType } from "@/lib/types/PriceList";
-
-// Per-kind copy. These were two binary ternaries until Phase 3, which would
-// have labelled a region picker "Perusahaan" (spec 0.16). Both maps are
-// exhaustive over `AssignmentTargetType`, so a seventh kind is a compile error
-// until its copy lands.
-const TARGET_FIELD_LABELS: Record<AssignmentTargetType, string> = {
-    contact: "Kontak",
-    crm_company: "Perusahaan",
-    customer_type: "Tipe pelanggan",
-    segment: "Segmen",
-    sales_channel: "Kanal penjualan",
-    region: "Wilayah",
-};
-
-const TARGET_SEARCH_PLACEHOLDERS: Record<AssignmentTargetType, string> = {
-    contact: "Cari nama, email atau telepon",
-    crm_company: "Cari nama perusahaan",
-    customer_type: "Cari nama atau kode tipe pelanggan",
-    segment: "Cari nama atau kode segmen",
-    sales_channel: "Cari nama atau kode kanal",
-    region: "Cari nama atau kode wilayah",
-};
 
 export default function CustomerTargetPicker({
     targetType,
@@ -59,6 +38,10 @@ export default function CustomerTargetPicker({
     error?: boolean;
     helperText?: React.ReactNode;
 }) {
+    const { t } = useT();
+    // The field label and placeholder are read per kind (spec 0.16); a seventh
+    // kind is a compile error until its copy lands in the dictionary.
+    const text = t.catalogSettings.priceLists.assignments;
     const [search, setSearch] = useState("");
     const debouncedSearch = useDebounce(search, 350);
 
@@ -82,12 +65,12 @@ export default function CustomerTargetPicker({
     return (
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
-                <label className="mb-1 block text-xs font-medium">Jenis target</label>
+                <label className="mb-1 block text-xs font-medium">{text.targetType}</label>
                 <AppSelect
                     isBgWhite
                     fullWidth
                     value={targetType}
-                    options={TARGET_TYPE_OPTIONS}
+                    options={ASSIGNMENT_TARGET_TYPES.map((value) => ({ value, label: text.targetTypes[value] }))}
                     disabled={disabled}
                     onChange={(e) => {
                         onChange(null);
@@ -96,12 +79,10 @@ export default function CustomerTargetPicker({
                 />
             </div>
             <div className="sm:col-span-2">
-                <label className="mb-1 block text-xs font-medium">
-                    {TARGET_FIELD_LABELS[targetType]}
-                </label>
+                <label className="mb-1 block text-xs font-medium">{text.targetTypes[targetType]}</label>
                 <AppAutocomplete<AssignmentTargetSearchItem, false, false, false>
                     isBgWhite
-                    placeholder={TARGET_SEARCH_PLACEHOLDERS[targetType]}
+                    placeholder={text.targetSearch[targetType]}
                     disabled={disabled}
                     error={error}
                     helperText={helperText}
@@ -126,7 +107,7 @@ export default function CustomerTargetPicker({
                         if (reason === "clear") setSearch("");
                     }}
                     onChange={(_event, next) => onChange(next ?? null)}
-                    noOptionsText={debouncedSearch ? "Tidak ditemukan" : "Ketik untuk mencari"}
+                    noOptionsText={debouncedSearch ? text.targetNoMatch : text.targetTypeToSearch}
                 />
             </div>
         </div>

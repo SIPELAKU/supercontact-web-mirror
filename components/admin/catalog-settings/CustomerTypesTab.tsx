@@ -181,7 +181,7 @@ export default function CustomerTypesTab() {
             });
             bump();
         } catch (error: any) {
-            notify.error(text.defaultFailed, { description: error?.message });
+            notify.error(common.defaultFailed, { description: error?.message });
         }
     };
 
@@ -242,12 +242,12 @@ export default function CustomerTypesTab() {
             },
             {
                 id: "is_default",
-                accessorFn: (row) => (row.is_default ? text.default : ""),
-                header: text.default,
+                accessorFn: (row) => (row.is_default ? common.default : ""),
+                header: common.default,
                 size: 110,
                 enableSorting: false,
                 Cell: ({ row }) =>
-                    row.original.is_default ? <Chip label={text.default} color="primary" size="small" /> : null,
+                    row.original.is_default ? <Chip label={common.default} color="primary" size="small" /> : null,
             },
             { accessorKey: "sort_order", header: common.order, size: 100 },
             {
@@ -265,7 +265,7 @@ export default function CustomerTypesTab() {
                 ),
             },
         ],
-        [text, common]
+        [common]
     );
 
     const saving = createMutation.isPending || updateMutation.isPending;
@@ -401,7 +401,7 @@ export default function CustomerTypesTab() {
                     },
                     {
                         id: "make-default",
-                        label: text.makeDefault,
+                        label: common.makeDefault,
                         icon: <Star size={16} />,
                         hidden: (row) => row.is_default || row.status !== "active",
                         onClick: (row) => handleMakeDefault(row),

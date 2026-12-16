@@ -37,6 +37,8 @@ import {
 import { FilterCriteria, DEFAULT_FILTER_CRITERIA } from "@/lib/types/IndustryLeader";
 import { useCompanyLists, useCompanyListMembers, useRemoveCompanyListMember } from "@/lib/hooks/useCompanyLists";
 import { CompanyListMemberItem } from "@/lib/types/company-list";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 type WorkspaceTab = "discover" | "saved" | "lists";
 
@@ -115,6 +117,8 @@ export default function CompaniesWorkspaceClient() {
     const searchParams = useSearchParams();
     const { getToken } = useAuth();
     const { confirm, confirmationPopup } = useConfirmationPopup();
+    const { t, nav } = useT();
+    const text = t.companies;
 
     // ===== Tab + shared filter state =====
     // Both live in this one orchestrator, not per-tab - that's what lets
@@ -145,6 +149,7 @@ export default function CompaniesWorkspaceClient() {
     const [discoverCompanies, setDiscoverCompanies] = useState<CompanyIntelligenceItem[]>([]);
     const [discoverTotal, setDiscoverTotal] = useState(0);
     const [isDiscoverLoading, setIsDiscoverLoading] = useState(false);
+    // The API's message ("" when it gave none); the table adds the fallback.
     const [discoverError, setDiscoverError] = useState<string | null>(null);
     const [discoverTableState, setDiscoverTableState] = useState({
         pagination: { pageIndex: 0, pageSize: 20 },
@@ -168,7 +173,7 @@ export default function CompaniesWorkspaceClient() {
             setDiscoverTotal(response.total);
         } catch (err: any) {
             console.error("Failed to search companies:", err);
-            setDiscoverError(err.message || "Failed to load companies. Please try again.");
+            setDiscoverError(err.message || "");
         } finally {
             setIsDiscoverLoading(false);
         }
@@ -183,9 +188,9 @@ export default function CompaniesWorkspaceClient() {
         try {
             const token = await getToken();
             await saveCompanyToCrm(token, id);
-            notify.success("Company saved to CRM successfully!");
+            notify.success(text.discover.saved);
         } catch (err: any) {
-            notify.error(err.message || "Failed to save company to CRM");
+            notify.error(err.message || text.discover.saveFailed);
         } finally {
             setSavingId(null);
         }
@@ -197,10 +202,10 @@ export default function CompaniesWorkspaceClient() {
         try {
             const token = await getToken();
             await bulkSaveCompaniesToCrm(token, ids);
-            notify.success(`${ids.length} companies saved to CRM successfully!`);
+            notify.success(formatText(text.discover.savedSelected, { count: ids.length }));
             clearSelection();
         } catch (err: any) {
-            notify.error(err.message || "Failed to save companies to CRM");
+            notify.error(err.message || text.discover.saveSelectedFailed);
         } finally {
             setIsBulkSaving(false);
         }
@@ -234,7 +239,7 @@ export default function CompaniesWorkspaceClient() {
             setSavedTotal(data.meta.total);
             setSavedSummary(data.summary);
         } catch (err: any) {
-            setSavedError(err.message || "Failed to fetch companies");
+            setSavedError(err.message || "");
         } finally {
             setIsSavedLoading(false);
         }
@@ -248,18 +253,20 @@ export default function CompaniesWorkspaceClient() {
         const company = savedCompanies.find((c) => c.id === id);
         confirm({
             variant: "danger",
-            title: "Delete Company",
-            description: `Are you sure you want to delete ${company?.name || "this company"} from your saved companies?`,
-            confirmText: "Delete",
-            cancelText: "Cancel",
+            title: text.saved.deleteTitle,
+            description: formatText(text.saved.deleteDescription, {
+                company: company?.name || text.saved.thisCompany,
+            }),
+            confirmText: text.saved.delete,
+            cancelText: text.cancel,
             onConfirm: async () => {
                 try {
                     const token = await getToken();
                     await deleteTargetCompany(token, id);
-                    notify.success("Company deleted successfully");
+                    notify.success(text.saved.deleted);
                     fetchSaved();
                 } catch (err: any) {
-                    notify.error(err.message || "Failed to delete company");
+                    notify.error(err.message || text.saved.deleteFailed);
                 }
             },
         });
@@ -269,19 +276,19 @@ export default function CompaniesWorkspaceClient() {
         if (ids.length === 0) return;
         confirm({
             variant: "danger",
-            title: "Delete Companies",
-            description: `Are you sure you want to delete ${ids.length} companies from your saved companies?`,
-            confirmText: `Delete (${ids.length})`,
-            cancelText: "Cancel",
+            title: text.saved.deleteManyTitle,
+            description: formatText(text.saved.deleteManyDescription, { count: ids.length }),
+            confirmText: formatText(text.saved.deleteSelected, { count: ids.length }),
+            cancelText: text.cancel,
             onConfirm: async () => {
                 try {
                     const token = await getToken();
                     await Promise.all(ids.map((id) => deleteTargetCompany(token, id)));
-                    notify.success(`${ids.length} companies deleted successfully`);
+                    notify.success(formatText(text.saved.deletedMany, { count: ids.length }));
                     clearSelection();
                     fetchSaved();
                 } catch (err: any) {
-                    notify.error("Failed to delete some companies");
+                    notify.error(text.saved.deleteManyFailed);
                     fetchSaved();
                 }
             },
@@ -320,13 +327,13 @@ export default function CompaniesWorkspaceClient() {
     };
 
     const printableRef = useRef<HTMLDivElement>(null);
-    const handlePrint = useReactToPrint({ contentRef: printableRef, documentTitle: "Saved Companies" });
+    const handlePrint = useReactToPrint({ contentRef: printableRef, documentTitle: text.saved.printTitle });
     const printableColumns = [
-        { header: "Company Name", accessorKey: "name" },
-        { header: "Industry", accessorKey: "industry" },
-        { header: "Location", accessorKey: "location" },
-        { header: "Employees", accessorKey: "employee_count" },
-        { header: "Financial Status", accessorKey: "financial_status" },
+        { header: text.table.name, accessorKey: "name" },
+        { header: text.table.industry, accessorKey: "industry" },
+        { header: text.table.location, accessorKey: "location" },
+        { header: text.table.employees, accessorKey: "employee_count" },
+        { header: text.saved.financialStatus, accessorKey: "financial_status" },
     ];
 
     // ===== Lists tab =====
@@ -357,18 +364,18 @@ export default function CompaniesWorkspaceClient() {
         if (!selectedListId) return;
         confirm({
             variant: "danger",
-            title: "Remove from List",
-            description: `Remove "${name}" from this list?`,
-            confirmText: "Remove",
-            cancelText: "Cancel",
+            title: text.lists.removeTitle,
+            description: formatText(text.lists.removeDescription, { name }),
+            confirmText: text.lists.remove,
+            cancelText: text.cancel,
             onConfirm: async () => {
                 try {
                     await removeMemberMutation.mutateAsync({ id: selectedListId, crmCompanyId });
-                    notify.success("Removed", { description: `"${name}" removed from the list.` });
+                    notify.success(text.lists.removed, { description: formatText(text.lists.removedDescription, { name }) });
                     refetchMembers();
                     refetchLists();
                 } catch (err: any) {
-                    notify.error("Error", { description: handleError(err, "Remove Member") });
+                    notify.error(text.error, { description: handleError(err, "Remove Member") });
                 }
             },
         });
@@ -401,8 +408,8 @@ export default function CompaniesWorkspaceClient() {
     return (
         <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 space-y-6">
             <PageHeader
-                title="Companies"
-                breadcrumbs={[{ label: "Data Intelligence" }, { label: "Companies" }]}
+                title={nav("Companies")}
+                breadcrumbs={[{ label: nav("Data Intelligence") }, { label: nav("Companies") }]}
                 actions={
                     activeTab === "lists" ? (
                         <AppButton
@@ -410,7 +417,7 @@ export default function CompaniesWorkspaceClient() {
                             onClick={() => openCreateList("static")}
                             startIcon={<Plus size={16} />}
                         >
-                            Create List
+                            {text.lists.create}
                         </AppButton>
                     ) : undefined
                 }
@@ -431,7 +438,7 @@ export default function CompaniesWorkspaceClient() {
                 {(["discover", "saved", "lists"] as WorkspaceTab[]).map((tab) => (
                     <Tab
                         key={tab}
-                        label={tab === "discover" ? "Discover" : tab === "saved" ? "Saved" : "Lists"}
+                        label={text.tabs[tab]}
                         value={tab}
                         disableRipple
                         sx={{
@@ -468,29 +475,29 @@ export default function CompaniesWorkspaceClient() {
                                     onClick={() => setShowImportCompanies(true)}
                                     startIcon={<Upload size={16} />}
                                 >
-                                    Import CSV
+                                    {text.discover.import}
                                 </AppButton>
                                 <AppButton
                                     variantStyle="outline"
                                     onClick={() => openCreateList("dynamic")}
                                     startIcon={<ListPlus size={16} />}
                                 >
-                                    Save as List
+                                    {text.discover.saveAsList}
                                 </AppButton>
                             </div>
                         </div>
                         <p className="text-sm text-gray-500">
-                            {isDiscoverLoading ? "Searching..." : `${discoverTotal} companies found`}
+                            {isDiscoverLoading ? text.discover.searching : formatText(text.discover.found, { count: discoverTotal })}
                         </p>
                         <CompanyTable
                             tableId="companies-discover"
                             companies={discoverCompanies}
                             isLoading={isDiscoverLoading}
-                            isError={!!discoverError}
-                            errorMessage={discoverError ?? undefined}
+                            isError={discoverError !== null}
+                            errorMessage={discoverError || undefined}
                             onRetry={fetchDiscover}
-                            emptyStateTitle="No companies found"
-                            emptyStateDescription="Try adjusting your filters or search query."
+                            emptyStateTitle={text.table.emptyTitle}
+                            emptyStateDescription={text.table.emptyDescription}
                             rowCount={discoverTotal}
                             enableColumnFilters={false}
                             onStateChange={(s) =>
@@ -500,7 +507,7 @@ export default function CompaniesWorkspaceClient() {
                             rowActions={[
                                 {
                                     id: "save-to-crm",
-                                    label: "Save to CRM",
+                                    label: text.discover.save,
                                     icon: <SaveIcon size={16} />,
                                     isLoading: (row) => savingId === row.id,
                                     onClick: (row) => handleSaveToCrm(row.id),
@@ -515,7 +522,9 @@ export default function CompaniesWorkspaceClient() {
                                         handleBulkSaveToCrm(selectedRows.map((r) => r.id), clearSelection)
                                     }
                                 >
-                                    {isBulkSaving ? "Saving..." : `Save Selected (${selectedRows.length})`}
+                                    {isBulkSaving
+                                        ? text.discover.saving
+                                        : formatText(text.discover.saveSelected, { count: selectedRows.length })}
                                 </AppButton>
                             )}
                         />
@@ -537,11 +546,11 @@ export default function CompaniesWorkspaceClient() {
                             tableId="companies-saved"
                             companies={savedCompanies}
                             isLoading={isSavedLoading}
-                            isError={!!savedError}
-                            errorMessage={savedError ?? undefined}
+                            isError={savedError !== null}
+                            errorMessage={savedError || text.saved.loadFailed}
                             onRetry={fetchSaved}
-                            emptyStateTitle="No saved companies"
-                            emptyStateDescription="Companies you save from Discover will show up here."
+                            emptyStateTitle={text.saved.emptyTitle}
+                            emptyStateDescription={text.saved.emptyDescription}
                             rowCount={savedTotal}
                             enableColumnFilters={false}
                             onStateChange={(s) =>
@@ -565,13 +574,13 @@ export default function CompaniesWorkspaceClient() {
                                     onClick={handlePrint}
                                     startIcon={<Printer size={16} />}
                                 >
-                                    <span className="hidden sm:inline">Print PDF</span>
+                                    <span className="hidden sm:inline">{text.saved.print}</span>
                                 </AppButton>
                             )}
                             rowActions={[
                                 {
                                     id: "delete",
-                                    label: "Delete",
+                                    label: text.saved.delete,
                                     icon: <Trash2 size={16} />,
                                     destructive: true,
                                     onClick: (row) => handleDeleteSaved(row.id),
@@ -586,7 +595,7 @@ export default function CompaniesWorkspaceClient() {
                                             openAddSelectedToList(selectedRows.map((r) => r.id), clearSelection)
                                         }
                                     >
-                                        Add to List
+                                        {text.saved.addToList}
                                     </AppButton>
                                     <AppButton
                                         variantStyle="danger"
@@ -594,7 +603,7 @@ export default function CompaniesWorkspaceClient() {
                                             handleBulkDeleteSaved(selectedRows.map((r) => r.id), clearSelection)
                                         }
                                     >
-                                        {`Delete (${selectedRows.length})`}
+                                        {formatText(text.saved.deleteSelected, { count: selectedRows.length })}
                                     </AppButton>
                                 </>
                             )}
@@ -607,7 +616,7 @@ export default function CompaniesWorkspaceClient() {
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-4">
                     <div className="lg:col-span-1">
                         <div className="rounded-2xl border border-gray-200 bg-white p-4">
-                            <h3 className="mb-3 text-xs font-bold uppercase tracking-wide text-gray-400">My Lists</h3>
+                            <h3 className="mb-3 text-xs font-bold uppercase tracking-wide text-gray-400">{text.lists.mine}</h3>
                             {isListsLoading ? (
                                 <div className="flex justify-center py-6">
                                     <CircularProgress size={20} />
@@ -615,9 +624,9 @@ export default function CompaniesWorkspaceClient() {
                             ) : lists.length === 0 ? (
                                 <EmptyState
                                     icon={ListPlus}
-                                    title="No lists yet"
-                                    description="Create one to get started."
-                                    action={{ label: "Create List", onClick: () => openCreateList("static"), icon: <Plus size={16} /> }}
+                                    title={text.lists.emptyTitle}
+                                    description={text.lists.emptyDescription}
+                                    action={{ label: text.lists.create, onClick: () => openCreateList("static"), icon: <Plus size={16} /> }}
                                 />
                             ) : (
                                 <div className="space-y-1">
@@ -662,7 +671,7 @@ export default function CompaniesWorkspaceClient() {
                                         onClick={() => setShowAddToSelectedList(true)}
                                         startIcon={<Plus size={16} />}
                                     >
-                                        Add Companies
+                                        {text.lists.addCompanies}
                                     </AppButton>
                                 )}
                             </div>
@@ -670,8 +679,7 @@ export default function CompaniesWorkspaceClient() {
 
                         {selectedList?.list_type === "dynamic" && (
                             <p className="rounded-lg bg-[#5479EE10] px-4 py-3 text-sm text-[#5479EE]">
-                                This list auto-refreshes from a saved filter - matching companies are added
-                                automatically each time you view it.
+                                {text.lists.dynamicNote}
                             </p>
                         )}
 
@@ -685,22 +693,22 @@ export default function CompaniesWorkspaceClient() {
                             rowCount={listMembers.length}
                             enableColumnFilters={false}
                             rowSelection="none"
-                            emptyStateTitle="No companies yet"
+                            emptyStateTitle={text.lists.noCompanies}
                             emptyStateDescription={
                                 selectedList?.list_type === "dynamic"
-                                    ? "No companies match this list's filter yet."
-                                    : "No companies in this list yet."
+                                    ? text.lists.noMatches
+                                    : text.lists.noMembers
                             }
                             emptyStateAction={
                                 selectedList?.list_type === "static"
-                                    ? { label: "Add Companies", onClick: () => setShowAddToSelectedList(true), icon: <Plus size={16} /> }
+                                    ? { label: text.lists.addCompanies, onClick: () => setShowAddToSelectedList(true), icon: <Plus size={16} /> }
                                     : undefined
                             }
                             onRowClick={(row) => handleRowClick(row, "saved")}
                             rowActions={[
                                 {
                                     id: "remove",
-                                    label: "Remove",
+                                    label: text.lists.remove,
                                     icon: <Trash2 size={16} />,
                                     destructive: true,
                                     onClick: (row) => handleRemoveMember(row.id, row.name),
@@ -713,7 +721,7 @@ export default function CompaniesWorkspaceClient() {
 
             {/* Hidden printable table for Saved tab's Print PDF */}
             <div style={{ display: "none" }}>
-                <PrintableTable ref={printableRef} title="Saved Companies" columns={printableColumns} data={savedCompanies} />
+                <PrintableTable ref={printableRef} title={text.saved.printTitle} columns={printableColumns} data={savedCompanies} />
             </div>
 
             <ImportCompaniesModal

@@ -9,17 +9,14 @@ import { useCreateDsrRequest } from "@/lib/hooks/useCompliance";
 import { notify } from "@/lib/notifications";
 import { handleError } from "@/lib/utils/errorHandler";
 import { DsrRequestType } from "@/lib/types/compliance";
+import { useT } from "@/lib/hooks/useT";
 
 interface CreateDsrRequestModalProps {
     open: boolean;
     onClose: () => void;
 }
 
-const REQUEST_TYPE_OPTIONS: { value: DsrRequestType; label: string }[] = [
-    { value: "access", label: "Access - what data do you hold on me?" },
-    { value: "deletion", label: "Deletion - remove my data" },
-    { value: "correction", label: "Correction - fix incorrect data" },
-];
+const REQUEST_TYPES: DsrRequestType[] = ["access", "deletion", "correction"];
 
 export default function CreateDsrRequestModal({ open, onClose }: CreateDsrRequestModalProps) {
     const [requestType, setRequestType] = useState<DsrRequestType>("access");
@@ -28,6 +25,8 @@ export default function CreateDsrRequestModal({ open, onClose }: CreateDsrReques
     const [details, setDetails] = useState("");
     const [isLoading, setIsLoading] = useState(false);
     const createRequest = useCreateDsrRequest();
+    const { t } = useT();
+    const text = t.compliance.dsr.form;
 
     useEffect(() => {
         if (open) {
@@ -40,9 +39,7 @@ export default function CreateDsrRequestModal({ open, onClose }: CreateDsrReques
 
     const handleSubmit = async () => {
         if (!subjectName.trim() || !subjectContact.trim()) {
-            notify.warning("Validation Error", {
-                description: "Please enter the subject's name and email or phone.",
-            });
+            notify.warning(t.compliance.validation, { description: text.required });
             return;
         }
         setIsLoading(true);
@@ -53,10 +50,10 @@ export default function CreateDsrRequestModal({ open, onClose }: CreateDsrReques
                 subject_email_or_phone: subjectContact.trim(),
                 details: details.trim() || undefined,
             });
-            notify.success("Request Logged", { description: "Data subject request has been logged." });
+            notify.success(text.saved, { description: text.savedDescription });
             onClose();
         } catch (error: any) {
-            notify.error("Error", { description: handleError(error, "Log DSR Request") });
+            notify.error(t.compliance.error, { description: handleError(error, "Log DSR Request") });
         } finally {
             setIsLoading(false);
         }
@@ -74,45 +71,45 @@ export default function CreateDsrRequestModal({ open, onClose }: CreateDsrReques
                 onClick={(e) => e.stopPropagation()}
             >
                 <div className="p-6 border-b border-gray-100">
-                    <h2 className="text-xl font-bold text-gray-900">Log a Data Subject Request</h2>
+                    <h2 className="text-xl font-bold text-gray-900">{text.title}</h2>
                 </div>
 
                 <div className="p-6 space-y-4">
                     <AppSelect
-                        label="Request Type"
+                        label={text.type}
                         value={requestType}
                         onChange={(e) => setRequestType(e.target.value as DsrRequestType)}
-                        options={REQUEST_TYPE_OPTIONS}
+                        options={REQUEST_TYPES.map((value) => ({ value, label: text.types[value] }))}
                     />
 
                     <div className="space-y-2">
                         <label className="text-sm font-medium text-gray-700">
-                            Subject Name <span className="text-red-500">*</span>
+                            {text.name} <span className="text-red-500">*</span>
                         </label>
                         <AppInput
                             isBgWhite
                             fullWidth
                             value={subjectName}
                             onChange={(e) => setSubjectName(e.target.value)}
-                            placeholder="Full name of the person making the request"
+                            placeholder={text.namePlaceholder}
                         />
                     </div>
 
                     <div className="space-y-2">
                         <label className="text-sm font-medium text-gray-700">
-                            Email or Phone <span className="text-red-500">*</span>
+                            {text.contact} <span className="text-red-500">*</span>
                         </label>
                         <AppInput
                             isBgWhite
                             fullWidth
                             value={subjectContact}
                             onChange={(e) => setSubjectContact(e.target.value)}
-                            placeholder="name@example.com or 0812xxxxxxx"
+                            placeholder={text.contactPlaceholder}
                         />
                     </div>
 
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">Details (optional)</label>
+                        <label className="text-sm font-medium text-gray-700">{text.details}</label>
                         <AppInput
                             isBgWhite
                             fullWidth
@@ -120,17 +117,17 @@ export default function CreateDsrRequestModal({ open, onClose }: CreateDsrReques
                             rows={3}
                             value={details}
                             onChange={(e) => setDetails(e.target.value)}
-                            placeholder="Any extra context about this request"
+                            placeholder={text.detailsPlaceholder}
                         />
                     </div>
                 </div>
 
                 <div className="p-6 border-t border-gray-100 flex justify-end gap-3">
                     <AppButton onClick={onClose} variantStyle="outline" color="gray">
-                        Cancel
+                        {t.common.confirm.cancel}
                     </AppButton>
                     <AppButton onClick={handleSubmit} disabled={isLoading} variantStyle="primary">
-                        {isLoading ? <Loader2 className="animate-spin" /> : "Log Request"}
+                        {isLoading ? <Loader2 className="animate-spin" /> : t.compliance.dsr.add}
                     </AppButton>
                 </div>
             </div>

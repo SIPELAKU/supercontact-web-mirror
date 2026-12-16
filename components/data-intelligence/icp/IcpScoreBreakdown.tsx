@@ -3,6 +3,7 @@
 import React from "react";
 import { CheckCircle2, XCircle } from "lucide-react";
 import { IcpScoreComponent } from "@/lib/types/icp";
+import { useT } from "@/lib/hooks/useT";
 
 interface IcpScoreBreakdownProps {
     components: IcpScoreComponent[];
@@ -12,8 +13,10 @@ interface IcpScoreBreakdownProps {
 // requirement - shows exactly which attributes contributed to a
 // lookalike's match_score, and by how much.
 export default function IcpScoreBreakdown({ components }: IcpScoreBreakdownProps) {
+    const { t } = useT();
+
     if (components.length === 0) {
-        return <p className="text-xs text-gray-400">No scoring dimensions were set on this profile.</p>;
+        return <p className="text-xs text-gray-400">{t.icp.detail.noDimensions}</p>;
     }
 
     return (

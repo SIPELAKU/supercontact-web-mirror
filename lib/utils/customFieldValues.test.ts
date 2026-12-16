@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { DICTIONARIES } from '@/lib/constants/i18n';
 import type { CustomFieldDefinitionLike } from '@/lib/types/CustomFieldDefinition';
 import {
+  DEFAULT_CUSTOM_FIELD_MESSAGES,
   customFieldErrorsByKey,
   formatCustomFieldValue,
   isBlankCustomValue,
@@ -252,5 +254,48 @@ describe('formatCustomFieldValue', () => {
     expect(formatCustomFieldValue('12.5', 'number')).toBe('12,5');
     expect(formatCustomFieldValue('true', 'boolean')).toBe('Ya');
     expect(formatCustomFieldValue('abc', 'number')).toBe('abc');
+  });
+
+  it('writes yes/no and numbers in the given language, inside a list too', () => {
+    const english = { yes: 'Yes', no: 'No', locale: 'en-US' };
+    expect(formatCustomFieldValue(true, 'boolean', english)).toBe('Yes');
+    expect(formatCustomFieldValue('false', 'boolean', english)).toBe('No');
+    expect(formatCustomFieldValue(1234.5, 'number', english)).toBe('1,234.5');
+    expect(formatCustomFieldValue('1234.5', 'number', english)).toBe('1,234.5');
+    expect(formatCustomFieldValue([true, 1234.5, 'a'], null, english)).toBe('Yes, 1,234.5, a');
+    expect(formatCustomFieldValue('Acme', 'text', english)).toBe('Acme');
+    expect(formatCustomFieldValue(null, 'text', english)).toBe('-');
+  });
+});
+
+describe('messages in the app language', () => {
+  const fields = [
+    BRAND,
+    def({ field_key: 'note', label: 'Note', field_type: 'text' }),
+    def({ field_key: 'weight', label: 'Weight', field_type: 'number' }),
+    def({ field_key: 'fragile', label: 'Fragile', field_type: 'boolean' }),
+    def({ field_key: 'made', label: 'Made', field_type: 'date' }),
+    def({ field_key: 'colors', label: 'Colors', field_type: 'multi_select', select_options: ['Red', 'Blue'] }),
+  ];
+  const bad = { brand: 'Other', note: 1, weight: 'abc', fragile: 'x', made: '2026', colors: 'Red', extra: 'x' };
+  const messagesOf = (values: Record<string, unknown>, messages?: typeof DEFAULT_CUSTOM_FIELD_MESSAGES) =>
+    validateCustomFieldValues(fields, values, { entityType: 'product', messages }).errors.map((e) => e.message);
+
+  it('keeps the English of the dictionary equal to the server sentences', () => {
+    expect(DICTIONARIES.en.customFieldInput.errors).toEqual(DEFAULT_CUSTOM_FIELD_MESSAGES);
+    expect(messagesOf(bad, DICTIONARIES.en.customFieldInput.errors)).toEqual(messagesOf(bad));
+  });
+
+  it('reports every refusal in Indonesian', () => {
+    expect(messagesOf(bad, DICTIONARIES.id.customFieldInput.errors)).toEqual([
+      'Field kustom tidak dikenal: extra',
+      "Nilai 'Brand' tidak valid - harus salah satu dari [Acme, Beta]",
+      "'Note' harus berupa teks",
+      "'Weight' harus berupa angka",
+      "'Fragile' harus berupa ya atau tidak",
+      "'Made' harus berupa tanggal (YYYY-MM-DD)",
+      "'Colors' harus berupa daftar pilihan",
+    ]);
+    expect(messagesOf({}, DICTIONARIES.id.customFieldInput.errors)).toEqual(["Field kustom 'Brand' wajib diisi"]);
   });
 });

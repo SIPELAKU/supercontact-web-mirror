@@ -3,6 +3,7 @@
 import { Box, Checkbox, Chip, FormControl, ListItemText, MenuItem, Select, Typography } from "@mui/material";
 import { AppInput } from "@/components/ui/app-input";
 import { AppSelect } from "@/components/ui/app-select";
+import { useT } from "@/lib/hooks/useT";
 import type { CustomFieldDefinitionLike } from "@/lib/types/CustomFieldDefinition";
 
 interface CustomFieldControlProps {
@@ -32,6 +33,7 @@ export default function CustomFieldControl({
   disabled,
   showRequiredMarker,
 }: CustomFieldControlProps) {
+  const text = useT().t.customFieldInput;
   const label = (
     <label className="text-sm font-semibold text-gray-900">
       {def.label}
@@ -93,7 +95,7 @@ export default function CustomFieldControl({
                 disabled={disabled}
                 className="h-4 w-4"
               />
-              Ya
+              {text.yes}
             </label>
             {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
           </>
@@ -103,7 +105,7 @@ export default function CustomFieldControl({
           <AppSelect
             isBgWhite
             fullWidth
-            placeholder="Pilih"
+            placeholder={text.select}
             value={typeof value === "string" ? value : ""}
             options={[
               ...(def.is_required ? [] : [{ value: "", label: "—" }]),
@@ -131,7 +133,7 @@ export default function CustomFieldControl({
                 const list = picked as string[];
                 if (list.length === 0) {
                   return (
-                    <Typography sx={{ color: "text.disabled", fontSize: "0.875rem" }}>Pilih satu atau lebih</Typography>
+                    <Typography sx={{ color: "text.disabled", fontSize: "0.875rem" }}>{text.selectMany}</Typography>
                   );
                 }
                 return (

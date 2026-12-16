@@ -2,6 +2,8 @@
 
 import { Users } from "lucide-react";
 import Slider from "@mui/material/Slider";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 interface EmployeeRangeFilterProps {
     min: number;
@@ -14,6 +16,8 @@ export default function EmployeeRangeFilter({
     max,
     onChange,
 }: EmployeeRangeFilterProps) {
+    const text = useT().t.dataIntelligence.filters;
+
     const handleChange = (event: Event, newValue: number | number[]) => {
         if (Array.isArray(newValue)) {
             onChange({ min: newValue[0], max: newValue[1] });
@@ -25,20 +29,20 @@ export default function EmployeeRangeFilter({
             <div className="flex items-center gap-2">
                 <Users className="text-[#5479EE]" size={24} />
                 <h3 className="text-base font-semibold text-gray-800">
-                    Employee Count ({min} - {max})
+                    {formatText(text.employees, { min, max })}
                 </h3>
             </div>
 
             <div className="px-2">
                 <div className="flex items-center justify-between mb-4">
                     <div className="text-sm text-gray-600">
-                        <span className="font-medium">Min</span>
+                        <span className="font-medium">{text.min}</span>
                         <div className="mt-1 flex items-center justify-center rounded-md bg-[#EEF2FD] px-3 py-1.5 font-semibold text-[#3E63D8]">
                             {min}
                         </div>
                     </div>
                     <div className="text-sm text-gray-600">
-                        <span className="font-medium">Max</span>
+                        <span className="font-medium">{text.max}</span>
                         <div className="mt-1 flex items-center justify-center rounded-md bg-[#EEF2FD] px-3 py-1.5 font-semibold text-[#3E63D8]">
                             {max}
                         </div>

@@ -1,7 +1,13 @@
+"use client";
+
 import Link from "next/link";
 import { AppButton } from "@/components/ui/app-button";
+import { SHARED_TEXT } from "@/lib/constants/i18n/shared";
+import { useLanguage } from "@/lib/context/LanguageContext";
 
 export default function NotFound() {
+  const text = SHARED_TEXT[useLanguage().appLanguage].notFoundPage;
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50">
       <div className="max-w-md w-full px-6 py-8 text-center">
@@ -12,22 +18,22 @@ export default function NotFound() {
 
         {/* Error Message */}
         <h2 className="text-2xl font-bold text-gray-900 mb-2">
-          Page Not Found
+          {text.title}
         </h2>
         <p className="text-gray-600 mb-8">
-          Sorry, the page you are looking for does not exist or has been moved.
+          {text.description}
         </p>
 
         {/* Action Buttons */}
         <div className="flex flex-col sm:flex-row gap-3 justify-center">
           <Link href="/">
             <AppButton variantStyle="primary" color="primary">
-              Back to Home
+              {text.backToHome}
             </AppButton>
           </Link>
           <Link href="/analytics/dashboard">
             <AppButton variantStyle="outline" color="primary">
-              Analytics Dashboard
+              {text.analyticsDashboard}
             </AppButton>
           </Link>
         </div>

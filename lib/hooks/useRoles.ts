@@ -3,11 +3,13 @@ import { RoleResponse, RoleType } from "../types/Role";
 import { useAuth } from "../context/AuthContext";
 import { notify } from "../notifications";
 import { useRouter } from "next/navigation";
+import { useT } from "./useT";
 
 const useRoles = (page: number = 1, limit: number = 10, search?: string) => {
   const { token } = useAuth();
   const queryClient = useQueryClient();
   const router = useRouter();
+  const text = useT().t.roles;
 
   const {
     data: rolesData,
@@ -19,8 +21,8 @@ const useRoles = (page: number = 1, limit: number = 10, search?: string) => {
     queryKey: ["roles", page, limit, search],
     queryFn: async () => {
       if (!token) {
-        notify.error("Error fetching roles", {
-          description: "Please login to continue"
+        notify.error(text.signedOut.load, {
+          description: text.loginFirst
         })
         router.push("/login");
         return;
@@ -55,8 +57,8 @@ const useRoles = (page: number = 1, limit: number = 10, search?: string) => {
       permissions: string[];
     }) => {
       if (!token) {
-        notify.error("Error adding role", {
-          description: "Please login to continue"
+        notify.error(text.signedOut.add, {
+          description: text.loginFirst
         })
         router.push("/login");
         return;
@@ -96,8 +98,8 @@ const useRoles = (page: number = 1, limit: number = 10, search?: string) => {
       roleId: string;
     }) => {
       if (!token) {
-        notify.error("Error editing role", {
-          description: "Please login to continue"
+        notify.error(text.signedOut.edit, {
+          description: text.loginFirst
         })
         router.push("/login");
         return;
@@ -133,8 +135,8 @@ const useRoles = (page: number = 1, limit: number = 10, search?: string) => {
       roleId: string;
     }) => {
       if (!token) {
-        notify.error("Error deleting role", {
-          description: "Please login to continue"
+        notify.error(text.signedOut.delete, {
+          description: text.loginFirst
         })
         router.push("/login");
         return;

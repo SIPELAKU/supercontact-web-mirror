@@ -3,16 +3,32 @@
 // Client-side twin of the API's `custom_field_validation.validate_values`
 // (spec E4). The SERVER decides; this exists so a form can show the same
 // refusal under the same control before the round trip, and so read-only
-// surfaces format stored values consistently. Messages are the server's,
-// verbatim, so a value refused here reads the same as one refused there.
+// surfaces format stored values consistently. The default messages are the
+// server's, verbatim, so a value refused here reads the same as one refused
+// there; a form passes them in the app's language (t.customFieldInput).
 
 import type {
   CustomFieldDefinitionLike,
   CustomFieldEntityType,
 } from "@/lib/types/CustomFieldDefinition";
 import { buildEntityVisibilityValues, isFieldVisible } from "./customFieldVisibility";
+import { formatText } from "./language";
 
 export type CustomFieldValidationMode = "strict" | "permissive";
+
+/** The server's sentences. `{label}` is the field's label. */
+export const DEFAULT_CUSTOM_FIELD_MESSAGES = {
+  unknown: "Unknown custom field(s): {fields}",
+  required: "Custom field '{label}' is required",
+  text: "'{label}' must be text",
+  number: "'{label}' must be a number",
+  boolean: "'{label}' must be a boolean",
+  date: "'{label}' must be a date (YYYY-MM-DD)",
+  option: "Invalid value for '{label}' - must be one of [{options}]",
+  list: "'{label}' must be a list of options",
+};
+
+export type CustomFieldMessages = Record<keyof typeof DEFAULT_CUSTOM_FIELD_MESSAGES, string>;
 
 export interface CustomFieldValueError {
   /** A field_key, or "custom_fields" for the unknown-keys error. */
@@ -39,6 +55,8 @@ export interface ValidateCustomFieldValuesOptions {
    * merge-update rule; a defined key is still always re-judged.
    */
   storedValues?: Record<string, unknown> | null;
+  /** The messages in another language; the server's sentences by default. */
+  messages?: CustomFieldMessages;
 }
 
 export interface ValidateCustomFieldValuesResult {
@@ -98,6 +116,7 @@ export function validateCustomFieldValues(
 ): ValidateCustomFieldValuesResult {
   const mode = options.mode ?? "strict";
   const enforceRequired = options.enforceRequired ?? true;
+  const messages = options.messages ?? DEFAULT_CUSTOM_FIELD_MESSAGES;
   const input: Record<string, unknown> = { ...(values ?? {}) };
   const out: Record<string, unknown> = { ...input };
   const errors: CustomFieldValueError[] = [];
@@ -115,7 +134,7 @@ export function validateCustomFieldValues(
     if (unknown.length > 0) {
       errors.push({
         field: "custom_fields",
-        message: `Unknown custom field(s): ${unknown.join(", ")}`,
+        message: formatText(messages.unknown, { fields: unknown.join(", ") }),
       });
     }
   }
@@ -124,6 +143,7 @@ export function validateCustomFieldValues(
 
   for (const def of active) {
     const key = def.field_key;
+    const { label } = def;
     const present = Object.prototype.hasOwnProperty.call(input, key);
     const value = input[key];
 
@@ -138,27 +158,27 @@ export function validateCustomFieldValues(
 
     if (isBlankCustomValue(value)) {
       if (enforceRequired && def.is_required) {
-        errors.push({ field: key, message: `Custom field '${def.label}' is required` });
+        errors.push({ field: key, message: formatText(messages.required, { label }) });
       }
       continue;
     }
 
     switch (def.field_type) {
       case "text":
-        if (typeof value !== "string") errors.push({ field: key, message: `'${def.label}' must be text` });
+        if (typeof value !== "string") errors.push({ field: key, message: formatText(messages.text, { label }) });
         break;
       case "number": {
         const num = typeof value === "boolean" ? undefined : coerceNumber(value);
-        if (num === undefined) errors.push({ field: key, message: `'${def.label}' must be a number` });
+        if (num === undefined) errors.push({ field: key, message: formatText(messages.number, { label }) });
         else out[key] = num;
         break;
       }
       case "boolean":
-        if (typeof value !== "boolean") errors.push({ field: key, message: `'${def.label}' must be a boolean` });
+        if (typeof value !== "boolean") errors.push({ field: key, message: formatText(messages.boolean, { label }) });
         break;
       case "date":
         if (typeof value !== "string" || !isIsoDate(value)) {
-          errors.push({ field: key, message: `'${def.label}' must be a date (YYYY-MM-DD)` });
+          errors.push({ field: key, message: formatText(messages.date, { label }) });
         }
         break;
       case "select": {
@@ -166,7 +186,7 @@ export function validateCustomFieldValues(
         if (Array.isArray(value) || typeof value === "object" || !options.includes(String(value))) {
           errors.push({
             field: key,
-            message: `Invalid value for '${def.label}' - must be one of [${options.join(", ")}]`,
+            message: formatText(messages.option, { label, options: options.join(", ") }),
           });
         }
         break;
@@ -174,7 +194,7 @@ export function validateCustomFieldValues(
       case "multi_select": {
         const options = def.select_options ?? [];
         if (!Array.isArray(value) || value.some((v) => typeof v !== "string")) {
-          errors.push({ field: key, message: `'${def.label}' must be a list of options` });
+          errors.push({ field: key, message: formatText(messages.list, { label }) });
           break;
         }
         const list = value as string[];
@@ -182,7 +202,7 @@ export function validateCustomFieldValues(
         if (!unique || list.some((v) => !options.includes(v))) {
           errors.push({
             field: key,
-            message: `Invalid value for '${def.label}' - must be one of [${options.join(", ")}]`,
+            message: formatText(messages.option, { label, options: options.join(", ") }),
           });
         }
         break;
@@ -204,27 +224,39 @@ export function customFieldErrorsByKey(errors: CustomFieldValueError[]): Record<
   return out;
 }
 
+export interface CustomFieldValueFormat {
+  yes: string;
+  no: string;
+  /** Groups a number's digits, e.g. "id-ID". */
+  locale: string;
+}
+
+/** Indonesian: what the quotation PDF (lib/quotation/templateContext.ts) prints. */
+const DEFAULT_VALUE_FORMAT: CustomFieldValueFormat = { yes: "Ya", no: "Tidak", locale: "id-ID" };
+
 /**
  * A stored value as a read-only surface prints it: boolean Ya/Tidak,
  * multi_select joined by ", ", numbers in id-ID, objects as JSON so a legacy
  * nested contact value renders instead of crashing React. Blank -> "-".
+ * `format` writes the same in another language.
  */
 export function formatCustomFieldValue(
   value: unknown,
-  fieldType?: CustomFieldDefinitionLike["field_type"] | null
+  fieldType?: CustomFieldDefinitionLike["field_type"] | null,
+  format: CustomFieldValueFormat = DEFAULT_VALUE_FORMAT
 ): string {
   if (isBlankCustomValue(value)) return "-";
-  if (typeof value === "boolean") return value ? "Ya" : "Tidak";
-  if (typeof value === "number") return value.toLocaleString("id-ID");
-  if (Array.isArray(value)) return value.map((v) => formatCustomFieldValue(v)).join(", ");
+  if (typeof value === "boolean") return value ? format.yes : format.no;
+  if (typeof value === "number") return value.toLocaleString(format.locale);
+  if (Array.isArray(value)) return value.map((v) => formatCustomFieldValue(v, null, format)).join(", ");
   if (typeof value === "string") {
     if (fieldType === "number") {
       const num = coerceNumber(value);
-      if (num !== undefined) return num.toLocaleString("id-ID");
+      if (num !== undefined) return num.toLocaleString(format.locale);
     }
     if (fieldType === "boolean") {
-      if (value === "true") return "Ya";
-      if (value === "false") return "Tidak";
+      if (value === "true") return format.yes;
+      if (value === "false") return format.no;
     }
     return value;
   }

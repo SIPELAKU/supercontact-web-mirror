@@ -8,6 +8,8 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { useCompanyLists, useAddCompanyListMembers } from "@/lib/hooks/useCompanyLists";
 import { notify } from "@/lib/notifications";
 import { handleError } from "@/lib/utils/errorHandler";
+import { useT } from "@/lib/hooks/useT";
+import { dateLocale, formatText, pluralText } from "@/lib/utils/language";
 
 interface AddSelectedToListModalProps {
     open: boolean;
@@ -29,6 +31,9 @@ export default function AddSelectedToListModal({
     onClose,
     onSuccess,
 }: AddSelectedToListModalProps) {
+    const { t, language } = useT();
+    const text = t.companies.addToList;
+    const locale = dateLocale(language);
     const { data: response, isLoading } = useCompanyLists({ limit: 100 });
     const staticLists = (response?.data || []).filter((list) => list.list_type === "static");
     const [selectedListId, setSelectedListId] = useState<string | null>(null);
@@ -41,19 +46,19 @@ export default function AddSelectedToListModal({
 
     const handleSubmit = async () => {
         if (!selectedListId) {
-            notify.warning("Validation Error", { description: "Select a list." });
+            notify.warning(t.companies.validation, { description: text.required });
             return;
         }
         setIsSaving(true);
         try {
             await addMembersMutation.mutateAsync({ id: selectedListId, crmCompanyIds });
-            notify.success("Added to List", {
-                description: `${crmCompanyIds.length} compan${crmCompanyIds.length === 1 ? "y" : "ies"} added.`,
+            notify.success(text.added, {
+                description: pluralText(text.addedDescription, crmCompanyIds.length, locale),
             });
             onSuccess();
             onClose();
         } catch (err: any) {
-            notify.error("Error", { description: handleError(err, "Add to List") });
+            notify.error(t.companies.error, { description: handleError(err, "Add to List") });
         } finally {
             setIsSaving(false);
         }
@@ -71,9 +76,9 @@ export default function AddSelectedToListModal({
                 onClick={(e) => e.stopPropagation()}
             >
                 <div className="border-b border-gray-100 p-6">
-                    <h2 className="text-xl font-bold text-gray-900">Add to List</h2>
+                    <h2 className="text-xl font-bold text-gray-900">{text.title}</h2>
                     <p className="mt-1 text-xs text-gray-500">
-                        {crmCompanyIds.length} compan{crmCompanyIds.length === 1 ? "y" : "ies"} selected
+                        {pluralText(text.selected, crmCompanyIds.length, locale)}
                     </p>
                 </div>
 
@@ -86,8 +91,8 @@ export default function AddSelectedToListModal({
                         <div className="p-4">
                             <EmptyState
                                 icon={ListChecks}
-                                title="No static lists yet"
-                                description="Create a static list from the Lists tab first."
+                                title={text.emptyTitle}
+                                description={text.emptyDescription}
                             />
                         </div>
                     ) : (
@@ -105,7 +110,7 @@ export default function AddSelectedToListModal({
                                 />
                                 <span className="flex flex-col">
                                     <span className="text-sm font-medium text-gray-900">{list.name}</span>
-                                    <span className="text-xs text-gray-400">{list.member_count} members</span>
+                                    <span className="text-xs text-gray-400">{formatText(text.members, { count: list.member_count })}</span>
                                 </span>
                             </label>
                         ))
@@ -114,10 +119,10 @@ export default function AddSelectedToListModal({
 
                 <div className="flex justify-end gap-3 border-t border-gray-100 p-6">
                     <AppButton onClick={onClose} variantStyle="outline" color="gray">
-                        Cancel
+                        {t.companies.cancel}
                     </AppButton>
                     <AppButton onClick={handleSubmit} disabled={isSaving || !selectedListId} variantStyle="primary">
-                        {isSaving ? <Loader2 className="animate-spin" /> : "Add"}
+                        {isSaving ? <Loader2 className="animate-spin" /> : text.submit}
                     </AppButton>
                 </div>
             </div>

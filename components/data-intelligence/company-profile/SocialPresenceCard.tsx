@@ -31,6 +31,8 @@ import { updateSocialLinks } from "@/lib/api/company-intelligence";
 import { useAuth } from "@/lib/context/AuthContext";
 import { notify } from "@/lib/notifications";
 import { handleError } from "@/lib/utils/errorHandler";
+import { useT } from "@/lib/hooks/useT";
+import { dateLocale, formatText } from "@/lib/utils/language";
 
 interface SocialPresenceCardProps {
     profile: CompanyProfile360;
@@ -105,6 +107,9 @@ export default function SocialPresenceCard({
     onLinksSaved,
 }: SocialPresenceCardProps) {
     const { getToken } = useAuth();
+    const { t, language } = useT();
+    const text = t.companyDetail.social;
+    const locale = dateLocale(language);
     const [editingField, setEditingField] = useState<SocialLinkField | null>(null);
     const [draft, setDraft] = useState("");
     const [savingField, setSavingField] = useState<SocialLinkField | null>(null);
@@ -159,9 +164,7 @@ export default function SocialPresenceCard({
         if (!popup) {
             // Popup blocked: the paste row is already open, just tell the
             // user to allow popups or open the search from the row's link.
-            notify.info("Popup blocked", {
-                description: "Allow popups for this site, or open the search in a new tab and paste the profile URL back here.",
-            });
+            notify.info(text.popupBlocked, { description: text.popupBlockedDescription });
             return;
         }
         if (pollRef.current) clearInterval(pollRef.current);
@@ -181,24 +184,25 @@ export default function SocialPresenceCard({
     const saveLink = async (field: SocialLinkField, value: string | null, routedFrom?: SocialLinkField) => {
         if (!cacheId) return;
         setSavingField(field);
+        const platform = FIELD_LABELS[field];
         try {
             const token = await getToken();
             const values = await updateSocialLinks(token, cacheId, { [field]: value });
             onLinksSaved(values);
             stopEdit();
             if (value === null) {
-                notify.success(`${FIELD_LABELS[field]} link removed`);
+                notify.success(formatText(text.removed, { platform }));
             } else if (routedFrom) {
-                notify.success(`Detected a ${FIELD_LABELS[field]} link`, {
-                    description: `Saved to the ${FIELD_LABELS[field]} row (canonicalized: ${values[field]}).`,
+                notify.success(formatText(text.detected, { platform }), {
+                    description: formatText(text.detectedDescription, { platform, url: String(values[field]) }),
                 });
             } else {
-                notify.success(`${FIELD_LABELS[field]} link saved`, {
+                notify.success(formatText(text.saved, { platform }), {
                     description: values[field] ?? undefined,
                 });
             }
         } catch (err: any) {
-            notify.error("Could not save link", { description: handleError(err, "Save Social Link") });
+            notify.error(text.saveFailed, { description: handleError(err, "Save Social Link") });
         } finally {
             setSavingField(null);
         }
@@ -207,17 +211,14 @@ export default function SocialPresenceCard({
     const handleSaveDraft = async (field: SocialLinkField) => {
         const value = draft.trim();
         if (!value) {
-            notify.warning("Nothing to save", { description: "Paste the profile URL first." });
+            notify.warning(text.empty, { description: text.emptyDescription });
             return;
         }
         const classified = classifyPastedUrl(value);
         if (classified?.isLinkedInIndividual) {
             // Same rule the API enforces, caught before the request: personal
             // profiles are personal data (UU PDP) and are never stored.
-            notify.error("Individual LinkedIn profiles are not stored", {
-                description:
-                    "Paste the company page (linkedin.com/company/...) instead - personal /in/ profiles are never saved.",
-            });
+            notify.error(text.personal, { description: text.personalDescription });
             return;
         }
         if (classified && classified.field !== field) {
@@ -227,8 +228,9 @@ export default function SocialPresenceCard({
                 await saveLink(classified.field, value, field);
                 return;
             }
-            notify.error(`That looks like a ${FIELD_LABELS[classified.field]} link`, {
-                description: `${FIELD_LABELS[classified.field]} already has a link - edit that row to replace it.`,
+            const platform = FIELD_LABELS[classified.field];
+            notify.error(formatText(text.otherPlatform, { platform }), {
+                description: formatText(text.otherPlatformDescription, { platform }),
             });
             return;
         }
@@ -239,19 +241,15 @@ export default function SocialPresenceCard({
         // Must be called from the click handler - reading the clipboard needs
         // a user gesture (and may still ask the browser's permission once).
         try {
-            const text = await navigator.clipboard.readText();
-            if (!text.trim()) {
-                notify.info("Clipboard is empty", {
-                    description: "Copy the profile URL from the search window first.",
-                });
+            const copied = await navigator.clipboard.readText();
+            if (!copied.trim()) {
+                notify.info(text.clipboardEmpty, { description: text.clipboardEmptyDescription });
                 return;
             }
-            setDraft(text.trim());
+            setDraft(copied.trim());
             inputRef.current?.focus();
         } catch {
-            notify.info("Clipboard not available", {
-                description: "Paste the URL into the field manually (Ctrl+V).",
-            });
+            notify.info(text.clipboardUnavailable, { description: text.clipboardUnavailableDescription });
         }
     };
 
@@ -260,7 +258,7 @@ export default function SocialPresenceCard({
     return (
         <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-lg">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                <h4 className="text-xs font-bold uppercase text-gray-400">Social Presence</h4>
+                <h4 className="text-xs font-bold uppercase text-gray-400">{text.title}</h4>
                 {canRefresh && (
                     <AppButton
                         variantStyle="outline"
@@ -270,7 +268,7 @@ export default function SocialPresenceCard({
                         onClick={onRefresh}
                         isLoading={isRefreshing}
                     >
-                        Refresh social data
+                        {text.refresh}
                     </AppButton>
                 )}
             </div>
@@ -310,17 +308,17 @@ export default function SocialPresenceCard({
                                         className="shrink-0 text-gray-500"
                                         title={
                                             metrics.checked_at
-                                                ? `Last checked ${new Date(metrics.checked_at).toLocaleString("id-ID")}`
+                                                ? formatText(text.lastChecked, { date: new Date(metrics.checked_at).toLocaleString(locale) })
                                                 : undefined
                                         }
                                     >
-                                        {metrics.followers.toLocaleString("id-ID")} followers
+                                        {formatText(text.followers, { count: metrics.followers.toLocaleString(locale) })}
                                     </span>
                                 )}
                                 {metrics?.verified && (
                                     <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700">
                                         <CheckCircle2 size={12} />
-                                        Verified
+                                        {text.verified}
                                     </span>
                                 )}
                                 {cacheId && !isEditing && (
@@ -331,17 +329,17 @@ export default function SocialPresenceCard({
                                                     type="button"
                                                     onClick={() => openSearch(field)}
                                                     className="inline-flex items-center gap-1 rounded-md border border-gray-200 px-2 py-1 text-xs font-medium text-gray-600 hover:border-[#5479EE] hover:text-[#5479EE]"
-                                                    title={`Search ${platform.label} for "${profile.name}" in a popup`}
+                                                    title={formatText(text.searchTip, { platform: platform.label, name: profile.name })}
                                                 >
                                                     <Search size={12} />
-                                                    Search
+                                                    {text.search}
                                                 </button>
                                                 {searchTarget?.fallbackUrl && (
                                                     <button
                                                         type="button"
                                                         onClick={() => openSearch(field, true)}
                                                         className="text-xs text-gray-400 hover:text-[#5479EE] hover:underline"
-                                                        title="Instagram's own search is weak - search it via Google instead"
+                                                        title={text.googleTip}
                                                     >
                                                         {searchTarget.fallbackLabel}
                                                     </button>
@@ -352,7 +350,7 @@ export default function SocialPresenceCard({
                                             type="button"
                                             onClick={() => startEdit(field)}
                                             className="rounded-md p-1 text-gray-400 hover:bg-gray-50 hover:text-[#5479EE]"
-                                            title={platform.url ? `Edit ${platform.label} link` : `Paste ${platform.label} link`}
+                                            title={formatText(platform.url ? text.editLink : text.pasteLink, { platform: platform.label })}
                                         >
                                             {platform.url ? <Pencil size={13} /> : <ClipboardPaste size={13} />}
                                         </button>
@@ -363,7 +361,7 @@ export default function SocialPresenceCard({
                                 <div className="flex flex-col gap-1.5 rounded-lg bg-gray-50 p-2.5">
                                     {awaitingPasteField === field && (
                                         <p className="text-xs font-medium text-[#5479EE]">
-                                            Search window closed - paste the profile URL you found below.
+                                            {text.searchClosed}
                                         </p>
                                     )}
                                     <div className="flex flex-wrap items-center gap-2">
@@ -375,7 +373,7 @@ export default function SocialPresenceCard({
                                                 inputRef={inputRef}
                                                 value={draft}
                                                 onChange={(e) => setDraft(e.target.value)}
-                                                placeholder={`https://... (${platform.label} profile URL)`}
+                                                placeholder={formatText(text.urlPlaceholder, { platform: platform.label })}
                                                 onKeyDown={(e) => {
                                                     if (e.key === "Enter") handleSaveDraft(field);
                                                     if (e.key === "Escape") stopEdit();
@@ -389,7 +387,7 @@ export default function SocialPresenceCard({
                                             startIcon={<ClipboardPaste size={14} />}
                                             onClick={handlePasteFromClipboard}
                                         >
-                                            Paste
+                                            {text.paste}
                                         </AppButton>
                                         <AppButton
                                             variantStyle="primary"
@@ -397,7 +395,7 @@ export default function SocialPresenceCard({
                                             onClick={() => handleSaveDraft(field)}
                                             isLoading={savingField != null}
                                         >
-                                            Save
+                                            {text.save}
                                         </AppButton>
                                         {platform.url && (
                                             <button
@@ -405,7 +403,7 @@ export default function SocialPresenceCard({
                                                 onClick={() => saveLink(field, null)}
                                                 disabled={savingField != null}
                                                 className="rounded-md p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600"
-                                                title={`Remove ${platform.label} link`}
+                                                title={formatText(text.removeLink, { platform: platform.label })}
                                             >
                                                 <Trash2 size={14} />
                                             </button>
@@ -414,7 +412,7 @@ export default function SocialPresenceCard({
                                             type="button"
                                             onClick={stopEdit}
                                             className="rounded-md p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600"
-                                            title="Cancel"
+                                            title={text.cancel}
                                         >
                                             <X size={14} />
                                         </button>
@@ -426,11 +424,7 @@ export default function SocialPresenceCard({
                 })}
             </div>
             {searchHintNeeded && (
-                <p className="mt-4 text-xs text-gray-400">
-                    Search opens the platform&apos;s own search in a popup, prefilled with this
-                    company&apos;s name - find the profile with your own account, then paste its URL
-                    back here to save it.
-                </p>
+                <p className="mt-4 text-xs text-gray-400">{text.searchHint}</p>
             )}
         </div>
     );

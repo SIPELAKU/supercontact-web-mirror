@@ -33,6 +33,7 @@ import { AppInput } from "@/components/ui/app-input";
 import { AppSelect } from "@/components/ui/app-select";
 import { extractFieldErrors } from "@/lib/api/catalog-http";
 import { usePermission } from "@/lib/hooks/usePermission";
+import { useT } from "@/lib/hooks/useT";
 import { notify } from "@/lib/notifications";
 import {
     useActiveCustomerTypes,
@@ -91,6 +92,10 @@ export default function CrmCompanyCommercialCard({
     onSaved,
 }: CrmCompanyCommercialCardProps) {
     const { can } = usePermission();
+    const { t } = useT();
+    const text = t.companyDetail.commercial;
+    const fields = t.companies.import.fields;
+    const shared = t.contacts.commercial;
     const canEdit = can("companies");
     const updateMutation = useUpdateCrmCompanyCommercial();
 
@@ -145,18 +150,18 @@ export default function CrmCompanyCommercialCard({
 
     const typeOptions = useMemo(
         () => [
-            { value: "", label: "Tanpa tipe pelanggan" },
+            { value: "", label: shared.noCustomerType },
             ...(customerTypes?.items ?? []).map((type) => ({ value: type.id, label: type.name })),
         ],
-        [customerTypes]
+        [customerTypes, shared]
     );
 
     const regionOptions = useMemo(
         () => [
-            { value: "", label: "Tanpa wilayah" },
+            { value: "", label: shared.noRegion },
             ...flattenTree(regionTree ?? []).map((node) => ({ value: node.id, label: node.label })),
         ],
-        [regionTree]
+        [regionTree, shared]
     );
 
     const set = (patch: Partial<Draft>) => {
@@ -184,7 +189,7 @@ export default function CrmCompanyCommercialCard({
         put("postal_code", draft.postal_code, baseline.postal_code);
 
         if (Object.keys(payload).length === 0) {
-            notify.info("Tidak ada perubahan");
+            notify.info(text.unchanged);
             return;
         }
 
@@ -200,33 +205,31 @@ export default function CrmCompanyCommercialCard({
                 kabupaten: draft.kabupaten.trim() || null,
                 postalCode: draft.postal_code.trim() || null,
             });
-            notify.success("Data komersial perusahaan disimpan", {
-                description: "NPWP dan alamat ini yang tercetak di PDF quotation.",
-            });
+            notify.success(text.saved, { description: text.savedDescription });
         } catch (error: any) {
             const fe = extractFieldErrors(error);
             const known = Object.keys(fe).filter((k) => k !== "_");
             if (known.length > 0) setErrors(fe);
             if (known.length === 0 || fe._) {
-                notify.error("Gagal menyimpan", { description: fe._ ?? error?.message });
+                notify.error(text.saveFailed, { description: fe._ ?? error?.message });
             }
         }
     };
 
     if (!canEdit) {
         const rows: { label: string; value: string | null }[] = [
-            { label: "Tipe Pelanggan", value: customerTypeName ?? null },
-            { label: "Wilayah", value: regionName ?? null },
-            { label: "NPWP", value: values.npwp },
-            { label: "Alamat", value: values.addressLine },
-            { label: "Kelurahan/Kecamatan", value: values.kecamatan },
-            { label: "Kabupaten/Kota", value: values.kabupaten },
-            { label: "Kode Pos", value: values.postalCode },
+            { label: shared.customerType, value: customerTypeName ?? null },
+            { label: shared.region, value: regionName ?? null },
+            { label: fields.npwp, value: values.npwp },
+            { label: fields.address_line, value: values.addressLine },
+            { label: text.district, value: values.kecamatan },
+            { label: fields.kabupaten, value: values.kabupaten },
+            { label: fields.postal_code, value: values.postalCode },
         ].filter((row) => Boolean(row.value));
         if (rows.length === 0) return null;
         return (
             <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-lg">
-                <h4 className="mb-4 text-xs font-bold uppercase text-gray-400">Data komersial</h4>
+                <h4 className="mb-4 text-xs font-bold uppercase text-gray-400">{text.title}</h4>
                 <dl className="grid grid-cols-1 gap-x-6 gap-y-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
                     {rows.map((row) => (
                         <div key={row.label} className="min-w-0">
@@ -242,7 +245,7 @@ export default function CrmCompanyCommercialCard({
     return (
         <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-lg">
             <div className="mb-4 flex items-center justify-between gap-3">
-                <h4 className="text-xs font-bold uppercase text-gray-400">Data komersial</h4>
+                <h4 className="text-xs font-bold uppercase text-gray-400">{text.title}</h4>
                 <AppButton
                     size="small"
                     onClick={handleSave}
@@ -250,19 +253,15 @@ export default function CrmCompanyCommercialCard({
                     isLoading={updateMutation.isPending}
                     startIcon={<Save size={14} />}
                 >
-                    Simpan
+                    {text.save}
                 </AppButton>
             </div>
 
-            <p className="mb-4 text-xs text-gray-500">
-                NPWP dan alamat di bawah ini yang tercetak pada PDF quotation untuk kontak yang
-                tertaut ke perusahaan ini. Nilai yang diisi di sini tidak akan tertimpa saat data
-                perusahaan disegarkan dari sumber intelijen.
-            </p>
+            <p className="mb-4 text-xs text-gray-500">{text.intro}</p>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                    <label className="mb-1 block text-xs font-medium">Tipe Pelanggan</label>
+                    <label className="mb-1 block text-xs font-medium">{shared.customerType}</label>
                     <AppSelect
                         isBgWhite
                         fullWidth
@@ -274,7 +273,7 @@ export default function CrmCompanyCommercialCard({
                     />
                 </div>
                 <div>
-                    <label className="mb-1 block text-xs font-medium">Wilayah</label>
+                    <label className="mb-1 block text-xs font-medium">{shared.region}</label>
                     <AppSelect
                         isBgWhite
                         fullWidth
@@ -285,46 +284,46 @@ export default function CrmCompanyCommercialCard({
                         helperText={
                             errors.region_id ??
                             (regionOptions.length <= 1
-                                ? "Belum ada wilayah - impor dulu di Settings › Sales › Wilayah"
+                                ? shared.noRegionsYet
                                 : undefined)
                         }
                     />
                 </div>
                 <div>
-                    <label className="mb-1 block text-xs font-medium">NPWP</label>
+                    <label className="mb-1 block text-xs font-medium">{fields.npwp}</label>
                     <AppInput
                         isBgWhite
                         value={draft.npwp}
                         onChange={(e) => set({ npwp: e.target.value })}
-                        placeholder="mis. 01.234.567.8-901.000"
+                        placeholder={text.npwpPlaceholder}
                         error={!!errors.npwp}
                         helperText={errors.npwp}
                     />
                 </div>
                 <div>
-                    <label className="mb-1 block text-xs font-medium">Kode Pos</label>
+                    <label className="mb-1 block text-xs font-medium">{fields.postal_code}</label>
                     <AppInput
                         isBgWhite
                         value={draft.postal_code}
                         onChange={(e) => set({ postal_code: e.target.value })}
-                        placeholder="mis. 40115"
+                        placeholder={text.postalCodePlaceholder}
                         error={!!errors.postal_code}
                         helperText={errors.postal_code}
                     />
                 </div>
                 <div className="sm:col-span-2">
-                    <label className="mb-1 block text-xs font-medium">Alamat</label>
+                    <label className="mb-1 block text-xs font-medium">{fields.address_line}</label>
                     <AppInput
                         isBgWhite
                         value={draft.address_line}
                         onChange={(e) => set({ address_line: e.target.value })}
-                        placeholder="Nama jalan, nomor, gedung"
+                        placeholder={text.addressPlaceholder}
                         error={!!errors.address_line}
                         helperText={errors.address_line}
                     />
                 </div>
                 <div>
-                    <label className="mb-1 block text-xs font-medium">Kelurahan/Kecamatan</label>
+                    <label className="mb-1 block text-xs font-medium">{text.district}</label>
                     <AppInput
                         isBgWhite
                         value={draft.kecamatan}
@@ -334,7 +333,7 @@ export default function CrmCompanyCommercialCard({
                     />
                 </div>
                 <div>
-                    <label className="mb-1 block text-xs font-medium">Kabupaten/Kota</label>
+                    <label className="mb-1 block text-xs font-medium">{fields.kabupaten}</label>
                     <AppInput
                         isBgWhite
                         value={draft.kabupaten}

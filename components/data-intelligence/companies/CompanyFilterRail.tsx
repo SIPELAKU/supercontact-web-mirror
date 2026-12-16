@@ -9,6 +9,7 @@ import FinancialStatusFilter from "@/components/data-intelligence/FinancialStatu
 import ReachabilityFilter from "@/components/data-intelligence/ReachabilityFilter";
 import ConfidenceFilter from "@/components/data-intelligence/ConfidenceFilter";
 import { FilterCriteria } from "@/lib/types/IndustryLeader";
+import { useT } from "@/lib/hooks/useT";
 
 interface CompanyFilterRailProps {
     // "discover" shows every facet (this is where you're finding new
@@ -23,12 +24,13 @@ interface CompanyFilterRailProps {
 }
 
 export default function CompanyFilterRail({ mode, filterCriteria, onChange }: CompanyFilterRailProps) {
+    const text = useT().t.dataIntelligence.filters;
     return (
         <div className="space-y-5 rounded-2xl border border-gray-200 bg-white p-5">
-            <h3 className="text-sm font-bold uppercase tracking-wide text-gray-400">Filters</h3>
+            <h3 className="text-sm font-bold uppercase tracking-wide text-gray-400">{text.title}</h3>
 
             <div className="space-y-2">
-                <span className="text-xs font-semibold text-gray-500">Industry</span>
+                <span className="text-xs font-semibold text-gray-500">{text.industry}</span>
                 <IndustryFilterSection
                     selectedIndustries={filterCriteria.industries}
                     onChange={(industries) => onChange({ ...filterCriteria, industries })}
@@ -36,7 +38,7 @@ export default function CompanyFilterRail({ mode, filterCriteria, onChange }: Co
             </div>
 
             <div className="space-y-2 border-t border-gray-100 pt-4">
-                <span className="text-xs font-semibold text-gray-500">Location</span>
+                <span className="text-xs font-semibold text-gray-500">{text.location}</span>
                 <LocationFilterSection
                     selectedLocations={filterCriteria.locations}
                     onChange={(locations) => onChange({ ...filterCriteria, locations })}
@@ -48,7 +50,7 @@ export default function CompanyFilterRail({ mode, filterCriteria, onChange }: Co
                 // `sources` values; Discover's search payload has no source
                 // facet, so showing this there would silently do nothing.
                 <div className="space-y-2 border-t border-gray-100 pt-4">
-                    <span className="text-xs font-semibold text-gray-500">Source</span>
+                    <span className="text-xs font-semibold text-gray-500">{text.source}</span>
                     <SourceFilterSection
                         selectedSources={filterCriteria.sourcesSaved}
                         onChange={(sourcesSaved) => onChange({ ...filterCriteria, sourcesSaved })}
@@ -59,7 +61,7 @@ export default function CompanyFilterRail({ mode, filterCriteria, onChange }: Co
             {mode === "discover" && (
                 <>
                     <div className="space-y-2 border-t border-gray-100 pt-4">
-                        <span className="text-xs font-semibold text-gray-500">Kabupaten/Kota</span>
+                        <span className="text-xs font-semibold text-gray-500">{text.regency}</span>
                         <KabupatenFilterSection
                             selectedKabupaten={filterCriteria.kabupaten}
                             onChange={(kabupaten) => onChange({ ...filterCriteria, kabupaten })}

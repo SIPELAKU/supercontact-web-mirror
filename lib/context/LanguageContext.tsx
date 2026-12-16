@@ -2,7 +2,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useState, ReactNode } from 'react';
 import { strings } from '@/lib/utils/strings';
 import { isFeatureHidden } from '@/lib/config/featureFlags';
-import { LANGUAGE_STORAGE_KEY, type Language } from '@/lib/constants/i18n';
+import { LANGUAGE_STORAGE_KEY, type Language } from '@/lib/constants/i18n/settings';
+import { setErrorLanguage } from '@/lib/utils/errorHandler';
 import { appLanguage as resolveAppLanguage, parseLanguage, readStoredLanguage, siteLanguage, writeStoredLanguage } from '@/lib/utils/language';
 
 interface LanguageContextProps {
@@ -29,6 +30,7 @@ export const LanguageProvider = ({ children }: { children: ReactNode }) => {
     const switchHidden = isFeatureHidden('languageSwitch');
     const [choice, setChoice] = useState<Language | null>(null);
     const language = siteLanguage(choice);
+    const appLanguage = resolveAppLanguage(choice, switchHidden);
 
     // `strings` is read during render, so it changes before the re-render.
     const apply = useCallback((lang: Language) => {
@@ -59,8 +61,12 @@ export const LanguageProvider = ({ children }: { children: ReactNode }) => {
         document.documentElement.lang = language;
     }, [language]);
 
+    useEffect(() => {
+        setErrorLanguage(appLanguage);
+    }, [appLanguage]);
+
     return (
-        <LanguageContext.Provider value={{ language, appLanguage: resolveAppLanguage(choice, switchHidden), setLanguage }}>
+        <LanguageContext.Provider value={{ language, appLanguage, setLanguage }}>
             {children}
         </LanguageContext.Provider>
     );

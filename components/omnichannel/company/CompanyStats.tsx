@@ -1,31 +1,36 @@
 import CompanyStatsCard from "@/components/ui/company-stats-card";
 import { MyTargetCompaniesSummary } from "@/lib/types/company-intelligence";
+import { useT } from "@/lib/hooks/useT";
+import { dateLocale } from "@/lib/utils/language";
 
 interface CompanyStatsProps {
   summary?: MyTargetCompaniesSummary;
 }
 
 export default function CompanyStats({ summary }: CompanyStatsProps) {
+  const { t, language } = useT();
+  const text = t.companies.stats;
+  const locale = dateLocale(language);
   const data = [
     {
-      title: "Total Companies",
-      value: summary?.total_companies.toLocaleString() || "0",
-      subtitle: "All Companies"
+      title: text.total,
+      value: summary?.total_companies.toLocaleString(locale) || "0",
+      subtitle: text.totalHint
     },
     {
-      title: "New This Week",
-      value: summary?.new_this_week.toLocaleString() || "0",
-      subtitle: "Added this week"
+      title: text.newThisWeek,
+      value: summary?.new_this_week.toLocaleString(locale) || "0",
+      subtitle: text.newThisWeekHint
     },
     {
-      title: "Active Recent",
-      value: summary?.active_recent.toLocaleString() || "0",
-      subtitle: "Active in last 30 days",
+      title: text.active,
+      value: summary?.active_recent.toLocaleString(locale) || "0",
+      subtitle: text.activeHint,
     },
     {
-      title: "Active Connections",
+      title: text.connections,
       value: summary ? `${summary.active_percentage}%` : "0%",
-      subtitle: "Active connections"
+      subtitle: text.connectionsHint
     },
   ];
 

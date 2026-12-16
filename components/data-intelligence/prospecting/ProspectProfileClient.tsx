@@ -14,22 +14,28 @@ import { useAuth } from "@/lib/context/AuthContext";
 import { getPersonDetail, getEnrichmentCreditBalance } from "@/lib/api/person-intelligence";
 import { PersonDetailResponse } from "@/lib/types/person-intelligence";
 import { handleError } from "@/lib/utils/errorHandler";
+import { useT } from "@/lib/hooks/useT";
+import { dateLocale, formatText } from "@/lib/utils/language";
 
 type TabValue = "overview" | "employment" | "sources";
+const TABS: TabValue[] = ["overview", "employment", "sources"];
 
 interface ProspectProfileClientProps {
     personId: string;
 }
 
-function formatDate(value: string | null): string {
-    if (!value) return "present";
-    return new Date(value).toLocaleDateString("en-US", { year: "numeric", month: "short" });
+function formatDate(value: string | null, locale: string, present: string): string {
+    if (!value) return present;
+    return new Date(value).toLocaleDateString(locale, { year: "numeric", month: "short" });
 }
 
 export default function ProspectProfileClient({ personId }: ProspectProfileClientProps) {
     const { getToken } = useAuth();
     const router = useRouter();
     const searchParams = useSearchParams();
+    const { t, language, nav } = useT();
+    const { profile: text, titleAt, enrichCost } = t.prospecting;
+    const locale = dateLocale(language);
 
     const [person, setPerson] = useState<PersonDetailResponse | null>(null);
     const [isLoading, setIsLoading] = useState(true);
@@ -82,26 +88,28 @@ export default function ProspectProfileClient({ personId }: ProspectProfileClien
         if (!person) return [];
         return person.employment.map((job) => ({
             id: `${job.organization_id}-${job.start_date ?? "unknown"}`,
-            title: job.title ? `${job.title} at ${job.organization_name}` : job.organization_name,
-            description: `${formatDate(job.start_date)} — ${job.is_current ? "present" : formatDate(job.end_date)}${
-                job.is_current ? " · Current" : ""
-            }`,
+            title: job.title
+                ? formatText(titleAt, { title: job.title, company: job.organization_name })
+                : job.organization_name,
+            description: `${formatDate(job.start_date, locale, text.present)} — ${
+                job.is_current ? text.present : formatDate(job.end_date, locale, text.present)
+            }${job.is_current ? ` · ${text.current}` : ""}`,
             // AutomatedSignalsFeed sorts newest-first by relative time off this
             // field; start_date is the right anchor since a role's own
             // recency (not when we happened to observe it) is what "3 years
             // ago" should describe here.
             detectedAt: job.start_date ?? job.end_date ?? new Date().toISOString(),
         }));
-    }, [person]);
+    }, [person, text, titleAt, locale]);
 
     if (isLoading) {
-        return <div className="p-8 text-sm text-gray-500">Loading…</div>;
+        return <div className="p-8 text-sm text-gray-500">{text.loading}</div>;
     }
 
     if (error || !person) {
         return (
             <div className="p-8 text-sm text-rose-600">
-                {error ?? "Person not found."}
+                {error ?? text.notFound}
             </div>
         );
     }
@@ -115,21 +123,21 @@ export default function ProspectProfileClient({ personId }: ProspectProfileClien
                 title={person.full_name}
                 description={
                     person.title && person.organization_name
-                        ? `${person.title} at ${person.organization_name}`
+                        ? formatText(titleAt, { title: person.title, company: person.organization_name })
                         : person.organization_name || undefined
                 }
                 breadcrumbs={[
-                    { label: "Data Intelligence" },
-                    { label: "Prospecting", href: "/data-intelligence/prospecting" },
+                    { label: nav("Data Intelligence") },
+                    { label: nav("Prospecting"), href: "/data-intelligence/prospecting" },
                     { label: person.full_name },
                 ]}
                 backHref="/data-intelligence/prospecting"
-                backLabel="Back to Prospecting"
+                backLabel={text.back}
                 actions={
                     <div className="flex items-center gap-3">
                         <CreditBalancePill available={availableCredits} unlimited={unlimitedCredits} />
                         <AppButton variantStyle="primary" startIcon={<Sparkles size={15} />} onClick={() => setEnrichOpen(true)}>
-                            Enrich · 3 credits
+                            {formatText(enrichCost, { count: 3 })}
                         </AppButton>
                     </div>
                 }
@@ -138,22 +146,16 @@ export default function ProspectProfileClient({ personId }: ProspectProfileClien
             <AppTabs<TabValue>
                 value={tab}
                 onChange={setTab}
-                tabs={[
-                    { value: "overview", label: "Overview" },
-                    { value: "employment", label: "Employment History" },
-                    { value: "sources", label: "Sources" },
-                ]}
+                tabs={TABS.map((value) => ({ value, label: text.tabs[value] }))}
             />
 
             {tab === "overview" && (
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                     <div className="lg:col-span-2 flex flex-col gap-6">
                         <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-lg">
-                            <h4 className="mb-4 text-xs font-bold uppercase text-gray-400">Contact channels</h4>
+                            <h4 className="mb-4 text-xs font-bold uppercase text-gray-400">{text.channels}</h4>
                             {person.emails.length === 0 && person.phones.length === 0 ? (
-                                <p className="text-sm text-gray-400">
-                                    No contact channels yet — request an enrichment to look for verified email and phone.
-                                </p>
+                                <p className="text-sm text-gray-400">{text.noChannels}</p>
                             ) : (
                                 <div className="flex flex-col gap-3 text-sm">
                                     {person.emails.map((e) => (
@@ -166,7 +168,7 @@ export default function ProspectProfileClient({ personId }: ProspectProfileClien
                                                 <span className="truncate">{e.email}</span>
                                             </a>
                                             <VerificationBadge status={e.verification_status} className="shrink-0" />
-                                            {e.is_primary && <span className="text-xs text-gray-400">primary</span>}
+                                            {e.is_primary && <span className="text-xs text-gray-400">{text.primary}</span>}
                                         </div>
                                     ))}
                                     {person.phones.map((p) => (
@@ -183,7 +185,7 @@ export default function ProspectProfileClient({ personId }: ProspectProfileClien
                                                 lineType={p.line_type}
                                                 className="shrink-0"
                                             />
-                                            {p.is_primary && <span className="text-xs text-gray-400">primary</span>}
+                                            {p.is_primary && <span className="text-xs text-gray-400">{text.primary}</span>}
                                         </div>
                                     ))}
                                 </div>
@@ -192,7 +194,7 @@ export default function ProspectProfileClient({ personId }: ProspectProfileClien
 
                         {person.organization_name && (
                             <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-lg">
-                                <h4 className="mb-4 text-xs font-bold uppercase text-gray-400">Current employment</h4>
+                                <h4 className="mb-4 text-xs font-bold uppercase text-gray-400">{text.employment}</h4>
                                 <div className="flex items-center gap-4">
                                     <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-gray-100 text-gray-500">
                                         <Building2 size={18} />
@@ -207,29 +209,27 @@ export default function ProspectProfileClient({ personId }: ProspectProfileClien
                     </div>
 
                     <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-lg h-fit">
-                        <h4 className="mb-4 text-xs font-bold uppercase text-gray-400">Enrichment activity</h4>
+                        <h4 className="mb-4 text-xs font-bold uppercase text-gray-400">{text.activity}</h4>
                         {person.last_enrichment ? (
                             <div className="grid grid-cols-2 gap-3">
                                 <div className="rounded-lg bg-gray-50 p-3 text-center">
                                     <div className="text-lg font-bold text-gray-900">
                                         {parseFloat(person.last_enrichment.credits_used)}
                                     </div>
-                                    <div className="text-[11px] text-gray-500">Credits spent</div>
+                                    <div className="text-[11px] text-gray-500">{text.creditsSpent}</div>
                                 </div>
                                 <div className="rounded-lg bg-gray-50 p-3 text-center">
                                     <div className="text-lg font-bold text-gray-900">
-                                        {new Date(person.last_enrichment.completed_at).toLocaleDateString("en-US", {
+                                        {new Date(person.last_enrichment.completed_at).toLocaleDateString(locale, {
                                             month: "short",
                                             day: "numeric",
                                         })}
                                     </div>
-                                    <div className="text-[11px] text-gray-500">Last enriched</div>
+                                    <div className="text-[11px] text-gray-500">{text.lastEnriched}</div>
                                 </div>
                             </div>
                         ) : (
-                            <p className="text-sm text-gray-400">
-                                Not enriched by your team yet.
-                            </p>
+                            <p className="text-sm text-gray-400">{text.neverEnriched}</p>
                         )}
                     </div>
                 </div>
@@ -246,18 +246,18 @@ export default function ProspectProfileClient({ personId }: ProspectProfileClien
                     <table className="w-full text-sm">
                         <thead>
                             <tr className="bg-gray-50 text-left text-[11px] font-bold uppercase text-gray-400">
-                                <th className="px-6 py-3">Field</th>
-                                <th className="px-6 py-3">Value</th>
-                                <th className="px-6 py-3">Source</th>
-                                <th className="px-6 py-3">Confidence</th>
-                                <th className="px-6 py-3">Collected</th>
+                                <th className="px-6 py-3">{text.columns.field}</th>
+                                <th className="px-6 py-3">{text.columns.value}</th>
+                                <th className="px-6 py-3">{text.columns.source}</th>
+                                <th className="px-6 py-3">{text.columns.confidence}</th>
+                                <th className="px-6 py-3">{text.columns.collected}</th>
                             </tr>
                         </thead>
                         <tbody>
                             {person.provenance.length === 0 ? (
                                 <tr>
                                     <td colSpan={5} className="px-6 py-8 text-center text-gray-400">
-                                        No source information recorded yet.
+                                        {text.noSources}
                                     </td>
                                 </tr>
                             ) : (
@@ -270,7 +270,7 @@ export default function ProspectProfileClient({ personId }: ProspectProfileClien
                                             {row.confidence != null ? row.confidence.toFixed(2) : "—"}
                                         </td>
                                         <td className="px-6 py-3 text-xs text-gray-400">
-                                            {row.collected_at ? new Date(row.collected_at).toLocaleDateString("id-ID") : "—"}
+                                            {row.collected_at ? new Date(row.collected_at).toLocaleDateString(locale) : "—"}
                                         </td>
                                     </tr>
                                 ))

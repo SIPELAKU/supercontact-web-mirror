@@ -14,7 +14,7 @@ import type { ImportModule } from "@/lib/api/import-jobs";
 import type { BulkJob } from "@/lib/types/email-marketing";
 import { notify } from "@/lib/notifications";
 import {
-  DUPLICATE_SOURCES,
+  duplicateSources,
   duplicateFieldLabel,
   duplicateReasonText,
   duplicateValueText,
@@ -188,7 +188,7 @@ export const ImportDuplicateDialog = ({ module, job, onClose, onAnswered }: Impo
           </p>
           <ConflictChoiceTable
             fields={fields}
-            sources={DUPLICATE_SOURCES}
+            sources={duplicateSources(t.contacts.duplicate)}
             valueOf={valueOf}
             chosen={keep}
             onChoose={(field, side) => choose(field, side as DuplicateChoice)}

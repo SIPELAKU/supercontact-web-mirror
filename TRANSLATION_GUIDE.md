@@ -16,6 +16,7 @@ This guide covers the app pages under `app/(app)`. The public site
 |---|---|
 | `lib/constants/i18n/en.ts` | Every English text, grouped per page or feature (`contacts`, `pipeline`, `dealForm`, `common`, ...) |
 | `lib/constants/i18n/id.ts` | The same keys, in Indonesian |
+| `lib/constants/i18n/shared.ts` | The few texts public pages load too, in both languages (section 7) |
 | `lib/hooks/useT.ts` | `useT()` returns `{ t, language, nav }` for client components |
 | `components/i18n/T.tsx` | `<T k="..." />` for server components |
 | `lib/utils/language.ts` | `formatText()`, `dateLocale()`, `lookup()` |
@@ -235,6 +236,17 @@ Menu names in `lib/config/settingsNav.ts` that are Indonesian (for example,
 Pages under `app/(marketing)` (home, pricing, login, register) use
 `lib/utils/strings.ts`, not `useT()`. The HTML Google reads must stay
 Indonesian (`lang="id"`). Don't move these pages to `useT()` without asking.
+
+The dictionaries are big (about 95 KB compressed per language), so a public
+page must not load them. Code that the root layout or a public page imports
+(`LanguageContext`, `lib/utils/language.ts`, `lib/api`, the toasts, the 404 and
+error pages) follows two rules; a test in `lib/utils/language.test.ts` checks
+the known files:
+
+- Import only **types** from `@/lib/constants/i18n`, and the settings
+  (`Language`, the storage key) from `@/lib/constants/i18n/settings`.
+- Take texts from `SHARED_TEXT` in `lib/constants/i18n/shared.ts`, with
+  `useLanguage().appLanguage`, not from `useT()`.
 
 ---
 

@@ -354,6 +354,7 @@ export function AddProductModal({ open, onOpenChange, product = null, onSaved }:
             // is seeded into the form with no control to clear it and must
             // not block the save (the server keeps it too).
             storedValues: product?.custom_fields ?? null,
+            messages: t.customFieldInput.errors,
         });
         const payload: Record<string, unknown> = {};
         for (const def of productDefinitions) {

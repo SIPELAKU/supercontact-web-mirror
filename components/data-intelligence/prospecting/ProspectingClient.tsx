@@ -13,10 +13,14 @@ import { searchPersons, getEnrichmentCreditBalance } from "@/lib/api/person-inte
 import { PersonSearchResultItem } from "@/lib/types/person-intelligence";
 import { notify } from "@/lib/notifications";
 import { handleError } from "@/lib/utils/errorHandler";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 export default function ProspectingClient() {
     const { getToken } = useAuth();
     const router = useRouter();
+    const { t, nav } = useT();
+    const text = t.prospecting;
 
     const [rows, setRows] = useState<PersonSearchResultItem[]>([]);
     const [totalCount, setTotalCount] = useState(0);
@@ -86,7 +90,7 @@ export default function ProspectingClient() {
         () => [
             {
                 accessorKey: "full_name",
-                header: "Name",
+                header: text.columns.name,
                 enableColumnFilter: false,
                 Cell: ({ row }) => (
                     <div className="flex items-center gap-3">
@@ -102,13 +106,13 @@ export default function ProspectingClient() {
             },
             {
                 accessorKey: "organization_name",
-                header: "Company",
+                header: text.columns.company,
                 enableColumnFilter: false,
                 Cell: ({ row }) => <>{row.original.organization_name || "—"}</>,
             },
             {
                 accessorKey: "primary_email",
-                header: "Email",
+                header: text.columns.email,
                 enableColumnFilter: false,
                 enableSorting: false,
                 Cell: ({ row }) =>
@@ -122,7 +126,7 @@ export default function ProspectingClient() {
                             <span className="truncate">{row.original.primary_email}</span>
                         </a>
                     ) : (
-                        <span className="text-xs text-gray-400">Not enriched yet</span>
+                        <span className="text-xs text-gray-400">{text.notEnriched}</span>
                     ),
             },
             {
@@ -150,15 +154,15 @@ export default function ProspectingClient() {
                     ),
             },
         ],
-        []
+        [text]
     );
 
     return (
         <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 space-y-6">
             <PageHeader
-                title="Prospecting"
-                description="Search the shared identity graph for free, then enrich the people who matter — one click gets you every verified channel we can find, metered per person."
-                breadcrumbs={[{ label: "Data Intelligence" }, { label: "Prospecting" }]}
+                title={nav("Prospecting")}
+                description={text.subtitle}
+                breadcrumbs={[{ label: nav("Data Intelligence") }, { label: nav("Prospecting") }]}
                 actions={
                     <CreditBalancePill available={availableCredits} isLoading={isCreditLoading} unlimited={unlimitedCredits} />
                 }
@@ -167,13 +171,13 @@ export default function ProspectingClient() {
             {rows.length === 0 && !isLoading && !error ? (
                 <EmptyState
                     icon={Users}
-                    title="No people found"
-                    description="Try adjusting your search, or a different job title / company domain filter."
+                    title={text.emptyTitle}
+                    description={text.emptyDescription}
                 />
             ) : (
                 <SuperTable<PersonSearchResultItem>
-                    entityLabel="people"
-                    searchPlaceholder="Search by name"
+                    entityLabel={text.entity}
+                    searchPlaceholder={text.search}
                     tableId="prospecting-table"
                     data={rows}
                     columns={columns}
@@ -183,7 +187,7 @@ export default function ProspectingClient() {
                     manualSorting={false}
                     isLoading={isLoading}
                     isError={!!error}
-                    errorMessage={error ?? "Failed to search people. Please try again."}
+                    errorMessage={error ?? text.loadFailed}
                     onRetry={fetchPeople}
                     getRowId={(row) => row.id}
                     primaryColumn={{
@@ -193,13 +197,13 @@ export default function ProspectingClient() {
                     renderEmptyState={() => (
                         <EmptyState
                             icon={Users}
-                            title="No people found"
-                            description="Try adjusting your search, or a different job title / company domain filter."
+                            title={text.emptyTitle}
+                            description={text.emptyDescription}
                         />
                     )}
                     filters={[
-                        { id: "titleContains", label: "Title contains", type: "text", placeholder: "e.g. CTO, VP Engineering" },
-                        { id: "companyDomain", label: "Company domain", type: "text", placeholder: "e.g. abc.co.id" },
+                        { id: "titleContains", label: text.filters.title, type: "text", placeholder: text.filters.titlePlaceholder },
+                        { id: "companyDomain", label: text.filters.domain, type: "text", placeholder: text.filters.domainPlaceholder },
                     ]}
                     onStateChange={(s: SuperTableState) =>
                         setTableState({
@@ -212,13 +216,13 @@ export default function ProspectingClient() {
                     rowActions={[
                         {
                             id: "enrich",
-                            label: "Enrich this person",
+                            label: text.enrichPerson,
                             icon: <Sparkles size={16} />,
                             onClick: (row) => setEnrichTarget(row),
                         },
                         {
                             id: "view-profile",
-                            label: "View profile",
+                            label: text.viewProfile,
                             onClick: (row) => router.push(`/data-intelligence/prospect/${row.id}`),
                         },
                     ]}
@@ -250,8 +254,8 @@ export default function ProspectingClient() {
                     availableCredits={availableCredits}
                     unlimitedCredits={unlimitedCredits}
                     onQueued={() => {
-                        notify.success("Enrichment queued", {
-                            description: `${enrichTarget.full_name} will be updated shortly.`,
+                        notify.success(text.queued, {
+                            description: formatText(text.queuedDescription, { name: enrichTarget.full_name }),
                         });
                         fetchCredit();
                     }}

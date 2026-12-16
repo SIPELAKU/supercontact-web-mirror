@@ -9,6 +9,9 @@ import { createPersonEnrichmentJob } from "@/lib/api/person-intelligence";
 import { ENRICH_ALL_COST, ENRICH_ALL_FIELDS } from "@/lib/types/person-intelligence";
 import { notify } from "@/lib/notifications";
 import { handleError } from "@/lib/utils/errorHandler";
+import { useT } from "@/lib/hooks/useT";
+import { dateLocale, formatText, pluralText } from "@/lib/utils/language";
+import { richText } from "@/lib/utils/richText";
 
 export interface EnrichPersonQuery {
     full_name: string;
@@ -47,6 +50,9 @@ export function EnrichPersonDialog({
     onQueued,
 }: EnrichPersonDialogProps) {
     const { getToken } = useAuth();
+    const { t, language } = useT();
+    const text = t.prospecting.enrich;
+    const locale = dateLocale(language);
     const [step, setStep] = useState<"confirm" | "done">("confirm");
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [jobId, setJobId] = useState<string | null>(null);
@@ -78,7 +84,7 @@ export function EnrichPersonDialog({
             setStep("done");
             onQueued?.(result.job_id);
         } catch (err: any) {
-            notify.error("Enrichment failed", { description: handleError(err, "Enrich Person") });
+            notify.error(text.failed, { description: handleError(err, "Enrich Person") });
         } finally {
             setIsSubmitting(false);
         }
@@ -86,19 +92,20 @@ export function EnrichPersonDialog({
 
     if (step === "done") {
         return (
-            <AppDialog open={open} onClose={onClose} title="Enrichment queued" maxWidth="xs">
+            <AppDialog open={open} onClose={onClose} title={t.prospecting.queued} maxWidth="xs">
                 <div className="flex flex-col items-center gap-3 py-2 text-center">
                     <div className="flex h-13 w-13 items-center justify-center rounded-full bg-emerald-50">
                         <CheckCircle2 size={28} className="text-emerald-600" />
                     </div>
                     <p className="text-sm text-gray-600">
-                        Job <span className="font-mono text-gray-800">#{jobId?.slice(0, 8)}</span> is running for{" "}
-                        <span className="font-medium text-gray-900">{person.full_name}</span>. You'll see fresh
-                        data here shortly — no need to wait on this screen.
+                        {richText(text.running, {
+                            job: <span className="font-mono text-gray-800">#{jobId?.slice(0, 8)}</span>,
+                            name: <span className="font-medium text-gray-900">{person.full_name}</span>,
+                        })}
                     </p>
-                    <p className="text-xs text-gray-400">{ENRICH_ALL_COST} credits reserved, settled when the job finishes.</p>
+                    <p className="text-xs text-gray-400">{formatText(text.reserved, { count: ENRICH_ALL_COST })}</p>
                     <AppButton variantStyle="primary" fullWidth onClick={onClose} className="mt-2">
-                        Done
+                        {text.done}
                     </AppButton>
                 </div>
             </AppDialog>
@@ -109,13 +116,13 @@ export function EnrichPersonDialog({
         <AppDialog
             open={open}
             onClose={onClose}
-            title={`Enrich ${person.full_name}`}
-            description="One click looks up every verified channel we can find. Search stayed free — this queues a metered job."
+            title={formatText(text.title, { name: person.full_name })}
+            description={text.subtitle}
             maxWidth="xs"
             actions={
                 <>
                     <AppButton variantStyle="outline" color="gray" onClick={onClose} disabled={isSubmitting}>
-                        Cancel
+                        {t.common.confirm.cancel}
                     </AppButton>
                     <AppButton
                         variantStyle="primary"
@@ -123,7 +130,7 @@ export function EnrichPersonDialog({
                         isLoading={isSubmitting}
                         disabled={insufficientCredit}
                     >
-                        Enrich · {ENRICH_ALL_COST} credits
+                        {formatText(t.prospecting.enrichCost, { count: ENRICH_ALL_COST })}
                     </AppButton>
                 </>
             }
@@ -132,39 +139,41 @@ export function EnrichPersonDialog({
                 <div className="flex items-center gap-3 rounded-xl border border-gray-200 p-3">
                     <Mail size={16} className="shrink-0 text-[#5479EE]" />
                     <div className="flex-1">
-                        <div className="text-sm font-medium text-gray-900">Verified email</div>
-                        <div className="text-xs text-gray-400">Pattern-match + provider verification</div>
+                        <div className="text-sm font-medium text-gray-900">{text.email}</div>
+                        <div className="text-xs text-gray-400">{text.emailHint}</div>
                     </div>
-                    <span className="text-xs font-semibold text-[#3F3F8A]">1 credit</span>
+                    <span className="text-xs font-semibold text-[#3F3F8A]">{pluralText(text.credits, 1, locale)}</span>
                 </div>
                 <div className="flex items-center gap-3 rounded-xl border border-gray-200 p-3">
                     <Phone size={16} className="shrink-0 text-[#5479EE]" />
                     <div className="flex-1">
-                        <div className="text-sm font-medium text-gray-900">Verified phone</div>
-                        <div className="text-xs text-gray-400">Mobile line-type detection + validation</div>
+                        <div className="text-sm font-medium text-gray-900">{text.phone}</div>
+                        <div className="text-xs text-gray-400">{text.phoneHint}</div>
                     </div>
-                    <span className="text-xs font-semibold text-[#3F3F8A]">2 credits</span>
+                    <span className="text-xs font-semibold text-[#3F3F8A]">{pluralText(text.credits, 2, locale)}</span>
                 </div>
 
                 <div className="mt-2 flex items-center justify-between rounded-xl bg-gray-50 px-4 py-3">
-                    <span className="text-sm text-gray-600">Total cost</span>
-                    <span className="text-sm font-bold text-gray-900">{ENRICH_ALL_COST} credits</span>
+                    <span className="text-sm text-gray-600">{text.total}</span>
+                    <span className="text-sm font-bold text-gray-900">{pluralText(text.credits, ENRICH_ALL_COST, locale)}</span>
                 </div>
                 {unlimitedCredits ? (
-                    <p className="text-right text-xs font-medium text-emerald-600">Unlimited credit (dev) — never blocked.</p>
+                    <p className="text-right text-xs font-medium text-emerald-600">{text.unlimited}</p>
                 ) : (
                     availableCredits !== null && (
                         <p className="text-right text-xs text-gray-400">
-                            {availableCredits.toLocaleString()} available now →{" "}
+                            {formatText(text.before, { count: availableCredits.toLocaleString(locale) })}{" "}
                             <span className="font-medium text-gray-600">
-                                {Math.max(availableCredits - ENRICH_ALL_COST, 0).toLocaleString()} after
+                                {formatText(text.after, {
+                                    count: Math.max(availableCredits - ENRICH_ALL_COST, 0).toLocaleString(locale),
+                                })}
                             </span>
                         </p>
                     )
                 )}
                 {insufficientCredit && (
                     <p className="text-right text-xs font-medium text-rose-600">
-                        Not enough credit for this enrichment.
+                        {text.insufficient}
                     </p>
                 )}
             </div>

@@ -9,6 +9,129 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.213.0] - 2026-12-16
+
+### Detail Versi 1.213.0
+
+#### ✨ Analytics Dashboard, halaman 404 dan error, field kustom, dan pesan kecil dalam Bahasa Indonesia dan Inggris (M8i)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M8i, langkah terakhir untuk halaman di dalam aplikasi. Setelah semua halaman diperiksa ulang, ini sisa teks yang belum mengikuti pilihan bahasa.
+  - **Perubahan:**
+    - Analytics Dashboard (`/analytics/dashboard`): filter, kartu, judul grafik dan tabel, dan keterangan data kosong
+    - Halaman 404 (alamat tidak ditemukan) dan halaman error
+    - Field kustom di form produk, penawaran, kontak, dan perusahaan: pilihan Ya, "Pilih", dan pesan saat isinya belum benar. Nilai Ya/Tidak dan angka di halaman detail juga mengikuti bahasa
+    - Dialog data ganda saat impor: kolom "Existing" dan "New" yang masih berbahasa Inggris di mode Indonesia
+    - Pesan umum "An error occurred", pesan belum masuk di Peran & Izin, dan label notifikasi tanpa jenis
+  - **Tidak diterjemahkan (data dari API):** nama, angka, dan peringkat di Analytics, isi Aktivitas Terbaru, label dan pilihan field kustom, jenis notifikasi, dan pesan error dari API. PDF penawaran juga tetap berbahasa Indonesia.
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):**
+    - Halaman error: "Terjadi Kesalahan" → "Something Went Wrong"
+    - Form field kustom: "Ya" → "Yes", "Pilih" → "Select", "Pilih satu atau lebih" → "Select one or more"
+    - Nilai field kustom di detail kontak, detail produk, baris produk penawaran, dan profil perusahaan: "Ya"/"Tidak" → "Yes"/"No", "1.234,5" → "1,234.5"
+  - **Technical Notes:**
+    - Grup baru di kamus: `analyticsDashboard` dan `customFieldInput`
+    - `validateCustomFieldValues` menerima `messages`, dan `formatCustomFieldValue` menerima format bahasa. Tanpa keduanya hasilnya sama seperti sebelumnya, jadi PDF penawaran tidak berubah
+  - **Rilis:** aman, tidak butuh perubahan API.
+
+#### ⚡ Halaman publik tidak lagi ikut mengunduh kamus bahasa aplikasi
+
+- **Deskripsi:**
+  - **Latar belakang:** pengaturan bahasa di layout utama ikut memuat kamus Indonesia dan Inggris milik aplikasi. Akibatnya, 44 halaman publik (beranda, harga, blog, login, help center, penawaran publik, survei CSAT) mengunduh sekitar 190 KB teks yang tidak mereka pakai. Ini baru terjadi di dev, belum di PROD.
+  - **Perubahan:** halaman publik hanya memuat pengaturan bahasa dan beberapa teks pendek yang memang mereka tampilkan. Tampilan dan fungsinya tidak berubah.
+  - **Hasil (JavaScript saat pertama dibuka, gzip):** beranda 582 → 394 KB, harga 520 → 332 KB, login 504 → 316 KB, halaman Smart Capture publik 436 → 247 KB. Halaman di dalam aplikasi tetap (dashboard 840 → 841 KB).
+  - **Technical Notes:**
+    - File baru `lib/constants/i18n/settings.ts` (pilihan bahasa) dan `lib/constants/i18n/shared.ts` (teks toast, 404, dan error)
+    - `lib/utils/contactDuplicate.ts` ikut dimuat di semua halaman lewat `lib/api`, jadi sekarang hanya mengambil tipe dari kamus
+    - Aturannya ada di `TRANSLATION_GUIDE.md` bagian 7, dan dijaga tes baru di `lib/utils/language.test.ts`
+
+- **🧪 Testing:** 1397 dari 1399 tes lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa error. Versi lama dan baru dijalankan berdampingan di luar repo dalam mode Inggris (136 kondisi: data lengkap, kosong, dan loading, ekspor, semua jenis field kustom, data ditolak dan tersimpan, error, hanya baca, ganti bahasa): data yang dikirim ke API identik, dan teksnya hanya berbeda seperti daftar di atas. Ukuran diukur dengan build produksi di salinan terpisah, sebelum dan sesudah perubahan. Belum dites manual di browser.
+
+---
+## [1.212.0] - 2026-12-16
+
+### Detail Versi 1.212.0
+
+#### ✨ Data Intelligence › Imports, Data Sources, ICP Builder, Compliance, dan Prospecting dalam Bahasa Indonesia dan Inggris (M8h)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M8h, halaman Data Intelligence yang terakhir. Semuanya berbahasa Inggris di kedua mode, kecuali kotak cari dan filter tabel yang selalu berbahasa Indonesia.
+  - **Perubahan:**
+    - Imports (`/data-intelligence/imports`): tabel job, aksi Hentikan, Lanjutkan, Rollback, dan Ulangi beserta konfirmasi dan notifikasinya, serta dialog detail job
+    - Data Sources (`/data-intelligence/sources`): daftar provider, cache per sumber, dan riwayat registry loader
+    - ICP Builder (`/data-intelligence/icp`): daftar profil, langkah membuat ICP, pilihan deal, dan halaman detail
+    - Compliance (`/data-intelligence/compliance/...`): daftar pengecualian (Suppression List) dan permintaan subjek data (Data Subject Requests), termasuk modal tambahnya
+    - Prospecting dan profil orangnya: hanya tampil jika `NEXT_PUBLIC_ENABLE_DATA_INTEL_PREVIEW=true`
+  - **Tidak diterjemahkan (data dari API):** status dan pesan job impor, nama, jenis, dan detail provider, nama dimensi skor ICP, nama field dan sumber di profil orang, dan pesan error. Nama bawaan ICP ("ICP - 16/12/2026") juga tetap karena ikut disimpan.
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):**
+    - Imports: "impor" → "imports", "Cari nama berkas" → "Search file name"; di detail job: "baris" → "rows"
+    - Suppression List: "Cari alamat atau domain" → "Search address or domain", "entri" → "entries", "Tipe" → "Type"
+    - Data Subject Requests: "Cari email pemohon" → "Search requester's email", "permintaan" → "requests", "Tipe" → "Type"
+    - Angka memakai format Inggris. Contoh di browser berbahasa Indonesia: "12.345" → "12,345"; angka karyawan di ICP selalu "1.000" → "1,000"
+  - **Technical Notes:**
+    - Grup baru di kamus: `importCenter`, `dataSources`, `icp`, `compliance`, dan `prospecting`. Imports memakai ulang teks `importHistory`
+    - Ganti bahasa tidak memuat ulang data, termasuk muat ulang otomatis job impor setiap 5 detik dan daftar deal yang sedang dibuka
+  - **Rilis:** aman, tidak butuh perubahan API.
+
+- **🧪 Testing:** 1384 dari 1386 tes lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa error. Versi lama dan baru dijalankan berdampingan di luar repo dalam mode Inggris (412 kondisi: semua status job dan aksinya, muat ulang otomatis, membuat dan menghapus ICP, entri pengecualian, permintaan subjek data, kredit cukup, kurang, dan tanpa batas, error, loading, data kosong, ganti bahasa): data yang dikirim ke API identik, dan teksnya hanya berbeda seperti daftar di atas. Belum dites manual di browser.
+
+---
+## [1.211.0] - 2026-12-16
+
+### Detail Versi 1.211.0
+
+#### ✨ Data Intelligence › profil perusahaan dan People dalam Bahasa Indonesia dan Inggris (M8g)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M8g. Profil perusahaan dan halaman People (`/data-intelligence/people`) berbahasa Inggris di kedua mode, kecuali kartu "Data komersial", "Atribut perusahaan", dan kotak cari People yang selalu berbahasa Indonesia.
+  - **Perubahan:**
+    - Profil perusahaan: header, tombol, dan keempat tab (Ringkasan, Orang & Organisasi, Sinyal, Sumber)
+    - Kartu Kontak, Media Sosial, Intelijen Website, Legal & Registrasi, Data komersial, dan Atribut perusahaan, termasuk semua notifikasinya
+    - Modal Cari Halaman Facebook/Instagram
+    - People: tabel, filter, aksi baris, simpan sebagai kontak, dan verifikasi
+  - **Tidak diterjemahkan (data dari API):** nama industri, jabatan, status keuangan, nama kelompok di bagan organisasi, judul dan isi sinyal, status verifikasi di notifikasi, sinyal teknologi, dan pesan error. Nilai Rupiah tetap berformat Indonesia.
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):**
+    - Kartu "Data komersial" → "Commercial data" dan "Atribut perusahaan" → "Company attributes", dengan semua label, contoh isian, tombol, dan notifikasinya
+    - Kartu Legal & Registry: "Kecamatan" → "District", "Kabupaten" → "Regency/City"
+    - People: "Cari nama, jabatan, atau perusahaan" → "Search name, title, or company", dan satuan jumlah data "orang" → "people"
+    - Angka dan tanggal memakai format Inggris. Contoh di browser berbahasa Indonesia: "12.345 followers" → "12,345 followers", "5/11/2026" → "11/5/2026"
+  - **Technical Notes:**
+    - Grup baru di kamus: `companyDetail` dan `people`. Kartu Data komersial memakai ulang teks `contacts.commercial`
+    - Crawl website yang sedang ditunggu tidak terganggu saat ganti bahasa; notifikasi hasilnya mengikuti bahasa saat itu
+    - Ganti bahasa tidak memuat ulang data
+  - **Rilis:** aman, tidak butuh perubahan API.
+
+- **🧪 Testing:** 1384 dari 1386 tes lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa error. Versi lama dan baru dijalankan berdampingan di luar repo dalam mode Inggris (255 kondisi: semua tab, hasil pencarian dan perusahaan tersimpan, dengan dan tanpa izin ubah, verifikasi, tautan media sosial, crawl, simpan data komersial dan atribut, error, loading, ganti bahasa): data yang dikirim ke API identik, dan teksnya hanya berbeda seperti daftar di atas. Belum dites manual di browser.
+
+---
+## [1.210.0] - 2026-12-16
+
+### Detail Versi 1.210.0
+
+#### ✨ Data Intelligence › Companies dalam Bahasa Indonesia dan Inggris (M8f)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M8f. Halaman Companies (`/data-intelligence/companies`) berbahasa Inggris di kedua mode, kecuali beberapa teks tabel dan bantuan filter yang selalu berbahasa Indonesia.
+  - **Perubahan:**
+    - Tab Jelajahi (Discover), Tersimpan (Saved), dan Daftar (Lists): tombol, kartu angka, tabel, pesan kosong, konfirmasi, dan notifikasi
+    - Panel filter dan filter aktif di atas tabel
+    - Impor CSV: semua langkah, hasil, dan notifikasi dari latar belakang
+    - Modal Buat Daftar, Tambah Perusahaan, dan Tambah ke Daftar
+    - Cetak PDF: judul dan nama kolom
+    - Komponen bersama ikut berganti bahasa di halaman Data Intelligence lain: filter di ICP Builder, label keyakinan di profil perusahaan, label verifikasi kontak, dan saldo kredit di Prospecting
+  - **Tidak diterjemahkan (data dari API):** nama industri, provinsi, status keuangan, status perusahaan, status job impor, dan pesan error. Isi template impor juga tetap.
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):**
+    - Teks yang tadinya berbahasa Indonesia menjadi Inggris: "Cari nama, domain, atau industri" → "Search name, domain, or industry", "Kabupaten/Kota" → "Regency/City", dan bantuan pencarian Google Maps
+    - Pilihan kolom di impor: "Kabupaten / City" → "Regency/City", "Kecamatan / District" → "District"
+    - Angka dan tanggal memakai format Inggris. Contoh di browser berbahasa Indonesia: "12.345" → "12,345", "5/11/2026" → "11/5/2026"
+  - **Technical Notes:**
+    - Grup baru di kamus: `dataIntelligence` (teks bersama) dan `companies`. Impor memakai ulang teks `importWizard`
+    - Warna label keyakinan dan N/A dihitung dari nilai aslinya, jadi tidak berubah saat ganti bahasa
+    - Ganti bahasa tidak memuat ulang data dan tidak mengganggu impor yang sedang berjalan; notifikasi hasilnya mengikuti bahasa saat itu
+  - **Rilis:** aman, tidak butuh perubahan API.
+
+- **🧪 Testing:** 1384 dari 1386 tes lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa error. Versi lama dan baru dijalankan berdampingan di luar repo dalam mode Inggris (310 kondisi: filter, cari, simpan, hapus, cetak, ekspor, daftar statis dan dinamis, impor 1 sampai 10.001 baris, impor gagal dan dihentikan, error, loading, ganti bahasa): data yang dikirim ke API identik, dan teksnya hanya berbeda seperti daftar di atas. Belum dites manual di browser.
+
+---
 ## [1.209.0] - 2026-12-16
 
 ### Detail Versi 1.209.0

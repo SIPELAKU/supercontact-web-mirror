@@ -4,6 +4,7 @@ import { Mail, Phone, ShieldCheck } from "lucide-react";
 import { AppButton } from "@/components/ui/app-button";
 import { VerificationBadge } from "@/components/data-intelligence/VerificationBadge";
 import { CompanyProfile360 } from "@/lib/types/company-intelligence";
+import { useT } from "@/lib/hooks/useT";
 
 interface ContactCardProps {
     profile: CompanyProfile360;
@@ -18,12 +19,13 @@ interface ContactCardProps {
 // email/phone with their verification state. Renders nothing when the
 // profile carries no contact data at all.
 export default function ContactCard({ profile, canVerify, isVerifying, onVerify }: ContactCardProps) {
+    const text = useT().t.companyDetail.contact;
     if (!profile.email && !profile.phone) return null;
 
     return (
         <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-lg">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                <h4 className="text-xs font-bold uppercase text-gray-400">Contact</h4>
+                <h4 className="text-xs font-bold uppercase text-gray-400">{text.title}</h4>
                 {canVerify && (
                     <AppButton
                         variantStyle="outline"
@@ -33,7 +35,7 @@ export default function ContactCard({ profile, canVerify, isVerifying, onVerify 
                         onClick={onVerify}
                         isLoading={isVerifying}
                     >
-                        Verify contacts
+                        {text.verify}
                     </AppButton>
                 )}
             </div>

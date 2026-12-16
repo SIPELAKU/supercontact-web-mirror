@@ -8,6 +8,8 @@ import { notify } from "@/lib/notifications";
 import { handleError } from "@/lib/utils/errorHandler";
 import { Loader2 } from "lucide-react";
 import { CompanyIntelligenceSearchPayload } from "@/lib/types/company-intelligence";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 interface CreateListModalProps {
     open: boolean;
@@ -28,6 +30,8 @@ export default function CreateListModal({
     currentFilter = null,
     defaultListType = "static",
 }: CreateListModalProps) {
+    const { t } = useT();
+    const text = t.companies.listForm;
     const [name, setName] = useState("");
     const [description, setDescription] = useState("");
     const [listType, setListType] = useState<"static" | "dynamic">("static");
@@ -45,13 +49,11 @@ export default function CreateListModal({
 
     const handleSubmit = async () => {
         if (!name.trim()) {
-            notify.warning("Validation Error", { description: "Please enter a list name." });
+            notify.warning(t.companies.validation, { description: text.nameRequired });
             return;
         }
         if (listType === "dynamic" && !currentFilter) {
-            notify.warning("Validation Error", {
-                description: "Switch to the Discover tab, set up your filters, then save them as a list.",
-            });
+            notify.warning(t.companies.validation, { description: text.filtersRequired });
             return;
         }
 
@@ -63,12 +65,12 @@ export default function CreateListModal({
                 list_type: listType,
                 filter_criteria: listType === "dynamic" ? currentFilter! : undefined,
             });
-            notify.success("List Created", { description: `"${name.trim()}" has been created.` });
+            notify.success(text.created, { description: formatText(text.createdDescription, { name: name.trim() }) });
             onSuccess();
             onClose();
         } catch (error: any) {
             const message = handleError(error, "Create List");
-            notify.error("Error", { description: message });
+            notify.error(t.companies.error, { description: message });
         } finally {
             setIsLoading(false);
         }
@@ -86,36 +88,36 @@ export default function CreateListModal({
                 onClick={(e) => e.stopPropagation()}
             >
                 <div className="p-6 border-b border-gray-100">
-                    <h2 className="text-xl font-bold text-gray-900">Create List</h2>
+                    <h2 className="text-xl font-bold text-gray-900">{t.companies.lists.create}</h2>
                 </div>
 
                 <div className="p-6 space-y-4">
                     <div className="space-y-2">
                         <label className="text-sm font-medium text-gray-700">
-                            List Name <span className="text-red-500">*</span>
+                            {text.name} <span className="text-red-500">*</span>
                         </label>
                         <AppInput
                             isBgWhite
                             fullWidth
                             value={name}
                             onChange={(e) => setName(e.target.value)}
-                            placeholder="e.g. Jakarta Fintech Targets"
+                            placeholder={text.namePlaceholder}
                         />
                     </div>
 
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">Description (optional)</label>
+                        <label className="text-sm font-medium text-gray-700">{text.description}</label>
                         <AppInput
                             isBgWhite
                             fullWidth
                             value={description}
                             onChange={(e) => setDescription(e.target.value)}
-                            placeholder="What is this list for?"
+                            placeholder={text.descriptionPlaceholder}
                         />
                     </div>
 
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">Type</label>
+                        <label className="text-sm font-medium text-gray-700">{text.type}</label>
                         <div className="flex gap-3">
                             <button
                                 onClick={() => setListType("static")}
@@ -125,8 +127,8 @@ export default function CreateListModal({
                                         : "border-gray-200 text-gray-600 hover:bg-gray-50"
                                 }`}
                             >
-                                <span className="block font-semibold">Static</span>
-                                <span className="text-xs text-gray-500">Manually add companies</span>
+                                <span className="block font-semibold">{text.static}</span>
+                                <span className="text-xs text-gray-500">{text.staticHint}</span>
                             </button>
                             <button
                                 onClick={() => setListType("dynamic")}
@@ -136,15 +138,13 @@ export default function CreateListModal({
                                         : "border-gray-200 text-gray-600 hover:bg-gray-50"
                                 }`}
                             >
-                                <span className="block font-semibold">Dynamic</span>
-                                <span className="text-xs text-gray-500">Auto-updates from a saved filter</span>
+                                <span className="block font-semibold">{text.dynamic}</span>
+                                <span className="text-xs text-gray-500">{text.dynamicHint}</span>
                             </button>
                         </div>
                         {listType === "dynamic" && (
                             <p className="text-xs text-gray-500">
-                                {currentFilter
-                                    ? "This list will use your current Discover filters."
-                                    : "No active Discover filters - switch to the Discover tab and set some up first."}
+                                {currentFilter ? text.usesFilters : text.noFilters}
                             </p>
                         )}
                     </div>
@@ -152,10 +152,10 @@ export default function CreateListModal({
 
                 <div className="p-6 border-t border-gray-100 flex justify-end gap-3">
                     <AppButton onClick={onClose} variantStyle="outline" color="gray">
-                        Cancel
+                        {t.companies.cancel}
                     </AppButton>
                     <AppButton onClick={handleSubmit} disabled={isLoading} variantStyle="primary">
-                        {isLoading ? <Loader2 className="animate-spin" /> : "Create"}
+                        {isLoading ? <Loader2 className="animate-spin" /> : text.submit}
                     </AppButton>
                 </div>
             </div>

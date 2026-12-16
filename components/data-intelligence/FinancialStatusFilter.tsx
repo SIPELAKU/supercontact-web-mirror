@@ -1,6 +1,7 @@
 "use client";
 
 import { FinancialStatus } from "@/lib/types/IndustryLeader";
+import { useT } from "@/lib/hooks/useT";
 
 interface FinancialStatusFilterProps {
     selectedStatuses: FinancialStatus[];
@@ -19,6 +20,7 @@ export default function FinancialStatusFilter({
     selectedStatuses,
     onChange,
 }: FinancialStatusFilterProps) {
+    const { t } = useT();
     const toggleStatus = (status: FinancialStatus) => {
         if (selectedStatuses.includes(status)) {
             onChange(selectedStatuses.filter((s) => s !== status));
@@ -44,7 +46,7 @@ export default function FinancialStatusFilter({
                     />
                 </svg>
                 <h3 className="text-base font-semibold text-gray-800">
-                    Financial Status (Reference-Based)
+                    {t.dataIntelligence.filters.financialStatus}
                 </h3>
             </div>
 

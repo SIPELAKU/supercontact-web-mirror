@@ -2,7 +2,9 @@
 
 import type { CustomFieldDefinitionLike, CustomFieldEntityType } from "@/lib/types/CustomFieldDefinition";
 import { useCustomFieldDefinitionsFor } from "@/lib/hooks/useCustomFieldDefinitions";
+import { useT } from "@/lib/hooks/useT";
 import { formatCustomFieldValue, isBlankCustomValue } from "@/lib/utils/customFieldValues";
+import { dateLocale } from "@/lib/utils/language";
 
 interface CustomFieldsReadOnlyProps {
   entityType: CustomFieldEntityType;
@@ -28,6 +30,9 @@ export default function CustomFieldsReadOnly({
 }: CustomFieldsReadOnlyProps) {
   const fetched = useCustomFieldDefinitionsFor(entityType, { enabled: !definitions });
   const defs = definitions ?? fetched.definitions;
+  const { t, language } = useT();
+  const { yes, no } = t.customFieldInput;
+  const valueFormat = { yes, no, locale: dateLocale(language) };
 
   const rows = defs
     .filter((d) => d.is_active !== false)
@@ -41,7 +46,7 @@ export default function CustomFieldsReadOnly({
       {rows.map((row) => (
         <div key={row.key} className="flex gap-1">
           <dt className="shrink-0">{row.label}:</dt>
-          <dd className="min-w-0 break-words font-medium">{formatCustomFieldValue(row.value, row.type)}</dd>
+          <dd className="min-w-0 break-words font-medium">{formatCustomFieldValue(row.value, row.type, valueFormat)}</dd>
         </div>
       ))}
     </dl>

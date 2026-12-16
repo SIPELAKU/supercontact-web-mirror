@@ -1,6 +1,7 @@
 "use client";
 
 import { AppAutocomplete } from "@/components/ui/app-autocomplete";
+import { useT } from "@/lib/hooks/useT";
 
 interface KabupatenFilterSectionProps {
     selectedKabupaten: string[];
@@ -16,19 +17,21 @@ export default function KabupatenFilterSection({
     selectedKabupaten,
     onChange,
 }: KabupatenFilterSectionProps) {
+    const text = useT().t.dataIntelligence.filters;
+
     return (
         <div className="space-y-3">
             <AppAutocomplete
                 multiple
                 freeSolo
                 options={[]}
-                label="Kabupaten/Kota"
+                label={text.regency}
                 value={selectedKabupaten}
                 onChange={(event, newValue) => {
                     onChange(newValue as string[]);
                 }}
-                placeholder="e.g. Kabupaten Bandung"
-                helperText="Ketik nama lalu Enter - menajamkan pencarian Google Maps ke area ini."
+                placeholder={text.regencyPlaceholder}
+                helperText={text.regencyHelp}
                 isBgWhite
             />
         </div>

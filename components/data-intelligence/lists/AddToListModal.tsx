@@ -9,6 +9,8 @@ import { getMyTargetCompanies } from "@/lib/api/company-intelligence";
 import { useAddCompanyListMembers } from "@/lib/hooks/useCompanyLists";
 import { notify } from "@/lib/notifications";
 import { handleError } from "@/lib/utils/errorHandler";
+import { useT } from "@/lib/hooks/useT";
+import { dateLocale, formatText, pluralText } from "@/lib/utils/language";
 
 interface AddToListModalProps {
     open: boolean;
@@ -25,6 +27,8 @@ export default function AddToListModal({
     onClose,
     onSuccess,
 }: AddToListModalProps) {
+    const { t, language } = useT();
+    const text = t.companies.addCompanies;
     const { getToken } = useAuth();
     const [search, setSearch] = useState("");
     const [companies, setCompanies] = useState<Array<{ id: string; name: string }>>([]);
@@ -49,7 +53,7 @@ export default function AddToListModal({
             const res = await getMyTargetCompanies(token, { search: query || undefined, limit: 50 });
             setCompanies(res.data.map((c) => ({ id: c.id, name: c.name })));
         } catch (err: any) {
-            notify.error("Error", { description: handleError(err, "Search Saved Companies") });
+            notify.error(t.companies.error, { description: handleError(err, "Search Saved Companies") });
         } finally {
             setIsSearching(false);
         }
@@ -64,17 +68,17 @@ export default function AddToListModal({
 
     const handleSubmit = async () => {
         if (selected.size === 0) {
-            notify.warning("Validation Error", { description: "Select at least one company." });
+            notify.warning(t.companies.validation, { description: text.required });
             return;
         }
         setIsSaving(true);
         try {
             await addMembersMutation.mutateAsync({ id: listId, crmCompanyIds: Array.from(selected) });
-            notify.success("Companies Added", { description: `${selected.size} compan${selected.size === 1 ? "y" : "ies"} added to the list.` });
+            notify.success(text.added, { description: pluralText(text.addedDescription, selected.size, dateLocale(language)) });
             onSuccess();
             onClose();
         } catch (err: any) {
-            notify.error("Error", { description: handleError(err, "Add Companies") });
+            notify.error(t.companies.error, { description: handleError(err, "Add Companies") });
         } finally {
             setIsSaving(false);
         }
@@ -92,8 +96,8 @@ export default function AddToListModal({
                 onClick={(e) => e.stopPropagation()}
             >
                 <div className="border-b border-gray-100 p-6">
-                    <h2 className="text-xl font-bold text-gray-900">Add Companies</h2>
-                    <p className="mt-1 text-xs text-gray-500">From your saved companies</p>
+                    <h2 className="text-xl font-bold text-gray-900">{t.companies.lists.addCompanies}</h2>
+                    <p className="mt-1 text-xs text-gray-500">{text.subtitle}</p>
                 </div>
 
                 <div className="border-b border-gray-100 p-4">
@@ -105,7 +109,7 @@ export default function AddToListModal({
                             setSearch(e.target.value);
                             loadCompanies(e.target.value);
                         }}
-                        placeholder="Search saved companies..."
+                        placeholder={text.search}
                     />
                 </div>
 
@@ -115,7 +119,7 @@ export default function AddToListModal({
                             <CircularProgress size={24} />
                         </div>
                     ) : companies.length === 0 ? (
-                        <p className="p-4 text-center text-sm text-gray-500">No saved companies found.</p>
+                        <p className="p-4 text-center text-sm text-gray-500">{text.empty}</p>
                     ) : (
                         companies.map((company) => {
                             const alreadyMember = existingMemberIds.includes(company.id);
@@ -133,7 +137,7 @@ export default function AddToListModal({
                                         size="small"
                                     />
                                     <span className="text-sm text-gray-800">
-                                        {company.name} {alreadyMember && <span className="text-xs text-gray-400">(already in list)</span>}
+                                        {company.name} {alreadyMember && <span className="text-xs text-gray-400">{text.alreadyInList}</span>}
                                     </span>
                                 </label>
                             );
@@ -143,10 +147,10 @@ export default function AddToListModal({
 
                 <div className="flex justify-end gap-3 border-t border-gray-100 p-6">
                     <AppButton onClick={onClose} variantStyle="outline" color="gray" disabled={isSaving}>
-                        Cancel
+                        {t.companies.cancel}
                     </AppButton>
                     <AppButton onClick={handleSubmit} disabled={isSaving} isLoading={isSaving} variantStyle="primary">
-                        {`Add ${selected.size > 0 ? `(${selected.size})` : ""}`}
+                        {selected.size > 0 ? formatText(text.submitCount, { count: selected.size }) : text.submit}
                     </AppButton>
                 </div>
             </div>

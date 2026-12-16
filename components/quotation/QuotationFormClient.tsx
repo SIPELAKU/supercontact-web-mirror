@@ -995,6 +995,7 @@ export default function QuotationFormClient({ initialData }: QuotationFormClient
       // seeded into the form with no control to clear it and must not block
       // save/send (the server keeps it too).
       storedValues: quotation?.custom_fields ?? null,
+      messages: t.customFieldInput.errors,
     });
     const values: Record<string, unknown> = {};
     for (const def of quotationDefinitions) {

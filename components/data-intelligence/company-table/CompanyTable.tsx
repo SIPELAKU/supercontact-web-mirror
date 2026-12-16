@@ -14,6 +14,8 @@ import { CompanyIntelligenceItem } from "@/lib/types/company-intelligence";
 import { INDUSTRY_OPTIONS, LOCATION_OPTIONS } from "@/lib/data/company-intelligence-options";
 import { sourceGroup } from "@/lib/data/source-groups";
 import { EmptyState } from "@/components/ui/empty-state";
+import { useT } from "@/lib/hooks/useT";
+import { dateLocale, valueLabel } from "@/lib/utils/language";
 
 // ── Chip Styling ──────────────────────────────────────────
 
@@ -66,6 +68,8 @@ const getDynamicChipStyle = (label: string): SxProps<Theme> => {
   return { ...BASE_CHIP_STYLE, ...pastelChipSx(colors[index]) };
 };
 
+// The key of each tier's colour above; the text on the chip comes from the
+// dictionary, so a language switch keeps the colour.
 const CONFIDENCE_TIER_LABELS: Record<string, string> = {
   verified: "Verified",
   high: "High Confidence",
@@ -152,11 +156,16 @@ export default function CompanyTable({
   rowSelection = "multi",
   resetPageKey,
 }: CompanyTableProps) {
+  const { t, language } = useT();
+  const text = t.companies.table;
+  const { confidence, sources } = t.dataIntelligence;
+  const locale = dateLocale(language);
+
   const columns = useMemo<MRT_ColumnDef<CompanyIntelligenceItem>[]>(
     () => [
       {
         accessorKey: "name",
-        header: "Company Name",
+        header: text.name,
         size: 260,
         enableColumnFilter: false,
         Cell: ({ row }) => (
@@ -175,30 +184,30 @@ export default function CompanyTable({
       },
       {
         accessorKey: "industry",
-        header: "Industry",
+        header: text.industry,
         size: 170,
         enableColumnFilter: enableColumnFilters,
         filterVariant: "multi-select",
         filterSelectOptions: INDUSTRY_OPTIONS,
         Cell: ({ row }) => (
           <Chip
-            label={row.original.industry || "N/A"}
+            label={row.original.industry || text.notAvailable}
             sx={getDynamicChipStyle(row.original.industry || "N/A")}
           />
         ),
       },
       {
         accessorKey: "location",
-        header: "Location",
+        header: text.location,
         size: 160,
         enableColumnFilter: enableColumnFilters,
         filterVariant: "multi-select",
         filterSelectOptions: LOCATION_OPTIONS,
-        Cell: ({ row }) => <>{row.original.location || "N/A"}</>,
+        Cell: ({ row }) => <>{row.original.location || text.notAvailable}</>,
       },
       {
         accessorKey: "employee_count",
-        header: "Employees",
+        header: text.employees,
         size: 120,
         enableColumnFilter: false,
         Cell: ({ row }) => {
@@ -207,7 +216,7 @@ export default function CompanyTable({
             <>
               {typeof val === "string"
                 ? val
-                : val?.toLocaleString() || "-"}
+                : val?.toLocaleString(locale) || "-"}
             </>
           );
         },
@@ -215,36 +224,37 @@ export default function CompanyTable({
       {
         id: "status",
         accessorFn: (row) => row.status || row.financial_status || "N/A",
-        header: "Status",
+        header: text.status,
         size: 140,
         filterVariant: "select",
         filterSelectOptions: [
-          { value: "success", label: "Success" },
-          { value: "failed", label: "Failed" },
-          { value: "enriching", label: "Enriching" },
+          { value: "success", label: text.statuses.success },
+          { value: "failed", label: text.statuses.failed },
+          { value: "enriching", label: text.statuses.enriching },
         ],
         Cell: ({ row }) => {
-          const label = row.original.status || row.original.financial_status || "N/A";
-          return <Chip label={label} sx={getDynamicChipStyle(label)} />;
+          const status = row.original.status || row.original.financial_status;
+          return <Chip label={status || text.notAvailable} sx={getDynamicChipStyle(status || "N/A")} />;
         },
       },
       {
         id: "confidence_tier",
         accessorFn: (row) => row.confidence_tier || "",
-        header: "Confidence",
+        header: text.confidence,
         size: 130,
         enableColumnFilter: false,
         Cell: ({ row }) => {
           const tier = row.original.confidence_tier;
           if (!tier || !CONFIDENCE_TIER_LABELS[tier]) return <>-</>;
-          const label = CONFIDENCE_TIER_LABELS[tier];
-          return <Chip label={label} sx={getDynamicChipStyle(label)} />;
+          return (
+            <Chip label={valueLabel(confidence, tier)} sx={getDynamicChipStyle(CONFIDENCE_TIER_LABELS[tier])} />
+          );
         },
       },
       {
         id: "source",
         accessorFn: (row) => row.source || "",
-        header: "Source",
+        header: text.source,
         enableColumnFilter: false,
         size: 110,
         // Icon + short group label; the raw provider identifier (which can be
@@ -253,26 +263,27 @@ export default function CompanyTable({
           const raw = row.original.source || "";
           const group = sourceGroup(raw);
           const Icon = group.icon;
+          const label = valueLabel(sources, group.label);
           return (
             <span
               className="inline-flex items-center gap-1.5 whitespace-nowrap text-gray-600"
-              title={raw || group.label}
+              title={raw || label}
             >
               <Icon size={14} className="shrink-0 text-gray-400" />
-              {group.label}
+              {label}
             </span>
           );
         },
       },
     ],
-    [enableColumnFilters]
+    [enableColumnFilters, text, confidence, sources, locale]
   );
 
   return (
     <Box sx={{ width: "100%", overflowX: "auto" }} className="super-table-container">
       <SuperTable<CompanyIntelligenceItem>
-        entityLabel="perusahaan"
-        searchPlaceholder="Cari nama, domain, atau industri"
+        entityLabel={text.entity}
+        searchPlaceholder={text.search}
         tableId={tableId}
         data={companies}
         columns={columns}
@@ -282,13 +293,13 @@ export default function CompanyTable({
         manualSorting={true}
         isLoading={isLoading}
         isError={isError}
-        errorMessage={errorMessage ?? "Failed to load companies. Please try again."}
+        errorMessage={errorMessage ?? text.loadFailed}
         onRetry={onRetry}
         renderEmptyState={() => (
           <EmptyState
             icon={Building2}
-            title={emptyStateTitle ?? "No companies found"}
-            description={emptyStateDescription ?? "Try adjusting your filters or search query."}
+            title={emptyStateTitle ?? text.emptyTitle}
+            description={emptyStateDescription ?? text.emptyDescription}
             action={emptyStateAction}
           />
         )}

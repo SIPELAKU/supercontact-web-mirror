@@ -36,6 +36,8 @@ import {
 } from "@/lib/types/company-intelligence";
 import { useAuth } from "@/lib/context/AuthContext";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
+import { dateLocale, formatText } from "@/lib/utils/language";
 
 interface CompanyProfile360ClientProps {
     id: string;
@@ -45,8 +47,8 @@ interface CompanyProfile360ClientProps {
 type ProfileTab = "overview" | "people-org" | "signals" | "sources";
 const VALID_TABS: ProfileTab[] = ["overview", "people-org", "signals", "sources"];
 
-function formatRevenue(revenue: number | null): string {
-    if (revenue == null) return "Unknown";
+function formatRevenue(revenue: number | null, unknown: string): string {
+    if (revenue == null) return unknown;
     return `Rp ${revenue.toLocaleString("id-ID")}`;
 }
 
@@ -54,8 +56,18 @@ export default function CompanyProfile360Client({ id, source }: CompanyProfile36
     const { getToken } = useAuth();
     const router = useRouter();
     const searchParams = useSearchParams();
+    const { t, language, nav } = useT();
+    const text = t.companyDetail;
+    const locale = dateLocale(language);
+    // A website crawl is followed for up to 100 seconds: its result takes the
+    // language of that moment, not of the click.
+    const textRef = useRef(text);
+    useEffect(() => {
+        textRef.current = text;
+    }, [text]);
     const [profile, setProfile] = useState<CompanyProfile360 | null>(null);
     const [isLoading, setIsLoading] = useState(true);
+    // The API's message ("" when it gave none); null = no error.
     const [error, setError] = useState<string | null>(null);
     const [isSaving, setIsSaving] = useState(false);
     // Separate from profile.source==="saved" - flips true the moment a
@@ -87,7 +99,7 @@ export default function CompanyProfile360Client({ id, source }: CompanyProfile36
             setIsSaved(data.source === "saved");
         } catch (err: any) {
             console.error("Failed to load company profile:", err);
-            setError(err?.message || "Failed to load company profile.");
+            setError(err?.message || "");
         } finally {
             setIsLoading(false);
         }
@@ -150,11 +162,11 @@ export default function CompanyProfile360Client({ id, source }: CompanyProfile36
         try {
             const token = await getToken();
             await saveCompanyToCrm(token, profile.cacheId);
-            notify.success("Company saved to CRM successfully!");
+            notify.success(t.companies.discover.saved);
             setIsSaved(true);
         } catch (err: any) {
             console.error("Failed to save to CRM:", err);
-            notify.error(err?.message || "Failed to save company to CRM");
+            notify.error(err?.message || t.companies.discover.saveFailed);
         } finally {
             setIsSaving(false);
         }
@@ -209,21 +221,21 @@ export default function CompanyProfile360Client({ id, source }: CompanyProfile36
                 return updated;
             });
             if (realResults.length > 0) {
-                notify.success("Contacts Verified", {
+                const { kinds } = t.dataIntelligence.verification;
+                notify.success(text.contact.verified, {
                     description: realResults
-                        .map((result) => `${result.kind === "email" ? "Email" : "Phone"}: ${result.status}`)
+                        .map((result) => `${result.kind === "email" ? kinds.email : kinds.phone}: ${result.status}`)
                         .join(" · "),
                 });
             }
             if (results.some(isEmailNoEvidence)) {
-                notify.info("No delivery evidence yet", {
-                    description:
-                        "This email will be marked automatically once a campaign or omnichannel email reaches it.",
+                notify.info(t.dataIntelligence.verification.noEvidence, {
+                    description: t.dataIntelligence.verification.noEvidenceDescription,
                 });
             }
         } catch (err: any) {
             console.error("Failed to verify contacts:", err);
-            notify.error(err?.message || "Failed to verify contacts");
+            notify.error(err?.message || text.contact.verifyFailed);
         } finally {
             setIsVerifying(false);
         }
@@ -262,37 +274,35 @@ export default function CompanyProfile360Client({ id, source }: CompanyProfile36
                     }
                     return { ...prev, socialProfiles: merged };
                 });
-                notify.success("Social data refreshed", {
+                notify.success(text.social.refreshed, {
                     description: [
                         ...okResults.map((result) =>
                             result.followers != null
-                                ? `${label(result.platform)}: ${result.followers.toLocaleString("id-ID")} followers`
-                                : `${label(result.platform)}: updated`
+                                ? `${label(result.platform)}: ${formatText(text.social.followers, { count: result.followers.toLocaleString(locale) })}`
+                                : `${label(result.platform)}: ${text.social.updated}`
                         ),
-                        ...failedResults.map((result) => `${label(result.platform)}: failed`),
+                        ...failedResults.map((result) => `${label(result.platform)}: ${text.social.failed}`),
                     ].join(" · "),
                 });
             } else if (failedResults.length > 0) {
-                notify.error("Social refresh failed", {
-                    description: `${failedResults
-                        .map((result) => label(result.platform))
-                        .join(", ")} could not be refreshed.`,
+                notify.error(text.social.refreshFailed, {
+                    description: formatText(text.social.couldNotRefresh, {
+                        platforms: failedResults.map((result) => label(result.platform)).join(", "),
+                    }),
                 });
             } else if (notConfigured.length === 0) {
-                notify.info("Nothing to refresh", {
-                    description: "No social handles are stored for this company yet.",
-                });
+                notify.info(text.social.nothing, { description: text.social.nothingDescription });
             }
             if (notConfigured.length > 0) {
-                notify.info("Provider not configured", {
-                    description: `${notConfigured
-                        .map((result) => label(result.platform))
-                        .join(", ")}: provider not configured on this environment.`,
+                notify.info(text.social.notConfigured, {
+                    description: formatText(text.social.notConfiguredDescription, {
+                        platforms: notConfigured.map((result) => label(result.platform)).join(", "),
+                    }),
                 });
             }
         } catch (err: any) {
             console.error("Failed to refresh social data:", err);
-            notify.error(err?.message || "Failed to refresh social data");
+            notify.error(err?.message || text.social.refreshError);
         } finally {
             setIsRefreshingSocial(false);
         }
@@ -356,22 +366,21 @@ export default function CompanyProfile360Client({ id, source }: CompanyProfile36
                     crawlPollRef.current = null;
                     setIsCrawlingWebsite(false);
                     applyCrawlResult(polled);
+                    const website = textRef.current.website;
                     if (polledStatus === "completed") {
                         const signals = (polled.raw_data as any)?.website_crawl?.technology_signals ?? [];
-                        notify.success("Website crawl complete", {
+                        notify.success(website.done, {
                             description:
                                 signals.length > 0
-                                    ? `Detected: ${signals.join(", ")}`
-                                    : "No new technology signals detected.",
+                                    ? formatText(website.detected, { signals: signals.join(", ") })
+                                    : website.noNewSignals,
                         });
                     } else if (polledStatus === "failed") {
-                        notify.error("Website crawl failed", {
+                        notify.error(website.failed, {
                             description: (polled.raw_data as any)?.website_crawl?.error ?? undefined,
                         });
                     } else {
-                        notify.info("Still crawling", {
-                            description: "The crawl is taking longer than expected - check back on this page shortly.",
-                        });
+                        notify.info(website.slow, { description: website.slowDescription });
                     }
                 } catch (err: any) {
                     if (crawlPollRef.current) clearInterval(crawlPollRef.current);
@@ -382,7 +391,7 @@ export default function CompanyProfile360Client({ id, source }: CompanyProfile36
             }, 5000);
         } catch (err: any) {
             console.error("Failed to start website crawl:", err);
-            notify.error(err?.message || "Failed to start website crawl");
+            notify.error(err?.message || text.website.startFailed);
             setIsCrawlingWebsite(false);
         }
     };
@@ -429,25 +438,25 @@ export default function CompanyProfile360Client({ id, source }: CompanyProfile36
     if (isLoading) {
         return (
             <div className="flex min-h-[50vh] items-center justify-center">
-                <div className="text-gray-600">Loading company profile...</div>
+                <div className="text-gray-600">{text.loading}</div>
             </div>
         );
     }
 
-    if (error || !profile) {
+    if (error !== null || !profile) {
         return (
             <div className="flex min-h-[50vh] items-center justify-center">
                 <div className="text-center">
-                    <h1 className="text-2xl font-bold text-gray-900">{error || "Company Not Found"}</h1>
+                    <h1 className="text-2xl font-bold text-gray-900">{error === null ? text.notFound : error || text.loadFailed}</h1>
                     <p className="mt-2 text-gray-600">
-                        {error ? "Please try again later." : "The company you're looking for doesn't exist."}
+                        {error === null ? text.notFoundDescription : text.tryAgain}
                     </p>
                     <AppButton
                         variantStyle="primary"
                         onClick={() => router.push("/data-intelligence/companies?tab=discover")}
                         className="mt-4"
                     >
-                        Back to Company Search
+                        {text.back}
                     </AppButton>
                 </div>
             </div>
@@ -455,14 +464,18 @@ export default function CompanyProfile360Client({ id, source }: CompanyProfile36
     }
 
     const stats = [
-        { title: "Industry", value: profile.industry || "Unknown", subtitle: "Primary sector" },
+        { title: text.stats.industry, value: profile.industry || text.unknown, subtitle: text.stats.industryHint },
         {
-            title: "Employees",
-            value: profile.employeeCount != null ? profile.employeeCount : "Unknown",
-            subtitle: "Estimated headcount",
+            title: text.stats.employees,
+            value: profile.employeeCount != null ? profile.employeeCount : text.unknown,
+            subtitle: text.stats.employeesHint,
         },
-        { title: "Revenue", value: formatRevenue(profile.revenue), subtitle: "Estimated annual" },
-        { title: "Financial Status", value: profile.financialStatus || "Unknown", subtitle: "Reference-based" },
+        { title: text.stats.revenue, value: formatRevenue(profile.revenue, text.unknown), subtitle: text.stats.revenueHint },
+        {
+            title: text.stats.financialStatus,
+            value: profile.financialStatus || text.unknown,
+            subtitle: text.stats.financialStatusHint,
+        },
     ];
 
     return (
@@ -470,12 +483,12 @@ export default function CompanyProfile360Client({ id, source }: CompanyProfile36
             <PageHeader
                 title={profile.name}
                 breadcrumbs={[
-                    { label: "Data Intelligence" },
-                    { label: "Company Search", href: "/data-intelligence/companies?tab=discover" },
+                    { label: nav("Data Intelligence") },
+                    { label: text.search, href: "/data-intelligence/companies?tab=discover" },
                     { label: profile.name },
                 ]}
                 backHref="/data-intelligence/companies?tab=discover"
-                backLabel="Back to Company Search"
+                backLabel={text.back}
             />
 
             <div className="flex flex-wrap items-center gap-3">
@@ -488,17 +501,17 @@ export default function CompanyProfile360Client({ id, source }: CompanyProfile36
                             color="gray"
                             onClick={() => setIsSocialModalOpen(true)}
                         >
-                            Look Up Facebook/Instagram
+                            {text.lookup.button}
                         </AppButton>
                     )}
                     {isSaved ? (
                         <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700">
                             <CheckCircle2 size={14} />
-                            Saved to CRM
+                            {text.savedToCrm}
                         </span>
                     ) : (
                         <AppButton variantStyle="primary" onClick={handleSaveToCrm} isLoading={isSaving}>
-                            Save to CRM
+                            {t.companies.discover.save}
                         </AppButton>
                     )}
                 </div>
@@ -516,12 +529,7 @@ export default function CompanyProfile360Client({ id, source }: CompanyProfile36
             <AppTabs<ProfileTab>
                 value={activeTab}
                 onChange={handleTabChange}
-                tabs={[
-                    { value: "overview", label: "Overview" },
-                    { value: "people-org", label: "People & Org" },
-                    { value: "signals", label: "Signals" },
-                    { value: "sources", label: "Sources" },
-                ]}
+                tabs={VALID_TABS.map((tab) => ({ value: tab, label: text.tabs[tab] }))}
             />
 
             {activeTab === "overview" && (
@@ -529,12 +537,12 @@ export default function CompanyProfile360Client({ id, source }: CompanyProfile36
                     <CompanyAbout
                         isLoading={false}
                         companyName={profile.name}
-                        description={profile.description || "No description available."}
+                        description={profile.description || text.noDescription}
                         tags={profile.industry ? [profile.industry] : []}
-                        yearsFounded="Unknown"
-                        headquarters={profile.location || "Unknown"}
-                        employees={profile.employeeCount != null ? String(profile.employeeCount) : "Unknown"}
-                        status={profile.financialStatus || "Unknown"}
+                        yearsFounded={text.unknown}
+                        headquarters={profile.location || text.unknown}
+                        employees={profile.employeeCount != null ? String(profile.employeeCount) : text.unknown}
+                        status={profile.financialStatus || text.unknown}
                     />
 
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -576,12 +584,16 @@ export default function CompanyProfile360Client({ id, source }: CompanyProfile36
                             <div className="flex flex-wrap items-center gap-4 text-sm text-gray-700">
                                 {profile.social.category && <span>{profile.social.category}</span>}
                                 {profile.social.follower_count != null && (
-                                    <span>{profile.social.follower_count.toLocaleString("id-ID")} followers</span>
+                                    <span>
+                                        {formatText(text.social.followers, {
+                                            count: profile.social.follower_count.toLocaleString(locale),
+                                        })}
+                                    </span>
                                 )}
                                 {profile.social.is_verified && (
                                     <span className="inline-flex items-center gap-1 rounded-full bg-blue-50 px-2.5 py-1 text-xs font-medium text-blue-700">
                                         <CheckCircle2 size={12} />
-                                        Verified
+                                        {text.social.verified}
                                     </span>
                                 )}
                             </div>
@@ -590,7 +602,7 @@ export default function CompanyProfile360Client({ id, source }: CompanyProfile36
 
                     {profile.subsidiaries.length > 0 && (
                         <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-lg">
-                            <h4 className="mb-4 text-xs font-bold uppercase text-gray-400">Subsidiaries</h4>
+                            <h4 className="mb-4 text-xs font-bold uppercase text-gray-400">{text.subsidiaries}</h4>
                             <ul className="space-y-3">
                                 {profile.subsidiaries.map((subsidiary: any, index: number) => (
                                     <li key={index} className="flex items-center text-sm font-medium text-gray-600">
@@ -673,12 +685,9 @@ export default function CompanyProfile360Client({ id, source }: CompanyProfile36
                     />
                     <div>
                         <h3 className="mb-4 text-xs font-bold uppercase tracking-wide text-gray-400">
-                            Organization Chart
+                            {text.orgChart.title}
                         </h3>
-                        <p className="mb-4 text-sm text-gray-500">
-                            People grouped by seniority tier, inferred from their recorded title - not a
-                            reporting-line graph.
-                        </p>
+                        <p className="mb-4 text-sm text-gray-500">{text.orgChart.description}</p>
                         <OrgChartSection organizationId={profile.organizationId} />
                     </div>
                 </div>

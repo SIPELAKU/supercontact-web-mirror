@@ -7,11 +7,15 @@ import IcpAttributeBreakdownCard from "@/components/data-intelligence/icp/IcpAtt
 import IcpScoreBreakdown from "@/components/data-intelligence/icp/IcpScoreBreakdown";
 import { useIcpLookalikes, useIcpProfile } from "@/lib/hooks/useIcpProfiles";
 import { Loader2 } from "lucide-react";
+import { useT } from "@/lib/hooks/useT";
+import { dateLocale, formatText, pluralText } from "@/lib/utils/language";
 
 export default function IcpProfileDetailPage() {
     const params = useParams();
     const router = useRouter();
     const id = params.id as string;
+    const { t, language, nav } = useT();
+    const text = t.icp;
 
     const { data: profile, isLoading: isLoadingProfile, isError } = useIcpProfile(id);
     const { data: lookalikes, isLoading: isLoadingLookalikes } = useIcpLookalikes(id, {
@@ -31,12 +35,12 @@ export default function IcpProfileDetailPage() {
         return (
             <div className="flex min-h-[50vh] items-center justify-center text-center">
                 <div>
-                    <h1 className="text-xl font-bold text-gray-900">ICP profile not found</h1>
+                    <h1 className="text-xl font-bold text-gray-900">{text.detail.notFound}</h1>
                     <button
                         onClick={() => router.push("/data-intelligence/icp")}
                         className="mt-3 text-sm font-medium text-[#5479EE] hover:underline"
                     >
-                        Back to ICP Builder
+                        {text.detail.back}
                     </button>
                 </div>
             </div>
@@ -48,12 +52,12 @@ export default function IcpProfileDetailPage() {
             <PageHeader
                 title={profile.name}
                 breadcrumbs={[
-                    { label: "Data Intelligence" },
-                    { label: "ICP Builder", href: "/data-intelligence/icp" },
+                    { label: nav("Data Intelligence") },
+                    { label: nav("ICP Builder"), href: "/data-intelligence/icp" },
                     { label: profile.name },
                 ]}
                 backHref="/data-intelligence/icp"
-                backLabel="Back to ICP Builder"
+                backLabel={text.detail.back}
             />
 
             {profile.description && <p className="text-sm text-gray-500">{profile.description}</p>}
@@ -61,26 +65,26 @@ export default function IcpProfileDetailPage() {
             <div className="rounded-2xl border border-gray-200 bg-white p-6">
                 <div className="flex items-center justify-between">
                     <h2 className="text-sm font-bold uppercase tracking-wide text-gray-400">
-                        Derived From {profile.sample_size} Closed-Won Deal{profile.sample_size === 1 ? "" : "s"}
+                        {pluralText(text.derivedTitle, profile.sample_size, dateLocale(language))}
                     </h2>
                     {profile.generated_list_id && (
                         <Link
                             href={`/data-intelligence/companies?tab=lists&list=${profile.generated_list_id}`}
                             className="text-xs font-medium text-[#5479EE] hover:underline"
                         >
-                            View generated list
+                            {text.detail.viewList}
                         </Link>
                     )}
                 </div>
                 <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    <IcpAttributeBreakdownCard label="Industry" stat={profile.attribute_breakdown.industry} />
-                    <IcpAttributeBreakdownCard label="Location" stat={profile.attribute_breakdown.location} />
+                    <IcpAttributeBreakdownCard label={text.attributes.industry} stat={profile.attribute_breakdown.industry} />
+                    <IcpAttributeBreakdownCard label={text.attributes.location} stat={profile.attribute_breakdown.location} />
                     <IcpAttributeBreakdownCard
-                        label="Employee Range"
+                        label={text.attributes.employees}
                         stat={profile.attribute_breakdown.employee_range}
                     />
                     <IcpAttributeBreakdownCard
-                        label="Financial Status"
+                        label={text.attributes.financialStatus}
                         stat={profile.attribute_breakdown.financial_status}
                     />
                 </div>
@@ -88,7 +92,7 @@ export default function IcpProfileDetailPage() {
 
             <div className="rounded-2xl border border-gray-200 bg-white p-6">
                 <h2 className="mb-4 text-sm font-bold uppercase tracking-wide text-gray-400">
-                    Lookalike Companies
+                    {text.detail.lookalikes}
                 </h2>
 
                 {isLoadingLookalikes ? (
@@ -96,7 +100,7 @@ export default function IcpProfileDetailPage() {
                         <Loader2 className="animate-spin text-gray-400" />
                     </div>
                 ) : !lookalikes || lookalikes.data.length === 0 ? (
-                    <p className="text-sm text-gray-500">No matching companies found yet.</p>
+                    <p className="text-sm text-gray-500">{text.detail.empty}</p>
                 ) : (
                     <div className="divide-y divide-gray-100">
                         {lookalikes.data.map((item) => (
@@ -110,7 +114,7 @@ export default function IcpProfileDetailPage() {
                                     </div>
                                     <div className="flex items-center gap-3">
                                         <span className="rounded-full bg-[#5479EE10] px-3 py-1 text-xs font-semibold text-[#5479EE]">
-                                            {item.match_score ?? "—"}% match
+                                            {formatText(text.detail.match, { score: item.match_score ?? "—" })}
                                         </span>
                                         <span className="text-xs text-gray-400 group-open:rotate-180 transition-transform">
                                             ▾

@@ -211,6 +211,7 @@ const EditContactModal: React.FC<EditContactModalProps> = ({
       mode: "permissive",
       enforceRequired: false,
       storedValues: initialData.custom_fields ?? {},
+      messages: t.customFieldInput.errors,
     });
     const cfErrors = customFieldErrorsByKey(checked.errors);
     if (Object.keys(cfErrors).length > 0) {

@@ -14,15 +14,9 @@ import { useSuppressionEntries, useDeleteSuppressionEntry } from "@/lib/hooks/us
 import { notify } from "@/lib/notifications";
 import { handleError } from "@/lib/utils/errorHandler";
 import { SuppressionEntryItem } from "@/lib/types/compliance";
-
-const TYPE_LABELS: Record<string, string> = {
-    email: "Email",
-    phone: "Phone",
-    domain: "Domain",
-    organization_id: "Organization ID",
-};
-
-const TYPE_OPTIONS = Object.entries(TYPE_LABELS).map(([value, label]) => ({ value, label }));
+import { useT } from "@/lib/hooks/useT";
+import { formatText, valueLabel } from "@/lib/utils/language";
+import { dateFnsLocale } from "@/lib/utils/dateFnsLocale";
 
 export default function SuppressionListPage() {
     const { data: response, isLoading, isError, refetch } = useSuppressionEntries();
@@ -30,20 +24,23 @@ export default function SuppressionListPage() {
     const [openAdd, setOpenAdd] = useState(false);
     const deleteEntry = useDeleteSuppressionEntry();
     const { confirm, confirmationPopup } = useConfirmationPopup();
+    const { t, language, nav } = useT();
+    const text = t.compliance.suppression;
+    const typeOptions = Object.entries(text.types).map(([value, label]) => ({ value, label }));
 
     const handleDelete = (id: string) => {
         confirm({
             variant: "danger",
-            title: "Remove Suppression Entry",
-            description: "Remove this entry from the suppression list?",
-            confirmText: "Remove",
-            cancelText: "Cancel",
+            title: text.removeTitle,
+            description: text.removeDescription,
+            confirmText: text.remove,
+            cancelText: t.common.confirm.cancel,
             onConfirm: async () => {
                 try {
                     await deleteEntry.mutateAsync(id);
-                    notify.success("Removed", { description: "Entry removed from suppression list." });
+                    notify.success(text.removed, { description: text.removedDescription });
                 } catch (err: any) {
-                    notify.error("Error", { description: handleError(err, "Remove Suppression Entry") });
+                    notify.error(t.compliance.error, { description: handleError(err, "Remove Suppression Entry") });
                 }
             },
         });
@@ -53,17 +50,17 @@ export default function SuppressionListPage() {
         () => [
             {
                 accessorKey: "entry_type",
-                header: "Type",
+                header: t.compliance.type,
                 filterFn: "equals",
                 Cell: ({ cell }) => (
                     <span className="inline-flex items-center rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-600">
-                        {TYPE_LABELS[cell.getValue<string>()] || cell.getValue<string>()}
+                        {valueLabel(text.types, cell.getValue<string>())}
                     </span>
                 ),
             },
             {
                 accessorKey: "reason",
-                header: "Reason",
+                header: text.reason,
                 enableColumnFilter: false,
                 Cell: ({ cell }) => (
                     <span className="text-sm text-gray-600">{cell.getValue<string>() || "-"}</span>
@@ -71,30 +68,36 @@ export default function SuppressionListPage() {
             },
             {
                 accessorKey: "created_at",
-                header: "Added",
+                header: text.added,
                 enableColumnFilter: false,
                 Cell: ({ cell }) => (
                     <span className="text-sm text-gray-600">
-                        {format(new Date(cell.getValue<string>()), "dd MMM yyyy, HH:mm")}
+                        {format(new Date(cell.getValue<string>()), "dd MMM yyyy, HH:mm", {
+                            locale: dateFnsLocale(language),
+                        })}
                     </span>
                 ),
             },
         ],
-        []
+        [t, text, language]
     );
 
     return (
         <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 space-y-6">
             <PageHeader
-                title="Compliance · Suppression List"
-                breadcrumbs={[{ label: "Data Intelligence" }, { label: "Compliance" }, { label: "Suppression List" }]}
+                title={formatText(t.compliance.title, { page: t.compliance.pages.suppression })}
+                breadcrumbs={[
+                    { label: nav("Data Intelligence") },
+                    { label: nav("Compliance") },
+                    { label: t.compliance.pages.suppression },
+                ]}
                 actions={
                     <AppButton
                         onClick={() => setOpenAdd(true)}
                         variantStyle="primary"
                         startIcon={<Plus size={16} />}
                     >
-                        Add Entry
+                        {text.add}
                     </AppButton>
                 }
             />
@@ -103,11 +106,7 @@ export default function SuppressionListPage() {
                 <ComplianceTabs />
 
                 <section className="px-6 pt-5">
-                    <p className="max-w-lg text-sm text-gray-500">
-                        Values on this list are excluded from search results and blocked from being saved
-                        to CRM in this workspace. Values are stored as one-way hashes, never plaintext.
-                        Suppression is per-workspace - it does not apply to other tenants on this platform.
-                    </p>
+                    <p className="max-w-lg text-sm text-gray-500">{text.intro}</p>
                 </section>
 
                 <div className="mx-6 my-6">
@@ -118,12 +117,12 @@ export default function SuppressionListPage() {
                         data={entries}
                         isLoading={isLoading}
                         isError={isError}
-                        errorMessage="Failed to load the suppression list. Please try again."
+                        errorMessage={text.loadFailed}
                         onRetry={() => refetch()}
                         rowActions={[
                             {
                                 id: "remove",
-                                label: "Remove",
+                                label: text.remove,
                                 icon: <Trash2 size={16} />,
                                 destructive: true,
                                 onClick: (row) => handleDelete(row.id),
@@ -132,20 +131,20 @@ export default function SuppressionListPage() {
                         renderEmptyState={() => (
                             <EmptyState
                                 icon={ShieldOff}
-                                title="Suppression list is empty"
-                                description="Values you add here are excluded from future search results and CRM saves."
-                                action={{ label: "Add Entry", onClick: () => setOpenAdd(true), icon: <Plus size={16} /> }}
+                                title={text.emptyTitle}
+                                description={text.emptyDescription}
+                                action={{ label: text.add, onClick: () => setOpenAdd(true), icon: <Plus size={16} /> }}
                             />
                         )}
                         initialState={{ sorting: [{ id: "created_at", desc: true }] }}
-                        entityLabel="entri"
-                        searchPlaceholder="Cari alamat atau domain"
+                        entityLabel={text.entity}
+                        searchPlaceholder={text.search}
                         filters={[
                             {
                                 id: "entry_type",
-                                label: "Tipe",
+                                label: t.compliance.type,
                                 type: "select",
-                                options: TYPE_OPTIONS,
+                                options: typeOptions,
                             },
                         ]}
                         features={{

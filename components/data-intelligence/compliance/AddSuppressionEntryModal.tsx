@@ -9,18 +9,14 @@ import { useCreateSuppressionEntry } from "@/lib/hooks/useCompliance";
 import { notify } from "@/lib/notifications";
 import { handleError } from "@/lib/utils/errorHandler";
 import { SuppressionEntryType } from "@/lib/types/compliance";
+import { useT } from "@/lib/hooks/useT";
 
 interface AddSuppressionEntryModalProps {
     open: boolean;
     onClose: () => void;
 }
 
-const ENTRY_TYPE_OPTIONS: { value: SuppressionEntryType; label: string }[] = [
-    { value: "email", label: "Email" },
-    { value: "phone", label: "Phone" },
-    { value: "domain", label: "Domain" },
-    { value: "organization_id", label: "Organization ID" },
-];
+const ENTRY_TYPES: SuppressionEntryType[] = ["email", "phone", "domain", "organization_id"];
 
 export default function AddSuppressionEntryModal({ open, onClose }: AddSuppressionEntryModalProps) {
     const [entryType, setEntryType] = useState<SuppressionEntryType>("email");
@@ -28,6 +24,8 @@ export default function AddSuppressionEntryModal({ open, onClose }: AddSuppressi
     const [reason, setReason] = useState("");
     const [isLoading, setIsLoading] = useState(false);
     const createEntry = useCreateSuppressionEntry();
+    const { t } = useT();
+    const { types, form: text } = t.compliance.suppression;
 
     useEffect(() => {
         if (open) {
@@ -39,7 +37,7 @@ export default function AddSuppressionEntryModal({ open, onClose }: AddSuppressi
 
     const handleSubmit = async () => {
         if (!value.trim()) {
-            notify.warning("Validation Error", { description: "Please enter a value to suppress." });
+            notify.warning(t.compliance.validation, { description: text.valueRequired });
             return;
         }
         setIsLoading(true);
@@ -49,12 +47,10 @@ export default function AddSuppressionEntryModal({ open, onClose }: AddSuppressi
                 value: value.trim(),
                 reason: reason.trim() || undefined,
             });
-            notify.success("Added to Suppression List", {
-                description: "This value will be excluded from future search results and CRM saves.",
-            });
+            notify.success(text.saved, { description: text.savedDescription });
             onClose();
         } catch (error: any) {
-            notify.error("Error", { description: handleError(error, "Add Suppression Entry") });
+            notify.error(t.compliance.error, { description: handleError(error, "Add Suppression Entry") });
         } finally {
             setIsLoading(false);
         }
@@ -72,60 +68,49 @@ export default function AddSuppressionEntryModal({ open, onClose }: AddSuppressi
                 onClick={(e) => e.stopPropagation()}
             >
                 <div className="p-6 border-b border-gray-100">
-                    <h2 className="text-xl font-bold text-gray-900">Add to Suppression List</h2>
-                    <p className="mt-1 text-sm text-gray-500">
-                        Suppressed values are excluded from search results and blocked from being saved to
-                        CRM in this workspace only.
-                    </p>
+                    <h2 className="text-xl font-bold text-gray-900">{text.title}</h2>
+                    <p className="mt-1 text-sm text-gray-500">{text.subtitle}</p>
                 </div>
 
                 <div className="p-6 space-y-4">
                     <AppSelect
-                        label="Type"
+                        label={t.compliance.type}
                         value={entryType}
                         onChange={(e) => setEntryType(e.target.value as SuppressionEntryType)}
-                        options={ENTRY_TYPE_OPTIONS}
+                        options={ENTRY_TYPES.map((value) => ({ value, label: types[value] }))}
                     />
 
                     <div className="space-y-2">
                         <label className="text-sm font-medium text-gray-700">
-                            Value <span className="text-red-500">*</span>
+                            {text.value} <span className="text-red-500">*</span>
                         </label>
                         <AppInput
                             isBgWhite
                             fullWidth
                             value={value}
                             onChange={(e) => setValue(e.target.value)}
-                            placeholder={
-                                entryType === "email"
-                                    ? "name@example.com"
-                                    : entryType === "phone"
-                                      ? "0812xxxxxxx"
-                                      : entryType === "domain"
-                                        ? "example.com"
-                                        : "organization uuid"
-                            }
+                            placeholder={text.placeholders[entryType]}
                         />
                     </div>
 
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">Reason (optional)</label>
+                        <label className="text-sm font-medium text-gray-700">{text.reason}</label>
                         <AppInput
                             isBgWhite
                             fullWidth
                             value={reason}
                             onChange={(e) => setReason(e.target.value)}
-                            placeholder="e.g. opted out, DSR request #..."
+                            placeholder={text.reasonPlaceholder}
                         />
                     </div>
                 </div>
 
                 <div className="p-6 border-t border-gray-100 flex justify-end gap-3">
                     <AppButton onClick={onClose} variantStyle="outline" color="gray">
-                        Cancel
+                        {t.common.confirm.cancel}
                     </AppButton>
                     <AppButton onClick={handleSubmit} disabled={isLoading} variantStyle="primary">
-                        {isLoading ? <Loader2 className="animate-spin" /> : "Add"}
+                        {isLoading ? <Loader2 className="animate-spin" /> : text.submit}
                     </AppButton>
                 </div>
             </div>

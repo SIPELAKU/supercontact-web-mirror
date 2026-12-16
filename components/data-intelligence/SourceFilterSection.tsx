@@ -1,6 +1,8 @@
 "use client";
 
 import { SOURCE_GROUP_OPTIONS } from "@/lib/data/source-groups";
+import { useT } from "@/lib/hooks/useT";
+import { valueLabel } from "@/lib/utils/language";
 
 interface SourceFilterSectionProps {
     // EXACT source values (google_maps, serpapi, ...) - the workspace keeps
@@ -17,6 +19,7 @@ export default function SourceFilterSection({
     selectedSources,
     onChange,
 }: SourceFilterSectionProps) {
+    const { t } = useT();
     const isGroupSelected = (values: string[]) =>
         values.some((value) => selectedSources.includes(value));
 
@@ -50,7 +53,7 @@ export default function SourceFilterSection({
                         }`}
                     >
                         <Icon size={13} className="shrink-0" />
-                        {option.label}
+                        {valueLabel(t.dataIntelligence.sources, option.label)}
                     </button>
                 );
             })}

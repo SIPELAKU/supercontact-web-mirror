@@ -73,13 +73,6 @@ export const en = {
       restoreDialog: "Restore dialog",
       closeDialog: "Close dialog",
     },
-    alert: {
-      success: "Success",
-      failed: "Failed",
-      warning: "Warning",
-      info: "Info",
-      close: "Close",
-    },
     actions: {
       edit: "Edit",
       delete: "Delete",
@@ -7771,6 +7764,13 @@ export const en = {
     emptyDescription: "Create roles to control what each team member can access.",
     notAuthenticated: "You are not authenticated",
     loginFirst: "Please login to continue",
+    // Titles of the "Please login to continue" message (lib/hooks/useRoles.ts).
+    signedOut: {
+      load: "Error fetching roles",
+      add: "Error adding role",
+      edit: "Error editing role",
+      delete: "Error deleting role",
+    },
     deleted: "Role deleted successfully",
     deleteFailed: "Failed to delete role",
     tryAgainLater: "Please try again later",
@@ -8656,6 +8656,8 @@ export const en = {
     markFailed: "Failed to mark notification as read",
     pleaseTryAgain: "Please try again.",
     cannotOpen: "This notification type can't be opened directly yet.",
+    // The tag of a notification the API sends without a type.
+    update: "Update",
   },
   // The Notes page (/notes) with its add and edit dialogs.
   notes: {
@@ -10116,6 +10118,51 @@ export const en = {
         collected: "Collected",
       },
       noSources: "No source information recorded yet.",
+    },
+  },
+  // The Analytics dashboard (/analytics/dashboard). Filters, "Average Deal
+  // Size" and "{count} Deals" come from dashboard; names, amounts and the
+  // recent activity stay as the API sends them.
+  analyticsDashboard: {
+    title: "Analytics Dashboard",
+    totalSales: "Total Sales",
+    conversionRate: "Conversion Rate",
+    topPerformer: "Top Performer",
+    vsPreviousPeriod: "vs previous period",
+    noData: "No data",
+    salesTrend: "Sales Trend",
+    salesTrendSubtitle: "Data trend performance (This Week)",
+    noTrend: "No sales trend data available",
+    teamPerformance: "Team Performance Overview",
+    noTeam: "No team performance data available",
+    ranking: "Performance Ranking",
+    noRanking: "No ranking data available",
+    columns: {
+      name: "Name",
+      dealsClosed: "Deals Closed",
+      rank: "Rank",
+    },
+    recentActivity: "Recent Activity",
+    noActivity: "No recent activity",
+  },
+  // Custom fields while filling them in (product, quotation, contact and
+  // company forms) and where their values are shown. Labels and options are
+  // the workspace's own. The errors are the API's sentences: they must stay
+  // equal to the defaults in lib/utils/customFieldValues.ts.
+  customFieldInput: {
+    yes: "Yes",
+    no: "No",
+    select: "Select",
+    selectMany: "Select one or more",
+    errors: {
+      unknown: "Unknown custom field(s): {fields}",
+      required: "Custom field '{label}' is required",
+      text: "'{label}' must be text",
+      number: "'{label}' must be a number",
+      boolean: "'{label}' must be a boolean",
+      date: "'{label}' must be a date (YYYY-MM-DD)",
+      option: "Invalid value for '{label}' - must be one of [{options}]",
+      list: "'{label}' must be a list of options",
     },
   },
   // The Dashboard page (/dashboard) and its Product Performance Detail modal.

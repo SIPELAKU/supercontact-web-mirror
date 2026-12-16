@@ -8,7 +8,7 @@ import { contactSourceLabel } from "@/lib/constants/contact-source";
 import { format } from "date-fns";
 import { useT } from "@/lib/hooks/useT";
 import { dateFnsLocale } from "@/lib/utils/dateFnsLocale";
-import { formatText } from "@/lib/utils/language";
+import { dateLocale, formatText } from "@/lib/utils/language";
 
 interface ContactInfoProps {
     contact: Contact;
@@ -16,6 +16,8 @@ interface ContactInfoProps {
 
 export const ContactInfo = ({ contact }: ContactInfoProps) => {
     const { t, language } = useT();
+    const { yes, no } = t.customFieldInput;
+    const valueFormat = { yes, no, locale: dateLocale(language) };
     const text = t.contactDetail.info;
     // Defined contact fields print their label (and format by type); legacy
     // free-form keys keep the humanised key.
@@ -116,7 +118,7 @@ export const ContactInfo = ({ contact }: ContactInfoProps) => {
                                             {def ? def.label : key.replace(/_/g, " ")}
                                         </span>
                                         <span className="col-span-1 md:col-span-3 font-medium text-start break-all">
-                                            {formatCustomFieldValue(value, def?.field_type)}
+                                            {formatCustomFieldValue(value, def?.field_type, valueFormat)}
                                         </span>
                                     </div>
                                 </div>

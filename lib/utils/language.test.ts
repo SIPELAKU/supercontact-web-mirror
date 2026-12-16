@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { HIDDEN_FEATURES, isFeatureHidden } from "@/lib/config/featureFlags";
 import { settingsNav } from "@/lib/config/settingsNav";
@@ -48,6 +49,24 @@ describe("isFeatureHidden", () => {
   it("the language switch is hidden for now", () => {
     expect(HIDDEN_FEATURES.languageSwitch).toBe(true);
     expect(isFeatureHidden("languageSwitch")).toBe(true);
+  });
+});
+
+// The root layout, and so every public page, loads these files. A value import
+// of the dictionaries in one of them adds both languages to every page.
+describe("the dictionaries stay out of the public pages", () => {
+  it.each([
+    "lib/context/LanguageContext.tsx",
+    "lib/utils/language.ts",
+    "lib/utils/errorHandler.ts",
+    "lib/utils/contactDuplicate.ts",
+    "app/error.tsx",
+    "app/not-found.tsx",
+    "components/ui/app-alert.tsx",
+    "lib/constants/i18n/shared.ts",
+  ])("%s", (file) => {
+    const source = readFileSync(file, "utf8");
+    expect(source).not.toMatch(/import (?!type )[^;]*from ["']@\/lib\/(constants\/i18n(\/en|\/id)?|hooks\/useT)["']/);
   });
 });
 

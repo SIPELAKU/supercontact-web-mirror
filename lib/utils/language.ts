@@ -3,14 +3,14 @@
 // The language choice shared by the public site and the app: reading and
 // saving it, and turning it into the language each side shows.
 
+import type { Dictionary } from "@/lib/constants/i18n";
 import {
   APP_LANGUAGE_WHILE_HIDDEN,
   DEFAULT_APP_LANGUAGE,
   DEFAULT_SITE_LANGUAGE,
   LANGUAGE_STORAGE_KEY,
-  type Dictionary,
   type Language,
-} from "@/lib/constants/i18n";
+} from "@/lib/constants/i18n/settings";
 
 type KeyValueStore = Pick<Storage, "getItem" | "setItem">;
 

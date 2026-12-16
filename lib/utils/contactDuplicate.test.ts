@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { en } from "@/lib/constants/i18n/en";
 import { id } from "@/lib/constants/i18n/id";
 import {
   duplicateFieldLabel,
@@ -97,9 +98,9 @@ describe("missingDuplicateChoices", () => {
 
 describe("duplicateFieldLabel", () => {
   it("names contact columns and humanises custom field keys", () => {
-    expect(duplicateFieldLabel("phone_number")).toBe("Phone Number");
-    expect(duplicateFieldLabel("region_id")).toBe("Region");
-    expect(duplicateFieldLabel("custom_fields.ukuran_baju")).toBe("Ukuran baju");
+    expect(duplicateFieldLabel("phone_number", en.contacts.fieldLabels)).toBe("Phone Number");
+    expect(duplicateFieldLabel("region_id", en.contacts.fieldLabels)).toBe("Region");
+    expect(duplicateFieldLabel("custom_fields.ukuran_baju", en.contacts.fieldLabels)).toBe("Ukuran baju");
   });
 
   it("names contact columns in Indonesian; custom field keys stay as written", () => {
@@ -109,15 +110,15 @@ describe("duplicateFieldLabel", () => {
   });
 
   it("does not take an object key such as toString for a column", () => {
-    expect(duplicateFieldLabel("toString")).toBe("ToString");
+    expect(duplicateFieldLabel("toString", en.contacts.fieldLabels)).toBe("ToString");
   });
 });
 
 describe("duplicateReasonText / duplicateSources", () => {
   it("is English by default and Indonesian with t.contacts.duplicate", () => {
-    expect(duplicateReasonText("same_phone")).toBe("A contact with this phone number already exists.");
+    expect(duplicateReasonText("same_phone", en.contacts.duplicate)).toBe("A contact with this phone number already exists.");
     expect(duplicateReasonText("same_phone", id.contacts.duplicate)).toBe("Kontak dengan nomor telepon ini sudah ada.");
-    expect(duplicateSources().map((s) => s.label)).toEqual(["Existing", "New"]);
+    expect(duplicateSources(en.contacts.duplicate).map((s) => s.label)).toEqual(["Existing", "New"]);
     expect(duplicateSources(id.contacts.duplicate)).toEqual([
       { key: "existing", label: "Lama" },
       { key: "incoming", label: "Baru" },

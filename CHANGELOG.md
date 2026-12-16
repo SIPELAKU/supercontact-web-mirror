@@ -9,6 +9,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.213.0] - 2026-12-16
+
+### Detail Versi 1.213.0
+
+#### ✨ Analytics Dashboard, halaman 404 dan error, field kustom, dan pesan kecil dalam Bahasa Indonesia dan Inggris (M8i)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M8i, langkah terakhir untuk halaman di dalam aplikasi. Setelah semua halaman diperiksa ulang, ini sisa teks yang belum mengikuti pilihan bahasa.
+  - **Perubahan:**
+    - Analytics Dashboard (`/analytics/dashboard`): filter, kartu, judul grafik dan tabel, dan keterangan data kosong
+    - Halaman 404 (alamat tidak ditemukan) dan halaman error
+    - Field kustom di form produk, penawaran, kontak, dan perusahaan: pilihan Ya, "Pilih", dan pesan saat isinya belum benar. Nilai Ya/Tidak dan angka di halaman detail juga mengikuti bahasa
+    - Dialog data ganda saat impor: kolom "Existing" dan "New" yang masih berbahasa Inggris di mode Indonesia
+    - Pesan umum "An error occurred", pesan belum masuk di Peran & Izin, dan label notifikasi tanpa jenis
+  - **Tidak diterjemahkan (data dari API):** nama, angka, dan peringkat di Analytics, isi Aktivitas Terbaru, label dan pilihan field kustom, jenis notifikasi, dan pesan error dari API. PDF penawaran juga tetap berbahasa Indonesia.
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):**
+    - Halaman error: "Terjadi Kesalahan" → "Something Went Wrong"
+    - Form field kustom: "Ya" → "Yes", "Pilih" → "Select", "Pilih satu atau lebih" → "Select one or more"
+    - Nilai field kustom di detail kontak, detail produk, baris produk penawaran, dan profil perusahaan: "Ya"/"Tidak" → "Yes"/"No", "1.234,5" → "1,234.5"
+  - **Technical Notes:**
+    - Grup baru di kamus: `analyticsDashboard` dan `customFieldInput`
+    - `validateCustomFieldValues` menerima `messages`, dan `formatCustomFieldValue` menerima format bahasa. Tanpa keduanya hasilnya sama seperti sebelumnya, jadi PDF penawaran tidak berubah
+  - **Rilis:** aman, tidak butuh perubahan API.
+
+#### ⚡ Halaman publik tidak lagi ikut mengunduh kamus bahasa aplikasi
+
+- **Deskripsi:**
+  - **Latar belakang:** pengaturan bahasa di layout utama ikut memuat kamus Indonesia dan Inggris milik aplikasi. Akibatnya, 44 halaman publik (beranda, harga, blog, login, help center, penawaran publik, survei CSAT) mengunduh sekitar 190 KB teks yang tidak mereka pakai. Ini baru terjadi di dev, belum di PROD.
+  - **Perubahan:** halaman publik hanya memuat pengaturan bahasa dan beberapa teks pendek yang memang mereka tampilkan. Tampilan dan fungsinya tidak berubah.
+  - **Hasil (JavaScript saat pertama dibuka, gzip):** beranda 582 → 394 KB, harga 520 → 332 KB, login 504 → 316 KB, halaman Smart Capture publik 436 → 247 KB. Halaman di dalam aplikasi tetap (dashboard 840 → 841 KB).
+  - **Technical Notes:**
+    - File baru `lib/constants/i18n/settings.ts` (pilihan bahasa) dan `lib/constants/i18n/shared.ts` (teks toast, 404, dan error)
+    - `lib/utils/contactDuplicate.ts` ikut dimuat di semua halaman lewat `lib/api`, jadi sekarang hanya mengambil tipe dari kamus
+    - Aturannya ada di `TRANSLATION_GUIDE.md` bagian 7, dan dijaga tes baru di `lib/utils/language.test.ts`
+
+- **🧪 Testing:** 1397 dari 1399 tes lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa error. Versi lama dan baru dijalankan berdampingan di luar repo dalam mode Inggris (136 kondisi: data lengkap, kosong, dan loading, ekspor, semua jenis field kustom, data ditolak dan tersimpan, error, hanya baca, ganti bahasa): data yang dikirim ke API identik, dan teksnya hanya berbeda seperti daftar di atas. Ukuran diukur dengan build produksi di salinan terpisah, sebelum dan sesudah perubahan. Belum dites manual di browser.
+
+---
 ## [1.212.0] - 2026-12-16
 
 ### Detail Versi 1.212.0

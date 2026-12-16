@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect } from 'react';
+import { SHARED_TEXT } from '@/lib/constants/i18n/shared';
+import { useLanguage } from '@/lib/context/LanguageContext';
 
 export default function Error({
     error,
@@ -9,6 +11,8 @@ export default function Error({
     error: Error & { digest?: string };
     reset: () => void;
 }) {
+    const text = SHARED_TEXT[useLanguage().appLanguage].errorPage;
+
     useEffect(() => {
         // Log the error to an error reporting service
         console.error('Application error:', error);
@@ -36,10 +40,10 @@ export default function Error({
 
                 {/* Error Message */}
                 <h1 className="text-2xl font-bold text-gray-900 mb-2">
-                    Terjadi Kesalahan
+                    {text.title}
                 </h1>
                 <p className="text-gray-600 mb-6">
-                    Sorry, an unexpected error occurred. Please try again or contact support if the problem persists.
+                    {text.description}
                 </p>
 
                 {/* Error Details (Development only) */}
@@ -50,7 +54,7 @@ export default function Error({
                         </p>
                         {error.digest && (
                             <p className="text-xs text-gray-500 mt-2">
-                                Error ID: {error.digest}
+                                {text.errorId} {error.digest}
                             </p>
                         )}
                     </div>
@@ -62,13 +66,13 @@ export default function Error({
                         onClick={reset}
                         className="px-6 py-2.5 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 transition-colors"
                     >
-                        Try Again
+                        {text.tryAgain}
                     </button>
                     <button
                         onClick={() => window.location.href = '/'}
                         className="px-6 py-2.5 bg-gray-200 text-gray-700 font-medium rounded-lg hover:bg-gray-300 transition-colors"
                     >
-                        Back to Home
+                        {text.backToHome}
                     </button>
                 </div>
             </div>

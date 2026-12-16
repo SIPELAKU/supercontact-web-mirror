@@ -34,7 +34,8 @@ interface CrmCompanyCustomFieldsCardProps {
 export default function CrmCompanyCustomFieldsCard({ crmCompanyId, values, onSaved }: CrmCompanyCustomFieldsCardProps) {
     const { getToken } = useAuth();
     const { can } = usePermission();
-    const text = useT().t.companyDetail.attributes;
+    const { t } = useT();
+    const text = t.companyDetail.attributes;
     const canEdit = can("companies");
     const { definitions, isLoading } = useCustomFieldDefinitionsFor("crm_company");
 
@@ -66,6 +67,7 @@ export default function CrmCompanyCustomFieldsCard({ crmCompanyId, values, onSav
             // A key left by a DEACTIVATED definition is part of the seeded
             // draft with no control to clear it; it is not "unknown".
             storedValues: values,
+            messages: t.customFieldInput.errors,
         });
         const clientErrors = customFieldErrorsByKey(result.errors);
         if (Object.keys(clientErrors).length > 0) {

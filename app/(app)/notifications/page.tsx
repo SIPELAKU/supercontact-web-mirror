@@ -207,7 +207,7 @@ export default function NotificationPage() {
                                                 <span
                                                     className={`inline-block text-[10px] uppercase tracking-wider font-bold px-2 py-0.5 rounded-full mb-2 ${badgeStyle[item.type] || "bg-gray-100 text-gray-600"}`}
                                                 >
-                                                    {item.type || "Update"}
+                                                    {item.type || t.notifications.update}
                                                 </span>
                                                 <h4 className="text-sm font-semibold text-gray-800">
                                                     {item.title}

@@ -10,7 +10,8 @@ import {
   X,
 } from "lucide-react";
 import React from "react";
-import { useT } from "@/lib/hooks/useT";
+import { SHARED_TEXT } from "@/lib/constants/i18n/shared";
+import { useLanguage } from "@/lib/context/LanguageContext";
 
 export type AlertVariant = "success" | "failed" | "warning" | "info";
 
@@ -58,7 +59,7 @@ export function AppAlert({
   className,
   action,
 }: AppAlertProps) {
-  const { t } = useT();
+  const text = SHARED_TEXT[useLanguage().appLanguage].alert;
   const config = variantConfig[variant];
   const Icon = config.icon;
 
@@ -78,7 +79,7 @@ export function AppAlert({
 
       <div className="flex flex-1 flex-col justify-center py-1">
         <h3 className="text-xl font-bold text-white leading-tight">
-          {title || t.common.alert[variant]}
+          {title || text[variant]}
         </h3>
         {description && (
           <p className="mt-0.5 whitespace-pre-line text-base font-medium text-white/90">
@@ -107,7 +108,7 @@ export function AppAlert({
         <button
           type="button"
           onClick={onClose}
-          aria-label={t.common.alert.close}
+          aria-label={text.close}
           className="ml-auto flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-white/80 hover:bg-white/20 hover:text-white transition-colors"
         >
           <X className="h-4 w-4" />

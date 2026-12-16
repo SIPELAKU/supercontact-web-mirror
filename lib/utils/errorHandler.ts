@@ -1,12 +1,24 @@
 // lib/utils/errorHandler.ts
 
+import type { Language } from "@/lib/constants/i18n/settings";
+import { SHARED_TEXT } from "@/lib/constants/i18n/shared";
+
+// Shown when an error carries no readable message. These helpers also run
+// outside React, so LanguageProvider tells them the app's language.
+let fallbackText = SHARED_TEXT.en.unknownError;
+
+/** The language of the fallback message; English until LanguageProvider sets it. */
+export function setErrorLanguage(language: Language): void {
+  fallbackText = SHARED_TEXT[language].unknownError;
+}
+
 /**
  * Extracts a readable error message from various error types
  * @param error - The error object, string, or any value
  * @param fallbackMessage - Default message if no readable error is found
  * @returns A readable error message string
  */
-export function getErrorMessage(error: any, fallbackMessage: string = "An error occurred"): string {
+export function getErrorMessage(error: any, fallbackMessage: string = fallbackText): string {
   // If it's already a string, return it
   if (typeof error === 'string') {
     return error;

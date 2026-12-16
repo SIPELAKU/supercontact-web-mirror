@@ -45,6 +45,8 @@ import {
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { themed } from "@/lib/constants/theme";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 import {
   CartesianGrid,
   Line,
@@ -88,6 +90,10 @@ function SectionLoading() {
 }
 
 export default function AnalyticsDashboardClient() {
+  const { t, nav } = useT();
+  const text = t.analyticsDashboard;
+  // Filters, "Average Deal Size" and "{count} Deals" are the /dashboard page's.
+  const shared = t.dashboard;
   const today = new Date();
 
   // ── Universal Filter state ──────────────────────────────────────────────
@@ -182,27 +188,27 @@ export default function AnalyticsDashboardClient() {
 
     return [
       {
-        title: 'Total Sales',
+        title: text.totalSales,
         stats: formatCurrency(summary.total_sales.value),
         avatarIcon: DollarSign,
         avatarColor: '#9c27b0',
         avatarBgColor: '#f3e5f5',
         trend: trendMap(summary.total_sales.trend),
         trendNumber: `${Math.abs(summary.total_sales.percent)}%`,
-        subtitle: 'vs previous period'
+        subtitle: text.vsPreviousPeriod
       },
       {
-        title: 'Conversion Rate',
+        title: text.conversionRate,
         stats: `${summary.conversion_rate.value}%`,
         avatarIcon: Target,
         avatarColor: '#e91e63',
         avatarBgColor: '#fce4ec',
         trend: trendMap(summary.conversion_rate.trend),
         trendNumber: `${Math.abs(summary.conversion_rate.percent)}%`,
-        subtitle: 'vs previous period'
+        subtitle: text.vsPreviousPeriod
       },
       {
-        title: 'Top Performer',
+        title: text.topPerformer,
         stats: summary.top_performer?.fullname ?? '-',
         avatarIcon: Users,
         avatarColor: '#4caf50',
@@ -210,21 +216,21 @@ export default function AnalyticsDashboardClient() {
         trend: 'positive' as const,
         trendNumber: '0%',
         subtitle: summary.top_performer
-          ? `${formatCurrency(summary.top_performer.total_sales)} / ${summary.top_performer.deals_count} Deals`
-          : 'No data'
+          ? `${formatCurrency(summary.top_performer.total_sales)} / ${formatText(shared.dealsCount, { count: summary.top_performer.deals_count })}`
+          : text.noData
       },
       {
-        title: 'Average Deal Size',
+        title: shared.averageDealSize,
         stats: formatCurrency(summary.avg_deal_size.value),
         avatarIcon: Activity,
         avatarColor: '#ff9800',
         avatarBgColor: '#fff3e0',
         trend: trendMap(summary.avg_deal_size.trend),
         trendNumber: `${Math.abs(summary.avg_deal_size.percent)}%`,
-        subtitle: 'vs previous period'
+        subtitle: text.vsPreviousPeriod
       }
     ];
-  }, [summary]);
+  }, [summary, text, shared]);
 
   // ── Derive dynamic series keys from sales trend data ───────────────────
   const seriesKeys = useMemo(() => {
@@ -247,10 +253,10 @@ export default function AnalyticsDashboardClient() {
   return (
     <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 space-y-6">
       <PageHeader
-        title="Analytics Dashboard"
+        title={text.title}
         breadcrumbs={[
-          { label: "Analytics" },
-          { label: "Dashboard" },
+          { label: nav("Analytics") },
+          { label: shared.title },
         ]}
       />
 
@@ -258,7 +264,7 @@ export default function AnalyticsDashboardClient() {
       <Card sx={{ borderRadius: "16px", mb: 3, boxShadow: "0 4px 20px rgba(0,0,0,0.05)" }}>
         <CardContent sx={{ p: 3, "&:last-child": { pb: 3 } }}>
           <Typography variant="h6" fontWeight="bold" sx={{ mb: 2 }}>
-            Filters
+            {shared.filters}
           </Typography>
 
           <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
@@ -270,7 +276,7 @@ export default function AnalyticsDashboardClient() {
                   value={[dateFrom, dateTo]}
                   isBgWhite
                   onChange={handleDateChange}
-                  placeholder="Select By Date Range"
+                  placeholder={shared.selectDateRange}
                   label=""
                   maxDate={today}
                 />
@@ -279,7 +285,7 @@ export default function AnalyticsDashboardClient() {
                 <AppSelect
                   value={exportFormat}
                   onChange={(e: any) => setExportFormat(e.target.value as string)}
-                  placeholder="Select Format"
+                  placeholder={shared.selectFormat}
                   isBgWhite
                   options={[
                     { label: "CSV", value: "csv" },
@@ -312,7 +318,7 @@ export default function AnalyticsDashboardClient() {
                   "&:hover": { borderColor: themed("muted", "#9CA3AF"), bgcolor: themed("raised", "#f9fafb") },
                 }}
               >
-                Export
+                {shared.export}
               </Button>
 
               <Tabs
@@ -331,8 +337,8 @@ export default function AnalyticsDashboardClient() {
                 }}
               >
                 {[
-                  { label: "Last 30 days", value: "last30" },
-                  { label: "This Month", value: "thisMonth" },
+                  { label: shared.last30Days, value: "last30" },
+                  { label: shared.thisMonth, value: "thisMonth" },
                 ].map((tab) => (
                   <Tab
                     key={tab.value}
@@ -382,10 +388,10 @@ export default function AnalyticsDashboardClient() {
           <Box display="flex" justifyContent="space-between" alignItems="center" mb={1}>
             <Box>
               <Typography variant="h6" fontWeight="bold">
-                Sales Trend
+                {text.salesTrend}
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                Data trend performance (This Week)
+                {text.salesTrendSubtitle}
               </Typography>
             </Box>
           </Box>
@@ -437,7 +443,7 @@ export default function AnalyticsDashboardClient() {
             <SectionLoading />
           ) : trendItems.length === 0 || seriesKeys.length === 0 ? (
             <Box display="flex" justifyContent="center" alignItems="center" py={6}>
-              <Typography variant="body2" color="text.secondary">No sales trend data available</Typography>
+              <Typography variant="body2" color="text.secondary">{text.noTrend}</Typography>
             </Box>
           ) : (
             <Box sx={{ height: 320 }}>
@@ -485,12 +491,12 @@ export default function AnalyticsDashboardClient() {
         <CardContent sx={{ p: 3 }}>
           <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
             <Typography variant="h6" fontWeight="bold">
-              Team Performance Overview
+              {text.teamPerformance}
             </Typography>
             <Box width={250}>
               <AppDatePicker
                 mode="range"
-                placeholder="Select date range"
+                placeholder={shared.selectProductDateRange}
                 isBgWhite
                 value={[teamDateFrom, teamDateTo]}
                 maxDate={today}
@@ -508,7 +514,7 @@ export default function AnalyticsDashboardClient() {
             <SectionLoading />
           ) : teamItems.length === 0 ? (
             <Box display="flex" justifyContent="center" alignItems="center" py={4}>
-              <Typography variant="body2" color="text.secondary">No team performance data available</Typography>
+              <Typography variant="body2" color="text.secondary">{text.noTeam}</Typography>
             </Box>
           ) : (
             <>
@@ -565,24 +571,24 @@ export default function AnalyticsDashboardClient() {
       <Card sx={{ mb: 3 }}>
         <CardContent sx={{ p: 3 }}>
           <Typography variant="h6" fontWeight="bold" mb={3}>
-            Performance Ranking
+            {text.ranking}
           </Typography>
           {rankingLoading ? (
             <SectionLoading />
           ) : rankingItems.length === 0 ? (
             <Box display="flex" justifyContent="center" alignItems="center" py={4}>
-              <Typography variant="body2" color="text.secondary">No ranking data available</Typography>
+              <Typography variant="body2" color="text.secondary">{text.noRanking}</Typography>
             </Box>
           ) : (
             <TableContainer>
               <Table>
                 <TableHead>
                   <TableRow className="bg-[#EEF2FD]! dark:bg-[var(--dk-tint)]!">
-                    <TableCell sx={{ fontWeight: 'bold', color: 'text.secondary' }}>Name</TableCell>
-                    <TableCell sx={{ fontWeight: 'bold', color: 'text.secondary' }}>Total Sales</TableCell>
-                    <TableCell sx={{ fontWeight: 'bold', color: 'text.secondary' }}>Conversion Rate</TableCell>
-                    <TableCell sx={{ fontWeight: 'bold', color: 'text.secondary' }}>Deals Closed</TableCell>
-                    <TableCell sx={{ fontWeight: 'bold', color: 'text.secondary' }}>Rank</TableCell>
+                    <TableCell sx={{ fontWeight: 'bold', color: 'text.secondary' }}>{text.columns.name}</TableCell>
+                    <TableCell sx={{ fontWeight: 'bold', color: 'text.secondary' }}>{text.totalSales}</TableCell>
+                    <TableCell sx={{ fontWeight: 'bold', color: 'text.secondary' }}>{text.conversionRate}</TableCell>
+                    <TableCell sx={{ fontWeight: 'bold', color: 'text.secondary' }}>{text.columns.dealsClosed}</TableCell>
+                    <TableCell sx={{ fontWeight: 'bold', color: 'text.secondary' }}>{text.columns.rank}</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
@@ -627,7 +633,7 @@ export default function AnalyticsDashboardClient() {
         <CardContent sx={{ p: 3 }}>
           <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
             <Typography variant="h6" fontWeight="bold">
-              Recent Activity
+              {text.recentActivity}
             </Typography>
             {/* <Button variant="text" size="small">
               View All
@@ -637,7 +643,7 @@ export default function AnalyticsDashboardClient() {
             <SectionLoading />
           ) : activityItems.length === 0 ? (
             <Box display="flex" justifyContent="center" alignItems="center" py={4}>
-              <Typography variant="body2" color="text.secondary">No recent activity</Typography>
+              <Typography variant="body2" color="text.secondary">{text.noActivity}</Typography>
             </Box>
           ) : (
             <Stack spacing={2}>

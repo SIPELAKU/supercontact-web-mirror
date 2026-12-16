@@ -8,10 +8,11 @@
 //   409 DUPLICATE_CONTACT     -> the user must choose; nothing was saved
 // The answer to a 409 is the SAME body re-sent with `duplicate_resolution`.
 //
-// The texts take t.contacts.duplicate / t.contacts.fieldLabels; without them
-// they are English (the Import dialogs, not translated yet).
+// The texts come from t.contacts.duplicate / t.contacts.fieldLabels. Only their
+// type is imported: lib/api loads this file on every page, the public ones too,
+// and the dictionary itself is big.
 
-import { en, type Dictionary } from "@/lib/constants/i18n/en";
+import type { Dictionary } from "@/lib/constants/i18n/en";
 
 type DuplicateText = Dictionary["contacts"]["duplicate"];
 type FieldLabelText = Dictionary["contacts"]["fieldLabels"];
@@ -108,22 +109,14 @@ export function missingDuplicateChoices(
 }
 
 /** The two columns of a database duplicate, keyed as the API's `keep` values. */
-export function duplicateSources(
-  text: DuplicateText = en.contacts.duplicate,
-): { key: DuplicateChoice; label: string }[] {
+export function duplicateSources(text: DuplicateText): { key: DuplicateChoice; label: string }[] {
   return [
     { key: "existing", label: text.existing },
     { key: "incoming", label: text.incoming },
   ];
 }
 
-/** The two columns in English. */
-export const DUPLICATE_SOURCES = duplicateSources();
-
-export function duplicateReasonText(
-  reason: DuplicateReason,
-  text: DuplicateText = en.contacts.duplicate,
-): string {
+export function duplicateReasonText(reason: DuplicateReason, text: DuplicateText): string {
   switch (reason) {
     case "same_name_email":
     case "same_email_different_name":
@@ -134,10 +127,7 @@ export function duplicateReasonText(
   }
 }
 
-export function duplicateFieldLabel(
-  field: string,
-  labels: FieldLabelText = en.contacts.fieldLabels,
-): string {
+export function duplicateFieldLabel(field: string, labels: FieldLabelText): string {
   if (Object.prototype.hasOwnProperty.call(labels, field)) return labels[field as keyof FieldLabelText];
   const key = field.startsWith("custom_fields.") ? field.slice("custom_fields.".length) : field;
   const words = key.replace(/_/g, " ").trim();

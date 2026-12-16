@@ -20,6 +20,7 @@ import { notify } from "@/lib/notifications";
 import { useRouter } from "next/navigation";
 import { ConfirmationPopup } from "@/components/ui/confirmation-popup";
 import { handleError } from "@/lib/utils/errorHandler";
+import { useT } from "@/lib/hooks/useT";
 
 const poppins = Poppins({
   subsets: ["latin"],
@@ -36,6 +37,9 @@ export default function AddDepartmentDialog({
   open,
   setOpen,
 }: AddDepartmentDialogProps) {
+  const { t } = useT();
+  const { users } = t;
+  const text = t.organization.form;
   const { token } = useAuth();
   const router = useRouter();
   const { addDepartment, isAdding, error: addError, isError: addIsError } = useDepartments();
@@ -70,8 +74,8 @@ export default function AddDepartmentDialog({
     e.preventDefault();
     try {
       if (!token) {
-        notify.error("You are not authenticated", {
-          description: "Please login to add a department",
+        notify.error(text.notAuthenticated, {
+          description: text.loginToAdd,
         });
         router.push("/login");
         return;
@@ -87,8 +91,8 @@ export default function AddDepartmentDialog({
         branch: formData.branch,
         // manager_id: formData.manager_id
       });
-      notify.success("Department added successfully", {
-        description: "The department has been added successfully",
+      notify.success(text.added, {
+        description: text.addedDescription,
       });
       // reset form
       setFormData({
@@ -101,7 +105,7 @@ export default function AddDepartmentDialog({
     } catch (error: any) {
       const message = handleError(error, "Adding department")
 
-      notify.error("Error", {
+      notify.error(users.form.errorTitle, {
         description: message,
         duration: 20000,
       });
@@ -136,7 +140,7 @@ export default function AddDepartmentDialog({
       >
         <DialogTitle sx={{ pb: 1 }}>
           <Typography variant="h5" sx={{ fontWeight: 700, color: "#5479EE" }}>
-            Add Department
+            {t.organization.add}
           </Typography>
         </DialogTitle>
 
@@ -145,7 +149,7 @@ export default function AddDepartmentDialog({
             variant="body2"
             sx={{ fontWeight: 600, color: "text.secondary" }}
           >
-            Enter the details to add a new department
+            {text.addDescription}
           </Typography>
         </div>
 
@@ -159,10 +163,10 @@ export default function AddDepartmentDialog({
                 <h2
                   className={`text-sm font-semibold mb-1 text-[#262B43]/90 ${poppins.className}`}
                 >
-                  Department
+                  {users.form.fields.department}
                 </h2>
                 <AppSelect
-                  placeholder="Select department"
+                  placeholder={users.form.departmentPlaceholder}
                   value={formData.department}
                   onChange={(e) =>
                     setFormData({
@@ -180,10 +184,10 @@ export default function AddDepartmentDialog({
                 <h2
                   className={`text-sm font-semibold mb-1 text-[#262B43]/90 ${poppins.className}`}
                 >
-                  Branch
+                  {users.form.fields.branch}
                 </h2>
                 <AppInput
-                  placeholder="e.q Headquarters"
+                  placeholder={text.branchPlaceholder}
                   value={formData.branch}
                   onChange={(e) =>
                     setFormData({ ...formData, branch: e.target.value })
@@ -233,7 +237,7 @@ export default function AddDepartmentDialog({
               }}
               sx={{ px: 4 }}
             >
-              Cancel
+              {users.cancel}
             </AppButton>
 
             <AppButton
@@ -242,7 +246,7 @@ export default function AddDepartmentDialog({
               sx={{ px: 4 }}
               isLoading={isAdding}
             >
-              Save Department
+              {text.save}
             </AppButton>
           </DialogActions>
         </form>
@@ -254,10 +258,10 @@ export default function AddDepartmentDialog({
           setIsPopupOpen(false)
           handleConfirm()
         }}
-        title="Are you sure?"
-        description="This will discard your current record."
-        confirmText="Discard record"
-        cancelText="Cancel"
+        title={users.form.discardTitle}
+        description={users.form.discardDescription}
+        confirmText={users.form.discard}
+        cancelText={users.cancel}
         variant="discard"
         isLoading={isAdding}
       />

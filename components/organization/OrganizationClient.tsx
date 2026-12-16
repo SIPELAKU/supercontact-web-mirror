@@ -20,8 +20,12 @@ import { useReactToPrint } from "react-to-print";
 import { PrintableTable } from "@/components/ui/printable-table";
 import { handleError } from "@/lib/utils/errorHandler";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 export default function OrganizationClient() {
+  const { t, nav } = useT();
+  const { organization: text, users } = t;
   const { token } = useAuth();
 
   // Modal state
@@ -74,18 +78,18 @@ export default function OrganizationClient() {
     if (!selectedDepartment?.id) return;
     try {
       if (!token) {
-        notify.error("No authentication token", {
-          description: "Please login to continue",
+        notify.error(text.noToken, {
+          description: text.loginFirst,
         });
         router.push("/login");
         return;
       }
       await deleteDepartment(selectedDepartment.id);
-      notify.success("Department deleted successfully");
+      notify.success(text.deleted);
       setOpenDelete(false);
     } catch (error) {
       console.error("Failed to delete department:", error);
-      notify.error("Failed to delete department");
+      notify.error(text.deleteFailed);
     }
   };
 
@@ -191,10 +195,10 @@ export default function OrganizationClient() {
     clearSelection();
 
     if (successCount > 0) {
-      notify.success(`${successCount} department(s) deleted successfully`);
+      notify.success(formatText(text.bulkDeleted, { count: successCount }));
     }
     if (failCount > 0) {
-      notify.error(`${failCount} department(s) failed to delete`);
+      notify.error(formatText(text.bulkDeleteFailed, { count: failCount }));
     }
   };
 
@@ -202,24 +206,24 @@ export default function OrganizationClient() {
   const componentRef = useRef<HTMLDivElement>(null);
   const handlePrint = useReactToPrint({
     contentRef: componentRef,
-    documentTitle: "Organization Structure",
+    documentTitle: text.title,
   });
 
   const printableColumns = [
-    { header: "Department", accessorKey: "department" },
-    { header: "Branch", accessorKey: "branch" },
-    { header: "Manager", accessorKey: "manager_name" },
-    { header: "Manager ID", accessorKey: "manager_code" },
-    { header: "Member Count", accessorKey: "member_count" },
+    { header: users.form.fields.department, accessorKey: "department" },
+    { header: users.form.fields.branch, accessorKey: "branch" },
+    { header: text.columns.manager, accessorKey: "manager_name" },
+    { header: text.columns.managerId, accessorKey: "manager_code" },
+    { header: text.columns.memberCount, accessorKey: "member_count" },
   ];
 
   return (
     <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 space-y-6">
       <SettingsPageHeader
-        title="Organization Structure"
+        title={text.title}
         breadcrumbs={[
-          { label: "Settings", href: "/settings" },
-          { label: "Organization" },
+          { label: nav("Settings"), href: "/settings" },
+          { label: nav("Organization") },
         ]}
       />
 
@@ -255,7 +259,7 @@ export default function OrganizationClient() {
                 onClick={handlePrint}
                 startIcon={<Printer size={16} />}
               >
-                Print PDF
+                {users.printPdf}
               </AppButton>
             </div>
 
@@ -266,7 +270,7 @@ export default function OrganizationClient() {
                 className="flex items-center justify-center w-9 h-9
                            rounded-md bg-[#5479EE] text-white
                            hover:bg-[#3F66E0] transition-colors"
-                title="Add Department"
+                title={text.add}
               >
                 <Plus size={16} />
               </button>
@@ -287,10 +291,10 @@ export default function OrganizationClient() {
         isOpen={openDelete}
         onClose={() => setOpenDelete(false)}
         onConfirm={handleConfirmDelete}
-        title="Are you sure you want to delete this department?"
-        description="This action is permanent and cannot be undone"
-        confirmText="Delete"
-        cancelText="Cancel"
+        title={text.deleteTitle}
+        description={users.deleteDescription}
+        confirmText={users.delete}
+        cancelText={users.cancel}
         variant="danger"
         isLoading={isDeleting}
       />
@@ -303,10 +307,10 @@ export default function OrganizationClient() {
         isOpen={!!bulkDeleteTarget}
         onClose={() => setBulkDeleteTarget(null)}
         onConfirm={performBulkDelete}
-        title={`Delete ${bulkDeleteTarget?.departments.length ?? 0} department(s)?`}
-        description="The selected departments will be permanently deleted. This action cannot be undone."
-        confirmText="Delete"
-        cancelText="Cancel"
+        title={formatText(text.bulkDeleteTitle, { count: bulkDeleteTarget?.departments.length ?? 0 })}
+        description={text.bulkDeleteDescription}
+        confirmText={users.delete}
+        cancelText={users.cancel}
         variant="danger"
         isLoading={isBulkDeleting}
       />
@@ -323,7 +327,7 @@ export default function OrganizationClient() {
       <div style={{ display: "none" }}>
         <PrintableTable
           ref={componentRef}
-          title="Organization Structure"
+          title={text.title}
           data={departments}
           columns={printableColumns}
         />

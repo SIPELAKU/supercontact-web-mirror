@@ -20,6 +20,8 @@ import {
 import SettingsPageHeader from "@/components/settings/SettingsPageHeader";
 import { SuperTableState } from "@/components/ui/super-table";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 import { ConfirmationPopup } from "@/components/ui/confirmation-popup";
 
 interface FormattedMember {
@@ -34,6 +36,9 @@ interface FormattedMember {
 }
 
 export default function DetailDepartments() {
+  const { t, nav } = useT();
+  const { organization, users } = t;
+  const text = organization.members;
   const { id } = useParams() as { id: string };
   const { token } = useAuth();
 
@@ -98,18 +103,18 @@ export default function DetailDepartments() {
     if (memberId && id) {
       try {
         if (!token) {
-          notify.error("No authentication token", {
-            description: "Please login to continue",
+          notify.error(organization.noToken, {
+            description: organization.loginFirst,
           });
           router.push("/login");
           return;
         }
         await deleteMutation.mutateAsync();
-        notify.success("Member deleted successfully");
+        notify.success(text.deleted);
         setOpenDelete(false);
       } catch (error) {
         console.error("Failed to delete department:", error);
-        notify.error("Failed to delete member");
+        notify.error(text.deleteFailed);
       }
     }
   };
@@ -189,12 +194,12 @@ export default function DetailDepartments() {
     clearSelection();
 
     if (successCount > 0) {
-      notify.success(`${successCount} member(s) deleted successfully`);
+      notify.success(formatText(text.bulkDeleted, { count: successCount }));
       // Simpan trigeger manual refresh walau tidak pakai useMutation via API call langsung, atau anggap table refetch on close (karena hook tak dirender ulang otomatis)
       // Idealnya reload dengan me-mutate SWR/ReactQuery key
     }
     if (failCount > 0) {
-      notify.error(`${failCount} member(s) failed to delete`);
+      notify.error(formatText(text.bulkDeleteFailed, { count: failCount }));
     }
 
     // We should trigger a refetch here. Just reloading the page is dirty, let the user manually refresh or we can keep it as is.
@@ -274,20 +279,20 @@ export default function DetailDepartments() {
   }
 
   if (!departmentData) {
-    return <div>Department not found</div>;
+    return <div>{organization.detail.notFound}</div>;
   }
 
   return (
     <div className="w-full max-w-full mx-auto space-y-6">
       <SettingsPageHeader
-        title="Organization Structure"
+        title={organization.title}
         breadcrumbs={[
-          { label: "Settings", href: "/settings" },
-          { label: "Organization", href: "/settings/organization" },
-          { label: `Department ${departmentData.department}` },
+          { label: nav("Settings"), href: "/settings" },
+          { label: nav("Organization"), href: "/settings/organization" },
+          { label: formatText(organization.detail.breadcrumb, { department: departmentData.department }) },
         ]}
         backHref="/settings/organization"
-        backLabel="Back to Organization"
+        backLabel={organization.detail.back}
       />
 
       <div className="my-5">
@@ -295,8 +300,7 @@ export default function DetailDepartments() {
           {departmentData.department}
         </Typography>
         <Typography className="text-gray-700">
-          Details and members of the {departmentData.department.toLowerCase()}{" "}
-          department
+          {formatText(organization.detail.summary, { department: departmentData.department.toLowerCase() })}
         </Typography>
       </div>
 
@@ -334,7 +338,7 @@ export default function DetailDepartments() {
                 className="flex items-center justify-center w-9 h-9
                            rounded-md bg-[#5479EE] text-white
                            hover:bg-[#3F66E0] transition-colors"
-                title="Add Member"
+                title={text.add}
               >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
@@ -361,10 +365,10 @@ export default function DetailDepartments() {
           isOpen={openDelete}
           onClose={() => setOpenDelete(false)}
           onConfirm={handleConfirmDeleteMember}
-          title="Are you sure you want to delete this member?"
-          description="This action is permanent and cannot be undone"
-          confirmText="Delete Member"
-          cancelText="Cancel"
+          title={text.deleteTitle}
+          description={users.deleteDescription}
+          confirmText={text.deleteMember}
+          cancelText={users.cancel}
           variant="danger"
           isLoading={deleteMutation.isPending}
         />
@@ -374,10 +378,10 @@ export default function DetailDepartments() {
         isOpen={!!bulkDeleteTarget}
         onClose={() => setBulkDeleteTarget(null)}
         onConfirm={performBulkDelete}
-        title={`Remove ${bulkDeleteTarget?.members.length ?? 0} member(s)?`}
-        description="The selected members will be removed from this department. This action cannot be undone."
-        confirmText="Remove"
-        cancelText="Cancel"
+        title={formatText(text.bulkRemoveTitle, { count: bulkDeleteTarget?.members.length ?? 0 })}
+        description={text.bulkRemoveDescription}
+        confirmText={text.remove}
+        cancelText={users.cancel}
         variant="danger"
         isLoading={isBulkDeleting}
       />

@@ -3,6 +3,8 @@
 import React, { useMemo } from "react";
 import { Avatar, Box } from "@mui/material";
 import { SuperTable, MRT_ColumnDef, SuperTableState } from "@/components/ui/super-table";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 import { AppButton } from "@/components/ui/app-button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Users, Plus, Trash2 } from "lucide-react";
@@ -44,11 +46,13 @@ interface DepartmentsTableMemberProps {
   renderTopLeftToolbar?: () => React.ReactNode;
 }
 
-const getStatusBadge = (status: string) => {
+type StatusLabels = { active: string; pending: string; inactive: string };
+
+const getStatusBadge = (status: string, labels: StatusLabels) => {
   const s = status.toLowerCase();
-  if (s === "active") return <span className="rounded-full px-3 py-1 text-xs capitalize bg-green-100 text-green-700">Active</span>;
-  if (s === "pending") return <span className="rounded-full px-3 py-1 text-xs capitalize bg-yellow-100 text-yellow-700">Pending</span>;
-  if (s === "inactive") return <span className="rounded-full px-3 py-1 text-xs capitalize bg-gray-100 text-gray-500">Inactive</span>;
+  if (s === "active") return <span className="rounded-full px-3 py-1 text-xs capitalize bg-green-100 text-green-700">{labels.active}</span>;
+  if (s === "pending") return <span className="rounded-full px-3 py-1 text-xs capitalize bg-yellow-100 text-yellow-700">{labels.pending}</span>;
+  if (s === "inactive") return <span className="rounded-full px-3 py-1 text-xs capitalize bg-gray-100 text-gray-500">{labels.inactive}</span>;
   return <span className="rounded-full px-3 py-1 text-xs capitalize bg-gray-100 text-gray-500">{status}</span>;
 };
 
@@ -68,11 +72,19 @@ export default function DepartmentsTableMember({
   isBulkDeleting = false,
   renderTopLeftToolbar,
 }: DepartmentsTableMemberProps) {
+  const { t } = useT();
+  const { users } = t;
+  const text = t.organization.members;
+  const statusLabels = useMemo<StatusLabels>(() => ({
+    active: users.filters.statuses.Active,
+    pending: users.filters.statuses.Pending,
+    inactive: text.inactive,
+  }), [users, text]);
   const columns = useMemo<MRT_ColumnDef<FormattedMember>[]>(() => [
     {
       id: "user",
       accessorFn: (row) => row.fullName,
-      header: "User",
+      header: users.columns.user,
       enableColumnFilter: false,
       Cell: ({ row }) => (
         <div className="flex items-center gap-3">
@@ -88,7 +100,7 @@ export default function DepartmentsTableMember({
     },
     {
       accessorKey: "position",
-      header: "Position",
+      header: users.columns.position,
       Cell: ({ row }) => (
         <span className="capitalize">{row.original.position}</span>
       ),
@@ -100,10 +112,10 @@ export default function DepartmentsTableMember({
     },
     {
       accessorKey: "status",
-      header: "Status",
-      Cell: ({ row }) => getStatusBadge(row.original.status),
+      header: users.columns.status,
+      Cell: ({ row }) => getStatusBadge(row.original.status, statusLabels),
     },
-  ], []);
+  ], [users, statusLabels]);
 
   return (
     <Box sx={{ width: "100%", overflowX: "auto" }} className="super-table-container">
@@ -122,11 +134,11 @@ export default function DepartmentsTableMember({
         renderEmptyState={() => (
           <EmptyState
             icon={Users}
-            title="No members in this department"
-            description="Add members to this department to see them here."
+            title={text.empty}
+            description={text.emptyDescription}
             action={
               onAdd
-                ? { label: "Add Member", onClick: onAdd, icon: <Plus size={16} /> }
+                ? { label: text.add, onClick: onAdd, icon: <Plus size={16} /> }
                 : undefined
             }
           />
@@ -137,7 +149,7 @@ export default function DepartmentsTableMember({
         rowActions={[
           {
             id: "delete",
-            label: "Delete",
+            label: users.delete,
             icon: <Trash2 size={16} />,
             destructive: true,
             onClick: (row) => onDelete(departmentId, row.id),
@@ -155,27 +167,28 @@ export default function DepartmentsTableMember({
             }}
           >
             {isBulkDeleting
-              ? "Deleting..."
-              : `Delete (${selectedRows.length})`}
+              ? users.deleting
+              : formatText(users.deleteSelected, { count: selectedRows.length })}
           </AppButton>
         ) : undefined}
-        entityLabel="anggota"
-        searchPlaceholder="Cari nama, ID, atau posisi"
+        entityLabel={text.entity}
+        searchPlaceholder={text.searchPlaceholder}
         filters={[
           {
             id: "position",
-            label: "Posisi",
+            label: users.columns.position,
             type: "select",
             options: MEMBER_POSITIONS.map((v) => ({ value: v, label: v })),
           },
           {
             id: "status",
-            label: "Status",
+            label: users.columns.status,
             type: "select",
-            options: ["Active", "Pending", "Inactive"].map((v) => ({
-              value: v,
-              label: v,
-            })),
+            options: [
+              { value: "Active", label: statusLabels.active },
+              { value: "Pending", label: statusLabels.pending },
+              { value: "Inactive", label: statusLabels.inactive },
+            ],
           },
         ]}
         features={{

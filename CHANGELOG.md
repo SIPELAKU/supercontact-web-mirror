@@ -9,6 +9,52 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.202.0] - 2026-12-16
+
+### Detail Versi 1.202.0
+
+#### ✨ Settings › Peran, Organisasi, dan Tagihan dalam Bahasa Indonesia dan Inggris (M7j)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M7j. Ketiga halaman berbahasa Inggris di kedua mode, sedangkan teks pencarian di tabelnya (serta nama filter di Organisasi) berbahasa Indonesia di kedua mode.
+  - **Perubahan:**
+    - Peran: tabel, form Tambah dan Ubah Peran, judul kelompok izin ("Conversations" → "Percakapan"), konfirmasi, dan notifikasi
+    - Organisasi: daftar departemen, form tambah/ubah, hapus satuan dan massal, cetak PDF, serta halaman detail departemen dengan daftar anggotanya
+    - Tagihan: paket aktif, kartu Free Trial dan Exclusive, notifikasi, dan pesan WhatsApp ke tim sales
+    - Tanggal akhir periode di Tagihan mengikuti bahasa yang dipilih, bukan bahasa browser
+  - **Tidak diterjemahkan:** nilai yang dari dulu tampil apa adanya dari API, yaitu nama izin ("Contacts", "Tasks Read My"), nama peran, nama departemen, cabang, dan jabatan, serta nama paket (Free Trial, Exclusive) dan pesan error
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):**
+    - Teks pencarian di tabel, dari Indonesia ke Inggris. Contoh: "Cari nama role" → "Search role name"
+    - Filter di Organisasi: "Departemen" → "Department", "Cabang" → "Branch", "Semua cabang" → "All branches", "Posisi" → "Position"
+    - Contoh isian cabang: "e.q Headquarters" → "e.g. Headquarters" (salah ketik)
+    - Pesan WhatsApp untuk paket Exclusive, dari Indonesia ke Inggris
+    - Tanggal di Tagihan memakai format Inggris. Contoh di browser berbahasa Indonesia: "31/12/2026" → "12/31/2026"
+  - **Technical Notes:**
+    - Grup baru `roles`, `organization`, dan `billing` di kamus. Kata umum (Ubah, Hapus, Batal, konfirmasi buang data) memakai grup `users`
+    - Baris baru di kartu paket sekarang memakai `\n` di kamus dengan `whitespace-pre-line`, bukan `<br />`
+    - Enam file tidak dipakai halaman mana pun dan tidak diubah: `AddPermissionsButton`, `AddPermissionsModal`, `EditPermissionsButton`, `DeleteRolesPermissionsButton`, `DepartmentsTableError`, `DepartmentsTableNotFound`
+  - **Rilis:** aman, tidak butuh perubahan API.
+
+- **🧪 Testing:** 1375 dari 1377 tes lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa error. Versi lama dan baru dijalankan berdampingan di luar repo dalam mode Inggris (259 kondisi: tambah, ubah, hapus, error, loading, data kosong, keempat jenis paket): data yang dikirim ke API identik, dan teksnya hanya berbeda di hal yang disebut di atas. Belum dites manual di browser.
+
+---
+## [1.201.1] - 2026-12-16
+
+### Detail Versi 1.201.1
+
+#### 🐛 Header kolom rata kanan: ikon drag dan titik 3 kembali di sebelah kanan teks
+
+- **Deskripsi:**
+  - **Masalah:** di Quotation Approvals, ikon drag dan titik 3 pada header "Value" tampil di sebelah kiri teks, sedangkan di kolom lain di sebelah kanan.
+  - **Penyebab:** library tabel (Material React Table) membalik seluruh isi header kalau kolomnya rata kanan.
+  - **Perbaikan:** urutan header kolom rata kanan sekarang sama dengan kolom lain (teks, ikon urut, drag, titik 3), dan tetap merapat ke kanan di atas angkanya.
+  - **Halaman yang ikut berubah:** semua tabel dengan kolom rata kanan, yaitu Quotations, Quotation Approvals, satuan dan varian produk, Discount Policies, dan Promotions. Isi baris dan fungsi tabel tidak berubah.
+  - **Technical Notes:** satu aturan gaya di `muiTableHeadCellProps` (`components/ui/super-table/hooks/useTableConfig.tsx`), berlaku untuk sel header dengan kelas `MuiTableCell-alignRight`.
+  - **Rilis:** aman, tidak butuh perubahan API.
+
+- **🧪 Testing:** SuperTable asli dirender dengan kode lama dan baru di luar repo, lalu dibandingkan lewat gambar dari browser: kolom rata kanan dengan dan tanpa ikon urut, sebelum dan sesudah diurutkan, serta kolom rata kiri yang tidak berubah. Belum dites manual di aplikasi.
+
+---
 ## [1.201.0] - 2026-12-16
 
 ### Detail Versi 1.201.0
@@ -23,7 +69,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Angka di kartu statistik Pengguna mengikuti bahasa yang dipilih, bukan bahasa browser
   - **Tidak diterjemahkan:** nilai yang dari dulu tampil apa adanya dari API, yaitu status di tabel Pengguna ("Active"), peran anggota grup untuk yang hanya bisa melihat ("lead"), nama departemen, level, jabatan, cabang, dan nama peran, serta pesan error
   - **⚠️ Yang terlihat berubah di PROD (mode Inggris):**
-    - Nama data dan teks pencarian di tabel, dari Indonesia ke Inggris. Contoh: "Cari nama grup" → "Search group name", "5 pengguna" → "5 users"
+    - Teks pencarian di tabel, dari Indonesia ke Inggris. Contoh: "Cari nama grup" → "Search group name"
     - Filter di Pengguna: "Posisi" → "Position", "Semua posisi" → "All positions"
     - Angka di kartu statistik memakai format Inggris. Contoh di browser berbahasa Indonesia: "12.345" → "12,345"
   - **Technical Notes:**
@@ -51,7 +97,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Survei CSAT: tanggal jawaban mengikuti bahasa yang dipilih, bukan bahasa browser
   - **Tidak diterjemahkan:** nilai yang dari dulu tampil apa adanya dari API, yaitu pilihan nilai status dan prioritas di aturan Otomasi ("Solved", "High") dan kolom Channel di tabel CSAT, serta nama, isi balasan, key, kode seperti `{{customer_name}}`, dan pesan error
   - **⚠️ Yang terlihat berubah di PROD (mode Inggris):**
-    - Nama data dan teks pencarian di tabel, dari Indonesia ke Inggris. Contoh: "Cari nama antrean" → "Search queue name", "5 makro" → "5 macros"
+    - Teks pencarian di tabel, dari Indonesia ke Inggris. Contoh: "Cari nama antrean" → "Search queue name"
     - Tanggal di tabel CSAT memakai format Inggris. Contoh di browser berbahasa Indonesia: "11/12/2026, 15.05.09" → "12/11/2026, 3:05:09 PM"
   - **Technical Notes:**
     - Grup baru di `ticketSettings`: `routing`, `signature`, `macros`, `automation`, `csat`, `qaScorecards`, dan `cannedReplies`
@@ -75,7 +121,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Jam Kerja: nama hari
     - Kebijakan SLA dan SLA Percakapan: target waktu "1h 30m" tampil "1 j 30 mnt" di mode Indonesia, sama dengan SLA di daftar tiket
   - **Tidak diterjemahkan:** nilai yang dari dulu tampil apa adanya dari API, yaitu kolom Tipe di tabel Field Kustom ("select"), kolom Prioritas di tabel Kebijakan SLA ("Urgent"), pilihan nilai di syarat tampil ("Open", "Question"), serta nama, key, zona waktu, dan pesan error
-  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):** hanya nama data dan teks pencarian di tabel, dari Indonesia ke Inggris. Contoh: "Cari nama kategori" → "Search category name", "5 jadwal" → "5 calendars"
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):** hanya teks pencarian di tabel, dari Indonesia ke Inggris. Contoh: "Cari nama kategori" → "Search category name"
   - **Technical Notes:**
     - Grup baru `ticketSettings` di kamus. `ticketSettings.common` berisi kata yang dipakai semua halaman Bantuan. Prioritas dan nama field tiket dibaca dari `tickets`, prioritas percakapan dari `workspace`
     - `slaTargetTime` (baru) menggantikan dua salinan `formatMinutes` yang sama di kedua halaman SLA

@@ -20,6 +20,7 @@ import { useAuth } from "@/lib/context/AuthContext";
 import { notify } from "@/lib/notifications";
 import { useRouter } from "next/navigation";
 import { handleError } from "@/lib/utils/errorHandler";
+import { useT } from "@/lib/hooks/useT";
 
 const poppins = Poppins({
   subsets: ["latin"],
@@ -38,6 +39,9 @@ export default function EditDepartmentsDialog({
   setOpen,
   department,
 }: EditDepartmentsDialogProps) {
+  const { t } = useT();
+  const { users } = t;
+  const text = t.organization.form;
   const { token } = useAuth();
   const router = useRouter();
   const { updateDepartment, isEditing } = useDepartments();
@@ -72,20 +76,20 @@ export default function EditDepartmentsDialog({
     e.preventDefault();
     try {
       if (!token) {
-        notify.error("You are not authenticated", {
-          description: "Please login to edit a department",
+        notify.error(text.notAuthenticated, {
+          description: text.loginToEdit,
         });
         router.push("/login");
         return;
       }
       await updateDepartment(department.id, formData);
-      notify.success("Department updated successfully", {
-        description: "The department has been updated successfully",
+      notify.success(text.updated, {
+        description: text.updatedDescription,
       });
       handleClose();
     } catch (error) {
       const message = handleError(error, "Updating department")
-      notify.error("Error", {
+      notify.error(users.form.errorTitle, {
         description: message,
         duration: 20000,
       });
@@ -120,7 +124,7 @@ export default function EditDepartmentsDialog({
     >
       <DialogTitle sx={{ pb: 1 }}>
         <Typography variant="h5" sx={{ fontWeight: 700, color: "#5479EE" }}>
-          Edit Department
+          {text.editTitle}
         </Typography>
       </DialogTitle>
 
@@ -129,7 +133,7 @@ export default function EditDepartmentsDialog({
           variant="body2"
           sx={{ fontWeight: 600, color: "text.secondary" }}
         >
-          Update the department’s information and settings
+          {text.editDescription}
         </Typography>
       </div>
 
@@ -143,10 +147,10 @@ export default function EditDepartmentsDialog({
               <h2
                 className={`text-sm font-semibold mb-1 text-[#262B43]/90 ${poppins.className}`}
               >
-                Department
+                {users.form.fields.department}
               </h2>
               <AppSelect
-                placeholder="Select department"
+                placeholder={users.form.departmentPlaceholder}
                 value={formData.department}
                 onChange={(e) =>
                   setFormData({
@@ -164,10 +168,10 @@ export default function EditDepartmentsDialog({
               <h2
                 className={`text-sm font-semibold mb-1 text-[#262B43]/90 ${poppins.className}`}
               >
-                Branch
+                {users.form.fields.branch}
               </h2>
               <AppInput
-                placeholder="e.q Headquarters"
+                placeholder={text.branchPlaceholder}
                 value={formData.branch}
                 onChange={(e) =>
                   setFormData({ ...formData, branch: e.target.value })
@@ -217,7 +221,7 @@ export default function EditDepartmentsDialog({
             }}
             sx={{ px: 4 }}
           >
-            Cancel
+            {users.cancel}
           </AppButton>
 
           <AppButton
@@ -226,7 +230,7 @@ export default function EditDepartmentsDialog({
             sx={{ px: 4 }}
             isLoading={isEditing}
           >
-            Save Changes
+            {text.saveChanges}
           </AppButton>
         </DialogActions>
       </form>

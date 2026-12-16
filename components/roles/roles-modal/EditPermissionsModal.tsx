@@ -8,6 +8,7 @@ import React, { useState, useEffect } from "react";
 import { Poppins } from "next/font/google";
 import { useAuth } from "@/lib/context/AuthContext";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
 import { useRouter } from "next/navigation";
 import useRoles from "@/lib/hooks/useRoles";
 import PermissionSelector from "./PermissionSelector";
@@ -34,6 +35,9 @@ export default function EditRoleModalDialog({
   initialRoleName,
   initialPermissions,
 }: EditRoleModalProps) {
+  const { t } = useT();
+  const { users } = t;
+  const text = t.roles.form;
   const handleClose = () => setOpen(false);
   const { token } = useAuth();
   const router = useRouter();
@@ -53,8 +57,8 @@ export default function EditRoleModalDialog({
     e.preventDefault();
     try {
       if (!token) {
-        notify.error("Unauthorized", {
-          description: "Please login to edit a role",
+        notify.error(text.unauthorized, {
+          description: text.loginToEdit,
         });
         router.push("/login");
         return;
@@ -64,13 +68,13 @@ export default function EditRoleModalDialog({
       const formattedPermissions = permissions;
       await editRole(roleName, formattedPermissions, roleId);
 
-      notify.success("Success", {
-        description: "Role updated successfully",
+      notify.success(text.successTitle, {
+        description: text.updated,
       });
       handleClose();
     } catch (error) {
-      notify.error("Error", {
-        description: "Failed to update role",
+      notify.error(users.form.errorTitle, {
+        description: text.updateFailed,
       });
       console.error(error);
     }
@@ -100,10 +104,10 @@ export default function EditRoleModalDialog({
           <h1
             className={`font-bold text-[#5479EE] text-2xl mb-2 ${poppins.className}`}
           >
-            Edit Role
+            {text.editTitle}
           </h1>
           <p className={`text-[#262B43]/90 text-[14px] ${poppins.className}`}>
-            Update the details for this role
+            {text.editDescription}
           </p>
         </DialogTitle>
 
@@ -117,10 +121,10 @@ export default function EditRoleModalDialog({
               <h2
                 className={`text-sm font-bold mb-1 text-[#262B43]/90 ${poppins.className}`}
               >
-                Role Name
+                {text.name}
               </h2>
               <AppInput
-                placeholder="Enter role name"
+                placeholder={text.namePlaceholder}
                 isBgWhite
                 fullWidth
                 value={roleName}
@@ -133,7 +137,7 @@ export default function EditRoleModalDialog({
               <h2
                 className={`text-sm font-bold text-[#262B43]/90 ${poppins.className}`}
               >
-                Permission
+                {text.permission}
               </h2>
               <div className="mt-3">
                 <PermissionSelector
@@ -153,10 +157,10 @@ export default function EditRoleModalDialog({
           {/* Footer */}
           <DialogActions className="px-0! pt-8 pb-4! flex gap-3 justify-end mt-4">
             <AppButton variantStyle="outline" onClick={() => confirmClose()}>
-              Cancel
+              {users.cancel}
             </AppButton>
             <AppButton variantStyle="primary" type="submit" isLoading={isEditing}>
-              {isEditing ? "Saving..." : "Save Role"}
+              {isEditing ? users.form.saving : text.save}
             </AppButton>
           </DialogActions>
         </form>
@@ -169,10 +173,10 @@ export default function EditRoleModalDialog({
           setShowCloseConfirmation(false);
           confirmClose();
         }}
-        title="Are you sure?"
-        description="This will discard your current record."
-        confirmText="Discard record"
-        cancelText="Cancel"
+        title={users.form.discardTitle}
+        description={users.form.discardDescription}
+        confirmText={users.form.discard}
+        cancelText={users.cancel}
         variant="discard"
       />
     </>

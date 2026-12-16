@@ -9,6 +9,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.210.0] - 2026-12-16
+
+### Detail Versi 1.210.0
+
+#### ✨ Data Intelligence › Companies dalam Bahasa Indonesia dan Inggris (M8f)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M8f. Halaman Companies (`/data-intelligence/companies`) berbahasa Inggris di kedua mode, kecuali beberapa teks tabel dan bantuan filter yang selalu berbahasa Indonesia.
+  - **Perubahan:**
+    - Tab Jelajahi (Discover), Tersimpan (Saved), dan Daftar (Lists): tombol, kartu angka, tabel, pesan kosong, konfirmasi, dan notifikasi
+    - Panel filter dan filter aktif di atas tabel
+    - Impor CSV: semua langkah, hasil, dan notifikasi dari latar belakang
+    - Modal Buat Daftar, Tambah Perusahaan, dan Tambah ke Daftar
+    - Cetak PDF: judul dan nama kolom
+    - Komponen bersama ikut berganti bahasa di halaman Data Intelligence lain: filter di ICP Builder, label keyakinan di profil perusahaan, label verifikasi kontak, dan saldo kredit di Prospecting
+  - **Tidak diterjemahkan (data dari API):** nama industri, provinsi, status keuangan, status perusahaan, status job impor, dan pesan error. Isi template impor juga tetap.
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):**
+    - Teks yang tadinya berbahasa Indonesia menjadi Inggris: "Cari nama, domain, atau industri" → "Search name, domain, or industry", "Kabupaten/Kota" → "Regency/City", dan bantuan pencarian Google Maps
+    - Pilihan kolom di impor: "Kabupaten / City" → "Regency/City", "Kecamatan / District" → "District"
+    - Angka dan tanggal memakai format Inggris. Contoh di browser berbahasa Indonesia: "12.345" → "12,345", "5/11/2026" → "11/5/2026"
+  - **Technical Notes:**
+    - Grup baru di kamus: `dataIntelligence` (teks bersama) dan `companies`. Impor memakai ulang teks `importWizard`
+    - Warna label keyakinan dan N/A dihitung dari nilai aslinya, jadi tidak berubah saat ganti bahasa
+    - Ganti bahasa tidak memuat ulang data dan tidak mengganggu impor yang sedang berjalan; notifikasi hasilnya mengikuti bahasa saat itu
+  - **Rilis:** aman, tidak butuh perubahan API.
+
+- **🧪 Testing:** 1384 dari 1386 tes lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa error. Versi lama dan baru dijalankan berdampingan di luar repo dalam mode Inggris (310 kondisi: filter, cari, simpan, hapus, cetak, ekspor, daftar statis dan dinamis, impor 1 sampai 10.001 baris, impor gagal dan dihentikan, error, loading, ganti bahasa): data yang dikirim ke API identik, dan teksnya hanya berbeda seperti daftar di atas. Belum dites manual di browser.
+
+---
 ## [1.209.0] - 2026-12-16
 
 ### Detail Versi 1.209.0

@@ -2,8 +2,10 @@
 
 import { X } from "lucide-react";
 import { FilterCriteria, DEFAULT_FILTER_CRITERIA } from "@/lib/types/IndustryLeader";
-import { TIER_LABELS } from "@/components/data-intelligence/ConfidenceBadge";
 import { SOURCE_GROUP_OPTIONS } from "@/lib/data/source-groups";
+import type { Dictionary } from "@/lib/constants/i18n";
+import { useT } from "@/lib/hooks/useT";
+import { formatText, valueLabel } from "@/lib/utils/language";
 
 interface Chip {
     key: string;
@@ -14,9 +16,11 @@ interface Chip {
 function buildChips(
     criteria: FilterCriteria,
     onChange: (c: FilterCriteria) => void,
-    mode: "discover" | "saved"
+    mode: "discover" | "saved",
+    text: Dictionary["dataIntelligence"]
 ): Chip[] {
     const chips: Chip[] = [];
+    const { filters } = text;
 
     criteria.industries.forEach((industry) =>
         chips.push({
@@ -43,7 +47,7 @@ function buildChips(
             if (!option.values.some((value) => criteria.sourcesSaved.includes(value))) return;
             chips.push({
                 key: `source-${option.label}`,
-                label: `Source: ${option.label}`,
+                label: formatText(filters.chips.source, { source: valueLabel(text.sources, option.label) }),
                 onRemove: () =>
                     onChange({
                         ...criteria,
@@ -71,7 +75,7 @@ function buildChips(
         ) {
             chips.push({
                 key: "employee-range",
-                label: `${criteria.employeeRange.min}-${criteria.employeeRange.max} employees`,
+                label: formatText(filters.chips.employees, criteria.employeeRange),
                 onRemove: () => onChange({ ...criteria, employeeRange: defaultRange }),
             });
         }
@@ -87,22 +91,24 @@ function buildChips(
             })
         );
         if (criteria.hasPhone) {
-            chips.push({ key: "has-phone", label: "Has Phone", onRemove: () => onChange({ ...criteria, hasPhone: false }) });
+            chips.push({ key: "has-phone", label: filters.chips.hasPhone, onRemove: () => onChange({ ...criteria, hasPhone: false }) });
         }
         if (criteria.hasDomain) {
-            chips.push({ key: "has-domain", label: "Has Website", onRemove: () => onChange({ ...criteria, hasDomain: false }) });
+            chips.push({ key: "has-domain", label: filters.hasWebsite, onRemove: () => onChange({ ...criteria, hasDomain: false }) });
         }
         if (criteria.excludeSaved) {
             chips.push({
                 key: "exclude-saved",
-                label: "Exclude Already Saved",
+                label: filters.excludeSaved,
                 onRemove: () => onChange({ ...criteria, excludeSaved: false }),
             });
         }
         if (criteria.minConfidence) {
             chips.push({
                 key: "min-confidence",
-                label: `Min: ${TIER_LABELS[criteria.minConfidence] || criteria.minConfidence}`,
+                label: formatText(filters.chips.minConfidence, {
+                    confidence: valueLabel(text.confidence, criteria.minConfidence),
+                }),
                 onRemove: () => onChange({ ...criteria, minConfidence: null }),
             });
         }
@@ -121,7 +127,8 @@ interface ActiveFilterChipsProps {
 // lets a user see and undo filters without opening the rail, and answers
 // "why am I seeing these results" at a glance.
 export default function ActiveFilterChips({ mode, filterCriteria, onChange }: ActiveFilterChipsProps) {
-    const chips = buildChips(filterCriteria, onChange, mode);
+    const { t } = useT();
+    const chips = buildChips(filterCriteria, onChange, mode, t.dataIntelligence);
     if (chips.length === 0) return null;
 
     return (
@@ -140,7 +147,7 @@ export default function ActiveFilterChips({ mode, filterCriteria, onChange }: Ac
                 onClick={() => onChange(DEFAULT_FILTER_CRITERIA)}
                 className="text-xs font-medium text-gray-400 hover:text-gray-600 hover:underline"
             >
-                Clear all
+                {t.dataIntelligence.filters.chips.clearAll}
             </button>
         </div>
     );

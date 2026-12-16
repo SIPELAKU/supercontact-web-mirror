@@ -1,4 +1,6 @@
 import { Badge } from "@/components/ui/badge";
+import { useT } from "@/lib/hooks/useT";
+import { valueLabel } from "@/lib/utils/language";
 
 export type ConfidenceTier = "verified" | "high" | "medium" | "low" | "manual" | string;
 
@@ -28,6 +30,7 @@ const TIER_CLASSNAMES: Record<string, string> = {
 };
 
 export function ConfidenceBadge({ tier }: ConfidenceBadgeProps) {
+    const { t } = useT();
     if (!tier || !TIER_LABELS[tier]) return null;
 
     return (
@@ -35,7 +38,7 @@ export function ConfidenceBadge({ tier }: ConfidenceBadgeProps) {
             className={`rounded-full px-3 py-1 font-medium ${TIER_CLASSNAMES[tier]}`}
             variant="secondary"
         >
-            {TIER_LABELS[tier]}
+            {valueLabel(t.dataIntelligence.confidence, tier)}
         </Badge>
     );
 }

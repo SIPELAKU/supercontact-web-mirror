@@ -1,6 +1,8 @@
 "use client";
 
-import { CONFIDENCE_TIERS_ASCENDING, TIER_LABELS } from "@/components/data-intelligence/ConfidenceBadge";
+import { CONFIDENCE_TIERS_ASCENDING } from "@/components/data-intelligence/ConfidenceBadge";
+import { useT } from "@/lib/hooks/useT";
+import { valueLabel } from "@/lib/utils/language";
 
 interface ConfidenceFilterProps {
     minConfidence: string | null;
@@ -8,6 +10,7 @@ interface ConfidenceFilterProps {
 }
 
 export default function ConfidenceFilter({ minConfidence, onChange }: ConfidenceFilterProps) {
+    const text = useT().t.dataIntelligence;
     return (
         <div className="space-y-3">
             <div className="flex items-center gap-2">
@@ -18,7 +21,7 @@ export default function ConfidenceFilter({ minConfidence, onChange }: Confidence
                         opacity="0.3"
                     />
                 </svg>
-                <h3 className="text-base font-semibold text-gray-800">Minimum Confidence</h3>
+                <h3 className="text-base font-semibold text-gray-800">{text.filters.minConfidence}</h3>
             </div>
 
             <div className="flex flex-wrap gap-3">
@@ -34,7 +37,7 @@ export default function ConfidenceFilter({ minConfidence, onChange }: Confidence
                                     : "border border-[#5479EE] bg-white text-[#5479EE] hover:bg-[#DDE4FC]"
                             }`}
                         >
-                            {TIER_LABELS[tier] ?? tier}
+                            {valueLabel(text.confidence, tier)}
                         </button>
                     );
                 })}

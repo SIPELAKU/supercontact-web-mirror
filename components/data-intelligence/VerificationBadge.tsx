@@ -1,4 +1,6 @@
 import { AlertTriangle, CheckCircle2, HelpCircle, XCircle, LucideIcon } from "lucide-react";
+import { useT } from "@/lib/hooks/useT";
+import { dateLocale, formatText } from "@/lib/utils/language";
 
 interface VerificationBadgeProps {
     status?: string | null;
@@ -6,13 +8,6 @@ interface VerificationBadgeProps {
     lineType?: string | null;
     className?: string;
 }
-
-const STATUS_LABELS: Record<string, string> = {
-    valid: "Valid",
-    invalid: "Invalid",
-    risky: "Risky",
-    unknown: "Unknown",
-};
 
 const STATUS_CLASSNAMES: Record<string, string> = {
     valid: "bg-emerald-50 text-emerald-700",
@@ -28,19 +23,17 @@ const STATUS_ICONS: Record<string, LucideIcon> = {
     unknown: HelpCircle,
 };
 
-export function statusLabel(status?: string | null): string {
-    if (!status) return "Unverified";
-    return STATUS_LABELS[status] ?? STATUS_LABELS.unknown;
-}
-
 export function VerificationBadge({ status, checkedAt, lineType, className }: VerificationBadgeProps) {
-    const label = statusLabel(status);
+    const { t, language } = useT();
+    const text = t.dataIntelligence.verification;
+    const labels: Record<string, string> = text.statuses;
+    const label = status ? labels[status] ?? labels.unknown : text.unverified;
     const Icon = status ? STATUS_ICONS[status] ?? STATUS_ICONS.unknown : null;
     const colorClasses = status
         ? STATUS_CLASSNAMES[status] ?? STATUS_CLASSNAMES.unknown
         : "bg-gray-50 text-gray-400";
     const title = checkedAt
-        ? `Verified ${new Date(checkedAt).toLocaleDateString("id-ID")}${lineType ? ` · ${lineType}` : ""}`
+        ? `${formatText(text.checked, { date: new Date(checkedAt).toLocaleDateString(dateLocale(language)) })}${lineType ? ` · ${lineType}` : ""}`
         : undefined;
 
     return (

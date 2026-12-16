@@ -1,5 +1,7 @@
 "use client";
 
+import { useT } from "@/lib/hooks/useT";
+
 interface ReachabilityFilterProps {
     hasPhone: boolean;
     hasDomain: boolean;
@@ -7,14 +9,12 @@ interface ReachabilityFilterProps {
     onChange: (values: { hasPhone: boolean; hasDomain: boolean; excludeSaved: boolean }) => void;
 }
 
-const OPTIONS: Array<{
-    key: "hasPhone" | "hasDomain" | "excludeSaved";
-    label: string;
-}> = [
-    { key: "hasPhone", label: "Has Phone Number" },
-    { key: "hasDomain", label: "Has Website" },
-    { key: "excludeSaved", label: "Exclude Already Saved" },
-];
+// `label` is the key of the text in `dataIntelligence.filters`.
+const OPTIONS = [
+    { key: "hasPhone", label: "hasPhone" },
+    { key: "hasDomain", label: "hasWebsite" },
+    { key: "excludeSaved", label: "excludeSaved" },
+] as const;
 
 export default function ReachabilityFilter({
     hasPhone,
@@ -22,6 +22,7 @@ export default function ReachabilityFilter({
     excludeSaved,
     onChange,
 }: ReachabilityFilterProps) {
+    const text = useT().t.dataIntelligence.filters;
     const values = { hasPhone, hasDomain, excludeSaved };
 
     const toggle = (key: "hasPhone" | "hasDomain" | "excludeSaved") => {
@@ -44,7 +45,7 @@ export default function ReachabilityFilter({
                         opacity="0.3"
                     />
                 </svg>
-                <h3 className="text-base font-semibold text-gray-800">Reachability</h3>
+                <h3 className="text-base font-semibold text-gray-800">{text.reachability}</h3>
             </div>
 
             <div className="flex flex-wrap gap-3">
@@ -60,7 +61,7 @@ export default function ReachabilityFilter({
                                     : "border border-[#5479EE] bg-white text-[#5479EE] hover:bg-[#DDE4FC]"
                             }`}
                         >
-                            {option.label}
+                            {text[option.label]}
                         </button>
                     );
                 })}

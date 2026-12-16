@@ -31,6 +31,8 @@ import {
 import { notify } from "@/lib/notifications";
 import { handleError } from "@/lib/utils/errorHandler";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/hooks/useT";
+import { dateFnsLocale } from "@/lib/utils/dateFnsLocale";
 
 interface ConversationDetailSidebarProps {
     isOpen: boolean;
@@ -55,6 +57,9 @@ export default function ConversationDetailSidebar({
     onViewProfile,
     conversationId,
 }: ConversationDetailSidebarProps) {
+    const { t } = useT();
+    const text = t.omnichannel.details;
+    const fields = t.contacts.columns;
     const { data: inboxDetail } = useContactInboxDetail(
         selectedContact?.inbox_key ?? null
     );
@@ -72,11 +77,11 @@ export default function ConversationDetailSidebar({
             {/* Column 3: Contact Details sidebar */}
             <div className="absolute right-0 top-0 bottom-0 z-20 xl:relative xl:z-auto w-80 rounded-2xl border border-gray-200 bg-white flex flex-col shrink-0 animate-in slide-in-from-right duration-300 shadow-xl xl:shadow-none h-full">
                 <div className="p-6 border-b border-gray-100 flex items-center justify-between">
-                    <h3 className="font-bold text-gray-900 text-lg uppercase tracking-wider">Contact Details</h3>
+                    <h3 className="font-bold text-gray-900 text-lg uppercase tracking-wider">{text.title}</h3>
                     <div className="flex items-center gap-1">
                         <button
                             className="p-2 text-gray-400 hover:text-primary rounded-lg hover:bg-gray-50"
-                            title="View full contact profile"
+                            title={text.viewProfile}
                             onClick={onViewProfile}
                         >
                             <UserRound className="w-4 h-4" />
@@ -87,21 +92,21 @@ export default function ConversationDetailSidebar({
                     </div>
                 </div>
                 <div className="flex-1 overflow-y-auto p-6 space-y-6">
-                    <DetailItem label="Name" value={selectedContact.display_name} icon={<UserPlus className="w-4 h-4" />} />
-                    <DetailItem label="Email" value={selectedContact.email || "-"} icon={<Mail className="w-4 h-4" />} />
-                    <DetailItem label="Phone" value={(selectedContact as any).phone || (selectedContact as any).phone_number || "-"} icon={<Phone className="w-4 h-4" />} />
-                    <DetailItem label="Company" value={selectedContact.company || "-"} icon={<Building className="w-4 h-4" />} />
-                    <DetailItem label="Position" value={(selectedContact as any).job_title || (selectedContact as any).position || "-"} icon={<Briefcase className="w-4 h-4" />} />
+                    <DetailItem label={fields.name} value={selectedContact.display_name} icon={<UserPlus className="w-4 h-4" />} />
+                    <DetailItem label={fields.email} value={selectedContact.email || "-"} icon={<Mail className="w-4 h-4" />} />
+                    <DetailItem label={fields.phone} value={(selectedContact as any).phone || (selectedContact as any).phone_number || "-"} icon={<Phone className="w-4 h-4" />} />
+                    <DetailItem label={fields.company} value={selectedContact.company || "-"} icon={<Building className="w-4 h-4" />} />
+                    <DetailItem label={fields.position} value={(selectedContact as any).job_title || (selectedContact as any).position || "-"} icon={<Briefcase className="w-4 h-4" />} />
 
                     <ConversationDetailExtras conversationId={conversationId} selectedContact={selectedContact} />
 
                     <div className="grid grid-cols-2 gap-4 pt-4 border-t border-gray-50">
                         <div className="bg-gray-50 p-4 rounded-2xl border border-gray-100">
-                            <p className="text-[10px] font-bold text-gray-400 uppercase mb-1">Open Conversations</p>
+                            <p className="text-[10px] font-bold text-gray-400 uppercase mb-1">{text.openConversations}</p>
                             <p className="text-2xl font-black text-gray-900">{inboxDetail?.open_conversation_count ?? 0}</p>
                         </div>
                         <div className="bg-gray-50 p-4 rounded-2xl border border-gray-100">
-                            <p className="text-[10px] font-bold text-gray-400 uppercase mb-1">Unread</p>
+                            <p className="text-[10px] font-bold text-gray-400 uppercase mb-1">{text.unread}</p>
                             <p className="text-2xl font-black text-primary">{inboxDetail?.unread_count ?? 0}</p>
                         </div>
                     </div>
@@ -181,6 +186,7 @@ function AssignmentSection({
     currentUserId?: string;
     currentUserFullname?: string;
 }) {
+    const { t } = useT();
     const [search, setSearch] = useState("");
     const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const handleSearchChange = useCallback((_event: any, value: string) => {
@@ -200,7 +206,7 @@ function AssignmentSection({
     const currentValue: UserOption | null = currentUserId
         ? userOptions.find((opt) => opt.value === currentUserId) || {
               value: currentUserId,
-              label: currentUserFullname || "Assigned user",
+              label: currentUserFullname || t.workspace.context.assignedUser,
           }
         : null;
 
@@ -209,7 +215,7 @@ function AssignmentSection({
         assignMutation.mutate(
             { conversationId, data: { assigned_user_id: newValue?.value ?? null } },
             {
-                onError: (error) => notify.error("Error", { description: handleError(error, "Assign Conversation") }),
+                onError: (error) => notify.error(t.omnichannel.error, { description: handleError(error, "Assign Conversation") }),
             }
         );
     };
@@ -217,12 +223,12 @@ function AssignmentSection({
     return (
         <div className="space-y-2 pt-4 border-t border-gray-50">
             <div className="flex items-center gap-2 text-[10px] font-extrabold text-gray-400 uppercase tracking-widest">
-                Assigned To
+                {t.omnichannel.details.assignedTo}
             </div>
             <AppAutocomplete
                 isBgWhite
                 options={userOptions}
-                placeholder="Assign to a user"
+                placeholder={t.workspace.context.assignPlaceholder}
                 value={currentValue}
                 onChange={(_e, newValue) => handleAssignChange(newValue as UserOption | null)}
                 onInputChange={handleSearchChange}
@@ -237,14 +243,6 @@ function AssignmentSection({
 // PATCH /conversations/{id}/status; "Reopen" maps to status "open" (reopening
 // from a closed/solved/archived state). Follows AssignmentSection's
 // mutate-with-onError + hook-driven invalidation pattern.
-const STATUS_LABELS: Record<ConversationStatus, string> = {
-    open: "Open",
-    closed: "Closed",
-    solved: "Solved",
-    archived: "Archived",
-    snoozed: "Snoozed",
-};
-
 const STATUS_BADGE_STYLES: Record<ConversationStatus, string> = {
     open: "bg-emerald-50 text-emerald-600 border-emerald-100",
     closed: "bg-gray-100 text-gray-600 border-gray-200",
@@ -253,14 +251,10 @@ const STATUS_BADGE_STYLES: Record<ConversationStatus, string> = {
     snoozed: "bg-purple-50 text-purple-600 border-purple-100",
 };
 
-const STATUS_ACTIONS: { label: string; value: SettableConversationStatus }[] = [
-    { label: "Solve", value: "solved" },
-    { label: "Close", value: "closed" },
-    { label: "Archive", value: "archived" },
-    { label: "Reopen", value: "open" },
-];
+const STATUS_ACTIONS: SettableConversationStatus[] = ["solved", "closed", "archived", "open"];
 
 function StatusSection({ conversationId, status }: { conversationId: string | null; status?: ConversationStatus }) {
+    const { t } = useT();
     const statusMutation = useSetConversationStatus();
     const current: ConversationStatus = status ?? "open";
 
@@ -269,7 +263,7 @@ function StatusSection({ conversationId, status }: { conversationId: string | nu
         statusMutation.mutate(
             { conversationId, data: { status: next } },
             {
-                onError: (error) => notify.error("Error", { description: handleError(error, "Update Status") }),
+                onError: (error) => notify.error(t.omnichannel.error, { description: handleError(error, "Update Status") }),
             }
         );
     };
@@ -278,7 +272,7 @@ function StatusSection({ conversationId, status }: { conversationId: string | nu
         <div className="space-y-2 pt-4 border-t border-gray-50">
             <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2 text-[10px] font-extrabold text-gray-400 uppercase tracking-widest">
-                    Status
+                    {t.workspace.context.status}
                 </div>
                 <span
                     className={cn(
@@ -286,21 +280,21 @@ function StatusSection({ conversationId, status }: { conversationId: string | nu
                         STATUS_BADGE_STYLES[current]
                     )}
                 >
-                    {STATUS_LABELS[current]}
+                    {t.workspace.statuses[current]}
                 </span>
             </div>
             <div className="grid grid-cols-2 gap-2">
                 {STATUS_ACTIONS.map((action) => (
                     <AppButton
-                        key={action.value}
+                        key={action}
                         variantStyle="outline"
                         color="gray"
                         size="small"
                         className="text-xs"
-                        disabled={!conversationId || statusMutation.isPending || current === action.value}
-                        onClick={() => handleSetStatus(action.value)}
+                        disabled={!conversationId || statusMutation.isPending || current === action}
+                        onClick={() => handleSetStatus(action)}
                     >
-                        {action.label}
+                        {t.workspace.statusActions[action]}
                     </AppButton>
                 ))}
             </div>
@@ -309,14 +303,10 @@ function StatusSection({ conversationId, status }: { conversationId: string | nu
 }
 
 // Priority select (Low/Normal/High/Urgent) -> PATCH /conversations/{id}/priority.
-const PRIORITY_OPTIONS: { value: ConversationPriority; label: string }[] = [
-    { value: "low", label: "Low" },
-    { value: "normal", label: "Normal" },
-    { value: "high", label: "High" },
-    { value: "urgent", label: "Urgent" },
-];
+const PRIORITIES: ConversationPriority[] = ["low", "normal", "high", "urgent"];
 
 function PrioritySection({ conversationId, priority }: { conversationId: string | null; priority?: ConversationPriority }) {
+    const { t } = useT();
     const priorityMutation = useSetConversationPriority();
     const current: ConversationPriority = priority ?? "normal";
 
@@ -325,7 +315,7 @@ function PrioritySection({ conversationId, priority }: { conversationId: string 
         priorityMutation.mutate(
             { conversationId, data: { priority: next as ConversationPriority } },
             {
-                onError: (error) => notify.error("Error", { description: handleError(error, "Update Priority") }),
+                onError: (error) => notify.error(t.omnichannel.error, { description: handleError(error, "Update Priority") }),
             }
         );
     };
@@ -333,11 +323,11 @@ function PrioritySection({ conversationId, priority }: { conversationId: string 
     return (
         <div className="space-y-2 pt-4 border-t border-gray-50">
             <div className="flex items-center gap-2 text-[10px] font-extrabold text-gray-400 uppercase tracking-widest">
-                Priority
+                {t.workspace.context.priority}
             </div>
             <AppSelect
                 isBgWhite
-                options={PRIORITY_OPTIONS}
+                options={PRIORITIES.map((value) => ({ value, label: t.workspace.priorities[value] }))}
                 value={current}
                 onChange={(e) => handleChange(e.target.value as string)}
                 disabled={!conversationId || priorityMutation.isPending}
@@ -353,6 +343,7 @@ function PrioritySection({ conversationId, priority }: { conversationId: string 
 // conversation tag catalog. Every change sends the full tag-name set, since
 // PUT /conversations/{id}/tags is a full replace, not incremental add/remove.
 function TagsSection({ conversationId, tags }: { conversationId: string | null; tags: ConversationTag[] }) {
+    const { t } = useT();
     const { data: tagSuggestions } = useConversationTags();
     const suggestionNames = (tagSuggestions?.tags || []).map((t) => t.name);
     const currentTagNames = tags.map((t) => t.name);
@@ -364,7 +355,7 @@ function TagsSection({ conversationId, tags }: { conversationId: string | null; 
         setTagsMutation.mutate(
             { conversationId, data: { tags: newValue } },
             {
-                onError: (error) => notify.error("Error", { description: handleError(error, "Update Tags") }),
+                onError: (error) => notify.error(t.omnichannel.error, { description: handleError(error, "Update Tags") }),
             }
         );
     };
@@ -372,7 +363,7 @@ function TagsSection({ conversationId, tags }: { conversationId: string | null; 
     return (
         <div className="space-y-2 pt-4 border-t border-gray-50">
             <div className="flex items-center gap-2 text-[10px] font-extrabold text-gray-400 uppercase tracking-widest">
-                Tags
+                {t.workspace.context.tags}
             </div>
             <AppAutocomplete
                 isBgWhite
@@ -398,7 +389,7 @@ function TagsSection({ conversationId, tags }: { conversationId: string | null; 
                         />
                     ))
                 }
-                placeholder="Add tags..."
+                placeholder={t.workspace.context.tagsPlaceholder}
             />
         </div>
     );
@@ -407,6 +398,8 @@ function TagsSection({ conversationId, tags }: { conversationId: string | null; 
 // Reverse-chronological, post-only (no edit/delete UI - matches the
 // backend's design: notes are an append-only log, not editable records).
 function NotesSection({ conversationId, notes }: { conversationId: string | null; notes: ConversationNote[] }) {
+    const { t, language } = useT();
+    const text = t.omnichannel.details;
     const [noteText, setNoteText] = useState("");
     const createNoteMutation = useCreateConversationNote();
 
@@ -422,7 +415,7 @@ function NotesSection({ conversationId, notes }: { conversationId: string | null
             { conversationId, data: { note } },
             {
                 onSuccess: () => setNoteText(""),
-                onError: (error) => notify.error("Error", { description: handleError(error, "Add Note") }),
+                onError: (error) => notify.error(t.omnichannel.error, { description: handleError(error, "Add Note") }),
             }
         );
     };
@@ -430,7 +423,7 @@ function NotesSection({ conversationId, notes }: { conversationId: string | null
     return (
         <div className="space-y-3 pt-4 border-t border-gray-50">
             <div className="flex items-center gap-2 text-[10px] font-extrabold text-gray-400 uppercase tracking-widest">
-                Notes
+                {text.notes}
             </div>
 
             {sortedNotes.length > 0 ? (
@@ -440,7 +433,7 @@ function NotesSection({ conversationId, notes }: { conversationId: string | null
                             <div className="flex items-center justify-between gap-2 mb-1">
                                 <span className="text-xs font-bold text-gray-700 truncate">{n.user_fullname}</span>
                                 <span className="text-[10px] text-gray-400 shrink-0">
-                                    {format(new Date(n.created_at), "dd MMM yyyy, HH:mm")}
+                                    {format(new Date(n.created_at), "dd MMM yyyy, HH:mm", { locale: dateFnsLocale(language) })}
                                 </span>
                             </div>
                             <p className="text-sm text-gray-600 whitespace-pre-wrap break-words">{n.note}</p>
@@ -448,14 +441,14 @@ function NotesSection({ conversationId, notes }: { conversationId: string | null
                     ))}
                 </div>
             ) : (
-                <p className="text-xs text-gray-400">No notes yet.</p>
+                <p className="text-xs text-gray-400">{text.noNotes}</p>
             )}
 
             <div className="space-y-2">
                 <AppTextarea
                     isBgWhite
                     rows={3}
-                    placeholder="Add a note..."
+                    placeholder={text.notePlaceholder}
                     value={noteText}
                     onChange={(e) => setNoteText(e.target.value)}
                     disabled={!conversationId}
@@ -467,7 +460,7 @@ function NotesSection({ conversationId, notes }: { conversationId: string | null
                     isLoading={createNoteMutation.isPending}
                     disabled={!conversationId || !noteText.trim()}
                 >
-                    Add Note
+                    {text.addNote}
                 </AppButton>
             </div>
         </div>

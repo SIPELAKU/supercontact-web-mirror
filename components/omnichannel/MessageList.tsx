@@ -11,6 +11,7 @@ import {
   messageScrollAction,
   type MessageListSnapshot,
 } from "@/lib/utils/conversationMessages";
+import { useT } from "@/lib/hooks/useT";
 
 interface MessageListProps {
   messages: Message[];
@@ -39,6 +40,7 @@ const MessageList: React.FC<MessageListProps> = ({
   loadOlderFailed = false,
   replySentKey,
 }) => {
+  const text = useT().t.omnichannel.messages;
   const scrollRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const topRef = useRef<HTMLDivElement>(null);
@@ -180,7 +182,7 @@ const MessageList: React.FC<MessageListProps> = ({
   if (!messages || messages.length === 0) {
     return (
       <div className="flex items-center justify-center h-full">
-        <p className="text-gray-500">No messages yet. Start the conversation!</p>
+        <p className="text-gray-500">{text.empty}</p>
       </div>
     );
   }
@@ -194,13 +196,13 @@ const MessageList: React.FC<MessageListProps> = ({
             {onLoadOlder && (isLoadingOlder || loadOlderFailed || !hasOlder) && (
               <div className="flex justify-center py-1 text-xs text-gray-400">
                 {isLoadingOlder ? (
-                  <Loader2 className="h-4 w-4 animate-spin" aria-label="Loading older messages" />
+                  <Loader2 className="h-4 w-4 animate-spin" aria-label={text.loadingOlder} />
                 ) : loadOlderFailed ? (
                   <button type="button" onClick={onLoadOlder} className="text-[#5479EE] hover:underline">
-                    Couldn&apos;t load older messages. Try again
+                    {text.olderFailed}
                   </button>
                 ) : (
-                  <span>Beginning of conversation</span>
+                  <span>{text.beginning}</span>
                 )}
               </div>
             )}
@@ -230,7 +232,7 @@ const MessageList: React.FC<MessageListProps> = ({
                           <div className="relative rounded overflow-hidden">
                             <Image
                               src={message.media_url}
-                              alt="Attachment"
+                              alt={text.attachment}
                               width={400}
                               height={300}
                               unoptimized
@@ -259,7 +261,7 @@ const MessageList: React.FC<MessageListProps> = ({
                             </div>
                             <div className="flex-1 min-w-0">
                               <p className={`text-xs font-medium truncate ${isOutbound ? 'text-white' : 'text-gray-900'}`}>{message.media_url.split('/').pop()}</p>
-                              <p className={`text-[10px] ${isOutbound ? 'text-blue-200' : 'text-gray-500'}`}>File Attachment</p>
+                              <p className={`text-[10px] ${isOutbound ? 'text-blue-200' : 'text-gray-500'}`}>{text.fileAttachment}</p>
                             </div>
                             <a
                               href={message.media_url}
@@ -298,7 +300,7 @@ const MessageList: React.FC<MessageListProps> = ({
             onClick={() => scrollToBottom("smooth")}
             className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full bg-[#5479EE] px-3 py-1.5 text-xs font-medium text-white shadow-lg hover:bg-[#3F66E0]"
           >
-            New messages <ArrowDown className="h-3.5 w-3.5" />
+            {text.newMessages} <ArrowDown className="h-3.5 w-3.5" />
           </button>
         )}
       </div>
@@ -349,7 +351,7 @@ const MessageList: React.FC<MessageListProps> = ({
             >
               <img
                 src={selectedImage}
-                alt="Full preview"
+                alt={text.fullPreview}
                 className="max-w-[90vw] max-h-[85vh] object-contain shadow-2xl rounded-lg"
               />
             </div>

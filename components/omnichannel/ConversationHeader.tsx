@@ -14,6 +14,8 @@ import {
     Trash,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 import { ChannelType, OmnichannelContact, ConversationWithMessages } from "@/lib/types/omnichannel";
 import AccountSelect, { AccountSelectOption } from "./AccountSelect";
 import { ConversationViewersIndicator } from "./ConversationViewersIndicator";
@@ -60,6 +62,7 @@ export default function ConversationHeader({
     onToggleSidebar,
     onBack,
 }: ConversationHeaderProps) {
+    const text = useT().t.omnichannel.header;
     return (
         <div className="min-h-[100px] py-4 px-4 sm:px-6 border-b border-gray-100 rounded-2xl bg-white flex flex-col lg:flex-row items-start lg:items-center justify-between shrink-0 gap-4 lg:gap-0">
             {/* Information */}
@@ -75,7 +78,7 @@ export default function ConversationHeader({
                         {selectedContact.display_name}
                         <span className="text-[10px] font-medium px-2 py-0.5 bg-gray-100 rounded-full text-gray-500 border border-gray-200 flex items-center gap-1 uppercase tracking-wider">
                             <span className="w-1 h-1 bg-gray-300 rounded-full"></span>
-                            {conversation?.sentiment_label || "No Sentiment"}
+                            {conversation?.sentiment_label || text.noSentiment}
                         </span>
                     </h3>
                     {/* Conversation collision presence: other agents currently
@@ -126,7 +129,7 @@ export default function ConversationHeader({
                                         )}
                                     >
                                         <Globe className="w-3 h-3" />
-                                        Web Chat
+                                        {text.webChat}
                                     </button>
                                 )}
                             </div>
@@ -137,15 +140,15 @@ export default function ConversationHeader({
                                     accounts={channelAccounts}
                                     value={selectedAccountId}
                                     onChange={onAccountChange}
-                                    placeholder={`Send from which ${chatMode} number?`}
+                                    placeholder={formatText(text.sendFrom, { channel: chatMode })}
                                 />
                             </div>
                         )}
                         <div className="flex items-center gap-3 ml-2">
-                            <span className="text-xs text-gray-400">Identity: {selectedContact.primary_identifier}</span>
+                            <span className="text-xs text-gray-400">{formatText(text.identity, { value: selectedContact.primary_identifier })}</span>
                             <span className="w-1 h-1 rounded-full bg-gray-300"></span>
                             <span className="text-xs text-gray-400 flex items-center gap-1">
-                                Channels: {selectedContact.channel_types.join(", ")}
+                                {formatText(text.channels, { value: selectedContact.channel_types.join(", ") })}
                             </span>
                         </div>
                     </div>
@@ -156,7 +159,7 @@ export default function ConversationHeader({
                 <button
                     onClick={onCreateTicket}
                     className="p-2 border border-gray-200 text-gray-400 hover:text-primary hover:bg-gray-50 hover:border-gray-50 rounded-lg transition-all"
-                    title="Create ticket from this conversation"
+                    title={text.createTicket}
                     disabled={!activeConversationId || isCreateTicketPending}
                 >
                     {isCreateTicketPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <TicketIcon className="w-4 h-4" />}
@@ -164,7 +167,7 @@ export default function ConversationHeader({
                 <button
                     onClick={onDeleteConversation}
                     className="p-2 border border-gray-200 text-gray-400 hover:text-red-500 hover:bg-red-50 hover:border-red-50 rounded-lg transition-all"
-                    title="Delete conversation"
+                    title={text.deleteConversation}
                     disabled={!activeConversationId || isDeleteConversationPending}
                 >
                     {isDeleteConversationPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash className="w-4 h-4" />}
@@ -172,14 +175,14 @@ export default function ConversationHeader({
                 <button
                     onClick={onToggleSidebar}
                     className="p-2 text-gray-400 border border-gray-200 hover:text-primary hover:bg-gray-50 rounded-lg transition-all lg:hidden xl:inline-flex"
-                    title={isSidebarOpen ? "Close details" : "Open details"}
+                    title={isSidebarOpen ? text.closeDetails : text.openDetails}
                 >
                     {isSidebarOpen ? <ChevronRight className="w-5 h-5" /> : <ChevronLeft className="w-5 h-5" />}
                 </button>
                 <button
                     onClick={onToggleSidebar}
                     className="p-2 text-gray-400 border border-gray-200 hover:text-primary hover:bg-gray-50 rounded-lg transition-all hidden lg:inline-flex xl:hidden"
-                    title={isSidebarOpen ? "Close details" : "Open details"}
+                    title={isSidebarOpen ? text.closeDetails : text.openDetails}
                 >
                     <ChevronLeft className="w-5 h-5" />
                 </button>

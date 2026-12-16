@@ -3,6 +3,7 @@
 
 import { useState } from "react";
 import { useAuth } from "@/lib/context/AuthContext";
+import { useT } from "@/lib/hooks/useT";
 import { createContact } from "@/lib/api/contacts";
 import { notify } from "@/lib/notifications";
 import { en, type Dictionary } from "@/lib/constants/i18n/en";
@@ -26,6 +27,7 @@ type SavedResult = Extract<CreateContactResult, { kind: "created" | "merged" }>;
  */
 export function useCreateContact(onSaved: (result: SavedResult) => void) {
   const { getToken } = useAuth();
+  const text = useT().t.contacts.duplicate;
   const [pending, setPending] = useState<{
     body: Record<string, unknown>;
     duplicate: DuplicateContactDetails;
@@ -54,17 +56,17 @@ export function useCreateContact(onSaved: (result: SavedResult) => void) {
         // The existing contact changed (or was merged away) since the dialog
         // opened: ask again with its current data.
         setPending({ body: pending.body, duplicate: result.duplicate });
-        notify.warning("The existing contact has changed", {
-          description: "Review the fields again with its latest data.",
+        notify.warning(text.changed, {
+          description: text.changedDescription,
         });
       } else if (result.kind === "error") {
-        notify.error("Failed to save contact", { description: result.message });
+        notify.error(text.saveFailed, { description: result.message });
       } else {
         setPending(null);
         onSaved(result);
       }
     } catch (error: any) {
-      notify.error("Failed to save contact", { description: error?.message });
+      notify.error(text.saveFailed, { description: error?.message });
     } finally {
       setIsResolving(false);
     }

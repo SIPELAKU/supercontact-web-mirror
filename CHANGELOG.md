@@ -9,6 +9,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.208.0] - 2026-12-16
+
+### Detail Versi 1.208.0
+
+#### ✨ Chat Omnichannel dalam Bahasa Indonesia dan Inggris (M8d)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M8d. Halaman Omnichannel berbahasa Inggris di kedua mode, kecuali bagian analisis penjualan yang sebagian berbahasa Indonesia di kedua mode.
+  - **Perubahan:**
+    - Daftar kontak (`/omnichannel`): pencarian, filter kanal dan waktu, form kontak baru, muat ulang, dan sinkron penuh
+    - Percakapan: header, mulai percakapan baru, pesan, kotak balas WhatsApp/SMS/Email, dan semua notifikasi
+    - Panel Detail Kontak: penugasan, status, prioritas, tag, catatan, dan analisis penjualan
+    - Halaman satu percakapan (`/omnichannel/conversations/[id]`)
+    - Bagian chat yang dipakai bersama ikut berubah di Kontak, Tiket, Inbox, dan Workspace: daftar pesan, "sedang mengetik", "juga sedang melihat", dan kotak Terima chat
+    - Notifikasi saat kontak duplikat gagal disimpan (form Kontak Baru di Omnichannel dan Tambah Kontak)
+    - Detail Kontak, tab Percakapan: waktu di kolom "Pesan terakhir"
+  - **Tidak diterjemahkan:** nilai yang dari dulu tampil apa adanya dari API (nama kanal di "Channels: whatsapp, email", sentimen, tahap dan kondisi penjualan, kutipan pelanggan), isi pesan, serta nama layanan ("WhatsApp Business API", "Twilio SMS", "SMTP Relay").
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):**
+    - Waktu di daftar kontak Omnichannel, yang salah tulis sejak lama: "5 ms" → "5 m", "3 hs" → "3 h", "2 ds" → "2 d"
+    - Analisis penjualan, dari Indonesia ke Inggris: "Skor" → "Score", dan tiga peringatannya. Contoh: "Butuh manusia - skor melewati ambang eskalasi." → "Needs a human - the score passed the escalation threshold."
+    - Pesan saat file WhatsApp dikirim tanpa keterangan: "Media must have a description in English" → "Media must have a description", karena bahasanya memang bebas
+    - Detail Kontak, tab Percakapan: tanggal di "Last message" memakai format Inggris. Contoh di browser berbahasa Indonesia: "12 Agu" → "Aug 12"
+  - **Technical Notes:**
+    - Grup baru `omnichannel` di kamus; status dan prioritas memakai teks `workspace` yang sudah ada
+    - Waktu ringkas dipindah ke `lib/utils/shortDistance.ts` dengan tes
+    - Ganti bahasa tidak memuat ulang percakapan dan tidak menghapus pesan yang sedang ditulis
+  - **Rilis:** aman, tidak butuh perubahan API.
+
+- **🧪 Testing:** 1384 dari 1386 tes lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa error. Versi lama dan baru halaman Omnichannel dijalankan berdampingan di luar repo dalam mode Inggris (400 kondisi: filter, kontak baru dan duplikat, kirim pesan dan file, balas email, akun ganda, status, prioritas, tag, catatan, tiket, hapus, terima chat, error, loading, ganti bahasa): data yang dikirim ke API identik, dan teksnya hanya berbeda di hal yang disebut di atas. Belum dites manual di browser.
+
+---
 ## [1.207.0] - 2026-12-16
 
 ### Detail Versi 1.207.0

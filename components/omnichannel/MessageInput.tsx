@@ -10,6 +10,8 @@ import { CopilotLauncher } from "@/components/support/copilot/CopilotDrawer";
 import { notify } from "@/lib/notifications";
 import { handleError } from "@/lib/utils/errorHandler";
 import type { ChannelType } from "@/lib/types/omnichannel";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 interface MessageInputProps {
   conversationId: string;
@@ -18,6 +20,8 @@ interface MessageInputProps {
 }
 
 const MessageInput: React.FC<MessageInputProps> = ({ conversationId, channelType, onMessageSent }) => {
+  const { t } = useT();
+  const text = t.omnichannel.composer;
   const [message, setMessage] = useState("");
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const sendMessageMutation = useSendMessage();
@@ -33,7 +37,7 @@ const MessageInput: React.FC<MessageInputProps> = ({ conversationId, channelType
     if (file) {
       // Validate file size (max 10MB)
       if (file.size > 10 * 1024 * 1024) {
-        notify.warning("File Too Large", { description: "File size must be less than 10MB." });
+        notify.warning(text.tooLarge, { description: text.tooLargeDescription });
         return;
       }
       setSelectedFile(file);
@@ -42,7 +46,7 @@ const MessageInput: React.FC<MessageInputProps> = ({ conversationId, channelType
 
   const handleSendMessage = async () => {
     if (!message.trim() && !selectedFile) {
-      notify.warning("Empty Message", { description: "Please enter a message or select a file." });
+      notify.warning(text.empty, { description: text.emptyDescription });
       return;
     }
 
@@ -50,8 +54,8 @@ const MessageInput: React.FC<MessageInputProps> = ({ conversationId, channelType
     // WhatsApp-specific (and the backend rejects media for all three with a 400).
     if ((channelType === "sms" || channelType === "messenger" || channelType === "instagram") && selectedFile) {
       const channelLabel = channelType === "sms" ? "SMS" : channelType === "messenger" ? "Messenger" : "Instagram";
-      notify.warning("Attachments Not Supported", {
-        description: `Attachments aren't supported for ${channelLabel} yet. Remove the file to send.`,
+      notify.warning(text.noAttachments, {
+        description: formatText(text.noAttachmentsDescription, { channel: channelLabel }),
       });
       return;
     }
@@ -72,7 +76,7 @@ const MessageInput: React.FC<MessageInputProps> = ({ conversationId, channelType
       if (onMessageSent) onMessageSent();
     } catch (error: any) {
       const errorMessage = handleError(error, "Send Message");
-      notify.error("Error", { description: errorMessage });
+      notify.error(t.omnichannel.error, { description: errorMessage });
     }
   };
 
@@ -102,7 +106,7 @@ const MessageInput: React.FC<MessageInputProps> = ({ conversationId, channelType
             className="ml-auto text-red-600 hover:text-red-700"
             disabled={isSubmitting}
           >
-            Remove
+            {text.remove}
           </button>
         </div>
       )}
@@ -118,7 +122,7 @@ const MessageInput: React.FC<MessageInputProps> = ({ conversationId, channelType
             notifyAgentTyping();
           }}
           onKeyPress={handleKeyPress}
-          placeholder="Type your message..."
+          placeholder={text.typeYourMessage}
           rows={3}
           disabled={isSubmitting}
           className="min-w-0 flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none dark:bg-[var(--dk-field)]"
@@ -126,14 +130,14 @@ const MessageInput: React.FC<MessageInputProps> = ({ conversationId, channelType
 
         <div className="flex w-20 shrink-0 flex-col justify-between gap-2">
           <div className="flex gap-2">
-            <label className="flex-1 cursor-pointer" title="Attach a file">
+            <label className="flex-1 cursor-pointer" title={text.attach}>
               <input
                 type="file"
                 onChange={handleFileSelect}
                 disabled={isSubmitting}
                 className="hidden"
                 accept="image/*,.pdf,.doc,.docx"
-                aria-label="Attach a file"
+                aria-label={text.attach}
               />
               <span className="grid h-9 w-full place-items-center rounded-lg border border-gray-300 text-gray-600 transition-colors hover:bg-gray-50">
                 <Paperclip size={18} />
@@ -157,7 +161,7 @@ const MessageInput: React.FC<MessageInputProps> = ({ conversationId, channelType
             onClick={handleSendMessage}
             disabled={isSubmitting || (!message.trim() && !selectedFile)}
             variantStyle="primary"
-            aria-label="Send"
+            aria-label={text.send}
             sx={{ height: 36, minWidth: 0, width: "100%", p: 0 }}
           >
             {isSubmitting ? (
@@ -170,7 +174,7 @@ const MessageInput: React.FC<MessageInputProps> = ({ conversationId, channelType
       </div>
 
       <p className="text-xs text-gray-500 mt-2">
-        Press Enter to send, Shift+Enter for new line
+        {text.hint}
       </p>
     </div>
   );

@@ -4,6 +4,8 @@ import { Loader2 } from "lucide-react";
 import { AppButton } from "@/components/ui/app-button";
 import { useAcceptConversation } from "@/lib/hooks/useOmnichannel";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 import type { WidgetReplyState } from "@/lib/utils/widgetReplyGate";
 
 interface WidgetReplyGateProps {
@@ -15,6 +17,7 @@ interface WidgetReplyGateProps {
 // Stands in for the reply box on a web widget chat the agent does not hold
 // (W5): an Accept button, or who holds it.
 export function WidgetReplyGate({ conversationId, state, ownerName }: WidgetReplyGateProps) {
+  const text = useT().t.omnichannel.accept;
   const accept = useAcceptConversation();
 
   if (state === "loading") {
@@ -24,7 +27,7 @@ export function WidgetReplyGate({ conversationId, state, ownerName }: WidgetRepl
   if (state === "ended") {
     return (
       <p className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-600">
-        This chat has ended.
+        {text.ended}
       </p>
     );
   }
@@ -32,7 +35,7 @@ export function WidgetReplyGate({ conversationId, state, ownerName }: WidgetRepl
   if (state === "taken") {
     return (
       <p className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 text-sm text-gray-600">
-        This chat is being handled by {ownerName || "another agent"}.
+        {formatText(text.taken, { name: ownerName || text.anotherAgent })}
       </p>
     );
   }
@@ -42,20 +45,20 @@ export function WidgetReplyGate({ conversationId, state, ownerName }: WidgetRepl
       onError: (error) => {
         const { status, code } = error as { status?: number; code?: string };
         if (code === "CONVERSATION_ENDED") {
-          notify.info("Chat ended", { description: "This chat has already ended." });
+          notify.info(text.endedTitle, { description: text.endedDescription });
         } else if (status === 409) {
-          notify.info("Already taken", { description: "Another agent accepted this chat first." });
+          notify.info(text.takenTitle, { description: text.takenDescription });
         } else {
-          notify.error("Failed to accept the chat", { description: error.message });
+          notify.error(text.failed, { description: error.message });
         }
       },
     });
 
   return (
     <div className="flex items-center justify-between gap-3 rounded-xl border border-[#5479EE] bg-[#EEF2FD] px-4 py-3">
-      <p className="text-sm text-gray-700">Take this chat to reply.</p>
+      <p className="text-sm text-gray-700">{text.prompt}</p>
       <AppButton onClick={handleAccept} disabled={accept.isPending} variantStyle="primary">
-        {accept.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Accept"}
+        {accept.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : text.accept}
       </AppButton>
     </div>
   );

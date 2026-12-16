@@ -4,6 +4,7 @@ import React from "react";
 import { X, Send, File as FileIcon, Paperclip } from "lucide-react";
 import { AppTextarea } from "@/components/ui/app-textarea";
 import { CircularProgress } from "@mui/material";
+import { useT } from "@/lib/hooks/useT";
 import { CopilotLauncher, type CopilotComposerConfig } from "@/components/support/copilot/CopilotDrawer";
 
 interface WhatsAppComposerProps {
@@ -38,6 +39,7 @@ export default function WhatsAppComposer({
     isSending,
     copilot,
 }: WhatsAppComposerProps) {
+    const text = useT().t.omnichannel.composer;
     return (
         <div className="flex items-center gap-2 p-2">
             <input
@@ -63,7 +65,7 @@ export default function WhatsAppComposer({
                         <div className="p-3 border-b border-gray-100 flex items-center gap-3 bg-gray-50/50">
                             {previewUrl ? (
                                 <div className="relative w-12 h-12 rounded-lg overflow-hidden border border-gray-200 shrink-0">
-                                    <img src={previewUrl} alt="preview" className="w-full h-full object-cover" />
+                                    <img src={previewUrl} alt={text.preview} className="w-full h-full object-cover" />
                                 </div>
                             ) : (
                                 <div className="w-12 h-12 rounded-lg bg-gray-100 flex items-center justify-center text-gray-400 shrink-0">
@@ -84,7 +86,7 @@ export default function WhatsAppComposer({
                         </div>
                     )}
                     <AppTextarea
-                        placeholder="Type a message..."
+                        placeholder={text.typeMessage}
                         value={inputText}
                         isBgWhite
                         rounded="28px"

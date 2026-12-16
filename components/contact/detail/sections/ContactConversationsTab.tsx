@@ -20,6 +20,7 @@ import type { ContactConversationItem, ContactConversationQuery } from "@/lib/ty
 import { ContactConversationDrawer } from "./ContactConversationDrawer";
 import { useT } from "@/lib/hooks/useT";
 import { dateFnsLocale } from "@/lib/utils/dateFnsLocale";
+import { dateLocale } from "@/lib/utils/language";
 import { StartConversationPanel } from "./ContactChannelChat";
 import {
     CONTACT_CONVERSATION_CHANNEL_OPTIONS,
@@ -43,6 +44,7 @@ export const ContactConversationsTab = ({ contactId, contactName }: ContactConve
     const { t, language } = useT();
     const text = t.contactDetail.conversations;
     const start = t.contactDetail.startConversation;
+    const relativeTime = t.workspace.relativeTime;
     const queryClient = useQueryClient();
     const [query, setQuery] = useState<ContactConversationQuery>(INITIAL_CONTACT_CONVERSATION_QUERY);
     const [openItem, setOpenItem] = useState<ContactConversationItem | null>(null);
@@ -146,14 +148,16 @@ export const ContactConversationsTab = ({ contactId, contactName }: ContactConve
                 Cell: ({ row }) =>
                     row.original.last_message_at ? (
                         <Tooltip title={row.original.last_message_preview || ""} arrow>
-                            <span className="text-gray-900">{formatRelativeTime(row.original.last_message_at)}</span>
+                            <span className="text-gray-900">
+                                {formatRelativeTime(row.original.last_message_at, relativeTime, dateLocale(language))}
+                            </span>
                         </Tooltip>
                     ) : (
                         <span className="text-gray-400">-</span>
                     ),
             },
         ],
-        [text, language]
+        [text, relativeTime, language]
     );
 
     const startButton = (

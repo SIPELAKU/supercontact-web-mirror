@@ -92,7 +92,7 @@ export function assigneeId(
 
 // Compact "2m / 5h / 3d / 12 Aug" relative time for the queue rows. `text`
 // and `locale` give the words and the month name in the app language
-// (English by default, as the Contact page still calls it).
+// (English by default).
 export function formatRelativeTime(
   iso?: string | null,
   text: Dictionary["workspace"]["relativeTime"] = en.workspace.relativeTime,

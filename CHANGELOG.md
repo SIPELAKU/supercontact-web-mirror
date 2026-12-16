@@ -9,6 +9,63 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.199.0] - 2026-12-16
+
+### Detail Versi 1.199.0
+
+#### ✨ Settings › Kategori, Field Kustom, Formulir Tiket, Kebijakan SLA, SLA Percakapan, dan Jam Kerja dalam Bahasa Indonesia dan Inggris (M7g)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M7g, paruh pertama grup Bantuan di Settings. Keenam halaman berbahasa Inggris di kedua mode, sedangkan nama data dan teks pencarian di tabelnya berbahasa Indonesia di kedua mode.
+  - **Perubahan:**
+    - Keenam halaman: penjelasan, form, tabel, validasi, konfirmasi hapus, dan notifikasi
+    - Field Kustom: penyusun syarat tampil ("Tampilkan field ini hanya jika…")
+    - Jam Kerja: nama hari
+    - Kebijakan SLA dan SLA Percakapan: target waktu "1h 30m" tampil "1 j 30 mnt" di mode Indonesia, sama dengan SLA di daftar tiket
+  - **Tidak diterjemahkan:** nilai yang dari dulu tampil apa adanya dari API, yaitu kolom Tipe di tabel Field Kustom ("select"), kolom Prioritas di tabel Kebijakan SLA ("Urgent"), pilihan nilai di syarat tampil ("Open", "Question"), serta nama, key, zona waktu, dan pesan error
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):** hanya nama data dan teks pencarian di tabel, dari Indonesia ke Inggris. Contoh: "Cari nama kategori" → "Search category name", "5 jadwal" → "5 calendars"
+  - **Technical Notes:**
+    - Grup baru `ticketSettings` di kamus. `ticketSettings.common` berisi kata yang dipakai semua halaman Bantuan. Prioritas dan nama field tiket dibaca dari `tickets`, prioritas percakapan dari `workspace`
+    - `slaTargetTime` (baru) menggantikan dua salinan `formatMinutes` yang sama di kedua halaman SLA
+    - `WEEKDAY_LABELS` dihapus dari `lib/types/TicketSettings.ts`, nama hari dibaca dari kamus
+  - **Rilis:** aman, tidak butuh perubahan API.
+
+- **🧪 Testing:** 1375 dari 1377 tes lulus (2 tes baru: target waktu SLA dalam kedua bahasa), 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa error. Versi lama dan baru dijalankan berdampingan di luar repo dalam mode Inggris (139 kondisi: tambah, ubah, hapus, error, data kosong, dengan dan tanpa hak akses): data yang dikirim ke API identik, dan teksnya hanya berbeda di nama data dan teks pencarian tabel. Belum dites manual di browser.
+
+---
+
+## [1.198.0] - 2026-12-16
+
+### Detail Versi 1.198.0
+
+#### ✨ Settings › Kebijakan Diskon, Promosi, dan Template Penawaran dalam Bahasa Indonesia dan Inggris (M7f)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M7f, langkah terakhir untuk grup Penjualan di Settings. Ketiga halaman berbahasa Indonesia di kedua mode.
+  - **Perubahan:**
+    - Kebijakan Diskon: kotak penjelasan, tabel, filter, form, validasi, konfirmasi arsip, dan notifikasi
+    - Promosi: kotak penjelasan, tabel, filter, form, validasi, konfirmasi arsip, notifikasi, dan dialog Pratinjau promosi
+    - Template Penawaran: kartu template, pratinjau, peringatan template default belum diatur, dan notifikasi
+    - Masa berlaku promosi mengikuti bahasa: "4 Mei 2026 - selamanya" atau "May 4, 2026 - no end date". Sebelumnya nama bulan selalu Indonesia
+  - **Tidak diterjemahkan:** nilai dari API, yaitu nama peran dan pengguna, label target kebijakan ("Perusahaan", "Peran: Manager"), kode dan nama promosi, alasan di pratinjau promosi ("not_stackable"), nama dan deskripsi template, dan pesan error. Isi PDF penawaran juga tetap. Rupiah dan persen tetap memakai format Indonesia
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):**
+    - Ketiga halaman berubah dari bahasa Indonesia ke bahasa Inggris, judulnya sama dengan menu: "Discount Policies", "Promotions", dan "Quotation Templates"
+    - Cakupan kebijakan "Perusahaan", "Peran", "Pengguna" → "Company", "Role", "User"
+    - Cakupan promosi "Semua produk", "Satu produk", "Satu kategori" → "All products", "One product", "One category"
+    - "Tanpa batas", "Bisa digabung", "Tidak digabung", "Jadikan default" → "No limit", "Can be combined", "Not combined", "Make default"
+  - **Mode Indonesia:**
+    - "quotation" → "penawaran", disamakan dengan halaman lain
+    - Menu dan judul halaman "Template Quotation" → "Template Penawaran", sama dengan menu "Penawaran" dan "Persetujuan Penawaran"
+    - Petunjuk lokasi di Kebijakan Diskon: "Settings > Sales > Promosi" → "Pengaturan › Penjualan › Promosi", sama dengan nama menunya
+  - **Technical Notes:**
+    - Grup baru di `catalogSettings`: `discountPolicies`, `promotions`, `quotationTemplates`. `catalogSettings.common` bertambah `scope` dan `nextQuotations`
+    - `promotion.ts`: label dan kalimat petunjuk pindah ke kamus, yang tersisa daftar nilainya (`PROMOTION_SCOPES`, `PROMOTION_DISCOUNT_TYPES`), batas, dan `promoChipLabel`
+  - **Rilis:** aman, tidak butuh perubahan API.
+
+- **🧪 Testing:** 1373 dari 1375 tes lulus (2 tes baru: label cakupan dan jenis potongan promosi, serta batas panjang kode dan nama), 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint bersih. Versi lama dan baru dijalankan berdampingan di luar repo (119 kondisi: tambah, ubah, arsip, error, pratinjau promosi, dengan dan tanpa hak akses): data yang dikirim ke API identik, dan teks Indonesia hanya berbeda di istilah yang disamakan. Belum dites manual di browser.
+
+---
+
 ## [1.197.0] - 2026-12-16
 
 ### Detail Versi 1.197.0

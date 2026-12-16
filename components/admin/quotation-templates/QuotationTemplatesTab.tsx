@@ -2,7 +2,7 @@
 
 // components/admin/quotation-templates/QuotationTemplatesTab.tsx
 //
-// Settings › Sales › Template Quotation: the PDF templates this company can
+// Settings › Sales › Quotation Templates: the PDF templates this company can
 // use, each previewed with the same sample quotation and the company's real
 // name, logo and contacts, and which one new quotations get by default.
 // Templates are fixed by the system; there is no create or edit.
@@ -16,6 +16,8 @@ import { EmptyState } from "@/components/ui/empty-state";
 import QuotationTemplateRenderer, { useTemplateDocument } from "@/components/quotation/QuotationTemplateRenderer";
 import QuotationTemplatePreviewDialog from "@/components/quotation/QuotationTemplatePreviewDialog";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 import { usePermission } from "@/lib/hooks/usePermission";
 import { useMyCompany } from "@/lib/hooks/useMyCompany";
 import {
@@ -28,6 +30,8 @@ import { SAMPLE_QUOTATION } from "@/lib/quotation/sampleQuotation";
 import type { QuotationTemplateContext, QuotationTemplateItem } from "@/lib/types/QuotationTemplate";
 
 export default function QuotationTemplatesTab() {
+  const { t } = useT();
+  const text = t.catalogSettings.quotationTemplates;
   const { can } = usePermission();
   const canSetDefault = can("sales:config:manage");
   const templates = useQuotationTemplates();
@@ -49,19 +53,19 @@ export default function QuotationTemplatesTab() {
   const makeDefault = (template: QuotationTemplateItem) =>
     setDefault.mutate(template.id, {
       onSuccess: () =>
-        notify.success("Template default diubah", {
-          description: `${template.name} dipakai untuk quotation baru. Quotation yang sudah ada tidak berubah.`,
+        notify.success(text.changed, {
+          description: formatText(text.changedDescription, { name: template.name }),
         }),
-      onError: (error: Error) => notify.error("Gagal mengubah template default", { description: error.message }),
+      onError: (error: Error) => notify.error(text.changeFailed, { description: error.message }),
     });
 
   if (templates.isError) {
     return (
       <EmptyState
         icon={FileText}
-        title="Template quotation gagal dimuat"
+        title={text.loadFailed}
         description={templates.error.message}
-        action={{ label: "Coba lagi", onClick: () => templates.refetch() }}
+        action={{ label: t.catalogSettings.common.retry, onClick: () => templates.refetch() }}
       />
     );
   }
@@ -77,7 +81,7 @@ export default function QuotationTemplatesTab() {
   }
 
   if (items.length === 0) {
-    return <EmptyState icon={FileText} title="Belum ada template quotation" />;
+    return <EmptyState icon={FileText} title={text.empty} />;
   }
 
   return (
@@ -85,8 +89,8 @@ export default function QuotationTemplatesTab() {
       {!templates.data?.default_template_id && (
         <AppAlert
           variant="warning"
-          title="Template default belum diatur"
-          description="PDF quotation tidak bisa dibuat sampai ada template default. Hubungi tim support."
+          title={text.noDefault}
+          description={text.noDefaultDescription}
         />
       )}
 
@@ -138,6 +142,9 @@ function TemplateCard({
   onPreview,
   onMakeDefault,
 }: TemplateCardProps) {
+  const { t } = useT();
+  const text = t.catalogSettings.quotationTemplates;
+  const previewText = t.quotationForm.template;
   const detail = useQuotationTemplate(template.id);
   const { documentHtml, error } = useTemplateDocument(detail.data, context);
   const failed = detail.isError || !!error;
@@ -151,23 +158,26 @@ function TemplateCard({
       <button
         type="button"
         onClick={onPreview}
-        aria-label={`Pratinjau template ${template.name}`}
+        aria-label={formatText(text.previewTemplate, { name: template.name })}
         className="group relative block bg-slate-100 p-4 text-left focus-visible:outline-2 focus-visible:outline-brand"
       >
         <div className="overflow-hidden rounded-sm shadow-md ring-1 ring-black/5">
           {failed ? (
             <div className="flex aspect-[800/1131] items-center justify-center bg-white px-4 text-center text-xs text-slate-500">
-              Pratinjau gagal dimuat
+              {previewText.previewFailed}
             </div>
           ) : documentHtml ? (
-            <QuotationTemplateRenderer documentHtml={documentHtml} title={`Pratinjau ${template.name}`} />
+            <QuotationTemplateRenderer
+              documentHtml={documentHtml}
+              title={formatText(previewText.previewTitle, { title: template.name })}
+            />
           ) : (
             <div className="aspect-[800/1131] animate-pulse bg-white" />
           )}
         </div>
         <span className="absolute inset-0 flex items-center justify-center bg-slate-900/0 opacity-0 transition group-hover:bg-slate-900/30 group-hover:opacity-100 dark:group-hover:bg-black/40">
           <span className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-medium text-slate-700 shadow">
-            <Eye className="h-3.5 w-3.5" /> Lihat
+            <Eye className="h-3.5 w-3.5" /> {text.view}
           </span>
         </span>
       </button>
@@ -175,7 +185,7 @@ function TemplateCard({
       <div className="flex flex-1 flex-col gap-2 p-4">
         <div className="flex items-center justify-between gap-2">
           <h3 className="text-sm font-semibold text-slate-900">{template.name}</h3>
-          {template.is_default && <Chip size="small" color="primary" label="Default" />}
+          {template.is_default && <Chip size="small" color="primary" label={text.default} />}
         </div>
         {template.description && <p className="text-xs leading-relaxed text-slate-500">{template.description}</p>}
         {canSetDefault && !template.is_default && (
@@ -188,7 +198,7 @@ function TemplateCard({
               disabled={disabled}
               isLoading={settingDefault}
             >
-              Jadikan default
+              {text.makeDefault}
             </AppButton>
           </div>
         )}
@@ -214,6 +224,8 @@ function TemplatePreviewDialog({
   onClose,
   onMakeDefault,
 }: TemplatePreviewDialogProps) {
+  const { t } = useT();
+  const text = t.catalogSettings.quotationTemplates;
   const detail = useQuotationTemplate(template.id);
   const { documentHtml, error } = useTemplateDocument(detail.data, context);
 
@@ -221,14 +233,14 @@ function TemplatePreviewDialog({
     <QuotationTemplatePreviewDialog
       open
       onClose={onClose}
-      title={template.is_default ? `${template.name} (default)` : template.name}
+      title={template.is_default ? formatText(t.quotationForm.template.defaultName, { name: template.name }) : template.name}
       documentHtml={documentHtml}
       failed={detail.isError || !!error}
       actions={
         canSetDefault &&
         !template.is_default && (
           <AppButton startIcon={<Star className="h-4 w-4" />} onClick={onMakeDefault} isLoading={settingDefault}>
-            Jadikan default
+            {text.makeDefault}
           </AppButton>
         )
       }

@@ -41,6 +41,9 @@ import { SuperTable, type MRT_ColumnDef, type SuperTableState } from "@/componen
 import { useAuth } from "@/lib/context/AuthContext";
 import { usePermission } from "@/lib/hooks/usePermission";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
+import { formatText, valueLabel } from "@/lib/utils/language";
+import { richText } from "@/lib/utils/richText";
 import { formatPercent, formatRupiah } from "@/lib/helper/currency";
 import {
   archiveDiscountPolicy,
@@ -60,7 +63,6 @@ import {
   getFullUrl,
   handleResponse,
 } from "@/lib/api/catalog-http";
-import { POLICY_VS_PROMOTION_HELP } from "@/lib/constants/promotion";
 import type { RoleResponse } from "@/lib/types/Role";
 
 // MUST equal the table's batch size or the lazy footer asks for page 2 of 25
@@ -91,12 +93,6 @@ const EMPTY_DRAFT: Draft = {
   isActive: true,
 };
 
-const SCOPE_LABEL: Record<DiscountPolicyScope, string> = {
-  company: "Perusahaan",
-  role: "Peran",
-  user: "Pengguna",
-};
-
 /**
  * An optional numeric limit as the API wants it.
  *
@@ -112,12 +108,16 @@ function optionalNumber(raw: string): number | null {
   return Number.isFinite(value) ? value : null;
 }
 
-function displayLimit(value: string | null | undefined, suffix = "%"): string {
-  if (value === null || value === undefined || value === "") return "Tanpa batas";
-  return `${formatPercent(value)}${suffix}`;
+/** "25%", or `noLimit` for a limit that is not set. */
+function displayLimit(value: string | null | undefined, noLimit: string): string {
+  if (value === null || value === undefined || value === "") return noLimit;
+  return `${formatPercent(value)}%`;
 }
 
 export default function DiscountPoliciesTab() {
+  const { t } = useT();
+  const text = t.catalogSettings.discountPolicies;
+  const common = t.catalogSettings.common;
   const { getToken } = useAuth();
   const { can } = usePermission();
   const { confirm, confirmationPopup } = useConfirmationPopup();
@@ -136,6 +136,10 @@ export default function DiscountPoliciesTab() {
   const [editing, setEditing] = useState<DiscountPolicy | null>(null);
   const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  /** Local problems are kept as marks (keys of the two `errors` groups); an API
+   *  message shows as it came. */
+  const errorText = (field: string) =>
+    valueLabel({ ...t.catalogSettings.errors, ...text.errors }, fieldErrors[field]) || undefined;
   const [saving, setSaving] = useState(false);
 
   const { data, isLoading, isFetching, isError, refetch } = useQuery({
@@ -262,12 +266,12 @@ export default function DiscountPoliciesTab() {
     const priority = draft.priority.trim() === "" ? 0 : Number(draft.priority);
 
     if (draft.maxPercent.trim() === "" || !Number.isFinite(maxPercent)) {
-      problems.max_discount_percent = "Batas diskon wajib diisi";
+      problems.max_discount_percent = "limitRequired";
     } else if (maxPercent < 0 || maxPercent > 100) {
-      problems.max_discount_percent = "Antara 0 dan 100";
+      problems.max_discount_percent = "percentRange";
     }
     if (approvalAbove !== null && (approvalAbove < 0 || approvalAbove > 100)) {
-      problems.approval_above_percent = "Antara 0 dan 100";
+      problems.approval_above_percent = "percentRange";
     }
     // Mirrors the schema's model validator. An approval band ABOVE the refusal
     // band can never fire: anything past `max_discount_percent` is refused
@@ -277,19 +281,17 @@ export default function DiscountPoliciesTab() {
       Number.isFinite(maxPercent) &&
       approvalAbove > maxPercent
     ) {
-      problems.approval_above_percent =
-        "Ambang persetujuan tidak boleh di atas batas diskon - tidak akan pernah aktif";
+      problems.approval_above_percent = "thresholdAboveLimit";
     }
     if (minMargin !== null && (minMargin < 0 || minMargin > 100)) {
-      problems.min_margin_percent = "Antara 0 dan 100";
+      problems.min_margin_percent = "percentRange";
     }
     if (maxAmount !== null && maxAmount < 0) {
-      problems.max_discount_amount = "Tidak boleh negatif";
+      problems.max_discount_amount = "notNegative";
     }
-    if (!Number.isInteger(priority)) problems.priority = "Harus bilangan bulat";
+    if (!Number.isInteger(priority)) problems.priority = "wholeNumber";
     if (!editing && draft.appliesTo !== "company" && !draft.targetId) {
-      problems.target_id =
-        draft.appliesTo === "role" ? "Pilih peran" : "Pilih pengguna";
+      problems.target_id = draft.appliesTo === "role" ? "roleRequired" : "userRequired";
     }
     if (Object.keys(problems).length > 0) {
       setFieldErrors(problems);
@@ -311,7 +313,7 @@ export default function DiscountPoliciesTab() {
         // true and sending false is a refusal, not a no-op.
         if (editing.applies_to !== "company") patch.is_active = draft.isActive;
         await updateDiscountPolicy(token, editing.id, patch);
-        notify.success("Kebijakan diskon diubah");
+        notify.success(text.updated);
       } else {
         const payload: DiscountPolicyCreate = {
           applies_to: draft.appliesTo === "user" ? "user" : "role",
@@ -324,15 +326,12 @@ export default function DiscountPoliciesTab() {
           is_active: draft.isActive,
         };
         await createDiscountPolicy(token, payload);
-        notify.success("Kebijakan diskon ditambahkan", {
-          description:
-            "Berlaku untuk quotation berikutnya. Quotation yang sudah tersimpan tidak berubah.",
-        });
+        notify.success(text.added, { description: common.nextQuotations });
       }
       resetForm();
       bump();
     } catch (error: any) {
-      handleServerError(error, "Gagal menyimpan kebijakan");
+      handleServerError(error, text.saveFailed);
     } finally {
       setSaving(false);
     }
@@ -341,17 +340,17 @@ export default function DiscountPoliciesTab() {
   const handleArchive = (row: DiscountPolicy) => {
     confirm({
       variant: "warning",
-      title: "Arsipkan kebijakan diskon",
-      description: `Kebijakan untuk "${row.effective_scope_label}" tidak akan dipakai lagi saat quotation dihitung. Quotation yang sudah tersimpan tidak berubah, dan pemakainya kembali mengikuti kebijakan yang lebih umum.`,
-      confirmText: "Arsipkan",
-      cancelText: "Batal",
+      title: text.archiveTitle,
+      description: formatText(text.archiveDescription, { scope: row.effective_scope_label }),
+      confirmText: common.archive,
+      cancelText: common.cancel,
       onConfirm: async () => {
         try {
           await archiveDiscountPolicy(await getToken(), row.id);
-          notify.success("Kebijakan diarsipkan");
+          notify.success(text.archivedToast);
           bump();
         } catch (error: any) {
-          notify.error("Gagal mengarsipkan", { description: error?.message });
+          notify.error(common.archiveFailed, { description: error?.message });
         }
       },
     });
@@ -360,10 +359,10 @@ export default function DiscountPoliciesTab() {
   const handleRestore = async (row: DiscountPolicy) => {
     try {
       await updateDiscountPolicy(await getToken(), row.id, { is_active: true });
-      notify.success("Kebijakan diaktifkan kembali");
+      notify.success(text.restoredToast);
       bump();
     } catch (error: any) {
-      notify.error("Gagal mengaktifkan", { description: error?.message });
+      notify.error(common.activateFailed, { description: error?.message });
     }
   };
 
@@ -380,15 +379,15 @@ export default function DiscountPoliciesTab() {
     () => [
       {
         id: "scope",
-        accessorFn: (row) => row.effective_scope_label || SCOPE_LABEL[row.applies_to],
-        header: "Berlaku untuk",
+        accessorFn: (row) => row.effective_scope_label || text.scopes[row.applies_to],
+        header: text.appliesTo,
         size: 220,
         Cell: ({ row }) => (
           <div className="flex flex-col">
             <span className="font-medium">
-              {row.original.effective_scope_label || SCOPE_LABEL[row.original.applies_to]}
+              {row.original.effective_scope_label || text.scopes[row.original.applies_to]}
             </span>
-            <span className="text-xs text-gray-500">{SCOPE_LABEL[row.original.applies_to]}</span>
+            <span className="text-xs text-gray-500">{text.scopes[row.original.applies_to]}</span>
           </div>
         ),
         // The DEFAULT order already is the resolution order (user > role >
@@ -400,15 +399,15 @@ export default function DiscountPoliciesTab() {
       {
         id: "max_discount_percent",
         accessorFn: (row) => `${formatPercent(row.max_discount_percent)}%`,
-        header: "Batas diskon",
+        header: text.limit,
         size: 130,
         muiTableBodyCellProps: { align: "right" },
         muiTableHeadCellProps: { align: "right" },
       },
       {
         id: "approval_above_percent",
-        accessorFn: (row) => displayLimit(row.approval_above_percent),
-        header: "Ambang persetujuan",
+        accessorFn: (row) => displayLimit(row.approval_above_percent, text.noLimit),
+        header: text.threshold,
         size: 170,
         muiTableBodyCellProps: { align: "right" },
         muiTableHeadCellProps: { align: "right" },
@@ -416,37 +415,37 @@ export default function DiscountPoliciesTab() {
       {
         id: "max_discount_amount",
         accessorFn: (row) =>
-          row.max_discount_amount ? formatRupiah(row.max_discount_amount) : "Tanpa batas",
-        header: "Batas nilai diskon",
+          row.max_discount_amount ? formatRupiah(row.max_discount_amount) : text.noLimit,
+        header: text.amountLimit,
         size: 170,
         muiTableBodyCellProps: { align: "right" },
         muiTableHeadCellProps: { align: "right" },
       },
       {
         id: "min_margin_percent",
-        accessorFn: (row) => displayLimit(row.min_margin_percent),
-        header: "Margin minimum",
+        accessorFn: (row) => displayLimit(row.min_margin_percent, text.noLimit),
+        header: text.minMargin,
         size: 150,
         muiTableBodyCellProps: { align: "right" },
         muiTableHeadCellProps: { align: "right" },
       },
-      { accessorKey: "priority", header: "Prioritas", size: 110 },
+      { accessorKey: "priority", header: common.priority, size: 110 },
       {
         id: "is_active",
-        accessorFn: (row) => (row.is_active ? "Aktif" : "Diarsipkan"),
-        header: "Status",
+        accessorFn: (row) => (row.is_active ? common.active : common.archived),
+        header: common.status,
         size: 120,
         enableSorting: false,
         Cell: ({ row }) => (
           <Chip
-            label={row.original.is_active ? "Aktif" : "Diarsipkan"}
+            label={row.original.is_active ? common.active : common.archived}
             color={row.original.is_active ? "success" : "default"}
             size="small"
           />
         ),
       },
     ],
-    []
+    [text, common]
   );
 
   const isCompanyRow = editing?.applies_to === "company";
@@ -455,7 +454,7 @@ export default function DiscountPoliciesTab() {
     <div className="flex flex-col gap-4 rounded-lg border bg-muted/40 p-4">
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div>
-          <label className="mb-1 block text-xs font-medium">Cakupan</label>
+          <label className="mb-1 block text-xs font-medium">{common.scope}</label>
           <AppSelect
             isBgWhite
             fullWidth
@@ -465,10 +464,10 @@ export default function DiscountPoliciesTab() {
             disabled={!!editing}
             options={
               editing
-                ? [{ value: draft.appliesTo, label: SCOPE_LABEL[draft.appliesTo] }]
+                ? [{ value: draft.appliesTo, label: text.scopes[draft.appliesTo] }]
                 : [
-                    { value: "role", label: "Peran" },
-                    { value: "user", label: "Pengguna" },
+                    { value: "role", label: text.scopes.role },
+                    { value: "user", label: text.scopes.user },
                   ]
             }
             onChange={(e) =>
@@ -478,24 +477,18 @@ export default function DiscountPoliciesTab() {
                 targetId: "",
               })
             }
-            helperText={editing ? "Cakupan tidak bisa diubah" : "Yang lebih spesifik menang"}
+            helperText={editing ? text.scopeLocked : text.scopeHint}
           />
         </div>
 
         <div>
           <label className="mb-1 block text-xs font-medium">
-            {draft.appliesTo === "user" ? "Pengguna" : "Peran"}
+            {draft.appliesTo === "user" ? text.scopes.user : text.scopes.role}
           </label>
           {isCompanyRow ? (
-            <AppInput isBgWhite value="Seluruh workspace" disabled helperText="Baris bawaan" />
+            <AppInput isBgWhite value={text.wholeWorkspace} disabled helperText={text.builtInRow} />
           ) : !targetPickerAvailable ? (
-            <AppInput
-              isBgWhite
-              value=""
-              disabled
-              error
-              helperText="Butuh hak Role Permissions untuk memilih peran"
-            />
+            <AppInput isBgWhite value="" disabled error helperText={text.needsRoleAccess} />
           ) : (
             <AppSelect
               isBgWhite
@@ -514,19 +507,19 @@ export default function DiscountPoliciesTab() {
               }
               onChange={(e) => setDraft({ ...draft, targetId: String(e.target.value) })}
               helperText={
-                fieldErrors.target_id ??
+                errorText("target_id") ??
                 (editing
-                  ? "Target tidak bisa diubah"
+                  ? text.targetLocked
                   : draft.appliesTo === "role"
-                    ? "Peran dipakai bersama seluruh platform; kebijakan ini tetap milik workspace Anda"
-                    : "Berlaku hanya untuk pengguna ini")
+                    ? text.roleHint
+                    : text.userHint)
               }
             />
           )}
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium">Batas diskon (%)</label>
+          <label className="mb-1 block text-xs font-medium">{text.limit} (%)</label>
           <AppInput
             isBgWhite
             type="number"
@@ -534,12 +527,12 @@ export default function DiscountPoliciesTab() {
             onChange={(e) => setDraft({ ...draft, maxPercent: e.target.value })}
             inputProps={{ step: 0.01, min: 0, max: 100 }}
             error={!!fieldErrors.max_discount_percent}
-            helperText={fieldErrors.max_discount_percent ?? "Di atas ini quotation DITOLAK"}
+            helperText={errorText("max_discount_percent") ?? text.limitHint}
           />
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium">Ambang persetujuan (%)</label>
+          <label className="mb-1 block text-xs font-medium">{text.threshold} (%)</label>
           <AppInput
             isBgWhite
             type="number"
@@ -547,14 +540,12 @@ export default function DiscountPoliciesTab() {
             onChange={(e) => setDraft({ ...draft, approvalAbove: e.target.value })}
             inputProps={{ step: 0.01, min: 0, max: 100 }}
             error={!!fieldErrors.approval_above_percent}
-            helperText={
-              fieldErrors.approval_above_percent ?? "Kosong = tanpa persetujuan"
-            }
+            helperText={errorText("approval_above_percent") ?? text.thresholdHint}
           />
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium">Batas nilai diskon</label>
+          <label className="mb-1 block text-xs font-medium">{text.amountLimit}</label>
           <AppInput
             isBgWhite
             type="number"
@@ -562,12 +553,12 @@ export default function DiscountPoliciesTab() {
             onChange={(e) => setDraft({ ...draft, maxAmount: e.target.value })}
             inputProps={{ step: 0.01, min: 0 }}
             error={!!fieldErrors.max_discount_amount}
-            helperText={fieldErrors.max_discount_amount ?? "Kosong = tanpa batas nilai"}
+            helperText={errorText("max_discount_amount") ?? text.amountHint}
           />
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium">Margin minimum (%)</label>
+          <label className="mb-1 block text-xs font-medium">{text.minMargin} (%)</label>
           <AppInput
             isBgWhite
             type="number"
@@ -575,14 +566,12 @@ export default function DiscountPoliciesTab() {
             onChange={(e) => setDraft({ ...draft, minMargin: e.target.value })}
             inputProps={{ step: 0.01, min: 0, max: 100 }}
             error={!!fieldErrors.min_margin_percent}
-            helperText={
-              fieldErrors.min_margin_percent ?? "Hanya berlaku untuk produk yang punya HPP"
-            }
+            helperText={errorText("min_margin_percent") ?? text.marginHint}
           />
         </div>
 
         <div>
-          <label className="mb-1 block text-xs font-medium">Prioritas</label>
+          <label className="mb-1 block text-xs font-medium">{common.priority}</label>
           <AppInput
             isBgWhite
             type="number"
@@ -590,7 +579,7 @@ export default function DiscountPoliciesTab() {
             onChange={(e) => setDraft({ ...draft, priority: e.target.value })}
             inputProps={{ step: 1 }}
             error={!!fieldErrors.priority}
-            helperText={fieldErrors.priority ?? "Dipakai bila cakupannya sama"}
+            helperText={errorText("priority") ?? text.priorityHint}
           />
         </div>
 
@@ -601,13 +590,10 @@ export default function DiscountPoliciesTab() {
               disabled={isCompanyRow}
               onCheckedChange={(checked) => setDraft({ ...draft, isActive: checked })}
             />
-            Aktif
+            {common.active}
           </label>
           {isCompanyRow && (
-            <p className="text-[11px] text-gray-500">
-              Kebijakan perusahaan selalu aktif - ia adalah dasar yang dipakai saat tidak ada
-              kebijakan yang lebih spesifik.
-            </p>
+            <p className="text-[11px] text-gray-500">{text.companyAlwaysActive}</p>
           )}
         </div>
       </div>
@@ -615,9 +601,9 @@ export default function DiscountPoliciesTab() {
       <div className="flex gap-2">
         <AppButton onClick={handleSave} disabled={saving} isLoading={saving}>
           <Save className="mr-1.5 h-4 w-4" />
-          Simpan
+          {common.save}
         </AppButton>
-        <AppButton variantStyle="outline" onClick={resetForm} aria-label="Batal">
+        <AppButton variantStyle="outline" onClick={resetForm} aria-label={common.cancel}>
           <X className="h-4 w-4" />
         </AppButton>
       </div>
@@ -629,35 +615,29 @@ export default function DiscountPoliciesTab() {
       {confirmationPopup}
 
       <div className="rounded-lg border-l-4 border-l-sky-500 bg-sky-50 p-4 text-sm dark:bg-sky-950/30">
-        <p className="font-medium">
-          Kebijakan diskon punya dua ambang: satu yang MENOLAK, satu yang MEMINTA PERSETUJUAN.
-        </p>
+        <p className="font-medium">{text.infoTitle}</p>
         <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-muted-foreground">
           <li>
-            Yang paling spesifik menang: <b>pengguna</b>, lalu <b>peran</b>, lalu{" "}
-            <b>perusahaan</b>. Hanya kebijakan aktif yang dihitung.
+            {richText(text.infoSpecific, {
+              user: <b>{text.infoUser}</b>,
+              role: <b>{text.infoRole}</b>,
+              company: <b>{text.infoCompany}</b>,
+            })}
           </li>
           <li>
-            Di atas <b>batas diskon</b> quotation ditolak; di antara <b>ambang persetujuan</b> dan
-            batas diskon, quotation masuk antrean persetujuan.
+            {richText(text.infoLimits, {
+              limit: <b>{text.infoLimit}</b>,
+              threshold: <b>{text.infoThreshold}</b>,
+            })}
           </li>
-          <li>
-            Kolom kosong berarti <b>tanpa batas</b> - bukan nol. Mengisinya 0 berarti tidak boleh
-            ada diskon sama sekali.
-          </li>
-          <li>
-            Kebijakan berbasis <b>peran</b> menunjuk peran yang dipakai bersama di seluruh
-            platform (Admin, Manager, Staff), tetapi kebijakannya tetap milik workspace ini saja.
-          </li>
-          <li>
-            Baris <b>Perusahaan</b> adalah dasar workspace: boleh diubah, tidak bisa dihapus dan
-            tidak bisa dinonaktifkan.
-          </li>
+          <li>{richText(text.infoEmpty, { noLimit: <b>{text.infoNoLimit}</b> })}</li>
+          <li>{richText(text.infoRoles, { role: <b>{text.infoRole}</b> })}</li>
+          <li>{richText(text.infoCompanyRow, { company: <b>{text.scopes.company}</b> })}</li>
           {/* COMMERCIAL Phase 5 (spec I6). The two screens now sit side by side
               in the nav and are easy to confuse: a POLICY caps the SELLER, a
               PROMOTION is the COMPANY's own price. Each screen names the other
               in one sentence. */}
-          <li>{POLICY_VS_PROMOTION_HELP}</li>
+          <li>{text.infoPromotions}</li>
         </ul>
       </div>
 
@@ -671,7 +651,7 @@ export default function DiscountPoliciesTab() {
             }}
           >
             <Plus className="mr-1.5 h-4 w-4" />
-            Tambah kebijakan
+            {text.add}
           </AppButton>
         )}
       </div>
@@ -681,15 +661,15 @@ export default function DiscountPoliciesTab() {
       <SuperTable<DiscountPolicy>
         tableId="discount-policies-table"
         urlKey=""
-        entityLabel="kebijakan diskon"
-        searchPlaceholder="Cari peran atau pengguna"
+        entityLabel={text.entity}
+        searchPlaceholder={text.searchPlaceholder}
         columns={columns}
         data={rows}
         getRowId={(row) => row.id}
         isLoading={isLoading}
         isFetching={isFetching}
         isError={isError}
-        errorMessage="Kebijakan diskon gagal dimuat. Coba lagi."
+        errorMessage={text.loadFailed}
         onRetry={() => refetch()}
         rowCount={typeof data?.total === "number" ? data.total : undefined}
         manualPagination
@@ -698,47 +678,40 @@ export default function DiscountPoliciesTab() {
         onStateChange={handleStateChange}
         resetPageKey={mutationSeq}
         filters={[
-          { id: "include_inactive", label: "Tampilkan yang diarsipkan", type: "boolean" },
+          { id: "include_inactive", label: common.showArchived, type: "boolean" },
         ]}
         rowActions={[
           {
             id: "edit",
-            label: "Ubah",
+            label: common.edit,
             icon: <Pencil size={16} />,
             onClick: (row) => beginEdit(row),
           },
           {
             id: "restore",
-            label: "Aktifkan kembali",
+            label: common.activateAgain,
             icon: <RotateCcw size={16} />,
             hidden: (row) => row.is_active || row.applies_to === "company",
             onClick: (row) => void handleRestore(row),
           },
           {
             id: "archive",
-            label: "Arsipkan",
+            label: common.archive,
             icon: <Archive size={16} />,
             destructive: true,
             hidden: (row) => !row.is_active,
             // Disabled WITH the reason rather than hidden: the action exists
             // for every other row, and silently omitting it here would read as
             // a rendering bug rather than as a rule.
-            disabled: (row) =>
-              row.applies_to === "company"
-                ? "Kebijakan perusahaan adalah dasar workspace dan tidak bisa dinonaktifkan"
-                : false,
+            disabled: (row) => (row.applies_to === "company" ? text.archiveBlocked : false),
             onClick: (row) => handleArchive(row),
           },
         ]}
         renderEmptyState={({ hasActiveFilters, hasSearch }) => (
           <EmptyState
             icon={Percent}
-            title={
-              hasActiveFilters || hasSearch
-                ? "Tidak ada kebijakan yang cocok"
-                : "Belum ada kebijakan khusus"
-            }
-            description="Tanpa kebijakan khusus, semua orang mengikuti batas diskon perusahaan."
+            title={hasActiveFilters || hasSearch ? text.noMatch : text.empty}
+            description={text.emptyDescription}
           />
         )}
         features={{

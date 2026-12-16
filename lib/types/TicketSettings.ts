@@ -65,16 +65,6 @@ export interface WeekdayHours {
     closed: boolean;
 }
 
-export const WEEKDAY_LABELS: Record<string, string> = {
-    "1": "Monday",
-    "2": "Tuesday",
-    "3": "Wednesday",
-    "4": "Thursday",
-    "5": "Friday",
-    "6": "Saturday",
-    "7": "Sunday",
-};
-
 export const DEFAULT_WEEKLY_HOURS: Record<string, WeekdayHours> = {
     "1": { start: "09:00", end: "17:00", closed: false },
     "2": { start: "09:00", end: "17:00", closed: false },

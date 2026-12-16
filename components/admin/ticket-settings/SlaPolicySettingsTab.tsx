@@ -8,6 +8,8 @@ import { AppSelect } from "@/components/ui/app-select";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SuperTable, MRT_ColumnDef } from "@/components/ui/super-table";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 import { ConfirmationPopup } from "@/components/ui/confirmation-popup";
 import {
     useTicketSlaPolicies,
@@ -18,21 +20,16 @@ import {
 import { useTicketCategories } from "@/lib/hooks/useTicketCategories";
 import { useBusinessHours } from "@/lib/hooks/useBusinessHours";
 import { TicketSlaPolicy, TicketSlaPriority } from "@/lib/types/TicketSettings";
+import { slaTargetTime } from "./slaTargetTime";
 
-const PRIORITY_OPTIONS: { value: TicketSlaPriority; label: string }[] = [
-    { value: "Urgent", label: "Urgent" },
-    { value: "High", label: "High" },
-    { value: "Medium", label: "Medium" },
-    { value: "Low", label: "Low" },
-];
-
-function formatMinutes(minutes: number): string {
-    if (minutes % 60 === 0) return `${minutes / 60}h`;
-    if (minutes < 60) return `${minutes}m`;
-    return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
-}
+/** In the order the priority select shows them. */
+const PRIORITIES: TicketSlaPriority[] = ["Urgent", "High", "Medium", "Low"];
 
 export default function SlaPolicySettingsTab() {
+    const { t } = useT();
+    const text = t.ticketSettings.slaPolicies;
+    const common = t.ticketSettings.common;
+    const slaText = t.ticketSettings.sla;
     const { data, isLoading, isError, refetch } = useTicketSlaPolicies();
     const policies = data?.data?.data || [];
     const { data: categoriesData } = useTicketCategories();
@@ -75,13 +72,13 @@ export default function SlaPolicySettingsTab() {
 
     const handleSave = async () => {
         if (!name.trim()) {
-            notify.warning("Validation Error", { description: "Please enter a policy name." });
+            notify.warning(common.validationTitle, { description: slaText.nameRequired });
             return;
         }
         const firstResponse = Number(firstResponseMinutes);
         const resolution = Number(resolutionMinutes);
         if (!firstResponse || firstResponse <= 0 || !resolution || resolution <= 0) {
-            notify.warning("Validation Error", { description: "Targets must be positive numbers of minutes." });
+            notify.warning(common.validationTitle, { description: slaText.targetsInvalid });
             return;
         }
         const payload = {
@@ -95,14 +92,14 @@ export default function SlaPolicySettingsTab() {
         try {
             if (editingId) {
                 await updateMutation.mutateAsync({ id: editingId, data: payload });
-                notify.success("SLA policy updated");
+                notify.success(slaText.updated);
             } else {
                 await createMutation.mutateAsync(payload);
-                notify.success("SLA policy added");
+                notify.success(slaText.added);
             }
             resetForm();
         } catch (error: any) {
-            notify.error("Error", { description: error.message });
+            notify.error(common.errorTitle, { description: error.message });
         }
     };
 
@@ -110,10 +107,10 @@ export default function SlaPolicySettingsTab() {
         if (!deleteTarget) return;
         try {
             await deleteMutation.mutateAsync(deleteTarget.id);
-            notify.success("SLA policy removed");
+            notify.success(slaText.removed);
             setDeleteTarget(null);
         } catch (error: any) {
-            notify.error("Error", { description: error.message });
+            notify.error(common.errorTitle, { description: error.message });
         }
     };
 
@@ -121,78 +118,74 @@ export default function SlaPolicySettingsTab() {
         () => [
             {
                 accessorKey: "name",
-                header: "Name",
+                header: common.name,
             },
             {
                 id: "priority",
-                accessorFn: (row) => row.priority || "Any",
-                header: "Priority",
+                accessorFn: (row) => row.priority || common.any,
+                header: common.priority,
             },
             {
                 id: "category",
                 accessorFn: (row) =>
-                    categories.find((c) => c.id === row.category_id)?.name || "Any",
-                header: "Category",
+                    categories.find((c) => c.id === row.category_id)?.name || common.any,
+                header: common.category,
             },
             {
                 id: "first_response",
                 accessorFn: (row) => row.first_response_target_minutes,
-                header: "First Response",
-                Cell: ({ row }) => <>{formatMinutes(row.original.first_response_target_minutes)}</>,
+                header: text.firstResponse,
+                Cell: ({ row }) => <>{slaTargetTime(row.original.first_response_target_minutes, slaText)}</>,
             },
             {
                 id: "resolution",
                 accessorFn: (row) => row.resolution_target_minutes,
-                header: "Resolution",
-                Cell: ({ row }) => <>{formatMinutes(row.original.resolution_target_minutes)}</>,
+                header: text.resolution,
+                Cell: ({ row }) => <>{slaTargetTime(row.original.resolution_target_minutes, slaText)}</>,
             },
         ],
-        [categories]
+        [categories, text, common, slaText]
     );
 
     return (
         <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 space-y-6">
-            <p className="text-sm text-gray-500 max-w-2xl">
-                Define response/resolution targets. The most specific matching policy (category +
-                priority, then priority-only, then category-only, then a company-wide default) applies
-                to each new ticket.
-            </p>
+            <p className="text-sm text-gray-500 max-w-2xl">{text.description}</p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
                 <div className="space-y-1">
-                    <label className="text-xs font-medium text-gray-500">Name</label>
+                    <label className="text-xs font-medium text-gray-500">{common.name}</label>
                     <AppInput
                         isBgWhite
                         fullWidth
-                        placeholder="e.g. High Priority"
+                        placeholder={text.namePlaceholder}
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                     />
                 </div>
                 <div className="space-y-1">
-                    <label className="text-xs font-medium text-gray-500">Priority</label>
+                    <label className="text-xs font-medium text-gray-500">{common.priority}</label>
                     <AppSelect
                         isBgWhite
                         fullWidth
-                        placeholder="Any"
+                        placeholder={common.any}
                         value={priority}
-                        options={PRIORITY_OPTIONS}
+                        options={PRIORITIES.map((value) => ({ value, label: t.tickets.priorities[value] }))}
                         onChange={(e) => setPriority(e.target.value as TicketSlaPriority)}
                     />
                 </div>
                 <div className="space-y-1">
-                    <label className="text-xs font-medium text-gray-500">Category</label>
+                    <label className="text-xs font-medium text-gray-500">{common.category}</label>
                     <AppSelect
                         isBgWhite
                         fullWidth
-                        placeholder="Any"
+                        placeholder={common.any}
                         value={categoryId}
                         options={categories.map((c) => ({ value: c.id, label: c.name }))}
                         onChange={(e) => setCategoryId(e.target.value as string)}
                     />
                 </div>
                 <div className="space-y-1">
-                    <label className="text-xs font-medium text-gray-500">First Response (min)</label>
+                    <label className="text-xs font-medium text-gray-500">{text.firstResponseMinutes}</label>
                     <AppInput
                         isBgWhite
                         fullWidth
@@ -202,7 +195,7 @@ export default function SlaPolicySettingsTab() {
                     />
                 </div>
                 <div className="space-y-1">
-                    <label className="text-xs font-medium text-gray-500">Resolution (min)</label>
+                    <label className="text-xs font-medium text-gray-500">{text.resolutionMinutes}</label>
                     <AppInput
                         isBgWhite
                         fullWidth
@@ -212,7 +205,7 @@ export default function SlaPolicySettingsTab() {
                     />
                 </div>
                 <div className="space-y-1">
-                    <label className="text-xs font-medium text-gray-500">Business Hours</label>
+                    <label className="text-xs font-medium text-gray-500">{text.businessHours}</label>
                     <div className="flex gap-2">
                         <AppSelect
                             isBgWhite
@@ -224,7 +217,7 @@ export default function SlaPolicySettingsTab() {
                         />
                         {editingId && (
                             <AppButton variantStyle="outline" onClick={resetForm}>
-                                Cancel
+                                {common.cancel}
                             </AppButton>
                         )}
                         <AppButton
@@ -232,33 +225,33 @@ export default function SlaPolicySettingsTab() {
                             disabled={createMutation.isPending || updateMutation.isPending}
                             startIcon={editingId ? undefined : <Plus size={16} />}
                         >
-                            {editingId ? "Save" : "Add"}
+                            {editingId ? common.save : common.add}
                         </AppButton>
                     </div>
                 </div>
             </div>
 
             <SuperTable<TicketSlaPolicy>
-                entityLabel="kebijakan"
-                searchPlaceholder="Cari nama kebijakan"
+                entityLabel={text.entity}
+                searchPlaceholder={text.searchPlaceholder}
                 tableId="ticket-sla-policies-table"
                 urlKey="sla"
                 columns={columns}
                 data={policies}
                 isLoading={isLoading}
                 isError={isError}
-                errorMessage="Failed to load SLA policies. Please try again."
+                errorMessage={text.loadFailed}
                 onRetry={() => refetch()}
                 rowActions={[
                     {
                         id: "edit",
-                        label: "Edit",
+                        label: common.edit,
                         icon: <Pencil size={16} />,
                         onClick: (row) => handleEdit(row),
                     },
                     {
                         id: "delete",
-                        label: "Delete",
+                        label: common.delete,
                         icon: <Trash2 size={16} />,
                         destructive: true,
                         onClick: (row) => setDeleteTarget({ id: row.id, name: row.name }),
@@ -267,8 +260,8 @@ export default function SlaPolicySettingsTab() {
                 renderEmptyState={() => (
                     <EmptyState
                         icon={Timer}
-                        title="No SLA policies configured yet"
-                        description="Add response and resolution targets to track SLA compliance on tickets."
+                        title={text.empty}
+                        description={text.emptyDescription}
                     />
                 )}
                 features={{          urlSync: true,
@@ -279,10 +272,10 @@ export default function SlaPolicySettingsTab() {
                 isOpen={!!deleteTarget}
                 onClose={() => setDeleteTarget(null)}
                 onConfirm={handleConfirmDelete}
-                title="Delete SLA Policy"
-                description={`Are you sure you want to delete "${deleteTarget?.name ?? ""}"? This action cannot be undone.`}
-                confirmText="Delete"
-                cancelText="Cancel"
+                title={text.deleteTitle}
+                description={formatText(common.deleteDescription, { name: deleteTarget?.name ?? "" })}
+                confirmText={common.delete}
+                cancelText={common.cancel}
                 variant="danger"
                 isLoading={deleteMutation.isPending}
             />

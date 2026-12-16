@@ -8,6 +8,8 @@ import { AppSelect } from "@/components/ui/app-select";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SuperTable, MRT_ColumnDef } from "@/components/ui/super-table";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 import { ConfirmationPopup } from "@/components/ui/confirmation-popup";
 import {
     useTicketCustomFields,
@@ -23,32 +25,19 @@ import {
     TicketVisibilityOp,
 } from "@/lib/types/TicketSettings";
 
-const FIELD_TYPE_OPTIONS: { value: TicketCustomFieldType; label: string }[] = [
-    { value: "text", label: "Text" },
-    { value: "number", label: "Number" },
-    { value: "date", label: "Date" },
-    { value: "boolean", label: "Yes/No" },
-    { value: "select", label: "Dropdown" },
-];
+/** In the order the type select shows them. */
+const FIELD_TYPES: TicketCustomFieldType[] = ["text", "number", "date", "boolean", "select"];
 
 // Built-in ticket fields that a visibility clause can reference, with their known
 // value sets (kept in sync with the FE source-of-truth unions in lib/types/Ticket.ts
-// and the pickers in TicketForm.tsx).
-const BUILTIN_CONDITION_FIELDS: { value: string; label: string; options: string[] }[] = [
-    { value: "type", label: "Type", options: ["Question", "Incident", "Problem", "Task"] },
-    { value: "priority", label: "Priority", options: ["Urgent", "High", "Medium", "Low"] },
-    {
-        value: "status",
-        label: "Status",
-        options: ["Open", "Pending", "On-hold", "In Progress", "Solved", "Closed"],
-    },
+// and the pickers in TicketForm.tsx). Their labels are in `tickets.form`.
+const BUILTIN_CONDITION_FIELDS: { value: "type" | "priority" | "status"; options: string[] }[] = [
+    { value: "type", options: ["Question", "Incident", "Problem", "Task"] },
+    { value: "priority", options: ["Urgent", "High", "Medium", "Low"] },
+    { value: "status", options: ["Open", "Pending", "On-hold", "In Progress", "Solved", "Closed"] },
 ];
 
-const CONDITION_OP_OPTIONS: { value: TicketVisibilityOp; label: string }[] = [
-    { value: "eq", label: "is" },
-    { value: "neq", label: "is not" },
-    { value: "in", label: "is any of" },
-];
+const CONDITION_OPS: TicketVisibilityOp[] = ["eq", "neq", "in"];
 
 // Serialize the builder's clause rows into the exact backend visibility_condition
 // shape, or null when there are no complete clauses. `in` values become string[]
@@ -75,6 +64,9 @@ function serializeConditions(
 }
 
 export default function CustomFieldsSettingsTab() {
+    const { t } = useT();
+    const text = t.ticketSettings.customFields;
+    const common = t.ticketSettings.common;
     const { data, isLoading, isError, refetch } = useTicketCustomFields();
     const definitions = data?.data?.data || [];
     const createMutation = useCreateTicketCustomField();
@@ -120,15 +112,16 @@ export default function CustomFieldsSettingsTab() {
     // (a field can't be conditioned on itself). Each carries its known value set so
     // the value control can offer a picker instead of free text where possible.
     const conditionFieldOptions = useMemo(() => {
+        const builtins = BUILTIN_CONDITION_FIELDS.map((f) => ({ ...f, label: t.tickets.form[f.value] }));
         const custom = definitions
             .filter((d) => d.id !== editingId)
             .map((d) => ({
                 value: d.field_key,
-                label: `${d.label} (custom)`,
+                label: formatText(common.customField, { label: d.label }),
                 options: d.field_type === "select" ? d.select_options || [] : [],
             }));
-        return [...BUILTIN_CONDITION_FIELDS, ...custom];
-    }, [definitions, editingId]);
+        return [...builtins, ...custom];
+    }, [definitions, editingId, t, common]);
 
     const knownOptionsFor = (fieldName: string): string[] =>
         conditionFieldOptions.find((o) => o.value === fieldName)?.options || [];
@@ -164,11 +157,11 @@ export default function CustomFieldsSettingsTab() {
 
     const handleSave = async () => {
         if (!fieldKey.trim() || !label.trim()) {
-            notify.warning("Validation Error", { description: "Please fill in field key and label." });
+            notify.warning(common.validationTitle, { description: text.keyAndLabelRequired });
             return;
         }
         if (fieldType === "select" && !selectOptions.trim()) {
-            notify.warning("Validation Error", { description: "Dropdown fields need at least one option." });
+            notify.warning(common.validationTitle, { description: text.optionsRequired });
             return;
         }
         const parsedOptions =
@@ -188,7 +181,7 @@ export default function CustomFieldsSettingsTab() {
                         visibility_condition: visibilityCondition,
                     },
                 });
-                notify.success("Custom field updated");
+                notify.success(text.updated);
             } else {
                 await createMutation.mutateAsync({
                     field_key: fieldKey.trim(),
@@ -198,11 +191,11 @@ export default function CustomFieldsSettingsTab() {
                     is_required: isRequired,
                     visibility_condition: visibilityCondition,
                 });
-                notify.success("Custom field added");
+                notify.success(text.added);
             }
             resetForm();
         } catch (error: any) {
-            notify.error("Error", { description: error.message });
+            notify.error(common.errorTitle, { description: error.message });
         }
     };
 
@@ -210,10 +203,10 @@ export default function CustomFieldsSettingsTab() {
         if (!deleteTarget) return;
         try {
             await deleteMutation.mutateAsync(deleteTarget.id);
-            notify.success("Custom field removed");
+            notify.success(text.removed);
             setDeleteTarget(null);
         } catch (error: any) {
-            notify.error("Error", { description: error.message });
+            notify.error(common.errorTitle, { description: error.message });
         }
     };
 
@@ -221,41 +214,38 @@ export default function CustomFieldsSettingsTab() {
         () => [
             {
                 accessorKey: "label",
-                header: "Label",
+                header: text.columns.label,
             },
             {
                 accessorKey: "field_key",
-                header: "Key",
+                header: text.columns.key,
                 Cell: ({ cell }) => (
                     <span className="font-mono text-xs">{cell.getValue<string>()}</span>
                 ),
             },
             {
                 accessorKey: "field_type",
-                header: "Type",
+                header: text.columns.type,
                 Cell: ({ cell }) => (
                     <span className="capitalize">{cell.getValue<string>()}</span>
                 ),
             },
             {
                 id: "is_required",
-                accessorFn: (row) => (row.is_required ? "Yes" : "No"),
-                header: "Required",
+                accessorFn: (row) => (row.is_required ? common.yes : common.no),
+                header: common.required,
             },
         ],
-        []
+        [text, common]
     );
 
     return (
         <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 space-y-6">
-            <p className="text-sm text-gray-500">
-                Define admin-configurable fields that appear on every ticket. Values are validated
-                against these definitions when a ticket is created or updated.
-            </p>
+            <p className="text-sm text-gray-500">{text.description}</p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
                 <div className="space-y-1">
-                    <label className="text-xs font-medium text-gray-500">Field key</label>
+                    <label className="text-xs font-medium text-gray-500">{text.fieldKey}</label>
                     <AppInput
                         isBgWhite
                         fullWidth
@@ -266,33 +256,33 @@ export default function CustomFieldsSettingsTab() {
                     />
                 </div>
                 <div className="space-y-1">
-                    <label className="text-xs font-medium text-gray-500">Label</label>
+                    <label className="text-xs font-medium text-gray-500">{text.columns.label}</label>
                     <AppInput
                         isBgWhite
                         fullWidth
-                        placeholder="Order ID"
+                        placeholder={text.labelPlaceholder}
                         value={label}
                         onChange={(e) => setLabel(e.target.value)}
                     />
                 </div>
                 <div className="space-y-1">
-                    <label className="text-xs font-medium text-gray-500">Type</label>
+                    <label className="text-xs font-medium text-gray-500">{text.columns.type}</label>
                     <AppSelect
                         isBgWhite
                         fullWidth
                         value={fieldType}
-                        options={FIELD_TYPE_OPTIONS}
+                        options={FIELD_TYPES.map((type) => ({ value: type, label: text.types[type] }))}
                         disabled={!!editingId}
                         onChange={(e) => setFieldType(e.target.value as TicketCustomFieldType)}
                     />
                 </div>
                 {fieldType === "select" && (
                     <div className="space-y-1">
-                        <label className="text-xs font-medium text-gray-500">Options (comma-separated)</label>
+                        <label className="text-xs font-medium text-gray-500">{text.optionsLabel}</label>
                         <AppInput
                             isBgWhite
                             fullWidth
-                            placeholder="Small, Medium, Large"
+                            placeholder={text.optionsPlaceholder}
                             value={selectOptions}
                             onChange={(e) => setSelectOptions(e.target.value)}
                         />
@@ -306,7 +296,7 @@ export default function CustomFieldsSettingsTab() {
                             onChange={(e) => setIsRequired(e.target.checked)}
                             className="h-4 w-4"
                         />
-                        Required
+                        {common.required}
                     </label>
                 </div>
             </div>
@@ -315,15 +305,13 @@ export default function CustomFieldsSettingsTab() {
             <div className="rounded-xl border border-gray-200 bg-gray-50/60 p-4 space-y-3">
                 <div className="flex items-center justify-between">
                     <div>
-                        <p className="text-sm font-medium text-gray-700">Show this field only when…</p>
+                        <p className="text-sm font-medium text-gray-700">{text.conditions.title}</p>
                         <p className="text-xs text-gray-500">
-                            {conditions.length === 0
-                                ? "Always visible. Add a condition to show it only for matching tickets."
-                                : "All conditions below must match for this field to appear on the ticket."}
+                            {conditions.length === 0 ? text.conditions.none : text.conditions.some}
                         </p>
                     </div>
                     <AppButton variantStyle="outline" onClick={addClause} startIcon={<Plus size={14} />}>
-                        Add condition
+                        {text.conditions.add}
                     </AppButton>
                 </div>
 
@@ -346,7 +334,7 @@ export default function CustomFieldsSettingsTab() {
                                     isBgWhite
                                     fullWidth
                                     value={clause.op}
-                                    options={CONDITION_OP_OPTIONS}
+                                    options={CONDITION_OPS.map((op) => ({ value: op, label: text.conditions.ops[op] }))}
                                     onChange={(e) => handleClauseOpChange(index, e.target.value as TicketVisibilityOp)}
                                 />
                             </div>
@@ -383,7 +371,7 @@ export default function CustomFieldsSettingsTab() {
                                         <AppInput
                                             isBgWhite
                                             fullWidth
-                                            placeholder="value1, value2"
+                                            placeholder={text.conditions.listPlaceholder}
                                             value={Array.isArray(clause.value) ? clause.value.join(", ") : clause.value}
                                             onChange={(e) =>
                                                 updateClause(index, {
@@ -396,7 +384,7 @@ export default function CustomFieldsSettingsTab() {
                                     <AppSelect
                                         isBgWhite
                                         fullWidth
-                                        placeholder="Select value"
+                                        placeholder={text.conditions.choosePlaceholder}
                                         value={singleValue}
                                         options={options.map((o) => ({ value: o, label: o }))}
                                         onChange={(e) => updateClause(index, { value: e.target.value as string })}
@@ -405,7 +393,7 @@ export default function CustomFieldsSettingsTab() {
                                     <AppInput
                                         isBgWhite
                                         fullWidth
-                                        placeholder="Enter value"
+                                        placeholder={text.conditions.valuePlaceholder}
                                         value={singleValue}
                                         onChange={(e) => updateClause(index, { value: e.target.value })}
                                     />
@@ -415,7 +403,7 @@ export default function CustomFieldsSettingsTab() {
                                 type="button"
                                 onClick={() => removeClause(index)}
                                 className="text-gray-300 hover:text-red-500"
-                                aria-label="Remove condition"
+                                aria-label={text.conditions.remove}
                             >
                                 <Trash2 size={16} />
                             </button>
@@ -427,7 +415,7 @@ export default function CustomFieldsSettingsTab() {
             <div className="flex items-center justify-end gap-3">
                 {editingId && (
                     <AppButton variantStyle="outline" onClick={resetForm}>
-                        Cancel
+                        {common.cancel}
                     </AppButton>
                 )}
                 <AppButton
@@ -435,31 +423,31 @@ export default function CustomFieldsSettingsTab() {
                     disabled={createMutation.isPending || updateMutation.isPending}
                     startIcon={editingId ? undefined : <Plus size={16} />}
                 >
-                    {editingId ? "Save" : "Add"}
+                    {editingId ? common.save : common.add}
                 </AppButton>
             </div>
 
             <SuperTable<TicketCustomFieldDefinition>
-                entityLabel="field"
-                searchPlaceholder="Cari nama field"
+                entityLabel={text.entity}
+                searchPlaceholder={text.searchPlaceholder}
                 tableId="ticket-custom-fields-table"
                 urlKey="fields"
                 columns={columns}
                 data={definitions}
                 isLoading={isLoading}
                 isError={isError}
-                errorMessage="Failed to load custom fields. Please try again."
+                errorMessage={text.loadFailed}
                 onRetry={() => refetch()}
                 rowActions={[
                     {
                         id: "edit",
-                        label: "Edit",
+                        label: common.edit,
                         icon: <Pencil size={16} />,
                         onClick: (row) => handleEdit(row),
                     },
                     {
                         id: "delete",
-                        label: "Delete",
+                        label: common.delete,
                         icon: <Trash2 size={16} />,
                         destructive: true,
                         onClick: (row) => setDeleteTarget({ id: row.id, label: row.label }),
@@ -468,8 +456,8 @@ export default function CustomFieldsSettingsTab() {
                 renderEmptyState={() => (
                     <EmptyState
                         icon={ListChecks}
-                        title="No custom fields configured yet"
-                        description="Fields you define here appear on every ticket and are validated on save."
+                        title={text.empty}
+                        description={text.emptyDescription}
                     />
                 )}
                 features={{          urlSync: true,
@@ -480,10 +468,10 @@ export default function CustomFieldsSettingsTab() {
                 isOpen={!!deleteTarget}
                 onClose={() => setDeleteTarget(null)}
                 onConfirm={handleConfirmDelete}
-                title="Delete Custom Field"
-                description={`Are you sure you want to delete "${deleteTarget?.label ?? ""}"? Existing values for this field will no longer be validated.`}
-                confirmText="Delete"
-                cancelText="Cancel"
+                title={text.deleteTitle}
+                description={formatText(text.deleteDescription, { name: deleteTarget?.label ?? "" })}
+                confirmText={common.delete}
+                cancelText={common.cancel}
                 variant="danger"
                 isLoading={deleteMutation.isPending}
             />

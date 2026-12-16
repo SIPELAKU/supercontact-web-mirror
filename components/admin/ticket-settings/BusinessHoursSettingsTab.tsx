@@ -8,6 +8,8 @@ import { AppInput } from "@/components/ui/app-input";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SuperTable, MRT_ColumnDef } from "@/components/ui/super-table";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 import { ConfirmationPopup } from "@/components/ui/confirmation-popup";
 import {
     useBusinessHours,
@@ -18,13 +20,16 @@ import {
 import {
     BusinessHoursCalendar,
     DEFAULT_WEEKLY_HOURS,
-    WEEKDAY_LABELS,
     WeekdayHours,
 } from "@/lib/types/TicketSettings";
 
-const WEEKDAY_ORDER = ["1", "2", "3", "4", "5", "6", "7"];
+/** Monday first; the keys of `weekly_hours`. */
+const WEEKDAY_ORDER = ["1", "2", "3", "4", "5", "6", "7"] as const;
 
 export default function BusinessHoursSettingsTab() {
+    const { t } = useT();
+    const text = t.ticketSettings.businessHours;
+    const common = t.ticketSettings.common;
     const { data, isLoading, isError, refetch } = useBusinessHours();
     const calendars = data?.data?.data || [];
     const createMutation = useCreateBusinessHours();
@@ -63,7 +68,7 @@ export default function BusinessHoursSettingsTab() {
 
     const handleSave = async () => {
         if (!name.trim()) {
-            notify.warning("Validation Error", { description: "Please enter a calendar name." });
+            notify.warning(common.validationTitle, { description: text.nameRequired });
             return;
         }
         try {
@@ -72,7 +77,7 @@ export default function BusinessHoursSettingsTab() {
                     id: editingId,
                     data: { name: name.trim(), timezone, weekly_hours: weeklyHours, is_default: isDefault },
                 });
-                notify.success("Calendar updated");
+                notify.success(text.updated);
             } else {
                 await createMutation.mutateAsync({
                     name: name.trim(),
@@ -80,11 +85,11 @@ export default function BusinessHoursSettingsTab() {
                     weekly_hours: weeklyHours,
                     is_default: isDefault,
                 });
-                notify.success("Calendar added");
+                notify.success(text.added);
             }
             resetForm();
         } catch (error: any) {
-            notify.error("Error", { description: error.message });
+            notify.error(common.errorTitle, { description: error.message });
         }
     };
 
@@ -92,10 +97,10 @@ export default function BusinessHoursSettingsTab() {
         if (!deleteTarget) return;
         try {
             await deleteMutation.mutateAsync(deleteTarget.id);
-            notify.success("Calendar removed");
+            notify.success(text.removed);
             setDeleteTarget(null);
         } catch (error: any) {
-            notify.error("Error", { description: error.message });
+            notify.error(common.errorTitle, { description: error.message });
         }
     };
 
@@ -103,31 +108,28 @@ export default function BusinessHoursSettingsTab() {
         () => [
             {
                 accessorKey: "name",
-                header: "Name",
+                header: common.name,
             },
             {
                 accessorKey: "timezone",
-                header: "Timezone",
+                header: text.columns.timezone,
             },
             {
                 id: "is_default",
-                accessorFn: (row) => (row.is_default ? "Yes" : "No"),
-                header: "Default",
+                accessorFn: (row) => (row.is_default ? common.yes : common.no),
+                header: text.columns.default,
             },
         ],
-        []
+        [text, common]
     );
 
     return (
         <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 space-y-6">
             <div className="flex items-center justify-between">
-                <p className="text-sm text-gray-500 max-w-lg">
-                    Define your team&apos;s working hours per weekday. SLA policies use this to compute
-                    due dates, skipping closed days/hours.
-                </p>
+                <p className="text-sm text-gray-500 max-w-lg">{text.description}</p>
                 {!isFormOpen && (
                     <AppButton onClick={() => setIsFormOpen(true)} startIcon={<Plus size={16} />}>
-                        Add Calendar
+                        {text.add}
                     </AppButton>
                 )}
             </div>
@@ -136,17 +138,17 @@ export default function BusinessHoursSettingsTab() {
                 <div className="rounded-xl border border-gray-200 p-4 space-y-4">
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div className="space-y-1">
-                            <label className="text-xs font-medium text-gray-500">Name</label>
+                            <label className="text-xs font-medium text-gray-500">{common.name}</label>
                             <AppInput
                                 isBgWhite
                                 fullWidth
-                                placeholder="e.g. Standard Business Hours"
+                                placeholder={text.namePlaceholder}
                                 value={name}
                                 onChange={(e) => setName(e.target.value)}
                             />
                         </div>
                         <div className="space-y-1">
-                            <label className="text-xs font-medium text-gray-500">Timezone (IANA)</label>
+                            <label className="text-xs font-medium text-gray-500">{text.timezoneLabel}</label>
                             <AppInput
                                 isBgWhite
                                 fullWidth
@@ -163,7 +165,7 @@ export default function BusinessHoursSettingsTab() {
                                     onChange={(e) => setIsDefault(e.target.checked)}
                                     className="h-4 w-4"
                                 />
-                                Default calendar
+                                {text.defaultCalendar}
                             </label>
                         </div>
                     </div>
@@ -173,10 +175,10 @@ export default function BusinessHoursSettingsTab() {
                         <Table>
                             <TableHead>
                                 <TableRow className="bg-[#EEF2FD]!">
-                                    <TableCell sx={{ color: "#6B7280", fontWeight: 600 }}>Day</TableCell>
-                                    <TableCell sx={{ color: "#6B7280", fontWeight: 600 }}>Start</TableCell>
-                                    <TableCell sx={{ color: "#6B7280", fontWeight: 600 }}>End</TableCell>
-                                    <TableCell sx={{ color: "#6B7280", fontWeight: 600 }}>Closed</TableCell>
+                                    <TableCell sx={{ color: "#6B7280", fontWeight: 600 }}>{text.day}</TableCell>
+                                    <TableCell sx={{ color: "#6B7280", fontWeight: 600 }}>{text.start}</TableCell>
+                                    <TableCell sx={{ color: "#6B7280", fontWeight: 600 }}>{text.end}</TableCell>
+                                    <TableCell sx={{ color: "#6B7280", fontWeight: 600 }}>{text.closed}</TableCell>
                                 </TableRow>
                             </TableHead>
                             <TableBody>
@@ -184,7 +186,7 @@ export default function BusinessHoursSettingsTab() {
                                     const hours = weeklyHours[day] || DEFAULT_WEEKLY_HOURS[day];
                                     return (
                                         <TableRow key={day}>
-                                            <TableCell>{WEEKDAY_LABELS[day]}</TableCell>
+                                            <TableCell>{text.weekdays[day]}</TableCell>
                                             <TableCell>
                                                 <AppInput
                                                     isBgWhite
@@ -220,39 +222,39 @@ export default function BusinessHoursSettingsTab() {
 
                     <div className="flex justify-end gap-2">
                         <AppButton variantStyle="outline" onClick={resetForm}>
-                            Cancel
+                            {common.cancel}
                         </AppButton>
                         <AppButton
                             onClick={handleSave}
                             disabled={createMutation.isPending || updateMutation.isPending}
                         >
-                            {editingId ? "Save Changes" : "Add Calendar"}
+                            {editingId ? text.saveChanges : text.add}
                         </AppButton>
                     </div>
                 </div>
             )}
 
             <SuperTable<BusinessHoursCalendar>
-                entityLabel="jadwal"
-                searchPlaceholder="Cari nama jadwal"
+                entityLabel={text.entity}
+                searchPlaceholder={text.searchPlaceholder}
                 tableId="business-hours-table"
                 urlKey="hours"
                 columns={columns}
                 data={calendars}
                 isLoading={isLoading}
                 isError={isError}
-                errorMessage="Failed to load business hours calendars. Please try again."
+                errorMessage={text.loadFailed}
                 onRetry={() => refetch()}
                 rowActions={[
                     {
                         id: "edit",
-                        label: "Edit",
+                        label: common.edit,
                         icon: <Pencil size={16} />,
                         onClick: (row) => handleEdit(row),
                     },
                     {
                         id: "delete",
-                        label: "Delete",
+                        label: common.delete,
                         icon: <Trash2 size={16} />,
                         destructive: true,
                         onClick: (row) => setDeleteTarget({ id: row.id, name: row.name }),
@@ -261,8 +263,8 @@ export default function BusinessHoursSettingsTab() {
                 renderEmptyState={() => (
                     <EmptyState
                         icon={Clock}
-                        title="No business hours calendars configured yet"
-                        description="SLA due dates run 24/7 until you add a working-hours calendar."
+                        title={text.empty}
+                        description={text.emptyDescription}
                     />
                 )}
                 features={{          urlSync: true,
@@ -273,10 +275,10 @@ export default function BusinessHoursSettingsTab() {
                 isOpen={!!deleteTarget}
                 onClose={() => setDeleteTarget(null)}
                 onConfirm={handleConfirmDelete}
-                title="Delete Calendar"
-                description={`Are you sure you want to delete "${deleteTarget?.name ?? ""}"? SLA policies using this calendar will fall back to 24/7.`}
-                confirmText="Delete"
-                cancelText="Cancel"
+                title={text.deleteTitle}
+                description={formatText(text.deleteDescription, { name: deleteTarget?.name ?? "" })}
+                confirmText={common.delete}
+                cancelText={common.cancel}
                 variant="danger"
                 isLoading={deleteMutation.isPending}
             />

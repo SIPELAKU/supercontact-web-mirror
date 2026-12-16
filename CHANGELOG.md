@@ -9,6 +9,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.196.0] - 2026-12-16
+
+### Detail Versi 1.196.0
+
+#### ✨ Settings › Tipe Pelanggan, Segmen Pelanggan, Kanal Penjualan, dan Wilayah dalam Bahasa Indonesia dan Inggris (M7d)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M7d. Keempat halaman berbahasa Indonesia di kedua mode, sedangkan pesan gagal memuat dan teks tabel kosong berbahasa Inggris di kedua mode.
+  - **Perubahan:**
+    - Tipe Pelanggan, Segmen Pelanggan, Kanal Penjualan, dan Wilayah: penjelasan, tabel, filter, form, validasi, konfirmasi, dan notifikasi
+    - Detail Segmen: penyusun syarat (field, operator, petunjuk), tab Cara kerja, dan dialog ubah
+    - Wilayah: impor wilayah Indonesia dan pratinjau pencocokan dari data perusahaan
+  - **Tidak diterjemahkan:** nilai dari API, yaitu nama, kode, dan jalur, nama akun omnichannel, status lead di syarat segmen ("New", "Contacted"), nama tag, label dan pilihan field kustom, serta pesan error
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):**
+    - Keempat halaman dan Detail Segmen berubah dari bahasa Indonesia ke bahasa Inggris, judulnya sama dengan menu: "Customer Types", "Customer Segments", "Sales Channels", "Regions"
+    - Jenis kanal "Sales lapangan" dan "Langsung" → "Field sales" dan "Direct"
+    - Tingkat wilayah "Negara", "Provinsi", "Kabupaten/Kota", "Kecamatan", "Wilayah khusus" → "Country", "Province", "Regency/City", "District", "Custom region"
+  - **Mode Indonesia:**
+    - "quotation" → "penawaran" dan "(custom)" → "(kustom)", disamakan dengan halaman lain
+    - Petunjuk di Tipe Pelanggan menyebut kartu "Konteks Komersial", padahal nama kartunya "Data komersial". Sekarang disebut dengan nama yang benar
+  - **Technical Notes:**
+    - Grup baru di `catalogSettings`: `customerTypes`, `segments`, `channels`, `regions`. Error form yang sama (kode, nama, bilangan bulat) pindah ke `catalogSettings.errors`, dipakai juga oleh Kategori Produk
+    - `commercial-context.ts`: label pindah ke kamus, yang tersisa daftar nilainya (`SALES_CHANNEL_TYPES`, `REGION_LEVELS`, `SEGMENT_FIELD_OPTIONS`). `COMMERCIAL_STATUS_LABELS` dan `COMMERCIAL_STATUS_OPTIONS` dihapus karena tidak dipakai
+    - `describeCriteria` menerima teks dari kamus, bawaannya bahasa Inggris
+  - **Rilis:** aman, tidak butuh perubahan API.
+
+- **🧪 Testing:** 1368 dari 1370 tes lulus (1 tes baru, memastikan batas angka di pesan error sama dengan aturannya), 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint bersih. Versi lama dan baru dijalankan berdampingan di luar repo (183 kondisi: tambah, ubah, arsip, error, impor wilayah, dan semua jenis syarat): data yang dikirim ke API identik, dan teks Indonesia hanya berbeda di istilah yang disamakan. Belum dites manual di browser.
+
+---
+
 ## [1.195.0] - 2026-12-16
 
 ### Detail Versi 1.195.0

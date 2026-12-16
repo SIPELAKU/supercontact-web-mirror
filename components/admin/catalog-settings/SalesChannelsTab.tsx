@@ -23,6 +23,8 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { useConfirmationPopup } from "@/components/ui/confirmation-popup";
 import { SuperTable, type MRT_ColumnDef, type SuperTableState } from "@/components/ui/super-table";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
+import { formatText, valueLabel } from "@/lib/utils/language";
 import { extractFieldErrors } from "@/lib/api/catalog-http";
 import {
     useArchiveSalesChannel,
@@ -35,10 +37,8 @@ import {
     COMMERCIAL_CODE_PATTERN,
     COMMERCIAL_NAME_MAX_LENGTH,
     SALES_CHANNEL_CODE_MAX_LENGTH,
-    SALES_CHANNEL_TYPE_LABELS,
-    SALES_CHANNEL_TYPE_OPTIONS,
+    SALES_CHANNEL_TYPES,
     canLinkOmnichannelAccount,
-    omnichannelLinkDisabledReason,
 } from "@/lib/constants/commercial-context";
 import type {
     SalesChannel,
@@ -86,6 +86,9 @@ function sameParams(a: SalesChannelListParams, b: SalesChannelListParams): boole
 }
 
 export default function SalesChannelsTab() {
+    const { t } = useT();
+    const text = t.catalogSettings.channels;
+    const common = t.catalogSettings.common;
     const [params, setParams] = useState<SalesChannelListParams>(INITIAL_PARAMS);
     const { data, isLoading, isFetching, isError, refetch } = useSalesChannels(params);
     const rows: SalesChannel[] = data?.items ?? [];
@@ -99,12 +102,19 @@ export default function SalesChannelsTab() {
     const [adding, setAdding] = useState(false);
     const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
     const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+    /** Local problems are kept as marks (keys of `catalogSettings.errors`); an
+     *  API message shows as it came. */
+    const errorText = (field: string) => valueLabel(t.catalogSettings.errors, fieldErrors[field]) || undefined;
     // Bumped after every mutation so the lazy list restarts from batch 1.
     const [mutationSeq, setMutationSeq] = useState(0);
     const bump = () => setMutationSeq((s) => s + 1);
 
     const linkable = canLinkOmnichannelAccount(draft.channelType);
-    const linkDisabledReason = omnichannelLinkDisabledReason(draft.channelType);
+    // The disabled control says why, never a silent no-op.
+    const linkDisabledReason = linkable
+        ? null
+        : formatText(text.linkDisabled, { type: text.types[draft.channelType] });
+    const typeOptions = SALES_CHANNEL_TYPES.map((value) => ({ value, label: text.types[value] }));
     // Only accounts of the MATCHING type are fetched, so a mismatched pick is
     // not merely refused - it is never offered.
     const { data: accounts } = useAccounts(linkable ? draft.channelType : undefined, false);
@@ -129,11 +139,11 @@ export default function SalesChannelsTab() {
         ) {
             options.unshift({
                 value: draft.omnichannelAccountId,
-                label: editing?.omnichannel_account?.display_name ?? "Akun tertaut (tidak aktif)",
+                label: editing?.omnichannel_account?.display_name ?? text.linkedInactive,
             });
         }
-        return [{ value: "", label: "Tanpa akun omnichannel" }, ...options];
-    }, [accounts, draft.omnichannelAccountId, editing]);
+        return [{ value: "", label: text.noAccount }, ...options];
+    }, [accounts, draft.omnichannelAccountId, editing, text]);
 
     const resetForm = () => {
         setEditing(null);
@@ -166,13 +176,13 @@ export default function SalesChannelsTab() {
         const name = draft.name.trim();
         const problems: Record<string, string> = {};
         if (!editing) {
-            if (!code) problems.code = "Kode wajib diisi";
+            if (!code) problems.code = "codeRequired";
             else if (!COMMERCIAL_CODE_PATTERN.test(code))
-                problems.code = `Huruf, angka, _ . - ; maksimal ${SALES_CHANNEL_CODE_MAX_LENGTH} karakter`;
+                problems.code = "codeFormat";
         }
-        if (!name) problems.name = "Nama wajib diisi";
+        if (!name) problems.name = "nameRequired";
         else if (name.length > COMMERCIAL_NAME_MAX_LENGTH)
-            problems.name = `Maksimal ${COMMERCIAL_NAME_MAX_LENGTH} karakter`;
+            problems.name = "nameTooLong";
         if (Object.keys(problems).length > 0) {
             setFieldErrors(problems);
             return;
@@ -186,12 +196,12 @@ export default function SalesChannelsTab() {
                 if (accountId !== (editing.omnichannel_account_id ?? null))
                     patch.omnichannel_account_id = accountId;
                 if (Object.keys(patch).length === 0) {
-                    notify.info("Tidak ada perubahan");
+                    notify.info(common.noChanges);
                     resetForm();
                     return;
                 }
                 await updateMutation.mutateAsync({ id: editing.id, data: patch });
-                notify.success("Kanal penjualan diubah");
+                notify.success(text.updated);
             } else {
                 await createMutation.mutateAsync({
                     code,
@@ -199,29 +209,29 @@ export default function SalesChannelsTab() {
                     channel_type: draft.channelType,
                     omnichannel_account_id: accountId,
                 });
-                notify.success("Kanal penjualan ditambahkan");
+                notify.success(text.added);
             }
             resetForm();
             bump();
         } catch (error: any) {
-            handleServerError(error, "Gagal menyimpan");
+            handleServerError(error, common.saveFailed);
         }
     };
 
     const handleArchive = (row: SalesChannel) => {
         confirm({
             variant: "warning",
-            title: "Arsipkan kanal penjualan",
-            description: `"${row.name}" hilang dari pilihan baru dan tidak lagi ikut menentukan harga. Lead dan quotation yang sudah memakainya tetap menyimpannya.`,
-            confirmText: "Arsipkan",
-            cancelText: "Batal",
+            title: text.archiveTitle,
+            description: formatText(text.archiveDescription, { name: row.name }),
+            confirmText: common.archive,
+            cancelText: common.cancel,
             onConfirm: async () => {
                 try {
                     await archiveMutation.mutateAsync(row.id);
-                    notify.success("Kanal penjualan diarsipkan");
+                    notify.success(text.archivedToast);
                     bump();
                 } catch (error: any) {
-                    notify.error("Gagal mengarsipkan", { description: error?.message });
+                    notify.error(common.archiveFailed, { description: error?.message });
                 }
             },
         });
@@ -230,10 +240,10 @@ export default function SalesChannelsTab() {
     const handleRestore = async (row: SalesChannel) => {
         try {
             await updateMutation.mutateAsync({ id: row.id, data: { status: "active" } });
-            notify.success("Kanal penjualan diaktifkan kembali");
+            notify.success(text.restoredToast);
             bump();
         } catch (error: any) {
-            notify.error("Gagal mengaktifkan", { description: error?.message });
+            notify.error(common.activateFailed, { description: error?.message });
         }
     };
 
@@ -261,23 +271,23 @@ export default function SalesChannelsTab() {
 
     const columns = useMemo<MRT_ColumnDef<SalesChannel>[]>(
         () => [
-            { accessorKey: "name", header: "Nama", size: 220 },
+            { accessorKey: "name", header: common.name, size: 220 },
             {
                 accessorKey: "code",
-                header: "Kode",
+                header: common.code,
                 size: 150,
                 Cell: ({ cell }) => <span className="font-mono text-xs">{cell.getValue<string>()}</span>,
             },
             {
                 id: "channel_type",
-                accessorFn: (row) => SALES_CHANNEL_TYPE_LABELS[row.channel_type] ?? row.channel_type,
-                header: "Jenis",
+                accessorFn: (row) => valueLabel(text.types, row.channel_type),
+                header: text.type,
                 size: 150,
             },
             {
                 id: "omnichannel_account",
                 accessorFn: (row) => row.omnichannel_account?.display_name ?? "",
-                header: "Akun omnichannel",
+                header: text.account,
                 size: 240,
                 enableSorting: false,
                 Cell: ({ row }) => {
@@ -287,7 +297,7 @@ export default function SalesChannelsTab() {
                         <span className="flex flex-col">
                             <span>{account.display_name ?? account.channel_identifier ?? account.id}</span>
                             {!account.is_active && (
-                                <span className="text-[11px] text-amber-600">Akun tidak aktif</span>
+                                <span className="text-[11px] text-amber-600">{text.inactiveAccount}</span>
                             )}
                         </span>
                     );
@@ -295,20 +305,20 @@ export default function SalesChannelsTab() {
             },
             {
                 id: "status",
-                accessorFn: (row) => (row.status === "active" ? "Aktif" : "Diarsipkan"),
-                header: "Status",
+                accessorFn: (row) => (row.status === "active" ? common.active : common.archived),
+                header: common.status,
                 size: 120,
                 enableSorting: false,
                 Cell: ({ row }) => (
                     <Chip
-                        label={row.original.status === "active" ? "Aktif" : "Diarsipkan"}
+                        label={row.original.status === "active" ? common.active : common.archived}
                         color={row.original.status === "active" ? "success" : "default"}
                         size="small"
                     />
                 ),
             },
         ],
-        []
+        [text, common]
     );
 
     const saving = createMutation.isPending || updateMutation.isPending;
@@ -317,46 +327,46 @@ export default function SalesChannelsTab() {
         <div className="flex flex-col gap-4 rounded-lg border bg-muted/40 p-4">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <div>
-                    <label className="mb-1 block text-xs font-medium">Kode</label>
+                    <label className="mb-1 block text-xs font-medium">{common.code}</label>
                     <AppInput
                         isBgWhite
                         value={draft.code}
                         disabled={!!editing}
                         onChange={(e) => setDraft({ ...draft, code: e.target.value })}
-                        placeholder="mis. MARKETPLACE"
+                        placeholder={text.codePlaceholder}
                         inputProps={{ maxLength: SALES_CHANNEL_CODE_MAX_LENGTH }}
                         error={!!fieldErrors.code}
-                        helperText={fieldErrors.code ?? (editing ? "Kode tidak bisa diubah" : undefined)}
+                        helperText={errorText("code") ?? (editing ? common.codeLocked : undefined)}
                     />
                 </div>
                 <div>
-                    <label className="mb-1 block text-xs font-medium">Nama</label>
+                    <label className="mb-1 block text-xs font-medium">{common.name}</label>
                     <AppInput
                         isBgWhite
                         value={draft.name}
                         onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-                        placeholder="mis. Tokopedia"
+                        placeholder={text.namePlaceholder}
                         inputProps={{ maxLength: COMMERCIAL_NAME_MAX_LENGTH }}
                         error={!!fieldErrors.name}
-                        helperText={fieldErrors.name}
+                        helperText={errorText("name")}
                     />
                 </div>
                 <div>
-                    <label className="mb-1 block text-xs font-medium">Jenis kanal</label>
+                    <label className="mb-1 block text-xs font-medium">{text.channelType}</label>
                     <AppSelect
                         isBgWhite
                         fullWidth
                         value={draft.channelType}
-                        options={SALES_CHANNEL_TYPE_OPTIONS}
+                        options={typeOptions}
                         onChange={(e) =>
                             setDraft({ ...draft, channelType: e.target.value as SalesChannelType })
                         }
                         error={!!fieldErrors.channel_type}
-                        helperText={fieldErrors.channel_type}
+                        helperText={errorText("channel_type")}
                     />
                 </div>
                 <div>
-                    <label className="mb-1 block text-xs font-medium">Akun omnichannel</label>
+                    <label className="mb-1 block text-xs font-medium">{text.account}</label>
                     <AppSelect
                         isBgWhite
                         fullWidth
@@ -367,20 +377,16 @@ export default function SalesChannelsTab() {
                             setDraft({ ...draft, omnichannelAccountId: e.target.value as string })
                         }
                         error={!!fieldErrors.omnichannel_account_id}
-                        helperText={
-                            fieldErrors.omnichannel_account_id ??
-                            linkDisabledReason ??
-                            "Opsional: menautkan percakapan kanal ini ke akun yang melayaninya"
-                        }
+                        helperText={errorText("omnichannel_account_id") ?? linkDisabledReason ?? text.accountHint}
                     />
                 </div>
             </div>
             <div className="flex gap-2">
                 <AppButton onClick={handleSave} disabled={saving}>
                     <Save className="mr-1.5 h-4 w-4" />
-                    Simpan
+                    {common.save}
                 </AppButton>
-                <AppButton variantStyle="outline" onClick={resetForm} aria-label="Batal">
+                <AppButton variantStyle="outline" onClick={resetForm} aria-label={common.cancel}>
                     <X className="h-4 w-4" />
                 </AppButton>
             </div>
@@ -391,20 +397,11 @@ export default function SalesChannelsTab() {
         <div className="flex flex-col gap-4">
             {confirmationPopup}
             <div className="rounded-lg border-l-4 border-l-sky-500 bg-sky-50 p-4 text-sm dark:bg-sky-950/30">
-                <p className="font-medium">
-                    Kanal penjualan adalah salah satu tingkat penentuan harga, dan dicatat pada lead maupun
-                    quotation.
-                </p>
+                <p className="font-medium">{text.infoTitle}</p>
                 <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-muted-foreground">
-                    <li>
-                        Empat kanal (WhatsApp, Web Widget, Email, Langsung) sudah tersedia untuk setiap
-                        workspace; lead baru otomatis mendapat kanal dari sumber lead-nya.
-                    </li>
-                    <li>
-                        Hanya kanal WhatsApp, Web Widget dan Email yang bisa ditautkan ke akun omnichannel -
-                        jenis lain tidak punya padanan akun.
-                    </li>
-                    <li>Mengarsipkan menyembunyikan kanal dari pilihan baru; data yang ada tetap utuh.</li>
+                    <li>{text.infoSeeded}</li>
+                    <li>{text.infoLink}</li>
+                    <li>{text.infoArchive}</li>
                 </ul>
             </div>
 
@@ -418,7 +415,7 @@ export default function SalesChannelsTab() {
                         }}
                     >
                         <Plus className="mr-1.5 h-4 w-4" />
-                        Tambah kanal
+                        {text.add}
                     </AppButton>
                 )}
             </div>
@@ -428,15 +425,15 @@ export default function SalesChannelsTab() {
             <SuperTable<SalesChannel>
                 tableId="sales-channels-table"
                 urlKey=""
-                entityLabel="kanal penjualan"
-                searchPlaceholder="Cari nama atau kode kanal"
+                entityLabel={text.entity}
+                searchPlaceholder={text.searchPlaceholder}
                 columns={columns}
                 data={rows}
                 getRowId={(row) => row.id}
                 isLoading={isLoading}
                 isFetching={isFetching}
                 isError={isError}
-                errorMessage="Failed to load sales channels. Please try again."
+                errorMessage={text.loadFailed}
                 onRetry={() => refetch()}
                 rowCount={typeof data?.total === "number" ? data.total : undefined}
                 manualPagination
@@ -445,32 +442,32 @@ export default function SalesChannelsTab() {
                 onStateChange={handleStateChange}
                 resetPageKey={mutationSeq}
                 filters={[
-                    { id: "include_inactive", label: "Tampilkan yang diarsipkan", type: "boolean" },
+                    { id: "include_inactive", label: common.showArchived, type: "boolean" },
                     {
                         id: "channel_type",
-                        label: "Jenis kanal",
+                        label: text.channelType,
                         type: "select",
-                        options: SALES_CHANNEL_TYPE_OPTIONS,
-                        anyLabel: "Semua jenis",
+                        options: typeOptions,
+                        anyLabel: text.anyType,
                     },
                 ]}
                 rowActions={[
                     {
                         id: "edit",
-                        label: "Ubah",
+                        label: common.edit,
                         icon: <Pencil size={16} />,
                         onClick: (row) => beginEdit(row),
                     },
                     {
                         id: "restore",
-                        label: "Aktifkan kembali",
+                        label: common.activateAgain,
                         icon: <RotateCcw size={16} />,
                         hidden: (row) => row.status === "active",
                         onClick: (row) => handleRestore(row),
                     },
                     {
                         id: "archive",
-                        label: "Arsipkan",
+                        label: common.archive,
                         icon: <Archive size={16} />,
                         destructive: true,
                         hidden: (row) => row.status !== "active",
@@ -480,8 +477,8 @@ export default function SalesChannelsTab() {
                 renderEmptyState={({ hasActiveFilters, hasSearch }) => (
                     <EmptyState
                         icon={Radio}
-                        title={hasActiveFilters || hasSearch ? "No channels match" : "No sales channels yet"}
-                        description="A sales channel records where a lead or a quotation came from, and can carry its own price list."
+                        title={hasActiveFilters || hasSearch ? text.noMatch : text.empty}
+                        description={text.emptyDescription}
                     />
                 )}
                 features={{

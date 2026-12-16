@@ -18,6 +18,7 @@ import {
   SEGMENT_FIELD_OPS,
   SEGMENT_FIELD_OPTIONS,
 } from "@/lib/constants/commercial-context";
+import { en, type Dictionary } from "@/lib/constants/i18n/en";
 import type {
   SegmentBaseField,
   SegmentClause,
@@ -191,15 +192,16 @@ export function criteriaSignature(
 }
 
 /**
- * A one-line summary of a stored criteria for a list row - "3 kondisi" is less
- * useful than naming the first field, and the whole criteria does not fit in a
- * table cell.
+ * A one-line summary of a stored criteria for a list row - "3 conditions" is
+ * less useful than naming the first field, and the whole criteria does not fit
+ * in a table cell. `text` is in the user's language (English by default).
  */
 export function describeCriteria(
   criteria: SegmentCriteria | null | undefined,
-  labelFor: (field: string) => string
+  labelFor: (field: string) => string,
+  text: Pick<Dictionary["catalogSettings"]["segments"], "nobody" | "and"> = en.catalogSettings.segments
 ): string {
   const all = Array.isArray(criteria?.all) ? criteria!.all : [];
-  if (all.length === 0) return "Tidak cocok dengan siapa pun";
-  return all.map((clause) => labelFor(String(clause?.field ?? ""))).join(" dan ");
+  if (all.length === 0) return text.nobody;
+  return all.map((clause) => labelFor(String(clause?.field ?? ""))).join(` ${text.and} `);
 }

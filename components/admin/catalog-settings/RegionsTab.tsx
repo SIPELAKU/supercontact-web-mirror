@@ -27,6 +27,9 @@ import { Spinner } from "@/components/ui/spinner";
 import { useConfirmationPopup } from "@/components/ui/confirmation-popup";
 import { SuperTable, type MRT_ColumnDef, type SuperTableState } from "@/components/ui/super-table";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
+import { dateLocale, formatText, pluralText, valueLabel } from "@/lib/utils/language";
+import { richText } from "@/lib/utils/richText";
 import { extractFieldErrors } from "@/lib/api/catalog-http";
 import {
     useArchiveRegion,
@@ -43,8 +46,7 @@ import {
     CRM_IMPORT_LEVELS,
     MAX_REGION_DEPTH_INDEX,
     REGION_CODE_MAX_LENGTH,
-    REGION_LEVEL_LABELS,
-    REGION_LEVEL_OPTIONS,
+    REGION_LEVELS,
     REGION_NAME_MAX_LENGTH,
 } from "@/lib/constants/commercial-context";
 import type {
@@ -90,11 +92,16 @@ function sameParams(a: RegionListParams, b: RegionListParams): boolean {
 }
 
 export default function RegionsTab() {
+    const { t, language } = useT();
+    const text = t.catalogSettings.regions;
+    const common = t.catalogSettings.common;
     const [params, setParams] = useState<RegionListParams>(INITIAL_PARAMS);
     const { data, isLoading, isFetching, isError, refetch } = useRegions(params);
     const { data: tree } = useRegionTree();
     const rows: Region[] = data?.items ?? [];
     const flat = useMemo(() => flattenTree(tree ?? []), [tree]);
+    const locale = dateLocale(language);
+    const levelOptions = REGION_LEVELS.map((value) => ({ value, label: text.levels[value] }));
 
     const createMutation = useCreateRegion();
     const updateMutation = useUpdateRegion();
@@ -107,6 +114,10 @@ export default function RegionsTab() {
     const [adding, setAdding] = useState(false);
     const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
     const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+    /** Local problems are kept as marks (keys of `errors`); an API message
+     *  shows as it came. A region's name may be longer than the others'. */
+    const errorText = (field: string) =>
+        valueLabel({ ...t.catalogSettings.errors, nameTooLong: text.nameTooLong }, fieldErrors[field]) || undefined;
     // Bumped after every mutation so the lazy list restarts from batch 1.
     const [mutationSeq, setMutationSeq] = useState(0);
     const bump = () => setMutationSeq((s) => s + 1);
@@ -140,23 +151,23 @@ export default function RegionsTab() {
         const excluded = new Set(editing ? [editing.id, ...descendantIds(tree ?? [], editing.id)] : []);
         const height = editing ? subtreeHeight(tree ?? [], editing.id) : 0;
         const options: { value: string; label: string; disabled?: boolean }[] = [
-            { value: "", label: "Tanpa induk (tingkat teratas)" },
+            { value: "", label: text.noParent },
         ];
         for (const node of flat) {
             if (excluded.has(node.id)) continue;
             const tooDeep = node.depth + 1 + height > MAX_REGION_DEPTH_INDEX;
             options.push({
                 value: node.id,
-                label: tooDeep ? `${node.label} — Maksimal 5 tingkat` : node.label,
+                label: tooDeep ? formatText(text.tooDeep, { name: node.label }) : node.label,
                 disabled: tooDeep,
             });
         }
         // An archived parent still assigned on edit stays visible-as-is.
         if (editing?.parent_id && !flat.some((node) => node.id === editing.parent_id)) {
-            options.push({ value: editing.parent_id, label: "Induk tidak aktif", disabled: true });
+            options.push({ value: editing.parent_id, label: text.inactiveParent, disabled: true });
         }
         return options;
-    }, [flat, tree, editing]);
+    }, [flat, tree, editing, text]);
 
     const parentFilterOptions = useMemo(
         () => flat.map((node) => ({ value: node.id, label: node.label })),
@@ -175,13 +186,13 @@ export default function RegionsTab() {
         const name = draft.name.trim();
         const problems: Record<string, string> = {};
         if (!editing) {
-            if (!code) problems.code = "Kode wajib diisi";
+            if (!code) problems.code = "codeRequired";
             else if (!COMMERCIAL_CODE_PATTERN.test(code))
-                problems.code = `Huruf, angka, _ . - ; maksimal ${REGION_CODE_MAX_LENGTH} karakter`;
+                problems.code = "codeFormat";
         }
-        if (!name) problems.name = "Nama wajib diisi";
+        if (!name) problems.name = "nameRequired";
         else if (name.length > REGION_NAME_MAX_LENGTH)
-            problems.name = `Maksimal ${REGION_NAME_MAX_LENGTH} karakter`;
+            problems.name = "nameTooLong";
         if (Object.keys(problems).length > 0) {
             setFieldErrors(problems);
             return;
@@ -195,12 +206,12 @@ export default function RegionsTab() {
                 // `parent_id: null` moves the node to the root.
                 if (parentId !== (editing.parent_id ?? null)) patch.parent_id = parentId;
                 if (Object.keys(patch).length === 0) {
-                    notify.info("Tidak ada perubahan");
+                    notify.info(common.noChanges);
                     resetForm();
                     return;
                 }
                 await updateMutation.mutateAsync({ id: editing.id, data: patch });
-                notify.success("Wilayah diubah");
+                notify.success(text.updated);
             } else {
                 await createMutation.mutateAsync({
                     code,
@@ -208,29 +219,29 @@ export default function RegionsTab() {
                     level: draft.level,
                     parent_id: parentId,
                 });
-                notify.success("Wilayah ditambahkan");
+                notify.success(text.added);
             }
             resetForm();
             bump();
         } catch (error: any) {
-            handleServerError(error, "Gagal menyimpan");
+            handleServerError(error, common.saveFailed);
         }
     };
 
     const handleArchive = (row: Region) => {
         confirm({
             variant: "warning",
-            title: "Arsipkan wilayah",
-            description: `Arsipkan "${row.name}"? Kontak dan perusahaan yang memakainya tetap menyimpannya; wilayah hanya disembunyikan dari pilihan baru dan tidak lagi ikut menentukan harga.`,
-            confirmText: "Arsipkan",
-            cancelText: "Batal",
+            title: text.archiveTitle,
+            description: formatText(text.archiveDescription, { name: row.name }),
+            confirmText: common.archive,
+            cancelText: common.cancel,
             onConfirm: async () => {
                 try {
                     await archiveMutation.mutateAsync(row.id);
-                    notify.success("Wilayah diarsipkan");
+                    notify.success(text.archivedToast);
                     bump();
                 } catch (error: any) {
-                    notify.error("Gagal mengarsipkan", { description: error?.message });
+                    notify.error(common.archiveFailed, { description: error?.message });
                 }
             },
         });
@@ -239,10 +250,10 @@ export default function RegionsTab() {
     const handleRestore = async (row: Region) => {
         try {
             await updateMutation.mutateAsync({ id: row.id, data: { status: "active" } });
-            notify.success("Wilayah diaktifkan kembali");
+            notify.success(text.restoredToast);
             bump();
         } catch (error: any) {
-            notify.error("Gagal mengaktifkan", { description: error?.message });
+            notify.error(common.activateFailed, { description: error?.message });
         }
     };
 
@@ -251,19 +262,17 @@ export default function RegionsTab() {
         try {
             const result = await referenceImport.mutateAsync();
             notify.success(
-                result.created > 0
-                    ? `${result.created} wilayah referensi ditambahkan`
-                    : "Semua wilayah referensi sudah ada",
+                result.created > 0 ? pluralText(text.imported, result.created, locale) : text.importedNone,
                 {
                     description:
                         result.skipped > 0
-                            ? `${result.skipped} sudah ada dan dilewati - impor ini aman diulang.`
-                            : "1 negara dan 38 provinsi dengan kode ISO 3166-2:ID.",
+                            ? pluralText(text.importedSkipped, result.skipped, locale)
+                            : text.importedDescription,
                 }
             );
             bump();
         } catch (error: any) {
-            notify.error("Gagal mengimpor wilayah referensi", { description: error?.message });
+            notify.error(text.importFailed, { description: error?.message });
         }
     };
 
@@ -276,7 +285,7 @@ export default function RegionsTab() {
             });
             setCrmReport(report);
         } catch (error: any) {
-            notify.error("Gagal membaca data perusahaan", { description: error?.message });
+            notify.error(text.matchReadFailed, { description: error?.message });
         }
     };
 
@@ -287,15 +296,15 @@ export default function RegionsTab() {
                 dry_run: false,
             });
             setCrmReport(null);
-            notify.success(`${result.updated} perusahaan dicocokkan ke wilayah`, {
+            notify.success(pluralText(text.matched, result.updated, locale), {
                 description:
                     result.unmatched.length > 0
-                        ? `${result.unmatched.length} nilai belum punya wilayah yang cocok - tambahkan wilayahnya lalu jalankan lagi.`
-                        : "Semua nilai geografi yang terisi berhasil dicocokkan.",
+                        ? pluralText(text.matchedRest, result.unmatched.length, locale)
+                        : text.matchedAll,
             });
             bump();
         } catch (error: any) {
-            notify.error("Gagal mencocokkan wilayah", { description: error?.message });
+            notify.error(text.matchFailed, { description: error?.message });
         }
     };
 
@@ -322,44 +331,44 @@ export default function RegionsTab() {
 
     const columns = useMemo<MRT_ColumnDef<Region>[]>(
         () => [
-            { accessorKey: "name", header: "Nama", size: 220 },
+            { accessorKey: "name", header: common.name, size: 220 },
             {
                 // The flat list does not indent (branches interleave under
                 // OFFSET/LIMIT); the path says where a row sits.
                 accessorKey: "path",
-                header: "Jalur",
+                header: text.path,
                 size: 300,
                 enableSorting: false,
                 Cell: ({ cell }) => <span className="text-gray-600">{cell.getValue<string>()}</span>,
             },
             {
                 accessorKey: "code",
-                header: "Kode",
+                header: common.code,
                 size: 130,
                 Cell: ({ cell }) => <span className="font-mono text-xs">{cell.getValue<string>()}</span>,
             },
             {
                 id: "level",
-                accessorFn: (row) => REGION_LEVEL_LABELS[row.level] ?? row.level,
-                header: "Tingkat",
+                accessorFn: (row) => valueLabel(text.levels, row.level),
+                header: text.level,
                 size: 150,
             },
             {
                 id: "status",
-                accessorFn: (row) => (row.status === "active" ? "Aktif" : "Diarsipkan"),
-                header: "Status",
+                accessorFn: (row) => (row.status === "active" ? common.active : common.archived),
+                header: common.status,
                 size: 120,
                 enableSorting: false,
                 Cell: ({ row }) => (
                     <Chip
-                        label={row.original.status === "active" ? "Aktif" : "Diarsipkan"}
+                        label={row.original.status === "active" ? common.active : common.archived}
                         color={row.original.status === "active" ? "success" : "default"}
                         size="small"
                     />
                 ),
             },
         ],
-        []
+        [text, common]
     );
 
     const saving = createMutation.isPending || updateMutation.isPending;
@@ -368,47 +377,44 @@ export default function RegionsTab() {
         <div className="flex flex-col gap-4 rounded-lg border bg-muted/40 p-4">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <div>
-                    <label className="mb-1 block text-xs font-medium">Kode</label>
+                    <label className="mb-1 block text-xs font-medium">{common.code}</label>
                     <AppInput
                         isBgWhite
                         value={draft.code}
                         disabled={!!editing}
                         onChange={(e) => setDraft({ ...draft, code: e.target.value })}
-                        placeholder="mis. ID-JB"
+                        placeholder={text.codePlaceholder}
                         inputProps={{ maxLength: REGION_CODE_MAX_LENGTH }}
                         error={!!fieldErrors.code}
-                        helperText={fieldErrors.code ?? (editing ? "Kode tidak bisa diubah" : undefined)}
+                        helperText={errorText("code") ?? (editing ? common.codeLocked : undefined)}
                     />
                 </div>
                 <div>
-                    <label className="mb-1 block text-xs font-medium">Nama</label>
+                    <label className="mb-1 block text-xs font-medium">{common.name}</label>
                     <AppInput
                         isBgWhite
                         value={draft.name}
                         onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-                        placeholder="mis. Jawa Barat"
+                        placeholder={text.namePlaceholder}
                         inputProps={{ maxLength: REGION_NAME_MAX_LENGTH }}
                         error={!!fieldErrors.name}
-                        helperText={
-                            fieldErrors.name ??
-                            "Ditulis sama persis dengan teks di data perusahaan agar bisa dicocokkan"
-                        }
+                        helperText={errorText("name") ?? text.nameHint}
                     />
                 </div>
                 <div>
-                    <label className="mb-1 block text-xs font-medium">Tingkat</label>
+                    <label className="mb-1 block text-xs font-medium">{text.level}</label>
                     <AppSelect
                         isBgWhite
                         fullWidth
                         value={draft.level}
-                        options={REGION_LEVEL_OPTIONS}
+                        options={levelOptions}
                         onChange={(e) => setDraft({ ...draft, level: e.target.value as RegionLevel })}
                         error={!!fieldErrors.level}
-                        helperText={fieldErrors.level}
+                        helperText={errorText("level")}
                     />
                 </div>
                 <div>
-                    <label className="mb-1 block text-xs font-medium">Induk</label>
+                    <label className="mb-1 block text-xs font-medium">{text.parent}</label>
                     <AppSelect
                         isBgWhite
                         fullWidth
@@ -416,16 +422,16 @@ export default function RegionsTab() {
                         options={parentOptions}
                         onChange={(e) => setDraft({ ...draft, parentId: e.target.value as string })}
                         error={!!fieldErrors.parent_id}
-                        helperText={fieldErrors.parent_id}
+                        helperText={errorText("parent_id")}
                     />
                 </div>
             </div>
             <div className="flex gap-2">
                 <AppButton onClick={handleSave} disabled={saving}>
                     <Save className="mr-1.5 h-4 w-4" />
-                    Simpan
+                    {common.save}
                 </AppButton>
-                <AppButton variantStyle="outline" onClick={resetForm} aria-label="Batal">
+                <AppButton variantStyle="outline" onClick={resetForm} aria-label={common.cancel}>
                     <X className="h-4 w-4" />
                 </AppButton>
             </div>
@@ -436,26 +442,17 @@ export default function RegionsTab() {
         <div className="flex flex-col gap-4">
             {confirmationPopup}
             <div className="rounded-lg border-l-4 border-l-sky-500 bg-sky-50 p-4 text-sm dark:bg-sky-950/30">
-                <p className="font-medium">
-                    Wilayah disusun sebagai pohon sampai lima tingkat, dan merupakan salah satu tingkat
-                    penentuan harga.
-                </p>
+                <p className="font-medium">{text.infoTitle}</p>
                 <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-muted-foreground">
+                    <li>{text.infoPrices}</li>
+                    <li>{richText(text.infoImport, { action: <strong>{text.import}</strong> })}</li>
                     <li>
-                        Harga yang ditetapkan ke satu wilayah juga berlaku untuk wilayah di bawahnya: wilayah
-                        kontak dipakai lebih dulu, lalu wilayah induknya.
+                        {richText(text.infoMatch, {
+                            action: <strong>{text.match}</strong>,
+                            never: <strong>{text.infoMatchNever}</strong>,
+                        })}
                     </li>
-                    <li>
-                        <strong>Impor wilayah Indonesia</strong> memasang 1 negara dan 38 provinsi berkode ISO
-                        3166-2:ID. Kabupaten dan kecamatan tidak ikut - buat sendiri sesuai kebutuhan.
-                    </li>
-                    <li>
-                        <strong>Cocokkan dari data perusahaan</strong> membaca teks lokasi, kabupaten dan
-                        kecamatan pada perusahaan CRM lalu mengisi wilayahnya.{" "}
-                        <strong>Pencocokan tidak pernah membuat wilayah baru</strong>; nilai yang tidak cocok
-                        dilaporkan beserta jumlah barisnya.
-                    </li>
-                    <li>Kode tidak bisa diubah setelah dibuat.</li>
+                    <li>{t.catalogSettings.categories.infoCode}</li>
                 </ul>
             </div>
 
@@ -467,7 +464,7 @@ export default function RegionsTab() {
                     isLoading={referenceImport.isPending}
                 >
                     <Download className="mr-1.5 h-4 w-4" />
-                    Impor wilayah Indonesia
+                    {text.import}
                 </AppButton>
                 <AppButton
                     variantStyle="outline"
@@ -476,7 +473,7 @@ export default function RegionsTab() {
                     isLoading={crmImport.isPending && crmReport === null}
                 >
                     <Wand2 className="mr-1.5 h-4 w-4" />
-                    Cocokkan dari data perusahaan
+                    {text.match}
                 </AppButton>
                 {!adding && !editing && (
                     <AppButton
@@ -487,7 +484,7 @@ export default function RegionsTab() {
                         }}
                     >
                         <Plus className="mr-1.5 h-4 w-4" />
-                        Tambah wilayah
+                        {text.add}
                     </AppButton>
                 )}
             </div>
@@ -497,15 +494,15 @@ export default function RegionsTab() {
             <SuperTable<Region>
                 tableId="regions-table"
                 urlKey=""
-                entityLabel="wilayah"
-                searchPlaceholder="Cari nama atau kode wilayah"
+                entityLabel={text.entity}
+                searchPlaceholder={text.searchPlaceholder}
                 columns={columns}
                 data={rows}
                 getRowId={(row) => row.id}
                 isLoading={isLoading}
                 isFetching={isFetching}
                 isError={isError}
-                errorMessage="Failed to load regions. Please try again."
+                errorMessage={text.loadFailed}
                 onRetry={() => refetch()}
                 rowCount={typeof data?.total === "number" ? data.total : undefined}
                 manualPagination
@@ -514,45 +511,45 @@ export default function RegionsTab() {
                 onStateChange={handleStateChange}
                 resetPageKey={mutationSeq}
                 filters={[
-                    { id: "include_inactive", label: "Tampilkan yang diarsipkan", type: "boolean" },
+                    { id: "include_inactive", label: common.showArchived, type: "boolean" },
                     {
                         id: "level",
-                        label: "Tingkat",
+                        label: text.level,
                         type: "select",
-                        options: REGION_LEVEL_OPTIONS,
-                        anyLabel: "Semua tingkat",
+                        options: levelOptions,
+                        anyLabel: text.anyLevel,
                     },
                     {
                         id: "parent_id",
-                        label: "Induk",
+                        label: text.parent,
                         type: "select",
                         options: parentFilterOptions,
-                        anyLabel: "Semua induk",
+                        anyLabel: text.anyParent,
                     },
                 ]}
                 rowActions={[
                     {
                         id: "edit",
-                        label: "Ubah",
+                        label: common.edit,
                         icon: <Pencil size={16} />,
                         onClick: (row) => beginEdit(row),
                     },
                     {
                         id: "restore",
-                        label: "Aktifkan kembali",
+                        label: common.activateAgain,
                         icon: <RotateCcw size={16} />,
                         hidden: (row) => row.status === "active",
                         // The tree holds every ACTIVE node, so a parent missing
                         // from it is archived.
                         disabled: (row) =>
                             row.parent_id && !findNode(tree ?? [], row.parent_id)
-                                ? "Induk wilayah ini masih diarsipkan"
+                                ? text.parentArchived
                                 : false,
                         onClick: (row) => handleRestore(row),
                     },
                     {
                         id: "archive",
-                        label: "Arsipkan",
+                        label: common.archive,
                         icon: <Archive size={16} />,
                         destructive: true,
                         hidden: (row) => row.status !== "active",
@@ -562,8 +559,8 @@ export default function RegionsTab() {
                 renderEmptyState={({ hasActiveFilters, hasSearch }) => (
                     <EmptyState
                         icon={Map}
-                        title={hasActiveFilters || hasSearch ? "No regions match" : "No regions yet"}
-                        description="Import the Indonesian provinces to get started, then match your saved companies against them."
+                        title={hasActiveFilters || hasSearch ? text.noMatch : text.empty}
+                        description={text.emptyDescription}
                     />
                 )}
                 features={{
@@ -582,20 +579,20 @@ export default function RegionsTab() {
             <AppDialog
                 open={crmReport !== null}
                 onClose={() => setCrmReport(null)}
-                title="Cocokkan wilayah dari data perusahaan"
-                description="Pratinjau: belum ada yang disimpan."
+                title={text.preview.title}
+                description={text.preview.description}
                 maxWidth="sm"
                 actions={
                     <>
                         <AppButton variantStyle="outline" onClick={() => setCrmReport(null)}>
-                            Batal
+                            {common.cancel}
                         </AppButton>
                         <AppButton
                             onClick={handleCrmConfirm}
                             disabled={crmImport.isPending || (crmReport?.updated ?? 0) === 0}
                             isLoading={crmImport.isPending}
                         >
-                            Terapkan
+                            {text.preview.apply}
                         </AppButton>
                     </>
                 }
@@ -610,48 +607,45 @@ export default function RegionsTab() {
                             <div className="grid grid-cols-3 gap-3 text-center">
                                 <div className="rounded-lg border bg-muted/40 p-3">
                                     <p className="text-lg font-semibold">{crmReport.matched}</p>
-                                    <p className="text-xs text-muted-foreground">Nilai cocok</p>
+                                    <p className="text-xs text-muted-foreground">{text.preview.matched}</p>
                                 </div>
                                 <div className="rounded-lg border bg-muted/40 p-3">
                                     <p className="text-lg font-semibold">{crmReport.updated}</p>
-                                    <p className="text-xs text-muted-foreground">Perusahaan akan diisi</p>
+                                    <p className="text-xs text-muted-foreground">{text.preview.updated}</p>
                                 </div>
                                 <div className="rounded-lg border bg-muted/40 p-3">
                                     <p className="text-lg font-semibold">{crmReport.skipped}</p>
-                                    <p className="text-xs text-muted-foreground">Dilewati</p>
+                                    <p className="text-xs text-muted-foreground">{text.preview.skipped}</p>
                                 </div>
                             </div>
 
                             {crmReport.updated === 0 && (
                                 <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-800">
-                                    Tidak ada perusahaan yang bisa diisi. Jalankan &quot;Impor wilayah
-                                    Indonesia&quot; dulu, atau tambahkan wilayah yang namanya sama dengan
-                                    nilai di bawah.
+                                    {formatText(text.preview.nothing, { action: text.import })}
                                 </p>
                             )}
 
                             <div>
                                 <p className="mb-1.5 text-xs font-medium">
-                                    Nilai yang belum punya wilayah ({crmReport.unmatched.length})
+                                    {formatText(text.preview.unmatched, { count: crmReport.unmatched.length })}
                                 </p>
                                 {crmReport.unmatched.length === 0 ? (
                                     <p className="text-xs text-muted-foreground">
-                                        Semua nilai geografi yang terisi punya wilayah yang cocok.
+                                        {text.preview.allMatched}
                                     </p>
                                 ) : (
                                     <>
                                         <p className="mb-2 text-xs text-muted-foreground">
-                                            Pencocokan tidak pernah membuat wilayah baru. Tambahkan wilayah
-                                            dengan nama ini lalu jalankan lagi.
+                                            {text.preview.unmatchedHelp}
                                         </p>
                                         <div className="max-h-56 overflow-y-auto rounded-lg border">
                                             <table className="w-full text-xs">
                                                 <thead className="bg-muted/40 text-left">
                                                     <tr>
-                                                        <th className="px-3 py-2 font-medium">Nilai</th>
-                                                        <th className="px-3 py-2 font-medium">Tingkat</th>
+                                                        <th className="px-3 py-2 font-medium">{text.preview.value}</th>
+                                                        <th className="px-3 py-2 font-medium">{text.level}</th>
                                                         <th className="px-3 py-2 text-right font-medium">
-                                                            Baris
+                                                            {text.preview.rows}
                                                         </th>
                                                     </tr>
                                                 </thead>
@@ -663,9 +657,7 @@ export default function RegionsTab() {
                                                         >
                                                             <td className="px-3 py-1.5">{entry.value}</td>
                                                             <td className="px-3 py-1.5 text-muted-foreground">
-                                                                {REGION_LEVEL_LABELS[
-                                                                    entry.level as RegionLevel
-                                                                ] ?? entry.level}
+                                                                {valueLabel(text.levels, entry.level)}
                                                             </td>
                                                             <td className="px-3 py-1.5 text-right">
                                                                 {entry.count}

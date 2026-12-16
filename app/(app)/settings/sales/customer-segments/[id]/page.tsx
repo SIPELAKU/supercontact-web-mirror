@@ -2,6 +2,7 @@
 
 import { useParams } from "next/navigation";
 import SettingsPageHeader from "@/components/settings/SettingsPageHeader";
+import { useT } from "@/lib/hooks/useT";
 import CustomerSegmentDetail from "@/components/admin/catalog-settings/CustomerSegmentDetail";
 
 // No `settingsNav` entry is needed: `findActiveSettingsEntry` resolves an
@@ -9,23 +10,25 @@ import CustomerSegmentDetail from "@/components/admin/catalog-settings/CustomerS
 // page inherits the parent's `sales:config:manage` guard - the price-list
 // detail precedent.
 export default function CustomerSegmentDetailPage() {
+    const { t, nav } = useT();
+    const text = t.catalogSettings.segments.detail;
     const params = useParams();
     const id = params?.id as string;
 
     return (
         <div className="flex w-full flex-col gap-4">
             <SettingsPageHeader
-                title="Detail Segmen"
-                description="Syarat yang harus dipenuhi kontak agar masuk segmen ini, dan bagaimana segmen dipakai saat harga dihitung."
+                title={text.title}
+                description={text.description}
                 breadcrumbs={[
-                    { label: "Settings", href: "/settings" },
-                    { label: "Sales", href: "/settings" },
+                    { label: nav("Settings"), href: "/settings" },
+                    { label: nav("Sales"), href: "/settings" },
                     // Resolved back to wherever the list was left (SettingsBreadcrumb).
-                    { label: "Segmen Pelanggan", href: "/settings/sales/customer-segments" },
-                    { label: "Detail" },
+                    { label: nav("Segmen Pelanggan"), href: "/settings/sales/customer-segments" },
+                    { label: text.breadcrumb },
                 ]}
                 backHref="/settings/sales/customer-segments"
-                backLabel="Kembali ke Segmen Pelanggan"
+                backLabel={text.back}
             />
             <CustomerSegmentDetail segmentId={id} />
         </div>

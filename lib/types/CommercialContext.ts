@@ -75,8 +75,9 @@ export interface CustomerTypeListResponse {
 
 /**
  * The seven closed criteria fields. This union is the tsc tripwire behind
- * `SEGMENT_FIELD_OPTIONS` / `SEGMENT_FIELD_OPS`: adding a member is a compile
- * error until both `Record<>`s carry it (spec 0.18).
+ * `SEGMENT_FIELD_OPS`: adding a member is a compile error until that
+ * `Record<>` carries it (spec 0.18), and the tests then ask for it in
+ * `SEGMENT_FIELD_OPTIONS` and the dictionary.
  *
  * `tags` means the contact's OWN `contact_tags` names, matched
  * case-insensitively and existentially over the set (spec A0.2 - A13's

@@ -31,6 +31,9 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Spinner } from "@/components/ui/spinner";
 import SegmentCriteriaBuilder from "@/components/admin/catalog-settings/SegmentCriteriaBuilder";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
+import { dateLocale, formatText, pluralText, valueLabel } from "@/lib/utils/language";
+import { richText } from "@/lib/utils/richText";
 import { extractFieldErrors } from "@/lib/api/catalog-http";
 import { useCustomerSegment, useUpdateCustomerSegment } from "@/lib/hooks/useCommercialContext";
 import {
@@ -48,15 +51,24 @@ import type { CustomerSegmentUpdate } from "@/lib/types/CommercialContext";
 type TabValue = "criteria" | "how";
 
 export default function CustomerSegmentDetail({ segmentId }: { segmentId: string }) {
+    const { t, language } = useT();
+    const segmentText = t.catalogSettings.segments;
+    const text = segmentText.detail;
+    const how = segmentText.how;
+    const common = t.catalogSettings.common;
     const { data: segment, isLoading, isError, refetch } = useCustomerSegment(segmentId);
     const updateMutation = useUpdateCustomerSegment();
 
     const [tab, setTab] = useState<TabValue>("criteria");
     const [clauses, setClauses] = useState<SegmentClauseDraft[]>([]);
+    // A key of `segmentText.criteriaErrors`, or an API message as it came.
     const [criteriaError, setCriteriaError] = useState<string | null>(null);
     const [editOpen, setEditOpen] = useState(false);
     const [draft, setDraft] = useState<{ name: string; priority: string } | null>(null);
     const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+    /** Local problems are kept as marks (keys of `catalogSettings.errors`); an
+     *  API message shows as it came. */
+    const errorText = (field: string) => valueLabel(t.catalogSettings.errors, fieldErrors[field]) || undefined;
 
     // Re-seed the builder whenever the server's copy changes; editing works on
     // a deep copy, so the loaded segment is never mutated in place.
@@ -86,9 +98,9 @@ export default function CustomerSegmentDetail({ segmentId }: { segmentId: string
     if (isError || !segment) {
         return (
             <EmptyState
-                title="Segment not found"
-                description="It may have been removed, or it belongs to another workspace."
-                action={{ label: "Coba lagi", onClick: () => refetch() }}
+                title={text.notFound}
+                description={text.notFoundDescription}
+                action={{ label: text.retry, onClick: () => refetch() }}
             />
         );
     }
@@ -99,27 +111,23 @@ export default function CustomerSegmentDetail({ segmentId }: { segmentId: string
             // Refuse rather than write `{"all": []}`: an empty criteria matches
             // NOBODY, so saving one by accident would silently switch the
             // segment off instead of reporting the incomplete row.
-            setCriteriaError(
-                clauses.length === 0
-                    ? "Tambahkan minimal satu syarat. Segmen tanpa syarat tidak cocok dengan siapa pun."
-                    : "Tidak ada syarat yang lengkap. Lengkapi nilainya, atau hapus baris yang kosong."
-            );
+            setCriteriaError(clauses.length === 0 ? "required" : "incomplete");
             return;
         }
         if (criteria.all.length > MAX_SEGMENT_CLAUSES) {
-            setCriteriaError(`Maksimal ${MAX_SEGMENT_CLAUSES} syarat`);
+            setCriteriaError("tooMany");
             return;
         }
         setCriteriaError(null);
         try {
             await updateMutation.mutateAsync({ id: segment.id, data: { criteria } });
-            notify.success("Syarat segmen disimpan", {
-                description: "Berlaku untuk quotation berikutnya; quotation yang sudah ada tidak berubah.",
+            notify.success(text.conditionsSaved, {
+                description: text.conditionsSavedDescription,
             });
         } catch (error: any) {
             const fe = extractFieldErrors(error);
-            setCriteriaError(fe.criteria ?? fe._ ?? error?.message ?? "Gagal menyimpan syarat");
-            notify.error("Gagal menyimpan syarat", { description: fe.criteria ?? fe._ ?? error?.message });
+            setCriteriaError(fe.criteria ?? fe._ ?? error?.message ?? "saveFailed");
+            notify.error(segmentText.criteriaErrors.saveFailed, { description: fe.criteria ?? fe._ ?? error?.message });
         }
     };
 
@@ -133,11 +141,11 @@ export default function CustomerSegmentDetail({ segmentId }: { segmentId: string
         if (!draft) return;
         const name = draft.name.trim();
         if (!name) {
-            setFieldErrors({ name: "Nama wajib diisi" });
+            setFieldErrors({ name: "nameRequired" });
             return;
         }
         if (name.length > COMMERCIAL_NAME_MAX_LENGTH) {
-            setFieldErrors({ name: `Maksimal ${COMMERCIAL_NAME_MAX_LENGTH} karakter` });
+            setFieldErrors({ name: "nameTooLong" });
             return;
         }
         const priority = Number(draft.priority) || 0;
@@ -145,20 +153,20 @@ export default function CustomerSegmentDetail({ segmentId }: { segmentId: string
         if (name !== segment.name) patch.name = name;
         if (priority !== segment.priority) patch.priority = priority;
         if (Object.keys(patch).length === 0) {
-            notify.info("Tidak ada perubahan");
+            notify.info(common.noChanges);
             setEditOpen(false);
             return;
         }
         try {
             await updateMutation.mutateAsync({ id: segment.id, data: patch });
-            notify.success("Segmen diubah");
+            notify.success(segmentText.updated);
             setEditOpen(false);
         } catch (error: any) {
             const fe = extractFieldErrors(error);
             const known = Object.keys(fe).filter((k) => k !== "_");
             if (known.length > 0) setFieldErrors(fe);
             if (known.length === 0 || fe._)
-                notify.error("Gagal menyimpan", { description: fe._ ?? error?.message });
+                notify.error(common.saveFailed, { description: fe._ ?? error?.message });
         }
     };
 
@@ -174,13 +182,17 @@ export default function CustomerSegmentDetail({ segmentId }: { segmentId: string
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
                         <Chip
-                            label={segment.status === "active" ? "Aktif" : "Diarsipkan"}
+                            label={segment.status === "active" ? common.active : common.archived}
                             color={segment.status === "active" ? "success" : "default"}
                             size="small"
                         />
-                        <Chip label={`Prioritas ${segment.priority}`} size="small" variant="outlined" />
+                        <Chip label={formatText(text.priorityChip, { priority: segment.priority })} size="small" variant="outlined" />
                         <Chip
-                            label={clauseCount === 0 ? "Tanpa syarat - tidak cocok siapa pun" : `${clauseCount} syarat`}
+                            label={
+                                clauseCount === 0
+                                    ? text.noConditionsChip
+                                    : pluralText(text.conditionsChip, clauseCount, dateLocale(language))
+                            }
                             color={clauseCount === 0 ? "warning" : "default"}
                             size="small"
                             variant="outlined"
@@ -190,7 +202,7 @@ export default function CustomerSegmentDetail({ segmentId }: { segmentId: string
                 <div className="flex shrink-0 flex-wrap gap-2">
                     <AppButton variantStyle="outline" onClick={openEditor}>
                         <Pencil className="mr-1.5 h-4 w-4" />
-                        Ubah
+                        {common.edit}
                     </AppButton>
                 </div>
             </div>
@@ -199,8 +211,8 @@ export default function CustomerSegmentDetail({ segmentId }: { segmentId: string
                 value={tab}
                 onChange={setTab}
                 tabs={[
-                    { value: "criteria", label: "Syarat" },
-                    { value: "how", label: "Cara kerja" },
+                    { value: "criteria", label: segmentText.conditions },
+                    { value: "how", label: text.tabHow },
                 ]}
             />
 
@@ -215,7 +227,9 @@ export default function CustomerSegmentDetail({ segmentId }: { segmentId: string
                         disabled={updateMutation.isPending}
                     />
                     {criteriaError && (
-                        <p className="text-sm text-red-600">{criteriaError}</p>
+                        <p className="text-sm text-red-600">
+                            {valueLabel(segmentText.criteriaErrors, criteriaError)}
+                        </p>
                     )}
                     <div className="flex items-center gap-3">
                         <AppButton
@@ -224,48 +238,33 @@ export default function CustomerSegmentDetail({ segmentId }: { segmentId: string
                             isLoading={updateMutation.isPending}
                         >
                             <Save className="mr-1.5 h-4 w-4" />
-                            Simpan syarat
+                            {text.saveConditions}
                         </AppButton>
-                        {dirty && <span className="text-xs text-amber-700">Ada perubahan yang belum disimpan.</span>}
+                        {dirty && <span className="text-xs text-amber-700">{text.unsaved}</span>}
                     </div>
                 </div>
             ) : (
                 <div className="flex flex-col gap-3 rounded-xl border bg-white p-5 text-sm text-gray-700">
                     <div className="flex items-start gap-2">
                         <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-600" />
-                        <p className="font-medium">
-                            Segmen dievaluasi ulang setiap kali quotation dibuat. Keanggotaannya tidak
-                            pernah disimpan di database.
-                        </p>
+                        <p className="font-medium">{how.intro}</p>
                     </div>
                     <ul className="list-disc space-y-1.5 pl-5 text-muted-foreground">
                         <li>
-                            <strong>Semua syarat harus terpenuhi.</strong> Syarat digabung dengan DAN,
-                            maksimal {MAX_SEGMENT_CLAUSES} syarat. Segmen tanpa syarat tidak cocok dengan
-                            siapa pun - bukan dengan semua orang.
+                            {richText(how.all, {
+                                lead: <strong>{how.allLead}</strong>,
+                                max: MAX_SEGMENT_CLAUSES,
+                            })}
                         </li>
+                        <li>{richText(how.priority, { lead: <strong>{how.priorityLead}</strong> })}</li>
                         <li>
-                            <strong>Quotation menyimpan segmen dengan prioritas tertinggi yang cocok</strong>,
-                            dan itu belum tentu segmen yang daftar harganya dipakai untuk satu baris:
-                            segmen teratas bisa saja tidak punya penetapan daftar harga, sementara segmen
-                            berikutnya punya. Panel &quot;Daftar harga yang berlaku&quot; di quotation
-                            menyebut segmen yang MEMBERI HARGA secara terpisah.
+                            {richText(how.facts, {
+                                tags: <strong>{how.tagsLead}</strong>,
+                                status: <strong>{how.statusLead}</strong>,
+                            })}
                         </li>
-                        <li>
-                            <strong>Tag</strong> membaca tag milik kontak itu sendiri (huruf besar/kecil
-                            dianggap sama), dan <strong>Status lead</strong> membaca kumpulan status dari
-                            lead-lead kontak tersebut. Kontak tanpa tag - atau tanpa lead - tidak pernah
-                            cocok pada syarat itu.
-                        </li>
-                        <li>
-                            <strong>Wilayah</strong> cocok pada wilayah kontak (atau perusahaannya)
-                            beserta wilayah induknya, jadi syarat &quot;Jawa Barat&quot; ikut mencakup
-                            kabupaten di bawahnya.
-                        </li>
-                        <li>
-                            Mengubah syarat tidak mengubah quotation yang sudah tersimpan: segmen dan
-                            harganya dipotret saat quotation dibuat atau saat barisnya diubah.
-                        </li>
+                        <li>{richText(how.region, { lead: <strong>{how.regionLead}</strong> })}</li>
+                        <li>{how.saved}</li>
                     </ul>
                 </div>
             )}
@@ -273,20 +272,20 @@ export default function CustomerSegmentDetail({ segmentId }: { segmentId: string
             <AppDialog
                 open={editOpen && !!draft}
                 onClose={() => setEditOpen(false)}
-                title="Ubah segmen"
-                description="Kode tidak bisa diubah setelah dibuat."
+                title={text.editTitle}
+                description={text.editDescription}
                 maxWidth="sm"
                 actions={
                     <>
                         <AppButton variantStyle="outline" onClick={() => setEditOpen(false)}>
-                            Batal
+                            {common.cancel}
                         </AppButton>
                         <AppButton
                             onClick={handleSaveHeader}
                             disabled={updateMutation.isPending}
                             isLoading={updateMutation.isPending}
                         >
-                            Simpan
+                            {common.save}
                         </AppButton>
                     </>
                 }
@@ -294,18 +293,18 @@ export default function CustomerSegmentDetail({ segmentId }: { segmentId: string
                 {draft && (
                     <div className="flex flex-col gap-3">
                         <div>
-                            <label className="mb-1 block text-xs font-medium">Nama</label>
+                            <label className="mb-1 block text-xs font-medium">{common.name}</label>
                             <AppInput
                                 isBgWhite
                                 value={draft.name}
                                 onChange={(e) => setDraft({ ...draft, name: e.target.value })}
                                 inputProps={{ maxLength: COMMERCIAL_NAME_MAX_LENGTH }}
                                 error={!!fieldErrors.name}
-                                helperText={fieldErrors.name}
+                                helperText={errorText("name")}
                             />
                         </div>
                         <div>
-                            <label className="mb-1 block text-xs font-medium">Prioritas</label>
+                            <label className="mb-1 block text-xs font-medium">{segmentText.priority}</label>
                             <AppInput
                                 isBgWhite
                                 type="number"
@@ -313,7 +312,7 @@ export default function CustomerSegmentDetail({ segmentId }: { segmentId: string
                                 onChange={(e) => setDraft({ ...draft, priority: e.target.value })}
                                 inputProps={{ step: 1 }}
                                 error={!!fieldErrors.priority}
-                                helperText={fieldErrors.priority ?? "Angka lebih besar menang"}
+                                helperText={errorText("priority") ?? segmentText.priorityHint}
                             />
                         </div>
                     </div>

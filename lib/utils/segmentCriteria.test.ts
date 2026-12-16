@@ -11,7 +11,8 @@ import {
   serializeSegmentClauses,
   type SegmentClauseDraft,
 } from './segmentCriteria';
-import { SEGMENT_FIELD_LABELS } from '@/lib/constants/commercial-context';
+import { id } from '@/lib/constants/i18n/id';
+import { valueLabel } from '@/lib/utils/language';
 
 // `customer_type`, `region` and `sales_channel` clause values are ROW IDS, not
 // codes: SegmentFacts carries raw UUIDs for all three and the API evaluator
@@ -276,19 +277,21 @@ describe('criteriaSignature', () => {
 });
 
 describe('describeCriteria', () => {
-  const labelFor = (field: string) => SEGMENT_FIELD_LABELS[field as keyof typeof SEGMENT_FIELD_LABELS] ?? field;
+  const text = id.catalogSettings.segments;
+  const labelFor = (field: string) => valueLabel(text.builder.fields, field);
 
   it('names the fields a segment reads', () => {
     expect(
       describeCriteria(
         { all: [{ field: 'customer_type', operator: 'eq', value: 'X' }, { field: 'region', operator: 'eq', value: 'Y' }] },
-        labelFor
+        labelFor,
+        text
       )
     ).toBe('Tipe pelanggan dan Wilayah');
   });
 
   it('says an empty criteria matches nobody, never "everyone"', () => {
-    expect(describeCriteria({ all: [] }, labelFor)).toBe('Tidak cocok dengan siapa pun');
-    expect(describeCriteria(null, labelFor)).toBe('Tidak cocok dengan siapa pun');
+    expect(describeCriteria({ all: [] }, labelFor, text)).toBe('Tidak cocok dengan siapa pun');
+    expect(describeCriteria(null, labelFor)).toBe('Matches nobody');
   });
 });

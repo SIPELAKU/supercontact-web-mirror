@@ -234,7 +234,7 @@ export default function ContactTagsTab() {
             notify.success(text.restoredToast);
             bump();
         } catch (error: any) {
-            notify.error(text.restoreFailed, { description: error?.message });
+            notify.error(common.activateFailed, { description: error?.message });
         }
     };
 
@@ -450,7 +450,7 @@ export default function ContactTagsTab() {
                     },
                     {
                         id: "restore",
-                        label: text.restore,
+                        label: common.activateAgain,
                         icon: <RotateCcw size={16} />,
                         hidden: (row) => row.is_active,
                         onClick: (row) => handleRestore(row),

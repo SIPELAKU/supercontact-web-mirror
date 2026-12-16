@@ -13,6 +13,8 @@ import { SuperTableState } from '@/components/ui/super-table/types';
 import { Box, Chip } from '@mui/material';
 import { AppTabs } from '@/components/ui/app-tabs';
 import { themed } from '@/lib/constants/theme';
+import { useT } from '@/lib/hooks/useT';
+import { dateLocale } from '@/lib/utils/language';
 
 type CaptureTab = 'active' | 'inactive';
 const VALID_TABS: CaptureTab[] = ['active', 'inactive'];
@@ -28,6 +30,8 @@ function withTab(pathname: string, current: URLSearchParams, tab: string) {
 }
 
 export default function SmartCaptureClient() {
+  const { t, language, nav } = useT();
+  const text = t.smartCapture;
   const router = useRouter();
   const searchParams = useSearchParams();
   const [activeTab, setActiveTab] = useState<CaptureTab>(() => {
@@ -108,9 +112,9 @@ export default function SmartCaptureClient() {
           width of its text and doubled the gap below it (a flex item's margin
           does not collapse into space-y). */}
       <PageHeader
-        title="Smart Capture"
-        description="Manage your forms and soft-selling assets to get validated prospects."
-        breadcrumbs={[{ label: "Smart Capture", href: "/smart-capture" }]}
+        title={nav("Smart Capture")}
+        description={text.description}
+        breadcrumbs={[{ label: nav("Smart Capture"), href: "/smart-capture" }]}
       />
 
       {/* Summary Cards */}
@@ -118,23 +122,23 @@ export default function SmartCaptureClient() {
 
         {/* Card 1 */}
         <div className="bg-white rounded-xl border border-gray-200 p-6 flex flex-col justify-center shadow-sm">
-          <h3 className="text-sm font-medium text-gray-500 mb-2">Total Views</h3>
+          <h3 className="text-sm font-medium text-gray-500 mb-2">{text.totalViews}</h3>
           <p className="text-3xl font-bold text-gray-900">
-            {new Intl.NumberFormat().format(totalViews)}
+            {new Intl.NumberFormat(dateLocale(language)).format(totalViews)}
           </p>
         </div>
 
         {/* Card 2 */}
         <div className="bg-white rounded-xl border border-gray-200 p-6 flex flex-col justify-center shadow-sm">
-          <h3 className="text-sm font-medium text-gray-500 mb-2">Total Validated Leads</h3>
+          <h3 className="text-sm font-medium text-gray-500 mb-2">{text.list.validatedLeads}</h3>
           <p className="text-3xl font-bold text-gray-900">
-            {new Intl.NumberFormat().format(totalLeads)}
+            {new Intl.NumberFormat(dateLocale(language)).format(totalLeads)}
           </p>
         </div>
 
         {/* Card 3 */}
         <div className="bg-white rounded-xl border border-gray-200 p-6 flex flex-col justify-center shadow-sm">
-          <h3 className="text-sm font-medium text-gray-500 mb-2">Avg. Conversion Rate</h3>
+          <h3 className="text-sm font-medium text-gray-500 mb-2">{text.conversionRate}</h3>
           <p className="text-3xl font-bold text-[#16A34A]">
             {conversionRate}%
           </p>
@@ -153,7 +157,7 @@ export default function SmartCaptureClient() {
                 value: 'active',
                 label: (
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    Active
+                    {text.list.tabs.active}
                     <Chip
                       label={activeCount}
                       size="small"
@@ -173,7 +177,7 @@ export default function SmartCaptureClient() {
                 value: 'inactive',
                 label: (
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                    Inactive
+                    {text.list.tabs.inactive}
                     <Chip
                       label={inactiveCount}
                       size="small"

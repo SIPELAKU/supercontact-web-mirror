@@ -1,6 +1,8 @@
 "use client";
 
 import { useConversationViewers } from "@/lib/hooks/useOmnichannel";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 // Ported from components/support/tickets/detail/TicketViewersIndicator.tsx -
 // an avatar stack of the other agents currently viewing this conversation.
@@ -22,6 +24,7 @@ interface ConversationViewersIndicatorProps {
 }
 
 export function ConversationViewersIndicator({ conversationId }: ConversationViewersIndicatorProps) {
+    const text = useT().t.ticketDetail.viewers;
     const { viewers } = useConversationViewers(conversationId);
 
     if (viewers.length === 0) return null;
@@ -40,8 +43,8 @@ export function ConversationViewersIndicator({ conversationId }: ConversationVie
             </div>
             <span className="text-xs text-gray-500">
                 {viewers.length === 1
-                    ? `${viewers[0].user.fullname} is also viewing`
-                    : `${viewers.length} others viewing`}
+                    ? formatText(text.one, { name: viewers[0].user.fullname })
+                    : formatText(text.other, { count: viewers.length })}
             </span>
         </div>
     );

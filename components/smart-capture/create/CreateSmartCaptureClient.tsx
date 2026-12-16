@@ -14,6 +14,7 @@ import EmbedShareTab from './EmbedShareTab';
 import { FormField, SmartCaptureCreateReq, SmartCapture } from '@/lib/models/types';
 import { createSmartCapture, updateSmartCapture } from '@/lib/api';
 import { notify } from '@/lib/notifications';
+import { useT } from '@/lib/hooks/useT';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 
 const DEFAULT_FIELDS: FormField[] = [
@@ -32,6 +33,8 @@ export default function CreateSmartCaptureClient({
   mode = 'create' 
 }: CreateSmartCaptureClientProps) {
   const router = useRouter();
+  const { t, nav } = useT();
+  const text = t.smartCapture.editor;
   const [activeTab, setActiveTab] = useState(1);
   const [isLoading, setIsLoading] = useState(false);
   const [successData, setSuccessData] = useState<SmartCapture | null>(null);
@@ -59,9 +62,9 @@ export default function CreateSmartCaptureClient({
   });
 
   const TABS = [
-    { id: 1, label: '1. Reward Setup', icon: FileText },
-    { id: 2, label: '2. Dynamic Form', icon: Layers },
-    { id: 3, label: '3. Outreach Hook', icon: MessageSquare },
+    { id: 1, label: text.steps.reward, icon: FileText },
+    { id: 2, label: text.steps.form, icon: Layers },
+    { id: 3, label: text.steps.outreach, icon: MessageSquare },
   ];
 
   const updateFormData = (updates: Partial<SmartCaptureCreateReq>) => {
@@ -70,13 +73,13 @@ export default function CreateSmartCaptureClient({
 
   const handleSave = async (action: 'draft' | 'publish') => {
     if (!formData.name) {
-      notify.error("Campaign name is required");
+      notify.error(text.nameRequired);
       setActiveTab(1);
       return;
     }
 
     if (!formData.file_ids || formData.file_ids.length === 0) {
-      notify.error("Please upload at least one media asset (Lead Magnet)");
+      notify.error(text.fileRequired);
       setActiveTab(1);
       return;
     }
@@ -96,14 +99,14 @@ export default function CreateSmartCaptureClient({
       if (response.success) {
         if (action === 'publish') {
           setSuccessData(response.data);
-          notify.success(`Smart Capture ${mode === 'edit' ? 'updated and ' : ''}published successfully!`);
+          notify.success(mode === 'edit' ? text.updatedAndPublished : text.published);
         } else {
-          notify.success(`${mode === 'edit' ? 'Draft updated' : 'Draft saved'} successfully!`);
+          notify.success(mode === 'edit' ? text.draftUpdated : text.draftSaved);
           router.push('/smart-capture');
         }
       }
     } catch (error: any) {
-      notify.error(error.message || "Something went wrong");
+      notify.error(error.message || text.saveFailed);
     } finally {
       setIsLoading(false);
     }
@@ -113,12 +116,12 @@ export default function CreateSmartCaptureClient({
     <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 space-y-6 pb-20">
 
       <PageHeader
-        title={mode === 'edit' ? 'Edit Smart Capture' : 'Add Smart Capture'}
-        description="Lead Magnets"
+        title={mode === 'edit' ? text.editTitle : text.addTitle}
+        description={text.leadMagnets}
         backHref="/smart-capture"
         breadcrumbs={[
-          { label: 'Smart Capture', href: '/smart-capture' },
-          { label: mode === 'edit' ? 'Edit' : 'Add' },
+          { label: nav('Smart Capture'), href: '/smart-capture' },
+          { label: mode === 'edit' ? text.edit : text.add },
         ]}
         actions={
           <>
@@ -129,7 +132,7 @@ export default function CreateSmartCaptureClient({
               onClick={() => handleSave('draft')}
               disabled={isLoading}
             >
-              {isLoading && formData.action === 'draft' ? "Saving..." : "Save As Draft"}
+              {isLoading && formData.action === 'draft' ? text.savingDraft : text.saveDraft}
             </AppButton>
             <AppButton
               variantStyle="primary"
@@ -137,7 +140,7 @@ export default function CreateSmartCaptureClient({
               onClick={() => handleSave('publish')}
               disabled={isLoading}
             >
-              {isLoading && formData.action === 'publish' ? "Publishing..." : "Publish And Finish"}
+              {isLoading && formData.action === 'publish' ? text.publishing : text.publish}
             </AppButton>
           </>
         }
@@ -201,9 +204,9 @@ export default function CreateSmartCaptureClient({
             </div>
 
             <div className="space-y-2 z-10">
-              <h2 className="text-3xl font-extrabold tracking-tight">Smart Capture Published!</h2>
+              <h2 className="text-3xl font-extrabold tracking-tight">{text.publishedTitle}</h2>
               <p className="text-blue-100 text-sm font-medium opacity-90 max-w-sm mx-auto leading-relaxed">
-                Your lead magnet is now live. Share the link or embed it to start capturing high-quality leads.
+                {text.publishedDescription}
               </p>
             </div>
           </div>
@@ -218,7 +221,7 @@ export default function CreateSmartCaptureClient({
                 className="px-12 py-6 rounded-2xl text-base font-bold shadow-lg shadow-blue-200 hover:shadow-blue-300 transition-all active:scale-95"
                 onClick={() => router.push('/smart-capture')}
               >
-                Return to Dashboard
+                {text.backToDashboard}
               </AppButton>
             </div>
           </div>

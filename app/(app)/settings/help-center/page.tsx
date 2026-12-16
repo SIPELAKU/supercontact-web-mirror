@@ -10,6 +10,8 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Loader2, ExternalLink } from "lucide-react";
 import SettingsPageHeader from "@/components/settings/SettingsPageHeader";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 import {
   useHelpCenterAdminConfig,
   useUpdateHelpCenterConfig,
@@ -51,6 +53,9 @@ const inputClass =
   "w-full h-10 rounded-md border border-gray-200 bg-white px-3 text-sm text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 transition-colors";
 
 export default function SettingsHelpCenterPage() {
+  const { t, nav } = useT();
+  const text = t.helpCenterSettings;
+  const common = t.ticketSettings.common;
   const { data: config, isLoading } = useHelpCenterAdminConfig();
   const updateMutation = useUpdateHelpCenterConfig();
 
@@ -97,7 +102,7 @@ export default function SettingsHelpCenterPage() {
 
     // Can't enable a portal with no slug - it would have no reachable URL.
     if (form.is_enabled && !slug) {
-      setSlugError("A public URL slug is required to enable the portal.");
+      setSlugError(text.slugRequired);
       return;
     }
 
@@ -123,31 +128,31 @@ export default function SettingsHelpCenterPage() {
 
     try {
       await updateMutation.mutateAsync(body);
-      notify.success("Help Center saved", {
+      notify.success(text.saved, {
         description: form.is_enabled
-          ? "Your public help center is live."
-          : "Settings saved.",
+          ? text.savedLive
+          : text.savedDescription,
       });
     } catch (error) {
       // 409 = slug collision; other 4xx = reserved/invalid slug -> inline.
       if (error instanceof HelpCenterAdminError && error.status >= 400 && error.status < 500) {
         setSlugError(
           error.status === 409
-            ? error.message || "That URL slug is already taken."
-            : error.message || "That URL slug is reserved or invalid."
+            ? error.message || text.slugTaken
+            : error.message || text.slugInvalid
         );
         return;
       }
-      notify.error("Error", { description: handleError(error, "Save Help Center") });
+      notify.error(common.errorTitle, { description: handleError(error, "Save Help Center") });
     }
   };
 
   return (
     <div className="w-full flex flex-col gap-4">
       <SettingsPageHeader
-        title="Help Center"
-        description="Publish a branded, public self-service help center built from your Knowledge Base."
-        breadcrumbs={[{ label: "Settings", href: "/settings" }, { label: "Help Center" }]}
+        title={nav("Help Center")}
+        description={text.description}
+        breadcrumbs={[{ label: nav("Settings"), href: "/settings" }, { label: nav("Help Center") }]}
         actions={
           <button
             type="button"
@@ -156,7 +161,7 @@ export default function SettingsHelpCenterPage() {
             className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 disabled:opacity-50 transition-colors"
           >
             {updateMutation.isPending && <Loader2 className="animate-spin" size={16} />}
-            Save changes
+            {common.saveChanges}
           </button>
         }
       />
@@ -171,9 +176,9 @@ export default function SettingsHelpCenterPage() {
           <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
             <div className="flex items-start justify-between gap-4 mb-6">
               <div>
-                <h2 className="text-base font-semibold text-gray-900">Public portal</h2>
+                <h2 className="text-base font-semibold text-gray-900">{text.portal}</h2>
                 <p className="text-sm text-gray-500 mt-1">
-                  When enabled, your published, public articles are available at the URL below.
+                  {text.portalHint}
                 </p>
               </div>
               <label className="inline-flex items-center cursor-pointer shrink-0">
@@ -189,7 +194,7 @@ export default function SettingsHelpCenterPage() {
 
             <div className="max-w-xl">
               <label htmlFor="public_slug" className="block text-sm font-medium text-gray-700 mb-1.5">
-                Public URL slug
+                {text.slug}
               </label>
               <div className="flex items-center gap-0">
                 <span className="inline-flex h-10 items-center rounded-l-md border border-r-0 border-gray-200 bg-gray-50 px-3 text-sm text-gray-400 select-none">
@@ -207,7 +212,7 @@ export default function SettingsHelpCenterPage() {
                 <p className="mt-1.5 text-sm text-red-600">{slugError}</p>
               ) : publicUrl ? (
                 <p className="mt-1.5 text-sm text-gray-500 flex items-center gap-1.5">
-                  Public URL:
+                  {text.publicUrl}
                   <a
                     href={publicUrl}
                     target="_blank"
@@ -220,7 +225,7 @@ export default function SettingsHelpCenterPage() {
                 </p>
               ) : (
                 <p className="mt-1.5 text-sm text-gray-400">
-                  Choose a short, lowercase slug (letters, numbers, hyphens).
+                  {text.slugHint}
                 </p>
               )}
             </div>
@@ -228,23 +233,23 @@ export default function SettingsHelpCenterPage() {
 
           {/* Branding */}
           <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
-            <h2 className="text-base font-semibold text-gray-900 mb-1">Branding</h2>
+            <h2 className="text-base font-semibold text-gray-900 mb-1">{text.branding}</h2>
             <p className="text-sm text-gray-500 mb-6">
-              Customize how your help center looks to visitors.
+              {text.brandingHint}
             </p>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              <Field label="Display name" htmlFor="display_name">
+              <Field label={text.displayName} htmlFor="display_name">
                 <input
                   id="display_name"
                   value={form.display_name}
                   onChange={(e) => set("display_name", e.target.value)}
-                  placeholder="Acme Support"
+                  placeholder={text.displayNamePlaceholder}
                   className={inputClass}
                 />
               </Field>
 
-              <Field label="Default locale" htmlFor="default_locale">
+              <Field label={text.locale} htmlFor="default_locale">
                 <select
                   id="default_locale"
                   value={form.default_locale}
@@ -256,17 +261,17 @@ export default function SettingsHelpCenterPage() {
                 </select>
               </Field>
 
-              <Field label="Welcome headline" htmlFor="welcome_headline">
+              <Field label={text.headline} htmlFor="welcome_headline">
                 <input
                   id="welcome_headline"
                   value={form.welcome_headline}
                   onChange={(e) => set("welcome_headline", e.target.value)}
-                  placeholder="How can we help?"
+                  placeholder={text.headlinePlaceholder}
                   className={inputClass}
                 />
               </Field>
 
-              <Field label="Support contact URL" htmlFor="support_contact_url">
+              <Field label={text.contactUrl} htmlFor="support_contact_url">
                 <input
                   id="support_contact_url"
                   value={form.support_contact_url}
@@ -277,19 +282,19 @@ export default function SettingsHelpCenterPage() {
               </Field>
 
               <div className="md:col-span-2">
-                <Field label="Welcome subtext" htmlFor="welcome_subtext">
+                <Field label={text.subtext} htmlFor="welcome_subtext">
                   <textarea
                     id="welcome_subtext"
                     value={form.welcome_subtext}
                     onChange={(e) => set("welcome_subtext", e.target.value)}
                     rows={2}
-                    placeholder="Search our guides or browse by category."
+                    placeholder={text.subtextPlaceholder}
                     className={`${inputClass} h-auto py-2 resize-none`}
                   />
                 </Field>
               </div>
 
-              <Field label="Logo URL" htmlFor="logo_url">
+              <Field label={text.logoUrl} htmlFor="logo_url">
                 <input
                   id="logo_url"
                   value={form.logo_url}
@@ -299,7 +304,7 @@ export default function SettingsHelpCenterPage() {
                 />
               </Field>
 
-              <Field label="Favicon URL" htmlFor="favicon_url">
+              <Field label={text.faviconUrl} htmlFor="favicon_url">
                 <input
                   id="favicon_url"
                   value={form.favicon_url}
@@ -310,14 +315,14 @@ export default function SettingsHelpCenterPage() {
               </Field>
 
               <ColorField
-                label="Brand color"
+                label={text.brandColor}
                 value={form.brand_color}
                 onChange={(v) => set("brand_color", v)}
                 fallback="#4F46E5"
               />
 
               <ColorField
-                label="Accent color"
+                label={text.accentColor}
                 value={form.accent_color}
                 onChange={(v) => set("accent_color", v)}
                 fallback="#6366F1"
@@ -362,6 +367,7 @@ function ColorField({
   onChange: (v: string) => void;
   fallback: string;
 }) {
+  const { t } = useT();
   const swatch = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(value.trim())
     ? value.trim()
     : fallback;
@@ -371,7 +377,7 @@ function ColorField({
       <div className="flex items-center gap-2">
         <input
           type="color"
-          aria-label={`${label} swatch`}
+          aria-label={formatText(t.helpCenterSettings.swatch, { label })}
           value={swatch}
           onChange={(e) => onChange(e.target.value)}
           className="h-10 w-12 shrink-0 rounded-md border border-gray-200 bg-white p-1 cursor-pointer"

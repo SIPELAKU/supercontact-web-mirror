@@ -18,21 +18,16 @@ import {
   useSortable,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import { useT } from '@/lib/hooks/useT';
+import { formatText } from '@/lib/utils/language';
 
 interface DynamicFormTabProps {
   formData: SmartCaptureCreateReq;
   updateFormData: (updates: Partial<SmartCaptureCreateReq>) => void;
 }
 
-const FIELD_TYPES = [
-  { value: 'text', label: 'Text' },
-  { value: 'textarea', label: 'Textarea' },
-  { value: 'email', label: 'Email' },
-  { value: 'number', label: 'Number' },
-  { value: 'dropdown', label: 'Dropdown' },
-  { value: 'radio', label: 'Radio Buttons' },
-  { value: 'checkbox', label: 'Checkboxes' },
-];
+// Their names are in the dictionary, under formBuilder.types.
+const FIELD_TYPES = ['text', 'textarea', 'email', 'number', 'dropdown', 'radio', 'checkbox'] as const;
 
 /**
  * Smart mapping for labels to aliases (system names) and types
@@ -58,6 +53,8 @@ const getMappingForLabel = (label: string) => {
 };
 
 export default function DynamicFormTab({ formData, updateFormData }: DynamicFormTabProps) {
+  const { t } = useT();
+  const text = t.smartCapture.formBuilder;
   const fields = formData.form_fields || [];
 
   const sensors = useSensors(
@@ -169,11 +166,11 @@ export default function DynamicFormTab({ formData, updateFormData }: DynamicForm
       {/* Form Builder Column */}
       <div className="flex-1 bg-white rounded-xl border border-gray-200 p-6 shadow-sm">
         <div className="flex items-center justify-between mb-6">
-          <h2 className="text-lg font-bold text-gray-900">Form Builder</h2>
-          <Tooltip title="Form fields are exported as {name, value} for CRM mapping" arrow>
+          <h2 className="text-lg font-bold text-gray-900">{text.title}</h2>
+          <Tooltip title={text.mappingTooltip} arrow>
             <div className="flex items-center gap-1.5 text-xs text-gray-400 cursor-help bg-gray-50 px-2 py-1 rounded-md border border-gray-100">
               <HelpCircle size={12} />
-              <span>Mapping Info</span>
+              <span>{text.mappingInfo}</span>
             </div>
           </Tooltip>
         </div>
@@ -183,27 +180,27 @@ export default function DynamicFormTab({ formData, updateFormData }: DynamicForm
           <div className="p-4 border border-blue-100 bg-blue-50/10 rounded-xl space-y-4">
             <h3 className="font-semibold text-blue-600 text-[10px] uppercase tracking-widest flex items-center gap-2">
               <Settings2 size={12} />
-              Form Identification
+              {text.identification}
             </h3>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-gray-500 uppercase tracking-tight">Form Title</label>
+                <label className="text-xs font-semibold text-gray-500 uppercase tracking-tight">{text.formTitle}</label>
                 <input
                   type="text"
                   value={formData.form_title || ''}
                   onChange={(e) => updateFormData({ form_title: e.target.value })}
-                  placeholder="e.g., Template SOP Sales 2026"
+                  placeholder={text.formTitlePlaceholder}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-[#5479EE] focus:border-[#5479EE] bg-white transition-all shadow-xs"
                 />
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-gray-500 uppercase tracking-tight">Short Description</label>
+                <label className="text-xs font-semibold text-gray-500 uppercase tracking-tight">{text.formDescription}</label>
                 <textarea
                   value={formData.form_description || ''}
                   onChange={(e) => updateFormData({ form_description: e.target.value })}
-                  placeholder="Please complete the data below to get instant access..."
+                  placeholder={text.formDescriptionPlaceholder}
                   className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-[#5479EE] focus:border-[#5479EE] min-h-[40px] bg-white transition-all shadow-xs"
                 />
               </div>
@@ -213,8 +210,8 @@ export default function DynamicFormTab({ formData, updateFormData }: DynamicForm
           {/* Form Fields Mapping */}
           <div className="space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-gray-900">Questions & Mapping</h3>
-              <span className="text-[10px] text-gray-400 bg-gray-50 px-2 py-0.5 rounded-full border border-gray-100 uppercase font-bold">{fields.length} Fields</span>
+              <h3 className="text-sm font-bold text-gray-900">{text.questions}</h3>
+              <span className="text-[10px] text-gray-400 bg-gray-50 px-2 py-0.5 rounded-full border border-gray-100 uppercase font-bold">{formatText(text.fieldCount, { count: fields.length })}</span>
             </div>
 
             <DndContext
@@ -248,7 +245,7 @@ export default function DynamicFormTab({ formData, updateFormData }: DynamicForm
                     className="w-full py-4 border-2 border-dashed border-[#5479EE]/30 text-[#5479EE] hover:bg-[#5479EE]/5 rounded-2xl flex justify-center items-center gap-2 font-bold text-sm transition-all hover:border-[#5479EE] mt-4 group"
                   >
                     <Plus size={18} className="group-hover:rotate-90 transition-transform duration-300" />
-                    Add Question
+                    {text.addQuestion}
                   </button>
                 </div>
               </SortableContext>
@@ -261,15 +258,15 @@ export default function DynamicFormTab({ formData, updateFormData }: DynamicForm
       {/* Live Preview Column */}
       <div className="w-full lg:w-[400px] shrink-0">
         <div className="sticky top-6 bg-gray-50/50 rounded-2xl border border-gray-200 p-6 shadow-sm flex flex-col items-center">
-          <h3 className="text-xs font-bold text-gray-400 mb-6 uppercase tracking-[0.2em]">Live Preview</h3>
+          <h3 className="text-xs font-bold text-gray-400 mb-6 uppercase tracking-[0.2em]">{text.preview}</h3>
 
           {/* Card Preview Frame */}
           <div className="w-full bg-white rounded-3xl border border-gray-100 shadow-xl overflow-hidden animate-in fade-in duration-500">
             <div className="h-1.5 bg-linear-to-r from-blue-400 to-indigo-500" />
 
             <div className="p-8">
-              <h4 className="text-xl font-extrabold text-gray-900 mb-2 leading-tight">{formData.form_title || "Your Resource Title"}</h4>
-              <p className="text-[13px] text-gray-500 mb-8 leading-relaxed">{formData.form_description || "Example description text for your lead magnet resource..."}</p>
+              <h4 className="text-xl font-extrabold text-gray-900 mb-2 leading-tight">{formData.form_title || text.previewTitle}</h4>
+              <p className="text-[13px] text-gray-500 mb-8 leading-relaxed">{formData.form_description || text.previewDescription}</p>
 
               <div className="space-y-5">
                 {fields.map((field, idx) => (
@@ -324,14 +321,14 @@ export default function DynamicFormTab({ formData, updateFormData }: DynamicForm
                 ))}
 
                 <button className="w-full mt-4 bg-[#5479EE] text-white py-4 rounded-xl font-bold text-sm shadow-lg shadow-blue-500/20 hover:bg-[#3F66E0] transition-all active:scale-[0.98]">
-                  Get Access Now
+                  {text.previewButton}
                 </button>
               </div>
             </div>
           </div>
 
           <p className="mt-6 text-[11px] text-gray-400 font-medium italic">
-            Fields will be mapped using their System Name.
+            {text.previewHint}
           </p>
         </div>
       </div>
@@ -362,6 +359,8 @@ function SortableFieldItem({
   updateOption: (fi: number, oi: number, v: string) => void;
   removeOption: (fi: number, oi: number) => void;
 }) {
+  const { t } = useT();
+  const text = t.smartCapture.formBuilder;
   const isCore = coreFieldNames.includes(field.name);
   const isChoiceField = ['dropdown', 'radio', 'checkbox'].includes(field.type || '');
   
@@ -412,7 +411,7 @@ function SortableFieldItem({
             type="text"
             value={field.label}
             onChange={(e) => handleLabelChange(index, e.target.value)}
-            placeholder="Field Label (e.g., Your Business Email)"
+            placeholder={text.labelPlaceholder}
             className="bg-transparent border-none focus:ring-0 font-bold text-[15px] text-gray-800 p-0 w-full placeholder:text-gray-300"
           />
         </div>
@@ -428,7 +427,7 @@ function SortableFieldItem({
               <Circle className="w-5 h-5 text-gray-300" />
             )}
             <span className={`text-[11px] font-bold uppercase tracking-tight ${field.required ? (isRequiredDisabled ? 'text-gray-400' : 'text-[#5479EE]') : 'text-gray-400'}`}>
-              Required
+              {text.required}
             </span>
           </div>
 
@@ -451,7 +450,7 @@ function SortableFieldItem({
       {/* Row 2: Field Type Selection (System Name is now hidden and auto-synced) */}
       <div className="grid grid-cols-1 gap-4 py-4 border-t border-gray-50 mt-1">
         <div className="space-y-1">
-          <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block mb-1">Field Type</label>
+          <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest block mb-1">{text.fieldType}</label>
           <select
             value={field.type}
             disabled={isCore}
@@ -463,7 +462,7 @@ function SortableFieldItem({
             }`}
           >
             {FIELD_TYPES.map(type => (
-              <option key={type.value} value={type.value}>{type.label}</option>
+              <option key={type} value={type}>{text.types[type]}</option>
             ))}
           </select>
         </div>
@@ -473,13 +472,13 @@ function SortableFieldItem({
       {isChoiceField && (
         <div className="pt-4 border-t border-gray-50 mt-1 animate-in slide-in-from-top-2 duration-300">
           <div className="flex items-center justify-between mb-2">
-            <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Options List</label>
+            <label className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">{text.options}</label>
             <button
               onClick={() => addOption(index)}
               className="text-[10px] font-bold text-[#5479EE] uppercase tracking-widest flex items-center gap-1 hover:underline"
             >
               <Plus size={10} />
-              Add Option
+              {text.addOption}
             </button>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
@@ -500,7 +499,7 @@ function SortableFieldItem({
               </div>
             ))}
             {(field.options || []).length === 0 && (
-              <p className="text-[11px] text-gray-400 italic col-span-2 py-2">No options added. Add at least one option.</p>
+              <p className="text-[11px] text-gray-400 italic col-span-2 py-2">{text.noOptions}</p>
             )}
           </div>
         </div>

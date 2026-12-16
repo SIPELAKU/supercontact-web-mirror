@@ -4,6 +4,7 @@ import PageHeader from "@/components/ui/page-header";
 import { MessageCircle, Pin, X } from "lucide-react";
 import { useEffect, useRef, useCallback } from "react";
 import { useChat } from "@/lib/hooks/useChat";
+import { useT } from "@/lib/hooks/useT";
 import ChatSidebar from "./ChatSidebar";
 import ChatHeader from "./ChatHeader";
 import MessageList from "./MessageList";
@@ -13,6 +14,9 @@ import ChatModals from "./ChatModals";
 import { unpinMessage } from "@/lib/api/chat";
 
 export default function InboxClient() {
+  const { t } = useT();
+  const text = t.inbox;
+  const title = t.profileMenu.myInbox;
   const chat = useChat();
 
   const chatOptionsRef = useRef<HTMLDivElement>(null);
@@ -103,7 +107,7 @@ export default function InboxClient() {
     <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 space-y-6 h-[calc(100vh)] flex flex-col gap-5 overflow-hidden bg-transparent">
       {chat.viewMode === "inbox" ? (
         <>
-          <PageHeader title="My Inbox" breadcrumbs={[{ label: "Dashboard" }, { label: "My Inbox" }]} />
+          <PageHeader title={title} breadcrumbs={[{ label: t.dashboard.title }, { label: title }]} />
 
           <div className="bg-white rounded-[16px] shadow-sm border border-gray-200/60 flex flex-1 overflow-hidden relative">
             <ChatSidebar
@@ -125,8 +129,8 @@ export default function InboxClient() {
                       <MessageCircle className="w-10 h-10 text-indigo-400 fill-indigo-400/20 absolute -top-2 -right-6 transform rotate-12" />
                     </div>
                   </div>
-                  <h2 className="text-2xl font-bold text-[#5479EE] mb-2">My Inbox</h2>
-                  <p className="text-gray-500 font-medium">Select a conversation or start a new one.</p>
+                  <h2 className="text-2xl font-bold text-[#5479EE] mb-2">{title}</h2>
+                  <p className="text-gray-500 font-medium">{text.empty}</p>
                 </div>
               ) : (
                 <>
@@ -148,12 +152,12 @@ export default function InboxClient() {
                       <div className="flex-1 min-w-0">
                         {pinnedMsg.type === "Image" ? (
                           <div className="flex items-center gap-2">
-                            <img src={pinnedMsg.media_url || pinnedMsg.localPreviewUrl || ""} alt="Pinned" className="w-8 h-8 rounded object-cover border border-indigo-200" />
-                            <span className="text-xs font-semibold text-indigo-900">Photo</span>
+                            <img src={pinnedMsg.media_url || pinnedMsg.localPreviewUrl || ""} alt={text.pinned.alt} className="w-8 h-8 rounded object-cover border border-indigo-200" />
+                            <span className="text-xs font-semibold text-indigo-900">{text.pinned.photo}</span>
                           </div>
                         ) : (
                           <p className="text-xs font-semibold text-indigo-900 line-clamp-1">
-                            {pinnedMsg.type === "Text" ? pinnedMsg.message : pinnedMsg.type === "Voice" ? "Voice Message" : "File Attachment"}
+                            {pinnedMsg.type === "Text" ? pinnedMsg.message : pinnedMsg.type === "Voice" ? text.pinned.voice : text.pinned.file}
                           </p>
                         )}
                       </div>
@@ -185,17 +189,17 @@ export default function InboxClient() {
                         onClick={(e) => { e.stopPropagation(); chat.setShowBubbleOptions(null); chat.setSelectionMode(true); }}
                         className="w-full text-left px-4 py-2 text-xs font-medium text-gray-600 hover:bg-indigo-50 hover:text-[#5479EE] transition-colors"
                       >
-                        Select Messages
+                        {text.menu.selectMessages}
                       </button>
                       <button
                         onClick={(e) => { e.stopPropagation(); handlePinClick(chat.showBubbleOptions!.id); }}
                         className="w-full text-left px-4 py-2 text-xs font-medium text-gray-600 hover:bg-indigo-50 hover:text-[#5479EE] transition-colors"
                       >
-                        Pin Chat
+                        {text.menu.pin}
                       </button>
                       <div className="h-px bg-gray-100 my-1"></div>
                       <button className="w-full text-left px-4 py-2 text-xs font-medium text-red-500 hover:bg-red-50 transition-colors" onClick={(e) => { e.stopPropagation(); handleDeleteSelected(chat.showBubbleOptions!.id); }}>
-                        Delete Chat
+                        {text.menu.delete}
                       </button>
                     </div>
                   )}

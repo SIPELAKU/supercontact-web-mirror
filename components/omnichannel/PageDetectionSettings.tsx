@@ -3,28 +3,27 @@
 import Link from "next/link";
 import { AlertTriangle, ArrowRight } from "lucide-react";
 import type { PageDetectionMode } from "@/lib/utils/pageDetection";
+import { useT } from "@/lib/hooks/useT";
+import { richText } from "@/lib/utils/richText";
 
 // Settings > Web Widget > Page detection. Only Off and URL for now: other
 // modes are still being discussed, so none is hinted at here.
-const OPTIONS: { value: PageDetectionMode; label: string; description: string }[] = [
-  { value: "off", label: "Off", description: "The widget looks the same on every page." },
-  {
-    value: "url",
-    label: "URL",
-    description: "Recognise the product page from its address (URL) and introduce it from the Knowledge Base.",
-  },
-];
-
 interface PageDetectionSettingsProps {
   value: PageDetectionMode;
   onChange: (mode: PageDetectionMode) => void;
 }
 
 export default function PageDetectionSettings({ value, onChange }: PageDetectionSettingsProps) {
+  const { t } = useT();
+  const text = t.webWidget.pageDetection;
+  const options: { value: PageDetectionMode; label: string; description: string }[] = [
+    { value: "off", label: text.off, description: text.offHint },
+    { value: "url", label: "URL", description: text.urlHint },
+  ];
   return (
     <div className="space-y-3">
-      <div role="radiogroup" aria-label="Page detection mode" className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {OPTIONS.map((opt) => {
+      <div role="radiogroup" aria-label={text.mode} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {options.map((opt) => {
           const selected = value === opt.value;
           return (
             <button
@@ -58,16 +57,18 @@ export default function PageDetectionSettings({ value, onChange }: PageDetection
           <AlertTriangle size={16} className="mt-0.5 shrink-0 text-amber-600" />
           <div className="space-y-1.5 text-xs text-amber-800">
             <p>
-              The page URL must match a URL on the article <strong>exactly</strong>, including everything after{" "}
-              <code>?</code>. <code>https://example.com/product-a</code> and{" "}
-              <code>https://example.com/product-a?utm_source=fb</code> count as different pages, so add every
-              version your visitors open to the article.
+              {richText(text.matchNote, {
+                exactly: <strong>{text.exactly}</strong>,
+                mark: <code>?</code>,
+                first: <code>https://example.com/product-a</code>,
+                second: <code>https://example.com/product-a?utm_source=fb</code>,
+              })}
             </p>
             <Link
               href="/knowledge-base"
               className="inline-flex items-center gap-1 font-semibold text-amber-900 hover:underline"
             >
-              Set page URLs in the Knowledge Base
+              {text.setUrls}
               <ArrowRight size={12} />
             </Link>
           </div>

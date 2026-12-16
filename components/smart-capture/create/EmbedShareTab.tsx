@@ -1,17 +1,20 @@
 import { Copy, Code, Link as LinkIcon, ExternalLink } from 'lucide-react';
 import { AppButton } from '@/components/ui/app-button';
 import { notify } from '@/lib/notifications';
+import { useT } from '@/lib/hooks/useT';
 
 interface EmbedShareTabProps {
   code: string;
 }
 
 export default function EmbedShareTab({ code }: EmbedShareTabProps) {
+  const { t } = useT();
+  const text = t.smartCapture.share;
   const shareUrl = `${window.location.protocol}//${window.location.host}/m/${code}`;
   const embedCode = `<iframe src="${window.location.protocol}//${window.location.host}/forms/${code}/embed" width="100%" height="600px" frameborder="0" style="border:none;"></iframe>`;
 
-  const copyToClipboard = (text: string, message: string) => {
-    navigator.clipboard.writeText(text);
+  const copyToClipboard = (value: string, message: string) => {
+    navigator.clipboard.writeText(value);
     notify.success(message);
   };
 
@@ -26,9 +29,9 @@ export default function EmbedShareTab({ code }: EmbedShareTabProps) {
               <div className="w-8 h-8 flex items-center justify-center bg-blue-50 text-[#5479EE] rounded-lg border border-blue-100/50">
                 <LinkIcon size={16} />
               </div>
-              <span>Direct Link</span>
+              <span>{text.directLink}</span>
             </label>
-            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-[0.2em]">Shareable URL</span>
+            <span className="text-[10px] font-bold text-gray-400 uppercase tracking-[0.2em]">{text.shareableUrl}</span>
           </div>
           
           <div className="group relative">
@@ -41,18 +44,18 @@ export default function EmbedShareTab({ code }: EmbedShareTabProps) {
               />
               <div className="flex gap-2 p-1">
                 <button 
-                  onClick={() => copyToClipboard(shareUrl, "Direct link copied")}
+                  onClick={() => copyToClipboard(shareUrl, text.linkCopied)}
                   className="flex items-center gap-2 px-5 py-3 rounded-xl bg-white border border-gray-200 text-[#5479EE] text-sm font-bold hover:bg-blue-50 hover:border-blue-200 transition-all active:scale-95 shadow-sm"
                 >
                   <Copy size={16} />
-                  <span>Copy</span>
+                  <span>{text.copy}</span>
                 </button>
                 <button 
                   onClick={() => window.open(shareUrl, '_blank')}
                   className="flex items-center gap-2 px-5 py-3 rounded-xl bg-[#5479EE] text-white text-sm font-bold hover:bg-[#3F66E0] transition-all active:scale-95 shadow-md shadow-blue-500/20"
                 >
                   <ExternalLink size={16} />
-                  <span>Preview</span>
+                  <span>{text.preview}</span>
                 </button>
               </div>
             </div>
@@ -66,14 +69,14 @@ export default function EmbedShareTab({ code }: EmbedShareTabProps) {
               <div className="w-8 h-8 flex items-center justify-center bg-indigo-50 text-indigo-600 rounded-lg border border-indigo-100/50">
                 <Code size={16} />
               </div>
-              <span>Website Embed Code</span>
+              <span>{text.embedCode}</span>
             </label>
             <button 
-                onClick={() => copyToClipboard(embedCode, "Embed code copied")}
+                onClick={() => copyToClipboard(embedCode, text.codeCopied)}
                 className="group flex items-center gap-2 text-[10px] font-bold text-indigo-600 uppercase tracking-widest hover:text-indigo-700 transition-colors"
               >
                 <Copy size={12} className="group-hover:scale-110 transition-transform" />
-                <span>Copy Code</span>
+                <span>{text.copyCode}</span>
             </button>
           </div>
           
@@ -87,12 +90,12 @@ export default function EmbedShareTab({ code }: EmbedShareTabProps) {
             
             <div className="absolute bottom-4 left-6 flex items-center gap-2.5">
                <div className="w-1.5 h-1.5 rounded-full bg-indigo-400 animate-pulse" />
-               <p className="text-[10px] font-bold text-gray-400 py-1 tracking-wider uppercase">Iframe snippet ready</p>
+               <p className="text-[10px] font-bold text-gray-400 py-1 tracking-wider uppercase">{text.codeReady}</p>
             </div>
           </div>
           
           <p className="px-1 text-[11px] text-gray-400 font-medium italic leading-relaxed">
-            * Simply paste this snippet into your website's HTML body to display the form.
+            {text.codeHint}
           </p>
         </div>
       </div>

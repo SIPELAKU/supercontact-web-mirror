@@ -5,6 +5,7 @@ import MessageItem from "./MessageItem";
 import { ChatUser, ChatMessage } from "@/lib/api/chat";
 import { UIMessage } from "@/lib/hooks/useChat";
 import { RefObject } from "react";
+import { useT } from "@/lib/hooks/useT";
 
 interface MessageListProps {
     loadingMessages: boolean;
@@ -29,6 +30,7 @@ export default function MessageList({
     setPreviewImage,
     messagesEndRef,
 }: MessageListProps) {
+    const { t } = useT();
     return (
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
             {loadingMessages ? (
@@ -40,7 +42,7 @@ export default function MessageList({
                     <div className="w-16 h-16 bg-indigo-50 rounded-full flex items-center justify-center text-indigo-400">
                         <Send className="w-8 h-8 opacity-50" />
                     </div>
-                    <p>No messages yet. Start the conversation!</p>
+                    <p>{t.inbox.messages.empty}</p>
                 </div>
             ) : (
                 activeChatMessages.map((msg) => {

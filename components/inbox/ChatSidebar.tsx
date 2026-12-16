@@ -2,6 +2,8 @@
 
 import { Loader2, Search } from "lucide-react";
 import { ChatUser } from "@/lib/api/chat";
+import { useT } from "@/lib/hooks/useT";
+import { dateLocale } from "@/lib/utils/language";
 
 interface ChatSidebarProps {
     inboxList: ChatUser[];
@@ -22,6 +24,8 @@ export default function ChatSidebar({
     loadingInbox,
     onStartConversation,
 }: ChatSidebarProps) {
+    const { t, language } = useT();
+    const text = t.inbox;
     return (
         <div
             className={`w-full md:w-[320px] lg:w-[350px] flex flex-col border-r border-gray-100 ${activeChatId ? "hidden md:flex" : "flex"
@@ -30,20 +34,20 @@ export default function ChatSidebar({
             <div className="p-5 border-b border-gray-100/80 space-y-5">
                 <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-full bg-indigo-50 flex items-center justify-center border border-indigo-100 text-[#5479EE] font-bold">
-                        ME
+                        {text.list.me}
                     </div>
                     <div className="relative flex-1">
                         <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
                         <input
                             type="text"
-                            placeholder="Search..."
+                            placeholder={text.list.search}
                             className="w-full pl-9 pr-3 py-2 rounded-full border border-gray-200 text-sm focus:outline-none focus:border-indigo-300 transition-colors"
                             value={searchTerm}
                             onChange={(e) => setSearchTerm(e.target.value)}
                         />
                     </div>
                 </div>
-                <h2 className="text-[#5479EE] font-semibold px-1">Chats</h2>
+                <h2 className="text-[#5479EE] font-semibold px-1">{text.list.title}</h2>
             </div>
 
             <div className="flex-1 overflow-y-auto p-3 space-y-1">
@@ -96,7 +100,7 @@ export default function ChatSidebar({
                                                     : "text-gray-400"
                                                 }`}
                                         >
-                                            {new Date(chat.last_message_time).toLocaleTimeString([], {
+                                            {new Date(chat.last_message_time).toLocaleTimeString(dateLocale(language), {
                                                 hour: "2-digit",
                                                 minute: "2-digit",
                                             })}
@@ -128,7 +132,7 @@ export default function ChatSidebar({
                     onClick={onStartConversation}
                     className="w-full bg-[#5479EE] hover:bg-[#3F66E0] text-white font-medium py-2.5 rounded-xl transition-all shadow-md active:scale-[0.98] flex items-center justify-center gap-2"
                 >
-                    Start Conversation
+                    {text.startConversation}
                 </button>
             </div>
         </div>

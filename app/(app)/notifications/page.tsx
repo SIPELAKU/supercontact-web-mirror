@@ -7,6 +7,9 @@ import { fetchNotifications, getNotificationRoute, NotificationData } from "@/li
 import { useAuth } from "@/lib/context/AuthContext";
 import { useNotifications } from "@/lib/context/NotificationsContext";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
+import { dateFnsLocale } from "@/lib/utils/dateFnsLocale";
+import { formatText } from "@/lib/utils/language";
 import { format, isToday, isYesterday } from "date-fns";
 
 interface Notification {
@@ -33,6 +36,8 @@ const badgeStyle: Record<string, string> = {
 export default function NotificationPage() {
     const { getToken, isAuthenticated } = useAuth();
     const { markRead, markAllRead } = useNotifications();
+    const { t, language, nav } = useT();
+    const text = t.notifications;
     const [notifications, setNotifications] = useState<NotificationData[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState(false);
@@ -52,12 +57,14 @@ export default function NotificationPage() {
             } catch (err) {
                 console.error("Failed to load notifications:", err);
                 setError(true);
-                notify.error("Failed to load notifications", { description: "Please try again." });
+                notify.error(text.loadFailed, { description: text.pleaseTryAgain });
             } finally {
                 setLoading(false);
             }
         };
         loadData();
+        // Only a new load shows the toast; a language change does not repeat it.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isAuthenticated, getToken]);
 
     const filtered = onlyUnread
@@ -84,13 +91,22 @@ export default function NotificationPage() {
     };
 
     const grouped = groupNotifications(filtered);
+    const groupLabel = { Today: text.today, Yesterday: text.yesterday, Older: text.older };
+
+    const dateTime = (createdAt: string) => {
+        const date = new Date(createdAt);
+        return formatText(text.dateTime, {
+            date: format(date, "d MMM yyyy", { locale: dateFnsLocale(language) }),
+            time: format(date, "HH:mm"),
+        });
+    };
 
     const markAllAsRead = async () => {
         try {
             await markAllRead();
             setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
         } catch (err) {
-            notify.error("Failed to mark all as read", { description: "Please try again." });
+            notify.error(text.markAllFailed, { description: text.pleaseTryAgain });
         }
     };
 
@@ -102,7 +118,7 @@ export default function NotificationPage() {
                     n.id === notif.id ? { ...n, is_read: true } : n
                 ));
             } catch (err) {
-                notify.error("Failed to mark notification as read", { description: "Please try again." });
+                notify.error(text.markFailed, { description: text.pleaseTryAgain });
             }
         }
 
@@ -113,14 +129,14 @@ export default function NotificationPage() {
             window.location.href = route;
             return;
         }
-        notify.info("This notification type can't be opened directly yet.");
+        notify.info(text.cannotOpen);
     };
 
     return (
         <div className="w-full flex flex-col px-4 sm:px-6 md:px-8 pt-6 pb-4 md:pb-8 min-h-screen overflow-y-scroll">
             <PageHeader
-                title="Notifications"
-                breadcrumbs={[{ label: "Home", href: "/" }, { label: "Notification" }]}
+                title={t.topbar.notifications}
+                breadcrumbs={[{ label: nav("Home"), href: "/" }, { label: text.breadcrumb }]}
             />
             <div className="flex flex-col md:flex-row md:items-center md:justify-between py-8">
                 <label className="flex items-center gap-2 text-sm text-gray-600">
@@ -135,35 +151,35 @@ export default function NotificationPage() {
             ${onlyUnread ? "translate-x-6" : "translate-x-1"}`}
                         />
                     </button>
-                    Only show unread
+                    {text.onlyUnread}
                 </label>
 
                 <button
                     onClick={markAllAsRead}
                     className="text-sm text-[#5479EE] hover:underline self-start md:self-auto"
                 >
-                    Mark All as Read
+                    {text.markAllRead}
                 </button>
             </div>
 
             {/* Content */}
             {loading ? (
                 <div className="flex justify-center items-center py-20">
-                    <p className="text-gray-500">Loading notifications...</p>
+                    <p className="text-gray-500">{text.loading}</p>
                 </div>
             ) : error ? (
                 <div className="flex flex-col items-center justify-center py-20 bg-white rounded-xl border border-dashed">
-                    <p className="text-red-500">Couldn't load notifications.</p>
+                    <p className="text-red-500">{text.loadError}</p>
                     <button
                         onClick={() => window.location.reload()}
                         className="mt-2 text-sm text-[#5479EE] hover:underline"
                     >
-                        Try again
+                        {text.tryAgain}
                     </button>
                 </div>
             ) : notifications.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-20 bg-white rounded-xl border border-dashed">
-                    <p className="text-gray-500">No notifications found</p>
+                    <p className="text-gray-500">{text.noneFound}</p>
                 </div>
             ) : (
                 (["Today", "Yesterday", "Older"] as const).map((group) => {
@@ -172,7 +188,7 @@ export default function NotificationPage() {
 
                     return (
                         <div key={group} className="mb-6">
-                            <h3 className="text-sm bg-gray-50 p-4 font-semibold text-gray-500 rounded-t-lg border-x border-t">{group}</h3>
+                            <h3 className="text-sm bg-gray-50 p-4 font-semibold text-gray-500 rounded-t-lg border-x border-t">{groupLabel[group]}</h3>
 
                             <div className="border-x border-b rounded-b-lg overflow-hidden">
                                 {groupItems.map((item) => (
@@ -203,7 +219,7 @@ export default function NotificationPage() {
 
                                             <div className="text-right">
                                                 <p className="text-xs text-gray-400 whitespace-nowrap">
-                                                    {format(new Date(item.created_at), "d MMM yyyy 'at' HH:mm")}
+                                                    {dateTime(item.created_at)}
                                                 </p>
                                             </div>
                                         </div>

@@ -8,6 +8,7 @@ import { SmartCapture } from '@/lib/models/types';
 import CreateSmartCaptureClient from '../create/CreateSmartCaptureClient';
 import { CircularProgress } from '@mui/material';
 import { notify } from '@/lib/notifications';
+import { useT } from '@/lib/hooks/useT';
 
 interface EditSmartCaptureClientProps {
   id: string;
@@ -17,6 +18,8 @@ export default function EditSmartCaptureClient({ id }: EditSmartCaptureClientPro
   const [data, setData] = useState<SmartCapture | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
+  const { t } = useT();
+  const text = t.smartCapture.editor;
 
   useEffect(() => {
     const loadData = async () => {
@@ -30,11 +33,11 @@ export default function EditSmartCaptureClient({ id }: EditSmartCaptureClientPro
         if (response.success) {
           setData(response.data);
         } else {
-          notify.error("Failed to load campaign data");
+          notify.error(text.loadFailed);
           router.push('/smart-capture');
         }
       } catch (error: any) {
-        notify.error(error.message || "Error loading campaign");
+        notify.error(error.message || text.loadError);
         router.push('/smart-capture');
       } finally {
         setIsLoading(false);
@@ -42,13 +45,15 @@ export default function EditSmartCaptureClient({ id }: EditSmartCaptureClientPro
     };
 
     loadData();
+    // Only a new load shows the toast; a language change does not load again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, router]);
 
   if (isLoading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[400px] gap-4">
         <CircularProgress size={40} sx={{ color: '#5479EE' }} />
-        <p className="text-gray-500 font-medium animate-pulse">Loading campaign data...</p>
+        <p className="text-gray-500 font-medium animate-pulse">{text.loading}</p>
       </div>
     );
   }

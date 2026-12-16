@@ -4,6 +4,7 @@ import React from "react";
 import { Mail, Send, Loader2 } from "lucide-react";
 import { AppButton } from "@/components/ui/app-button";
 import RichTextToolbar from "../email-marketing/campaigns/RichTextToolbar";
+import { useT } from "@/lib/hooks/useT";
 import { CopilotLauncher, type CopilotComposerConfig } from "@/components/support/copilot/CopilotDrawer";
 
 interface EmailComposerProps {
@@ -51,11 +52,13 @@ export default function EmailComposer({
     isSending,
     copilot,
 }: EmailComposerProps) {
+    const text = useT().t.omnichannel.email;
+
     if (!isOpen) {
         return (
             <div className="flex justify-end p-2 pb-0">
                 <AppButton onClick={onOpen} startIcon={<Mail className="w-4 h-4" />}>
-                    Reply via Email
+                    {text.reply}
                 </AppButton>
             </div>
         );
@@ -66,7 +69,7 @@ export default function EmailComposer({
             {/* Recipient Rows */}
             <div className="divide-y divide-gray-50">
                 <div className="flex items-center gap-3 px-4 py-2.5">
-                    <span className="text-[10px] font-bold text-gray-400 uppercase w-12 shrink-0">TO</span>
+                    <span className="text-[10px] font-bold text-gray-400 uppercase w-12 shrink-0">{text.to}</span>
                     <input
                         type="text"
                         className="bg-transparent border-none focus:ring-0 text-xs flex-1 p-0 text-gray-700 placeholder:text-gray-300 font-medium"
@@ -75,33 +78,33 @@ export default function EmailComposer({
                     />
                 </div>
                 <div className="flex items-center gap-3 px-4 py-2.5">
-                    <span className="text-[10px] font-bold text-gray-400 uppercase w-12 shrink-0">CC</span>
+                    <span className="text-[10px] font-bold text-gray-400 uppercase w-12 shrink-0">{text.cc}</span>
                     <input
                         type="text"
                         value={cc}
                         onChange={(e) => onCcChange(e.target.value)}
                         className="bg-transparent border-none focus:ring-0 text-xs flex-1 p-0 text-gray-600 placeholder:text-gray-300"
-                        placeholder="cc@example.com (optional)"
+                        placeholder={text.ccPlaceholder}
                     />
                 </div>
                 <div className="flex items-center gap-3 px-4 py-2.5">
-                    <span className="text-[10px] font-bold text-gray-400 uppercase w-12 shrink-0">BCC</span>
+                    <span className="text-[10px] font-bold text-gray-400 uppercase w-12 shrink-0">{text.bcc}</span>
                     <input
                         type="text"
                         value={bcc}
                         onChange={(e) => onBccChange(e.target.value)}
                         className="bg-transparent border-none focus:ring-0 text-xs flex-1 p-0 text-gray-600 placeholder:text-gray-300"
-                        placeholder="bcc@example.com (optional)"
+                        placeholder={text.bccPlaceholder}
                     />
                 </div>
                 <div className="flex items-center gap-3 px-4 py-2.5">
-                    <span className="text-[10px] font-bold text-gray-400 uppercase w-12 shrink-0">SUBJECT</span>
+                    <span className="text-[10px] font-bold text-gray-400 uppercase w-12 shrink-0">{text.subject}</span>
                     <input
                         type="text"
                         value={subject}
                         onChange={(e) => onSubjectChange(e.target.value)}
                         className="bg-transparent border-none focus:ring-0 text-xs flex-1 p-0 font-bold text-gray-900 placeholder:text-gray-300 uppercase tracking-tight"
-                        placeholder="Subject"
+                        placeholder={text.subjectPlaceholder}
                     />
                 </div>
             </div>
@@ -116,7 +119,7 @@ export default function EmailComposer({
                     contentEditable
                     onInput={onBodyInput}
                     onKeyDown={onBodyKeyDown}
-                    data-placeholder="Write an email reply..."
+                    data-placeholder={text.bodyPlaceholder}
                     className="w-full bg-white border-none focus:outline-none text-[13px] p-4 min-h-[220px] text-gray-700 leading-relaxed overflow-y-auto empty:before:content-[attr(data-placeholder)] empty:before:text-gray-400 empty:before:pointer-events-none"
                     style={{ border: 'none' }}
                 />
@@ -136,7 +139,7 @@ export default function EmailComposer({
                     className="text-xs py-1.5"
                     onClick={onCancel}
                 >
-                    Cancel
+                    {text.cancel}
                 </AppButton>
                 <AppButton
                     type="button"
@@ -145,7 +148,7 @@ export default function EmailComposer({
                     disabled={isSending}
                     startIcon={isSending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Send className="w-3 h-3" />}
                 >
-                    Send Email
+                    {text.send}
                 </AppButton>
                 </div>
             </div>

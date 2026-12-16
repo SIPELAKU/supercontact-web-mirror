@@ -10,6 +10,7 @@ import MessageList from "./MessageList";
 import MessageInput from "./MessageInput";
 import { notify } from "@/lib/notifications";
 import { handleError } from "@/lib/utils/errorHandler";
+import { useT } from "@/lib/hooks/useT";
 
 interface ConversationViewProps {
   conversationId: string;
@@ -17,6 +18,8 @@ interface ConversationViewProps {
 
 const ConversationView: React.FC<ConversationViewProps> = ({ conversationId }) => {
   const router = useRouter();
+  const { t } = useT();
+  const text = t.omnichannel.conversation;
   const { data: conversation, isLoading, error } = useConversation(conversationId);
   const markAsReadMutation = useMarkAsRead();
   const deleteConversationMutation = useDeleteConversation();
@@ -33,10 +36,10 @@ const ConversationView: React.FC<ConversationViewProps> = ({ conversationId }) =
   const handleMarkAsRead = async () => {
     try {
       await markAsReadMutation.mutateAsync(conversationId);
-      notify.success("Marked as Read", { description: "Conversation has been marked as read." });
+      notify.success(text.markedAsRead, { description: text.markedAsReadDescription });
     } catch (error: any) {
       const message = handleError(error, "Mark as Read");
-      notify.error("Error", { description: message });
+      notify.error(t.omnichannel.error, { description: message });
     }
   };
 
@@ -44,22 +47,22 @@ const ConversationView: React.FC<ConversationViewProps> = ({ conversationId }) =
     try {
       const res = await createTicketMutation.mutateAsync(conversationId);
       const ticketId = res?.data?.id;
-      notify.success("Ticket Created", { description: "A new ticket was created from this conversation." });
+      notify.success(text.ticketCreated, { description: text.ticketCreatedDescription });
       if (ticketId) router.push(`/support/tickets/${ticketId}`);
     } catch (error: any) {
       const message = handleError(error, "Create Ticket");
-      notify.error("Error", { description: message });
+      notify.error(t.omnichannel.error, { description: message });
     }
   };
 
   const handleDeleteConversation = async () => {
     try {
       await deleteConversationMutation.mutateAsync(conversationId);
-      notify.success("Conversation Deleted", { description: "Conversation has been deleted successfully." });
+      notify.success(text.deleted, { description: text.deletedDescription });
       router.push('/omnichannel');
     } catch (error: any) {
       const message = handleError(error, "Delete Conversation");
-      notify.error("Error", { description: message });
+      notify.error(t.omnichannel.error, { description: message });
     }
   };
 
@@ -74,10 +77,10 @@ const ConversationView: React.FC<ConversationViewProps> = ({ conversationId }) =
   if (error || !conversation) {
     return (
       <div className="flex flex-col items-center justify-center h-screen">
-        <p className="text-red-600 mb-4">Failed to load conversation.</p>
+        <p className="text-red-600 mb-4">{text.loadFailed}</p>
         <AppButton onClick={() => router.push('/omnichannel')} variantStyle="outline" color="gray">
           <ArrowLeft size={16} className="mr-2" />
-          Back to Inbox
+          {text.back}
         </AppButton>
       </div>
     );
@@ -111,10 +114,10 @@ const ConversationView: React.FC<ConversationViewProps> = ({ conversationId }) =
 
               <div>
                 <h1 className="text-lg font-semibold text-gray-900">
-                  {conversation.contact_name || conversation.external_contact_name || 'Unknown Contact'}
+                  {conversation.contact_name || conversation.external_contact_name || text.unknownContact}
                 </h1>
                 <p className="text-sm text-gray-600">
-                  {conversation.contact_identifier || conversation.external_contact_identifier || 'N/A'}
+                  {conversation.contact_identifier || conversation.external_contact_identifier || text.notAvailable}
                 </p>
                 {conversation.subject && (
                   <p className="text-sm text-gray-500 italic">{conversation.subject}</p>
@@ -132,7 +135,7 @@ const ConversationView: React.FC<ConversationViewProps> = ({ conversationId }) =
               disabled={createTicketMutation.isPending}
             >
               <TicketIcon size={16} className="mr-2" />
-              {createTicketMutation.isPending ? "Creating..." : "Create Ticket"}
+              {createTicketMutation.isPending ? text.creatingTicket : text.createTicket}
             </AppButton>
 
             {conversation.unread_count > 0 && (
@@ -144,7 +147,7 @@ const ConversationView: React.FC<ConversationViewProps> = ({ conversationId }) =
                 disabled={markAsReadMutation.isPending}
               >
                 <CheckCheck size={16} className="mr-2" />
-                Mark as Read
+                {text.markAsRead}
               </AppButton>
             )}
 
@@ -178,10 +181,10 @@ const ConversationView: React.FC<ConversationViewProps> = ({ conversationId }) =
         isOpen={deleteConfirm}
         onClose={() => setDeleteConfirm(false)}
         onConfirm={handleDeleteConversation}
-        title="Delete Conversation"
-        description="Are you sure you want to delete this conversation? This action cannot be undone."
-        confirmText="Delete"
-        cancelText="Cancel"
+        title={text.deleteTitle}
+        description={text.deleteDescription}
+        confirmText={text.deleteConfirm}
+        cancelText={text.cancel}
         variant="danger"
       />
     </div>

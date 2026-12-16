@@ -20,6 +20,8 @@ import { BulkUpdateStatusModal } from '../modal/BulkUpdateStatusModal';
 import { ConfirmationPopup } from '../ui/confirmation-popup';
 import { themed } from '@/lib/constants/theme';
 import { magnetStatusChipSx } from './magnetStatusChipSx';
+import { useT } from '@/lib/hooks/useT';
+import { formatText } from '@/lib/utils/language';
 
 export interface LeadMagnet extends Partial<SmartCapture> {
   id: string;
@@ -43,6 +45,8 @@ interface LeadMagnetsTableProps {
 }
 
 const StatusCell = ({ row }: { row: SmartCapture }) => {
+  const { t } = useT();
+  const text = t.smartCapture;
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const { mutate, isPending } = useUpdateSmartCaptureStatus();
 
@@ -65,11 +69,11 @@ const StatusCell = ({ row }: { row: SmartCapture }) => {
   const handleStatusChange = (newStatus: SmartCaptureStatus) => {
     mutate({ ids: [row.id], status: newStatus }, {
       onSuccess: () => {
-        notify.success(`Status updated to ${newStatus}`);
+        notify.success(formatText(text.statusUpdated, { status: newStatus }));
         handleClose();
       },
       onError: (err: any) => {
-        notify.error(err.message || "Failed to update status");
+        notify.error(err.message || text.errorUpdateStatus);
       }
     });
   };
@@ -80,7 +84,7 @@ const StatusCell = ({ row }: { row: SmartCapture }) => {
           same click also opens the row (SuperTable's onRowClick). */}
       <Chip
         data-st-no-row-click
-        label={isPending ? "Updating..." : status}
+        label={isPending ? text.updating : status}
         size="small"
         onClick={handleClick}
         icon={!isPending ? <ChevronDown size={14} /> : undefined}
@@ -119,7 +123,7 @@ const StatusCell = ({ row }: { row: SmartCapture }) => {
             onClick={() => handleStatusChange('Active')}
             sx={{ fontSize: '13px', fontWeight: 500, py: 1.5, color: '#16A34A', '&:hover': { bgcolor: '#DCFCE7/50' } }}
           >
-            Set as Active
+            {text.setActive}
           </MenuItem>
         )}
         {!isInactive && (
@@ -127,7 +131,7 @@ const StatusCell = ({ row }: { row: SmartCapture }) => {
             onClick={() => handleStatusChange('Inactive')}
             sx={{ fontSize: '13px', fontWeight: 500, py: 1.5, color: '#EF4444', '&:hover': { bgcolor: '#FEE2E2/50' } }}
           >
-            Set as Inactive
+            {text.setInactive}
           </MenuItem>
         )}
       </Menu>
@@ -147,6 +151,8 @@ const LeadMagnetsTable = ({
   initialState
 }: LeadMagnetsTableProps) => {
   const router = useRouter();
+  const { t } = useT();
+  const text = t.smartCapture.list;
 
   const { mutate: duplicateMutate, isPending: isDuplicating } = useDuplicateSmartCaptures();
   const { mutate: deleteMutate, isPending: isDeleting } = useDeleteMultipleSmartCaptures();
@@ -159,10 +165,10 @@ const LeadMagnetsTable = ({
   const handleDuplicate = (ids: string[], clearSelection?: () => void) => {
     duplicateMutate(ids, {
       onSuccess: () => {
-        notify.success(`Successfully duplicated ${ids.length} item(s)`);
+        notify.success(formatText(text.duplicated, { count: ids.length }));
         if (clearSelection) clearSelection();
       },
-      onError: (err: any) => notify.error(err.message || "Failed to duplicate")
+      onError: (err: any) => notify.error(err.message || text.duplicateFailed)
     });
   };
 
@@ -175,11 +181,11 @@ const LeadMagnetsTable = ({
     const { ids, clearSelection } = deleteTarget;
     deleteMutate(ids, {
       onSuccess: () => {
-        notify.success(`Successfully deleted ${ids.length} item(s)`);
+        notify.success(formatText(text.deleted, { count: ids.length }));
         if (clearSelection) clearSelection();
         setDeleteTarget(null);
       },
-      onError: (err: any) => notify.error(err.message || "Failed to delete")
+      onError: (err: any) => notify.error(err.message || text.deleteFailed)
     });
   };
 
@@ -187,7 +193,7 @@ const LeadMagnetsTable = ({
     () => [
       {
         accessorKey: 'name',
-        header: 'Magnet Name',
+        header: text.columns.name,
         Cell: ({ cell }) => (
           <div className="flex items-center gap-2">
             <div className="flex items-center justify-center w-8 h-8 bg-blue-50 text-blue-500 rounded-md">
@@ -199,35 +205,35 @@ const LeadMagnetsTable = ({
       },
       {
         accessorKey: 'status',
-        header: 'Status',
+        header: text.columns.status,
         Cell: ({ row }) => <StatusCell row={row.original} />,
       },
       {
         accessorKey: 'views',
-        header: 'Views',
+        header: text.columns.views,
         Cell: ({ cell }) => <span className="text-gray-700">{cell.getValue<number>()}</span>,
       },
       {
         accessorKey: 'valid_leads',
-        header: 'Leads Valid',
+        header: text.columns.validLeads,
         Cell: ({ cell }) => <span className="text-blue-600 font-medium">{cell.getValue<number>()}</span>,
       },
       {
         id: 'conversion',
-        header: 'Conversion',
+        header: text.columns.conversion,
         // accessorFn: (row) => (row as any).conversion ?? 0,
         accessorKey: 'conversions',
         Cell: ({ cell }) => <span className="text-gray-700">{cell.getValue<number>()}%</span>,
       },
     ],
-    []
+    [text]
   );
 
   return (
     <>
       <SuperTable<SmartCapture>
-        entityLabel="lead magnet"
-        searchPlaceholder="Cari nama lead magnet"
+        entityLabel={text.entity}
+        searchPlaceholder={text.search}
         tableId="lead-magnets-table"
         urlKey=""
         data={data}
@@ -241,10 +247,10 @@ const LeadMagnetsTable = ({
         renderEmptyState={() => (
           <EmptyState
             icon={Magnet}
-            title="No lead magnets found"
-            description="Create a lead magnet to start capturing leads from your audience."
+            title={text.empty}
+            description={text.emptyDescription}
             action={{
-              label: "Add Magnet",
+              label: text.add,
               onClick: () => router.push('/smart-capture/create'),
               icon: <Plus size={16} />,
             }}
@@ -286,13 +292,13 @@ const LeadMagnetsTable = ({
         rowActions={[
           {
             id: 'duplicate',
-            label: 'Duplicate',
+            label: text.duplicate,
             icon: <Copy size={16} />,
             onClick: (row) => handleDuplicate([row.id]),
           },
           {
             id: 'delete',
-            label: 'Delete',
+            label: text.delete,
             icon: <Trash2 size={16} />,
             destructive: true,
             onClick: (row) => handleDelete([row.id]),
@@ -306,7 +312,7 @@ const LeadMagnetsTable = ({
               disabled={isDuplicating}
               onClick={() => handleDuplicate(selectedRows.map(r => r.id), clearSelection)}
             >
-              Duplicate ({selectedRows.length})
+              {formatText(text.duplicateCount, { count: selectedRows.length })}
             </AppButton>
             <AppButton
               variantStyle="soft"
@@ -317,7 +323,7 @@ const LeadMagnetsTable = ({
                 setIsBulkStatusModalOpen(true);
               }}
             >
-              Update Status ({selectedRows.length})
+              {formatText(text.updateStatusCount, { count: selectedRows.length })}
             </AppButton>
             <AppButton
               variantStyle="danger"
@@ -325,7 +331,7 @@ const LeadMagnetsTable = ({
               disabled={isDeleting}
               onClick={() => handleDelete(selectedRows.map(r => r.id), clearSelection)}
             >
-              Delete ({selectedRows.length})
+              {formatText(text.deleteCount, { count: selectedRows.length })}
             </AppButton>
           </div>
         )}
@@ -338,7 +344,7 @@ const LeadMagnetsTable = ({
                   variantStyle="primary"
                   startIcon={<Plus size={16} />}
                 >
-                  Add Magnet
+                  {text.add}
                 </AppButton>
               </Link>
             </div>
@@ -348,7 +354,7 @@ const LeadMagnetsTable = ({
               <Link href="/smart-capture/create">
                 <button
                   className="flex items-center justify-center w-9 h-9 rounded-md bg-[#5479EE] text-white hover:bg-[#3F66E0] transition-colors"
-                  title="Add Magnet"
+                  title={text.add}
                 >
                   <Plus size={16} />
                 </button>
@@ -369,10 +375,10 @@ const LeadMagnetsTable = ({
         isOpen={!!deleteTarget}
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleConfirmDelete}
-        title={`Delete ${deleteTarget?.ids.length ?? 0} item(s)?`}
-        description={`Are you sure you want to delete ${deleteTarget?.ids.length ?? 0} item(s)? This action cannot be undone.`}
-        confirmText="Delete"
-        cancelText="Cancel"
+        title={formatText(text.deleteTitle, { count: deleteTarget?.ids.length ?? 0 })}
+        description={formatText(text.deleteQuestion, { count: deleteTarget?.ids.length ?? 0 })}
+        confirmText={text.delete}
+        cancelText={text.cancel}
         variant="danger"
         isLoading={isDeleting}
       />

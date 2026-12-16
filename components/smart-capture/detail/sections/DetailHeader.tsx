@@ -6,6 +6,9 @@ import { Trash2, ChevronDown, Play, Pause, Pencil } from "lucide-react";
 import { useUpdateSmartCaptureStatus } from "@/lib/hooks/useSmartCaptures";
 import { notify } from "@/lib/notifications";
 import { themed } from "@/lib/constants/theme";
+import { useT } from "@/lib/hooks/useT";
+import { dateLocale, formatText } from "@/lib/utils/language";
+import { richText } from "@/lib/utils/richText";
 import { magnetStatusChipSx } from "../../magnetStatusChipSx";
 
 interface DetailHeaderProps {
@@ -17,6 +20,8 @@ interface DetailHeaderProps {
 export const DetailHeader = ({ data, onEdit, onDelete }: DetailHeaderProps) => {
   const [anchorEl, setAnchorEl] = useState<null | HTMLElement>(null);
   const { mutate, isPending } = useUpdateSmartCaptureStatus();
+  const { t, language } = useT();
+  const text = t.smartCapture;
 
   const status = data.status;
   const isActive = status === 'Active';
@@ -38,11 +43,11 @@ export const DetailHeader = ({ data, onEdit, onDelete }: DetailHeaderProps) => {
   const handleStatusChange = (newStatus: SmartCaptureStatus) => {
     mutate({ ids: [data.id], status: newStatus }, {
       onSuccess: () => {
-        notify.success(`Status updated to ${newStatus}`);
+        notify.success(formatText(text.statusUpdated, { status: newStatus }));
         handleClose();
       },
       onError: (err: any) => {
-        notify.error(err.message || "Failed to update status");
+        notify.error(err.message || text.errorUpdateStatus);
       }
     });
   };
@@ -70,7 +75,7 @@ export const DetailHeader = ({ data, onEdit, onDelete }: DetailHeaderProps) => {
             <h1 className="text-xl font-bold text-gray-900">{data.name}</h1>
             <div className="relative">
               <Chip
-                label={isPending ? "Updating..." : status}
+                label={isPending ? text.updating : status}
                 size="small"
                 onClick={handleClick}
                 icon={!isPending ? <ChevronDown size={14} /> : undefined}
@@ -111,7 +116,7 @@ export const DetailHeader = ({ data, onEdit, onDelete }: DetailHeaderProps) => {
                     disabled={isActive}
                     sx={{ fontSize: '13px', fontWeight: 500, py: 1.5, color: '#16A34A' }}
                   >
-                    Set as Active
+                    {text.setActive}
                   </MenuItem>
                 )}
                 {!isInactive && (
@@ -120,7 +125,7 @@ export const DetailHeader = ({ data, onEdit, onDelete }: DetailHeaderProps) => {
                     disabled={isInactive}
                     sx={{ fontSize: '13px', fontWeight: 500, py: 1.5, color: '#EF4444' }}
                   >
-                    Set as Inactive
+                    {text.setInactive}
                   </MenuItem>
                 )}
                 {/* {!isDraft && (
@@ -136,7 +141,10 @@ export const DetailHeader = ({ data, onEdit, onDelete }: DetailHeaderProps) => {
             </div>
           </div>
           <p className="text-sm text-gray-500 mt-1">
-            Magnet Code: <span className="font-mono">{data.code}</span> • Created on {new Date(data.created_at).toLocaleDateString()}
+            {richText(text.detail.codeAndDate, {
+              code: <span className="font-mono">{data.code}</span>,
+              date: new Date(data.created_at).toLocaleDateString(dateLocale(language)),
+            })}
           </p>
         </div>
       </div>
@@ -150,7 +158,7 @@ export const DetailHeader = ({ data, onEdit, onDelete }: DetailHeaderProps) => {
             className="flex-1 md:flex-none"
             disabled={isPending}
           >
-            {isDraft ? "Publish" : "Activate"}
+            {isDraft ? text.detail.publish : text.detail.activate}
           </AppButton>
         )}
         {isActive && (
@@ -163,7 +171,7 @@ export const DetailHeader = ({ data, onEdit, onDelete }: DetailHeaderProps) => {
               className="flex-1 md:flex-none"
               disabled={isPending}
             >
-              Inactivate
+              {text.detail.inactivate}
             </AppButton>
           </>
         )}
@@ -174,7 +182,7 @@ export const DetailHeader = ({ data, onEdit, onDelete }: DetailHeaderProps) => {
           startIcon={<Pencil size={16} />}
           className="flex-1 md:flex-none"
         >
-          Edit
+          {text.detail.edit}
         </AppButton>
         <AppButton
           onClick={onDelete}
@@ -183,7 +191,7 @@ export const DetailHeader = ({ data, onEdit, onDelete }: DetailHeaderProps) => {
           startIcon={<Trash2 size={16} />}
           className="flex-1 md:flex-none"
         >
-          Delete
+          {text.detail.delete}
         </AppButton>
       </div>
     </div>

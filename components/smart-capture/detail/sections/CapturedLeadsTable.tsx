@@ -18,6 +18,9 @@ import { ConfirmationPopup } from '@/components/ui/confirmation-popup';
 import { SaveAsModal } from '@/components/modal/SaveAsModal';
 import { notify } from '@/lib/notifications';
 import { darkChip } from '@/lib/constants/theme';
+import { useT } from '@/lib/hooks/useT';
+import { dateFnsLocale } from '@/lib/utils/dateFnsLocale';
+import { formatText } from '@/lib/utils/language';
 
 // `dark`: the chip's colour in dark mode where `text` is too dark there.
 const STATUS_CONFIG: Record<string, { bg: string; text: string; dark?: string }> = {
@@ -39,6 +42,8 @@ const STATUS_CONFIG: Record<string, { bg: string; text: string; dark?: string }>
 };
 
 export const CapturedLeadsTable = () => {
+  const { t, language } = useT();
+  const text = t.smartCapture.submissions;
   const params = useParams();
   const id = params.id as string;
 
@@ -71,12 +76,12 @@ export const CapturedLeadsTable = () => {
     setResendingSubmissionId(submission.id);
     try {
       await resendMutation.mutateAsync({ smartCaptureId: id, submissionId: submission.id });
-      notify.success(`Resend for "${submission.email}" has been queued.`);
+      notify.success(formatText(text.resent, { email: submission.email }));
       // The actual send happens in a background job, so give it a moment
       // before refreshing the row's status.
       setTimeout(() => refetch(), 3000);
     } catch (err: any) {
-      notify.error(err.message || 'Failed to resend email.');
+      notify.error(err.message || text.resendFailed);
     } finally {
       setResendingSubmissionId(null);
     }
@@ -90,7 +95,7 @@ export const CapturedLeadsTable = () => {
     setClearSelectionFn(() => clearSelection);
     setDeleteTarget({
       ids: selectedRows.map((r) => r.id),
-      label: `${selectedRows.length} leads`,
+      label: formatText(text.leadCount, { count: selectedRows.length }),
     });
   };
 
@@ -100,8 +105,8 @@ export const CapturedLeadsTable = () => {
       await deleteMutation.mutateAsync({ smartCaptureId: id, submissionIds: deleteTarget.ids });
       notify.success(
         deleteTarget.ids.length > 1
-          ? `${deleteTarget.ids.length} leads deleted successfully.`
-          : `"${deleteTarget.label}" deleted successfully.`
+          ? formatText(text.deletedMany, { count: deleteTarget.ids.length })
+          : formatText(text.deletedOne, { name: deleteTarget.label })
       );
       if (clearSelectionFn) {
         clearSelectionFn();
@@ -109,7 +114,7 @@ export const CapturedLeadsTable = () => {
       }
       refetch();
     } catch (err: any) {
-      notify.error(err.message || 'Failed to delete lead(s).');
+      notify.error(err.message || text.deleteFailed);
     } finally {
       setDeleteTarget(null);
     }
@@ -132,7 +137,7 @@ export const CapturedLeadsTable = () => {
     () => [
       {
         accessorKey: 'name',
-        header: 'Leads Name',
+        header: text.columns.name,
         Cell: ({ cell, row }) => (
           <div className="flex flex-col">
             <span className="font-medium text-gray-900">{cell.getValue<string>()}</span>
@@ -142,12 +147,12 @@ export const CapturedLeadsTable = () => {
       },
       {
         accessorKey: 'phone_number',
-        header: 'Phone Number',
+        header: text.columns.phone,
         Cell: ({ cell }) => <span className="text-gray-600 font-mono text-[13px]">{cell.getValue<string>()}</span>,
       },
       {
         accessorKey: 'email_status',
-        header: 'Email Status',
+        header: text.columns.emailStatus,
         Cell: ({ cell }) => {
           const status = (cell.getValue<EmailStatus>() || 'unknown').toLowerCase();
           const config = STATUS_CONFIG[status] || STATUS_CONFIG.default;
@@ -172,7 +177,7 @@ export const CapturedLeadsTable = () => {
       },
       {
         accessorKey: 'phone_status',
-        header: 'Phone Status',
+        header: text.columns.phoneStatus,
         Cell: ({ cell }) => {
           const status = (cell.getValue<PhoneStatus>() || 'unknown').toLowerCase();
           const config = STATUS_CONFIG[status] || STATUS_CONFIG.default;
@@ -197,7 +202,7 @@ export const CapturedLeadsTable = () => {
       },
       {
         accessorKey: 'error_message',
-        header: 'Error Message',
+        header: text.columns.error,
         Cell: ({ cell }) => (
           <span className="text-red-500 font-medium text-[13px]">
             {cell.getValue<string>() || '-'}
@@ -206,31 +211,31 @@ export const CapturedLeadsTable = () => {
       },
       {
         accessorKey: 'captured_at',
-        header: 'Captured',
+        header: text.columns.captured,
         Cell: ({ cell }) => (
           <div className="flex items-center gap-1.5 text-gray-500 text-[13px]">
             <Calendar size={14} className="opacity-70" />
-            <span>{format(new Date(cell.getValue<string>()), 'dd MMM yyyy, HH:mm')}</span>
+            <span>{format(new Date(cell.getValue<string>()), 'dd MMM yyyy, HH:mm', { locale: dateFnsLocale(language) })}</span>
           </div>
         ),
       },
     ],
-    []
+    [text, language]
   );
 
   return (
     <>
       <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm animate-in fade-in duration-500">
         <div className="px-6 py-4 border-b border-gray-100 flex items-center justify-between bg-gray-50/30">
-          <h3 className="font-bold text-gray-900 text-sm tracking-tight">Recent Captured Leads</h3>
+          <h3 className="font-bold text-gray-900 text-sm tracking-tight">{text.title}</h3>
           <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md uppercase tracking-wider">
-             Submissions
+             {text.badge}
           </span>
         </div>
         <div className="p-1">
           <SuperTable<SmartCaptureSubmission>
-            entityLabel="lead"
-            searchPlaceholder="Cari nama atau email lead"
+            entityLabel={text.entity}
+            searchPlaceholder={text.search}
             tableId="captured-leads-table"
             urlKey="leads"
             data={submissions}
@@ -244,8 +249,8 @@ export const CapturedLeadsTable = () => {
             renderEmptyState={() => (
               <EmptyState
                 icon={Inbox}
-                title="No captured leads yet"
-                description="Leads submitted through this magnet's form will appear here."
+                title={text.empty}
+                description={text.emptyDescription}
               />
             )}
             manualPagination={true}
@@ -287,8 +292,8 @@ export const CapturedLeadsTable = () => {
                 {
                   id: 'resend',
                   label: isStalePending
-                    ? 'Delivery stuck in pending - resend email'
-                    : 'Resend email',
+                    ? text.resendStuck
+                    : text.resend,
                   icon: <RotateCw size={16} />,
                   hidden: () => !(isFailed || isStalePending),
                   isLoading: () => resendingSubmissionId === submission.id,
@@ -296,7 +301,7 @@ export const CapturedLeadsTable = () => {
                 },
                 {
                   id: 'delete',
-                  label: 'Delete lead',
+                  label: text.deleteLead,
                   icon: <Trash2 size={16} />,
                   destructive: true,
                   onClick: (row) => handleDeleteRequest(row),
@@ -315,7 +320,7 @@ export const CapturedLeadsTable = () => {
                     setIsSaveAsModalOpen(true);
                   }}
                 >
-                  Save As
+                  {text.saveAs}
                 </AppButton>
                 <AppButton
                   variantStyle="outline"
@@ -323,7 +328,7 @@ export const CapturedLeadsTable = () => {
                   startIcon={<Trash2 size={16} />}
                   onClick={() => handleBulkDeleteRequest(selectedRows, clearSelection)}
                 >
-                  Delete ({selectedRows.length})
+                  {formatText(text.deleteCount, { count: selectedRows.length })}
                 </AppButton>
               </div>
             )}
@@ -347,15 +352,15 @@ export const CapturedLeadsTable = () => {
         isOpen={!!deleteTarget}
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleConfirmDelete}
-        title={deleteTarget && deleteTarget.ids.length > 1 ? `Delete (${deleteTarget.ids.length})` : 'Delete Lead'}
+        title={deleteTarget && deleteTarget.ids.length > 1 ? formatText(text.deleteCount, { count: deleteTarget.ids.length }) : text.deleteTitle}
         description={
           deleteTarget
             ? deleteTarget.ids.length > 1
-              ? `Are you sure you want to delete these ${deleteTarget.ids.length} leads? This action cannot be undone.`
-              : `Are you sure you want to delete "${deleteTarget.label}"? This action cannot be undone.`
+              ? formatText(text.deleteMany, { count: deleteTarget.ids.length })
+              : formatText(text.deleteOne, { name: deleteTarget.label })
             : ''
         }
-        confirmText="Delete"
+        confirmText={text.delete}
         variant="danger"
         isLoading={deleteMutation.isPending}
       />

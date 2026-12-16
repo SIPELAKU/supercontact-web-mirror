@@ -9,6 +9,166 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.209.0] - 2026-12-16
+
+### Detail Versi 1.209.0
+
+#### ✨ Inbox dalam Bahasa Indonesia dan Inggris (M8e)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M8e. Inbox (`/inbox`, chat antar pengguna satu perusahaan) berbahasa Inggris di kedua mode.
+  - **Perubahan:**
+    - Daftar chat, pencarian, dan halaman Mulai Percakapan
+    - Percakapan: menu chat dan menu pesan, pesan yang disematkan, kotak tulis, dan pilih beberapa pesan
+    - Dialog unggah berkas, info kontak, lama sematan, hapus, dan pratinjau gambar
+    - Notifikasi saat mikrofon tidak bisa diakses
+  - **Tidak diterjemahkan:** isi pesan, nama, dan jabatan orang (data dari API).
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):**
+    - Jam dan tanggal memakai format Inggris. Contoh di browser berbahasa Indonesia: "14.05" → "02:05 PM", "15/12/2026, 14.05.00" → "12/15/2026, 2:05:00 PM"
+  - **Technical Notes:**
+    - Grup baru `inbox` di kamus; nama halamannya memakai `profileMenu.myInbox` yang sudah ada
+    - Nilai lama sematan yang dikirim ke API tetap `24h`, `7d`, `30d`
+    - Ganti bahasa tidak memutus koneksi WebSocket dan tidak memuat ulang chat. Pratinjau "Mengirim berkas" yang sudah tampil di daftar baru ikut bahasa saat ada pesan berikutnya
+  - **Rilis:** aman, tidak butuh perubahan API.
+
+- **🧪 Testing:** 1384 dari 1386 tes lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa error. Versi lama dan baru dijalankan berdampingan di luar repo dalam mode Inggris (118 kondisi: cari, buka chat, kirim lewat WebSocket dan API, pesan masuk, unggah, rekam suara, sematkan, hapus, pilih pesan, pratinjau gambar, error, loading, ganti bahasa): data yang dikirim ke API identik, dan teksnya hanya berbeda di format jam dan tanggal. Belum dites manual di browser.
+
+---
+## [1.208.0] - 2026-12-16
+
+### Detail Versi 1.208.0
+
+#### ✨ Chat Omnichannel dalam Bahasa Indonesia dan Inggris (M8d)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M8d. Halaman Omnichannel berbahasa Inggris di kedua mode, kecuali bagian analisis penjualan yang sebagian berbahasa Indonesia di kedua mode.
+  - **Perubahan:**
+    - Daftar kontak (`/omnichannel`): pencarian, filter kanal dan waktu, form kontak baru, muat ulang, dan sinkron penuh
+    - Percakapan: header, mulai percakapan baru, pesan, kotak balas WhatsApp/SMS/Email, dan semua notifikasi
+    - Panel Detail Kontak: penugasan, status, prioritas, tag, catatan, dan analisis penjualan
+    - Halaman satu percakapan (`/omnichannel/conversations/[id]`)
+    - Bagian chat yang dipakai bersama ikut berubah di Kontak, Tiket, Inbox, dan Workspace: daftar pesan, "sedang mengetik", "juga sedang melihat", dan kotak Terima chat
+    - Notifikasi saat kontak duplikat gagal disimpan (form Kontak Baru di Omnichannel dan Tambah Kontak)
+    - Detail Kontak, tab Percakapan: waktu di kolom "Pesan terakhir"
+  - **Tidak diterjemahkan:** nilai yang dari dulu tampil apa adanya dari API (nama kanal di "Channels: whatsapp, email", sentimen, tahap dan kondisi penjualan, kutipan pelanggan), isi pesan, serta nama layanan ("WhatsApp Business API", "Twilio SMS", "SMTP Relay").
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):**
+    - Waktu di daftar kontak Omnichannel, yang salah tulis sejak lama: "5 ms" → "5 m", "3 hs" → "3 h", "2 ds" → "2 d"
+    - Analisis penjualan, dari Indonesia ke Inggris: "Skor" → "Score", dan tiga peringatannya. Contoh: "Butuh manusia - skor melewati ambang eskalasi." → "Needs a human - the score passed the escalation threshold."
+    - Pesan saat file WhatsApp dikirim tanpa keterangan: "Media must have a description in English" → "Media must have a description", karena bahasanya memang bebas
+    - Detail Kontak, tab Percakapan: tanggal di "Last message" memakai format Inggris. Contoh di browser berbahasa Indonesia: "12 Agu" → "Aug 12"
+  - **Technical Notes:**
+    - Grup baru `omnichannel` di kamus; status dan prioritas memakai teks `workspace` yang sudah ada
+    - Waktu ringkas dipindah ke `lib/utils/shortDistance.ts` dengan tes
+    - Ganti bahasa tidak memuat ulang percakapan dan tidak menghapus pesan yang sedang ditulis
+  - **Rilis:** aman, tidak butuh perubahan API.
+
+- **🧪 Testing:** 1384 dari 1386 tes lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa error. Versi lama dan baru halaman Omnichannel dijalankan berdampingan di luar repo dalam mode Inggris (400 kondisi: filter, kontak baru dan duplikat, kirim pesan dan file, balas email, akun ganda, status, prioritas, tag, catatan, tiket, hapus, terima chat, error, loading, ganti bahasa): data yang dikirim ke API identik, dan teksnya hanya berbeda di hal yang disebut di atas. Belum dites manual di browser.
+
+---
+## [1.207.0] - 2026-12-16
+
+### Detail Versi 1.207.0
+
+#### ✨ Form buat dan ubah Smart Capture dalam Bahasa Indonesia dan Inggris (M8c)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M8c, bagian terakhir dari Smart Capture. Form buat dan ubah berbahasa Inggris di kedua mode.
+  - **Perubahan:**
+    - Langkah 1: server SMTP, nama kampanye, unggah dan pratinjau file, email pengiriman
+    - Langkah 2: penyusun formulir, tipe kolom, opsi, dan pratinjau langsung
+    - Langkah 3: template pesan dan variabel
+    - Dialog setelah terbit: tautan langsung dan kode sematan
+    - Semua pesan validasi dan notifikasi
+  - **Tidak diterjemahkan:** isi awal yang ikut tersimpan dan dilihat pengunjung, supaya data yang disimpan tidak bergantung pada bahasa aplikasi: label pertanyaan bawaan ("Full Name", "New Question"), opsi bawaan ("Option 1"), dan template pesan bawaan ("Hello {{target_name}}, ..."). Pengguna tetap bisa mengubahnya di form.
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):** tidak ada.
+  - **Technical Notes:**
+    - Grup `smartCapture` bertambah `editor`, `reward`, `formBuilder`, `messageTemplate`, dan `share`
+    - Ganti bahasa tidak memuat ulang data kampanye dan tidak menghapus isian form
+  - **Rilis:** aman, tidak butuh perubahan API.
+
+- **🧪 Testing:** 1375 dari 1377 tes lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa error. Versi lama dan baru dijalankan berdampingan di luar repo dalam mode Inggris (171 kondisi: validasi, unggah, pratinjau, hapus file, semua tipe kolom, opsi, urutan, variabel, simpan draf, terbitkan, error, loading, ganti bahasa): teks dan data yang dikirim ke API identik. Belum dites manual di browser.
+
+---
+## [1.206.0] - 2026-12-16
+
+### Detail Versi 1.206.0
+
+#### ✨ Smart Capture (daftar dan detail) dalam Bahasa Indonesia dan Inggris (M8b)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M8b. Halaman Smart Capture berbahasa Inggris di kedua mode, kecuali placeholder pencarian yang berbahasa Indonesia di kedua mode. Form buat dan ubah dikerjakan di langkah berikutnya (M8c).
+  - **Perubahan:**
+    - Daftar (`/smart-capture`): kartu ringkasan, tab, kolom tabel, aksi per baris dan massal, konfirmasi hapus, dan notifikasi
+    - Dialog ubah status massal
+    - Detail (`/smart-capture/detail/[id]`): header, kartu performa dan pengiriman, konfigurasi, tabel calon klien, kirim ulang email, dan halaman "tidak ditemukan"
+  - **Tidak diterjemahkan:**
+    - Nilai yang dari dulu tampil apa adanya dari API: status di chip ("Active", "Draft"), status email dan telepon ("Sent", "Valid"), pesan error, nama magnet, dan nama file
+    - Halaman publik magnet (`/m/[code]`), karena dilihat pengunjung
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):**
+    - Placeholder pencarian, dari Indonesia ke Inggris: "Cari nama lead magnet" → "Search lead magnet name", "Cari nama atau email lead" → "Search lead name or email"
+    - Angka dan tanggal di halaman ini memakai format Inggris. Contoh di browser berbahasa Indonesia: "12.345" → "12,345", "15/12/2026" → "12/15/2026"
+  - **Technical Notes:**
+    - Grup baru `smartCapture` di kamus
+    - Perilaku tabel tidak berubah; kolomnya dibuat ulang hanya saat bahasa berganti
+  - **Rilis:** aman, tidak butuh perubahan API.
+
+- **🧪 Testing:** 1375 dari 1377 tes lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc dan lint bersih. Versi lama dan baru dijalankan berdampingan di luar repo dalam mode Inggris (248 kondisi: tab, urutan, pencarian, duplikat, hapus, ubah status, kirim ulang, error dengan dan tanpa pesan, loading, data kosong, ganti bahasa): data yang dikirim ke API identik, dan teksnya hanya berbeda di hal yang disebut di atas. Belum dites manual di browser.
+
+---
+## [1.205.0] - 2026-12-16
+
+### Detail Versi 1.205.0
+
+#### ✨ Catatan, Notifikasi, dan Pengaturan Profil dalam Bahasa Indonesia dan Inggris (M8a)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M8a, bagian pertama dari halaman yang tersisa. Keempat bagian di bawah berbahasa Inggris di kedua mode.
+  - **Perubahan:**
+    - Catatan (`/notes`): pencarian, urutan, waktu pengingat ("2 jam lagi", "3 hari yang lalu"), form tambah dan ubah, konfirmasi hapus, dan notifikasi
+    - Notifikasi (`/notifications`): judul, saringan belum dibaca, kelompok hari, tanggal, dan pesan error
+    - Dropdown lonceng di header: semua teks, dan waktu ("12 menit yang lalu")
+    - Pengaturan Profil (`/profile-user-setting`): tab Akun dan Keamanan, ubah kata sandi, nonaktifkan akun, dan daftar perangkat
+  - **Tidak diterjemahkan:** data dari API yang dari dulu tampil apa adanya: judul, isi, dan tipe notifikasi ("Update", "Reminder"), isi catatan, nama browser, perangkat, dan lokasi, serta pesan error.
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):** tidak ada.
+  - **Technical Notes:**
+    - Grup baru `notifications`, `notes`, dan `profileSettings` di kamus
+    - `GetRelativeTime` di `lib/utils.ts` menerima teks sebagai parameter ketiga. Kamusnya hanya diimpor sebagai tipe, jadi ukuran `lib/utils.ts` tidak bertambah
+    - Jam di form catatan tetap format 24 jam di kedua bahasa
+    - Ganti bahasa tidak memuat ulang notifikasi atau profil, dan tidak mengulang pesan error
+  - **Rilis:** aman, tidak butuh perubahan API.
+
+- **🧪 Testing:** 1375 dari 1377 tes lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa error. Versi lama dan baru dijalankan berdampingan di luar repo dalam mode Inggris (213 kondisi: daftar, form, konfirmasi, error, loading, data kosong, ganti bahasa): teks dan data yang dikirim ke API identik. Belum dites manual di browser.
+
+---
+## [1.204.0] - 2026-12-16
+
+### Detail Versi 1.204.0
+
+#### ✨ Settings › Web Widget dan Pusat Bantuan dalam Bahasa Indonesia dan Inggris (M7l)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M7l, langkah terakhir untuk Settings. Kedua halaman berbahasa Inggris di kedua mode, sedangkan bagian "Tutup otomatis" di Web Widget berbahasa Indonesia di kedua mode.
+  - **Perubahan:**
+    - Web Widget: form buat widget, pilihan widget, semua pengaturan, tombol cepat, deteksi halaman, dan panduan pemasangan
+    - Bot Playground: kelima tab (Uji coba, Kumpulan uji, Tinjauan bayangan, Placeholder kosong, Aktivasi), rincian jawaban, dialog, dan notifikasi
+    - Pusat Bantuan: portal publik, slug, merek, pesan validasi, dan notifikasi
+  - **Tidak diterjemahkan:**
+    - Teks yang dilihat pengunjung di widget. Contoh teks bawaan di kolom pengaturan tetap mengikuti "Bahasa Widget", bukan bahasa aplikasi
+    - Nilai yang dari dulu tampil apa adanya dari API: syarat aktivasi bot beserta statusnya ("pass", "fail"), peringatan, kode status dan tahap penjualan, hasil uji terakhir, dan pesan error
+    - Nama menu di WordPress dan Shopify ("Edit code", "Save"), karena menu itu ada di aplikasi mereka
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):**
+    - Bagian tutup otomatis di Web Widget, dari Indonesia ke Inggris. Contoh: "Tutup otomatis saat tidak ada balasan" → "Auto-close when there is no reply", "Aktifkan tutup otomatis" → "Enable auto-close"
+    - Tooltip tombol aktivasi bot: "Selesaikan item bertanda * dulu" → "Finish the items marked * first"
+    - Tanggal di Shadow review memakai format Inggris. Contoh di browser berbahasa Indonesia: "15/12/2026, 15.30.00" → "12/15/2026, 3:30:00 PM"
+  - **Technical Notes:**
+    - Grup baru `webWidget`, `botPlayground`, dan `helpCenterSettings` di kamus. Kata umum memakai `ticketSettings.common`
+    - `followUpRows` dan `fallbackReasonHint` menerima teks sebagai parameter kedua, bawaannya Inggris
+    - Nilai bawaan yang dikirim ke API ("Chat with us", "Support Assistant") tidak ikut bahasa aplikasi
+  - **Rilis:** aman, tidak butuh perubahan API.
+
+- **🧪 Testing:** 1375 dari 1377 tes lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa error. Versi lama dan baru dijalankan berdampingan di luar repo dalam mode Inggris (640 kondisi: semua kolom dan sakelar, tombol cepat, semua jenis jawaban bot, kelima tab, dialog, error, loading, data kosong): data yang dikirim ke API identik, dan teksnya hanya berbeda di hal yang disebut di atas. Belum dites manual di browser.
+
+---
 ## [1.203.0] - 2026-12-16
 
 ### Detail Versi 1.203.0

@@ -6,6 +6,7 @@ import { Loader2 } from "lucide-react";
 import { AppInput } from "@/components/ui/app-input";
 import { AppButton } from "@/components/ui/app-button";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
 import { handleError } from "@/lib/utils/errorHandler";
 import type { Account } from "@/lib/types/omnichannel";
 
@@ -14,6 +15,9 @@ interface ConnectWebWidgetFormProps {
 }
 
 const ConnectWebWidgetForm: React.FC<ConnectWebWidgetFormProps> = ({ onSuccess }) => {
+  const { t } = useT();
+  const text = t.webWidget.create;
+  const common = t.ticketSettings.common;
   const [displayName, setDisplayName] = useState("");
   const connectMutation = useConnectWebWidget();
 
@@ -21,18 +25,18 @@ const ConnectWebWidgetForm: React.FC<ConnectWebWidgetFormProps> = ({ onSuccess }
     e.preventDefault();
 
     if (!displayName.trim()) {
-      notify.warning("Validation Error", { description: "Please give this widget a name, e.g. \"Main Website\"." });
+      notify.warning(common.validationTitle, { description: text.nameRequired });
       return;
     }
 
     try {
       const account = await connectMutation.mutateAsync({ display_name: displayName.trim() });
-      notify.success("Web Widget Created", { description: "Configure it below, then copy the embed snippet onto your site." });
+      notify.success(text.created, { description: text.createdDescription });
       setDisplayName("");
       if (onSuccess) onSuccess(account);
     } catch (error: any) {
       const message = handleError(error, "Connect Web Widget");
-      notify.error("Error", { description: message });
+      notify.error(common.errorTitle, { description: message });
     }
   };
 
@@ -40,18 +44,18 @@ const ConnectWebWidgetForm: React.FC<ConnectWebWidgetFormProps> = ({ onSuccess }
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="space-y-2">
         <label className="text-sm font-medium text-gray-700">
-          Widget Name <span className="text-red-500">*</span>
+          {text.name} <span className="text-red-500">*</span>
         </label>
         <AppInput
           fullWidth
           isBgWhite
           value={displayName}
           onChange={(e) => setDisplayName(e.target.value)}
-          placeholder="Main Website"
+          placeholder={text.namePlaceholder}
           disabled={connectMutation.isPending}
         />
         <p className="text-xs text-gray-500">
-          An internal label so your team can tell widgets apart, e.g. per brand or website.
+          {text.nameHint}
         </p>
       </div>
 
@@ -60,10 +64,10 @@ const ConnectWebWidgetForm: React.FC<ConnectWebWidgetFormProps> = ({ onSuccess }
           {connectMutation.isPending ? (
             <>
               <Loader2 className="animate-spin mr-2" size={16} />
-              Creating...
+              {text.creating}
             </>
           ) : (
-            "Create Web Widget"
+            text.submit
           )}
         </AppButton>
       </div>

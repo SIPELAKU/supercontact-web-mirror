@@ -3,6 +3,8 @@
 import React from "react";
 import { MessageCircle, Mail, Smartphone } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 import { CircularProgress } from "@mui/material";
 import { ChannelType, ConversationWithMessages, OmnichannelContact } from "@/lib/types/omnichannel";
 import MessageList from "./MessageList";
@@ -98,6 +100,7 @@ export default function ConversationPanel({
     whatsapp,
     email,
 }: ConversationPanelProps) {
+    const text = useT().t.omnichannel.panel;
     const widgetReply = useWidgetReply(activeConversationId, chatMode);
     return (
         <div
@@ -134,7 +137,7 @@ export default function ConversationPanel({
                                 <div className="w-16 h-16 bg-white rounded-full shadow-sm flex items-center justify-center mb-4">
                                     <MessageCircle className="w-8 h-8 text-gray-400" />
                                 </div>
-                                <p className="text-sm font-semibold text-gray-500 mb-8">No messages in this conversation yet</p>
+                                <p className="text-sm font-semibold text-gray-500 mb-8">{text.noMessages}</p>
 
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 w-full max-w-3xl px-4">
                                     <button
@@ -144,8 +147,8 @@ export default function ConversationPanel({
                                         <div className="w-12 h-12 bg-[#25D366] text-white rounded-xl flex items-center justify-center mb-4 shadow-md shadow-green-200 group-hover:scale-110 transition-transform">
                                             <MessageCircle className="w-6 h-6" />
                                         </div>
-                                        <h4 className="font-bold text-gray-900 mb-1">Start WhatsApp Conversation</h4>
-                                        <p className="text-xs text-gray-500 leading-relaxed">Open a direct WhatsApp thread for this contact</p>
+                                        <h4 className="font-bold text-gray-900 mb-1">{text.start.whatsapp.title}</h4>
+                                        <p className="text-xs text-gray-500 leading-relaxed">{text.start.whatsapp.description}</p>
                                     </button>
 
                                     <button
@@ -155,8 +158,8 @@ export default function ConversationPanel({
                                         <div className="w-12 h-12 bg-[#F59E0B] text-white rounded-xl flex items-center justify-center mb-4 shadow-md shadow-amber-200 group-hover:scale-110 transition-transform">
                                             <Smartphone className="w-6 h-6" />
                                         </div>
-                                        <h4 className="font-bold text-gray-900 mb-1">Start SMS Conversation</h4>
-                                        <p className="text-xs text-gray-500 leading-relaxed">Text this contact&apos;s phone number directly</p>
+                                        <h4 className="font-bold text-gray-900 mb-1">{text.start.sms.title}</h4>
+                                        <p className="text-xs text-gray-500 leading-relaxed">{text.start.sms.description}</p>
                                     </button>
 
                                     <button
@@ -166,8 +169,8 @@ export default function ConversationPanel({
                                         <div className="w-12 h-12 bg-[#E91E63] text-white rounded-xl flex items-center justify-center mb-4 shadow-md shadow-pink-200 group-hover:scale-110 transition-transform">
                                             <Mail className="w-6 h-6" />
                                         </div>
-                                        <h4 className="font-bold text-gray-900 mb-1">Start Email Conversation</h4>
-                                        <p className="text-xs text-gray-500 leading-relaxed">Create a new email thread with subject and recipients</p>
+                                        <h4 className="font-bold text-gray-900 mb-1">{text.start.email.title}</h4>
+                                        <p className="text-xs text-gray-500 leading-relaxed">{text.start.email.description}</p>
                                     </button>
                                 </div>
                             </div>
@@ -178,7 +181,7 @@ export default function ConversationPanel({
                                 ) : conversation ? (
                                     <MessageList messages={conversation.messages} channelType={conversation.channel_type} />
                                 ) : (
-                                    <p className="text-gray-400 text-sm">Select a contact to start chatting</p>
+                                    <p className="text-gray-400 text-sm">{text.selectContact}</p>
                                 )}
                             </div>
                         )}
@@ -216,13 +219,15 @@ export default function ConversationPanel({
                                 <WhatsAppComposer {...whatsapp} onSend={onSendMessage} />
                             )}
                             <p className="text-[10px] text-gray-400 text-center mt-3 uppercase tracking-widest font-medium">
-                                Sending via {chatMode === "whatsapp"
-                                    ? "WhatsApp Business API"
-                                    : chatMode === "sms"
-                                        ? "Twilio SMS"
-                                        : chatMode === "web_widget"
-                                            ? "Website Chat"
-                                            : "SMTP Relay"}
+                                {formatText(text.sendingVia, {
+                                    service: chatMode === "whatsapp"
+                                        ? "WhatsApp Business API"
+                                        : chatMode === "sms"
+                                            ? "Twilio SMS"
+                                            : chatMode === "web_widget"
+                                                ? text.websiteChat
+                                                : "SMTP Relay",
+                                })}
                             </p>
                         </div>
                     )}
@@ -232,10 +237,9 @@ export default function ConversationPanel({
                     <div className="w-24 h-24 bg-white rounded-full shadow-sm flex items-center justify-center mb-6">
                         <MessageCircle className="w-12 h-12 text-gray-200" />
                     </div>
-                    <h2 className="text-xl font-bold text-gray-900 mb-2">Welcome to Omnichannel Inbox</h2>
+                    <h2 className="text-xl font-bold text-gray-900 mb-2">{text.welcomeTitle}</h2>
                     <p className="text-sm text-gray-500 max-w-md mx-auto leading-relaxed">
-                        Select a contact from the left list to start a conversation via WhatsApp, SMS or Email.
-                        Manage all your communications in one powerful interface.
+                        {text.welcomeDescription}
                     </p>
                 </div>
             )}

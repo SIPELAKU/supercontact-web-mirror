@@ -1,6 +1,8 @@
 "use client";
 
 import { Mic, Paperclip, Send, X } from "lucide-react";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 interface ChatInputProps {
     selectionMode: boolean;
@@ -33,6 +35,7 @@ export default function ChatInput({
     startRecording,
     setIsUploadModalOpen,
 }: ChatInputProps) {
+    const text = useT().t.inbox.input;
     const formatDuration = (sec: number) => {
         const min = Math.floor(sec / 60);
         const s = sec % 60;
@@ -45,14 +48,14 @@ export default function ChatInput({
                 <div className="flex items-center justify-between bg-indigo-50 p-3 rounded-xl border border-indigo-100 animate-in slide-in-from-bottom-2 fade-in">
                     <div className="flex items-center gap-2 pl-2">
                         <span className="text-sm font-semibold text-indigo-900">
-                            {selectedMessages.length} Selected
+                            {formatText(text.selected, { count: selectedMessages.length })}
                         </span>
                     </div>
                     <div className="flex items-center gap-3">
                         <button
                             onClick={() => handleDeleteSelected()}
                             className="p-2 text-[#5479EE] hover:bg-white rounded-lg transition-all"
-                            title="Delete"
+                            title={text.delete}
                         >
                             <Send className="w-5 h-5 rotate-90" /> {/* Placeholder for Trash if not imported */}
                         </button>
@@ -60,7 +63,7 @@ export default function ChatInput({
                         <button
                             onClick={toggleSelectionMode}
                             className="p-2 text-gray-500 hover:bg-white rounded-lg transition-all hover:text-red-500"
-                            title="Cancel"
+                            title={text.cancel}
                         >
                             <X className="w-5 h-5" />
                         </button>
@@ -70,7 +73,7 @@ export default function ChatInput({
                 <div className="flex items-center gap-2 bg-gray-50 p-1.5 pl-4 rounded-[16px] border border-gray-200 focus-within:ring-2 focus-within:ring-indigo-100 focus-within:border-indigo-300 transition-all shadow-sm">
                     <input
                         type="text"
-                        placeholder="Type your message here..."
+                        placeholder={text.placeholder}
                         value={messageInput}
                         onChange={(e) => setMessageInput(e.target.value)}
                         onKeyDown={(e) => e.key === "Enter" && handleSendMessage()}
@@ -116,7 +119,7 @@ export default function ChatInput({
                         className="bg-[#5479EE] text-white p-2.5 rounded-xl hover:bg-[#3F66E0] transition-all flex items-center gap-2 px-5 shadow-sm hover:shadow-md active:scale-95"
                     >
                         <span className="text-sm font-semibold hidden md:inline">
-                            Send
+                            {text.send}
                         </span>
                         <Send className="w-4 h-4" />
                     </button>

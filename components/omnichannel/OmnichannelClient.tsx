@@ -30,9 +30,11 @@ import ConversationDetailSidebar from "./ConversationDetailSidebar";
 import { DuplicateContactDialog } from "@/components/contact/modal/DuplicateContactDialog";
 import { useCreateContact, contactSavedToast } from "@/lib/hooks/useCreateContact";
 import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 export default function OmnichannelClient() {
-    const { t } = useT();
+    const { t, nav } = useT();
+    const labels = t.omnichannel;
     const router = useRouter();
     const searchParams = useSearchParams();
     const { getToken } = useAuth();
@@ -278,7 +280,7 @@ export default function OmnichannelClient() {
     const handleCreateContact = async (e: React.FormEvent) => {
         e.preventDefault();
         if (!newContact.name) {
-            notify.warning("Name is required");
+            notify.warning(labels.list.nameRequired);
             return;
         }
 
@@ -289,10 +291,10 @@ export default function OmnichannelClient() {
             // opens DuplicateContactDialog; a save goes to onContactSaved.
             const result = await createContactFlow.submit({ ...newContact, source: "omnichannel" });
             if (result.kind === "error") {
-                notify.error("Error", { description: result.message });
+                notify.error(labels.error, { description: result.message });
             }
         } catch (error) {
-            notify.error("Error", {
+            notify.error(labels.error, {
                 description: handleError(error, "Create Contact"),
             });
         } finally {
@@ -309,7 +311,7 @@ export default function OmnichannelClient() {
         // Validation for Media Upload (WhatsApp)
         if (chatMode === "whatsapp" && selectedFile) {
             if (!inputText.trim()) {
-                notify.error("Media must have a description in English");
+                notify.error(labels.composer.mediaNeedsText);
                 return;
             }
         }
@@ -318,7 +320,7 @@ export default function OmnichannelClient() {
         // WhatsApp-specific, so refuse loudly instead of silently dropping
         // the attachment.
         if (chatMode === "sms" && selectedFile) {
-            notify.error("Attachments aren't supported for SMS yet. Remove the file to send.");
+            notify.error(formatText(labels.composer.noAttachmentsDescription, { channel: "SMS" }));
             return;
         }
 
@@ -330,11 +332,11 @@ export default function OmnichannelClient() {
 
                 const accountId = selectedAccountId || channelAccounts[0]?.id;
                 if (!accountId) {
-                    notify.error(`No active ${chatMode} account found`);
+                    notify.error(formatText(labels.composer.noAccount, { channel: chatMode }));
                     return;
                 }
                 if (channelAccounts.length > 1 && !selectedAccountId) {
-                    notify.error(`Choose which ${chatMode} account to send from`);
+                    notify.error(formatText(labels.composer.chooseAccount, { channel: chatMode }));
                     return;
                 }
 
@@ -414,7 +416,7 @@ export default function OmnichannelClient() {
             await deleteConversationMutation.mutateAsync(activeConversationId);
             setActiveConversationId(null);
             setDeleteConfirmOpen(false);
-            notify.success("Conversation deleted");
+            notify.success(labels.conversation.deletedShort);
         } catch (error) {
             notify.error(handleError(error, "Delete Conversation"));
         }
@@ -425,17 +427,17 @@ export default function OmnichannelClient() {
         try {
             const res = await createTicketMutation.mutateAsync(activeConversationId);
             const ticketId = res?.data?.id;
-            notify.success("Ticket Created", { description: "A new ticket was created from this conversation." });
+            notify.success(labels.conversation.ticketCreated, { description: labels.conversation.ticketCreatedDescription });
             if (ticketId) router.push(`/support/tickets/${ticketId}`);
         } catch (error) {
-            notify.error("Error", { description: handleError(error, "Create Ticket") });
+            notify.error(labels.error, { description: handleError(error, "Create Ticket") });
         }
     };
 
     const handleRefreshEmail = async (fullSync: boolean) => {
         try {
             await refreshEmailMutation.mutateAsync(fullSync);
-            notify.success(fullSync ? "Full sync triggered successfully" : "Email refresh triggered successfully");
+            notify.success(fullSync ? labels.list.fullSyncStarted : labels.list.refreshStarted);
         } catch (error) {
             notify.error(handleError(error, "Refresh Email"));
         }
@@ -445,11 +447,11 @@ export default function OmnichannelClient() {
         <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 pb-8">
             {/* Header */}
             <PageHeader
-                title="Omnichannel Inbox"
-                description="Manage all your conversations in one place"
+                title={labels.title}
+                description={labels.description}
                 breadcrumbs={[
-                    { label: "Home", href: "/dashboard" },
-                    { label: "Omnichannel" },
+                    { label: nav("Home"), href: "/dashboard" },
+                    { label: nav("Omnichannel") },
                 ]}
             />
             <div className="flex relative h-[calc(100vh-64px)] overflow-hidden bg-white gap-3">
@@ -576,10 +578,10 @@ export default function OmnichannelClient() {
                 isOpen={deleteConfirmOpen}
                 onClose={() => setDeleteConfirmOpen(false)}
                 onConfirm={handleDeleteConversation}
-                title="Delete Conversation"
-                description="Are you sure you want to delete this conversation? This action cannot be undone."
-                confirmText="Delete"
-                cancelText="Cancel"
+                title={labels.conversation.deleteTitle}
+                description={labels.conversation.deleteDescription}
+                confirmText={labels.conversation.deleteConfirm}
+                cancelText={labels.conversation.cancel}
                 variant="danger"
             />
 

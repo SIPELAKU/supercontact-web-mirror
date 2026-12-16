@@ -3,6 +3,9 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Loader2, RotateCcw } from "lucide-react";
 import SettingsPageHeader from "@/components/settings/SettingsPageHeader";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
+import { richText } from "@/lib/utils/richText";
 import ConnectWebWidgetForm from "@/components/omnichannel/ConnectWebWidgetForm";
 import WebWidgetConfigPanel from "@/components/omnichannel/WebWidgetConfigPanel";
 import WebWidgetEmbedGuide from "@/components/omnichannel/WebWidgetEmbedGuide";
@@ -13,6 +16,8 @@ import { notify } from "@/lib/notifications";
 import { handleError } from "@/lib/utils/errorHandler";
 
 export default function SettingsWebWidgetPage() {
+  const { t, nav } = useT();
+  const text = t.webWidget;
   // Each connected widget now gets its own config + embed: when more than one
   // exists, a selector picks which one this page targets. The default falls
   // to the first ACTIVE account (or the first of any, so a deactivated widget
@@ -47,18 +52,18 @@ export default function SettingsWebWidgetPage() {
     if (!selectedAccount) return;
     try {
       await reactivateAccountMutation.mutateAsync(selectedAccount.id);
-      notify.success("Widget Reactivated", { description: "This widget is accepting messages again." });
+      notify.success(text.reactivated, { description: text.reactivatedDescription });
     } catch (error: any) {
-      notify.error("Error", { description: handleError(error, "Reactivate Widget") });
+      notify.error(t.ticketSettings.common.errorTitle, { description: handleError(error, "Reactivate Widget") });
     }
   };
 
   return (
     <div className="w-full flex flex-col gap-4">
       <SettingsPageHeader
-        title="Web Widget"
-        description="Let visitors on your website start a live chat that becomes a real support ticket."
-        breadcrumbs={[{ label: "Settings", href: "/settings" }, { label: "Web Widget" }]}
+        title={nav("Web Widget")}
+        description={text.description}
+        breadcrumbs={[{ label: nav("Settings"), href: "/settings" }, { label: nav("Web Widget") }]}
       />
 
       {isLoading ? (
@@ -68,10 +73,9 @@ export default function SettingsWebWidgetPage() {
       ) : !selectedAccount ? (
         <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 min-h-[400px]">
           <div className="mb-2">
-            <h2 className="text-xl font-semibold text-gray-900 mb-2">Create a Web Widget</h2>
+            <h2 className="text-xl font-semibold text-gray-900 mb-2">{text.createTitle}</h2>
             <p className="text-sm text-gray-600 mb-6">
-              Creates a chat bubble you can embed on your website. Once created, you&apos;ll get a
-              connection key and step-by-step install instructions below.
+              {text.createIntro}
             </p>
             <ConnectWebWidgetForm />
           </div>
@@ -80,7 +84,7 @@ export default function SettingsWebWidgetPage() {
         <>
           {accounts && accounts.length > 1 && (
             <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-4 flex items-center gap-3 flex-wrap">
-              <label className="text-sm font-medium text-gray-700">Configuring widget</label>
+              <label className="text-sm font-medium text-gray-700">{text.configuring}</label>
               <select
                 value={selectedAccount.id}
                 onChange={(e) => setSelectedAccountId(e.target.value)}
@@ -88,13 +92,12 @@ export default function SettingsWebWidgetPage() {
               >
                 {accounts.map((a) => (
                   <option key={a.id} value={a.id}>
-                    {a.display_name}
-                    {a.is_active ? "" : " (deactivated)"}
+                    {a.is_active ? a.display_name : formatText(text.deactivatedOption, { name: a.display_name })}
                   </option>
                 ))}
               </select>
               <p className="text-xs text-gray-500">
-                The configuration and embed snippet below apply to the selected widget.
+                {text.configuringHint}
               </p>
             </div>
           )}
@@ -102,8 +105,7 @@ export default function SettingsWebWidgetPage() {
           {!selectedAccount.is_active && (
             <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 flex items-center justify-between gap-4 flex-wrap">
               <p className="text-sm text-amber-800">
-                <strong>{selectedAccount.display_name}</strong> is deactivated — visitors can&apos;t start new
-                chats until you reactivate it.
+                {richText(text.deactivated, { name: <strong>{selectedAccount.display_name}</strong> })}
               </p>
               <button
                 type="button"
@@ -116,7 +118,7 @@ export default function SettingsWebWidgetPage() {
                 ) : (
                   <RotateCcw size={14} />
                 )}
-                Reactivate
+                {t.channelSettings.accounts.reactivate}
               </button>
             </div>
           )}
@@ -124,7 +126,7 @@ export default function SettingsWebWidgetPage() {
           <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
             <h2 className="text-xl font-semibold text-gray-900 mb-1">{selectedAccount.display_name}</h2>
             <p className="text-sm text-gray-600 mb-6">
-              Customize how the widget looks and behaves for your visitors.
+              {text.configIntro}
             </p>
             <WebWidgetConfigPanel key={selectedAccount.id} accountId={selectedAccount.id} />
           </div>
@@ -138,9 +140,9 @@ export default function SettingsWebWidgetPage() {
           </div>
 
           <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
-            <h2 className="text-xl font-semibold text-gray-900 mb-4">Connected Widgets</h2>
+            <h2 className="text-xl font-semibold text-gray-900 mb-4">{text.listTitle}</h2>
             <p className="text-sm text-gray-600 mb-4">
-              Add another widget for a different brand or website, or remove one you no longer use.
+              {text.listIntro}
             </p>
             <div className="mb-6">
               <ConnectWebWidgetForm />

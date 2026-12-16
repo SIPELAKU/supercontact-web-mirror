@@ -8,6 +8,7 @@
 import React from "react";
 import { AlertTriangle, TrendingUp } from "lucide-react";
 import { useConversationSalesReading } from "@/lib/hooks/useOmnichannel";
+import { useT } from "@/lib/hooks/useT";
 
 const STAGE_STYLES: Record<string, string> = {
   dingin: "bg-sky-50 text-sky-700 border-sky-200",
@@ -25,6 +26,7 @@ export default function SalesReadingSection({
 }: {
   conversationId: string | null;
 }) {
+  const text = useT().t.omnichannel.sales;
   const { data } = useConversationSalesReading(conversationId);
   if (!data?.exists) return null;
 
@@ -34,7 +36,7 @@ export default function SalesReadingSection({
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2 text-[10px] font-extrabold text-gray-400 uppercase tracking-widest">
           <TrendingUp size={12} />
-          Sales reading
+          {text.title}
         </div>
         <span
           className={`text-[10px] font-bold px-2 py-0.5 rounded-full border uppercase tracking-wider ${STAGE_STYLES[stage] ?? "bg-gray-50 text-gray-600 border-gray-200"}`}
@@ -45,11 +47,11 @@ export default function SalesReadingSection({
 
       <div className="flex items-center gap-3 text-xs text-gray-600">
         <span>
-          Skor <strong className="text-gray-900">{(data.score ?? 0).toFixed(1)}</strong>
+          {text.score} <strong className="text-gray-900">{(data.score ?? 0).toFixed(1)}</strong>
         </span>
         {data.sales_state && (
           <span>
-            State <strong className="text-gray-900">{data.sales_state.replace(/_/g, " ")}</strong>
+            {text.state} <strong className="text-gray-900">{data.sales_state.replace(/_/g, " ")}</strong>
           </span>
         )}
       </div>
@@ -59,10 +61,10 @@ export default function SalesReadingSection({
           <AlertTriangle size={13} className="mt-0.5 shrink-0" />
           <span>
             {data.veto === "perlindungan"
-              ? "Sinyal kerentanan - jalur penjualan dihentikan, tangani dengan hati-hati."
+              ? text.protection
               : data.veto === "penanganan_keluhan"
-                ? "Pelanggan menyampaikan keluhan - selesaikan dulu sebelum menjual."
-                : "Butuh manusia - skor melewati ambang eskalasi."}
+                ? text.complaint
+                : text.needsHuman}
           </span>
         </div>
       )}

@@ -3,6 +3,8 @@
 import React from "react";
 import { cn } from "@/lib/utils";
 import { useConversationTyping } from "@/lib/hooks/useConversationTyping";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 interface ConversationTypingIndicatorProps {
   conversationId: string | null | undefined;
@@ -21,11 +23,12 @@ export function ConversationTypingIndicator({
   name,
   className,
 }: ConversationTypingIndicatorProps) {
+  const text = useT().t.omnichannel.typing;
   const isTyping = useConversationTyping(conversationId);
   if (!isTyping) return null;
 
   const trimmed = name?.trim();
-  const label = trimmed ? `${trimmed} is typing` : "Visitor is typing";
+  const label = trimmed ? formatText(text.named, { name: trimmed }) : text.visitor;
 
   return (
     <div
@@ -42,7 +45,7 @@ export function ConversationTypingIndicator({
           />
         ))}
       </span>
-      <span>{label}…</span>
+      <span>{label}</span>
     </div>
   );
 }

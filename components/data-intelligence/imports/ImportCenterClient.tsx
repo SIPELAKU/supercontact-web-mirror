@@ -19,6 +19,9 @@ import ImportJobDetailDialog from "./ImportJobDetailDialog";
 import { useAuth } from "@/lib/context/AuthContext";
 import { notify } from "@/lib/notifications";
 import { handleError } from "@/lib/utils/errorHandler";
+import { useT } from "@/lib/hooks/useT";
+import { dateLocale, formatText, valueLabel } from "@/lib/utils/language";
+import { dateFnsLocale } from "@/lib/utils/dateFnsLocale";
 import { getImportJobs, updateImportJobAction } from "@/lib/api/company-intelligence";
 import {
     CompanyImportJobAction,
@@ -67,6 +70,10 @@ export function allowedJobActions(status: string): Set<CompanyImportJobAction> {
 export default function ImportCenterClient() {
     const { getToken } = useAuth();
     const { confirm, confirmationPopup } = useConfirmationPopup();
+    const { t, language, nav } = useT();
+    const text = t.importCenter;
+    const history = t.importHistory;
+    const { sources } = t.dataIntelligence;
 
     // ===== Job list =====
     const [page, setPage] = useState(1);
@@ -76,6 +83,7 @@ export default function ImportCenterClient() {
     const [total, setTotal] = useState(0);
     const [isLoading, setIsLoading] = useState(true);
     const [isFetching, setIsFetching] = useState(false);
+    // The API's message ("" when it gave none); null = no error.
     const [error, setError] = useState<string | null>(null);
 
     // ===== Detail dialog =====
@@ -101,7 +109,7 @@ export default function ImportCenterClient() {
             } catch (err: any) {
                 // A background poll failing shouldn't blank a table the user
                 // is looking at - only surface errors from explicit loads.
-                if (!background) setError(err.message || "Failed to load import jobs");
+                if (!background) setError(err.message || "");
             } finally {
                 setIsLoading(false);
                 setIsFetching(false);
@@ -136,14 +144,17 @@ export default function ImportCenterClient() {
         try {
             const token = await getToken();
             const updated = await updateImportJobAction(token, job.id, action);
-            notify.success(`Job ${action} triggered`, {
-                description: `"${job.file_name || "Import job"}" is now ${updated.status}.`,
+            notify.success(formatText(text.actionDone, { action: history.actionNames[action] }), {
+                description: formatText(text.actionDoneDescription, {
+                    job: job.file_name || text.job,
+                    status: updated.status,
+                }),
             });
             setSelectedJob((current) => (current?.id === updated.id ? updated : current));
             setJobs((current) => current.map((j) => (j.id === updated.id ? updated : j)));
             fetchJobsRef.current(true);
         } catch (err: any) {
-            notify.error(`Failed to ${action} job`, {
+            notify.error(formatText(text.actionFailed, { action: history.actionNames[action] }), {
                 description: handleError(err, "Import Job Action"),
             });
         } finally {
@@ -158,13 +169,13 @@ export default function ImportCenterClient() {
         if (action === "rollback" || action === "replay") {
             confirm({
                 variant: action === "rollback" ? "danger" : "warning",
-                title: action === "rollback" ? "Rollback Import Job" : "Replay Import Job",
-                description:
-                    action === "rollback"
-                        ? `Rollback "${job.file_name || "this job"}"? Companies created by this import (still private to your workspace) will be removed.`
-                        : `Replay "${job.file_name || "this job"}"? The job's rows will be imported again from the start.`,
-                confirmText: action === "rollback" ? "Rollback" : "Replay",
-                cancelText: "Cancel",
+                title: action === "rollback" ? text.rollbackTitle : text.replayTitle,
+                description: formatText(
+                    action === "rollback" ? text.rollbackDescription : text.replayDescription,
+                    { job: job.file_name || text.thisJob }
+                ),
+                confirmText: text.actions[action],
+                cancelText: t.common.confirm.cancel,
                 onConfirm: () => runAction(job, action),
             });
         } else {
@@ -176,7 +187,7 @@ export default function ImportCenterClient() {
         () => [
             {
                 accessorKey: "file_name",
-                header: "File Name",
+                header: history.columns.fileName,
                 enableColumnFilter: false,
                 Cell: ({ row }) => (
                     <span className="inline-flex items-center gap-2">
@@ -185,7 +196,7 @@ export default function ImportCenterClient() {
                         </span>
                         {row.original.is_shared_seed && (
                             <span className="shrink-0 rounded-full bg-purple-50 px-2 py-0.5 text-[11px] font-medium text-purple-700">
-                                Platform seed
+                                {text.platformSeed}
                             </span>
                         )}
                     </span>
@@ -193,7 +204,7 @@ export default function ImportCenterClient() {
             },
             {
                 accessorKey: "source",
-                header: "Source",
+                header: text.columns.source,
                 enableColumnFilter: false,
                 size: 110,
                 // Same icon + short group label idiom as CompanyTable; the
@@ -202,20 +213,21 @@ export default function ImportCenterClient() {
                     const raw = row.original.source || "";
                     const group = sourceGroup(raw);
                     const Icon = group.icon;
+                    const label = valueLabel(sources, group.label);
                     return (
                         <span
                             className="inline-flex items-center gap-1.5 whitespace-nowrap text-gray-600"
-                            title={raw || group.label}
+                            title={raw || label}
                         >
                             <Icon size={14} className="shrink-0 text-gray-400" />
-                            {group.label}
+                            {label}
                         </span>
                     );
                 },
             },
             {
                 accessorKey: "status",
-                header: "Status",
+                header: text.columns.status,
                 enableColumnFilter: false,
                 Cell: ({ cell }) => {
                     const status = cell.getValue<string>();
@@ -231,21 +243,31 @@ export default function ImportCenterClient() {
             },
             {
                 id: "results",
-                header: "Results",
+                header: text.columns.results,
                 enableColumnFilter: false,
                 enableSorting: false,
                 Cell: ({ row }) => {
                     const { total_rows, processed_rows, created_rows, skipped_rows, failed_rows } =
                         row.original;
+                    const locale = dateLocale(language);
                     return (
                         <div className="flex flex-col gap-0.5 text-xs">
                             <span className="text-gray-400">
-                                Processed: {processed_rows.toLocaleString()} / {total_rows.toLocaleString()}
+                                {formatText(text.processed, {
+                                    done: processed_rows.toLocaleString(locale),
+                                    total: total_rows.toLocaleString(locale),
+                                })}
                             </span>
                             <span className="flex gap-2 whitespace-nowrap">
-                                <span className="text-green-600">Created: {created_rows.toLocaleString()}</span>
-                                <span className="text-gray-500">Skipped: {skipped_rows.toLocaleString()}</span>
-                                <span className="text-red-600">Failed: {failed_rows.toLocaleString()}</span>
+                                <span className="text-green-600">
+                                    {formatText(history.counts.created, { count: created_rows.toLocaleString(locale) })}
+                                </span>
+                                <span className="text-gray-500">
+                                    {formatText(history.counts.skipped, { count: skipped_rows.toLocaleString(locale) })}
+                                </span>
+                                <span className="text-red-600">
+                                    {formatText(history.counts.failed, { count: failed_rows.toLocaleString(locale) })}
+                                </span>
                             </span>
                         </div>
                     );
@@ -253,50 +275,47 @@ export default function ImportCenterClient() {
             },
             {
                 accessorKey: "created_at",
-                header: "Created",
+                header: text.columns.created,
                 enableColumnFilter: false,
                 Cell: ({ cell }) => {
                     const dateStr = cell.getValue<string>();
                     return (
                         <span className="text-sm text-gray-600">
-                            {dateStr ? format(new Date(dateStr), "dd MMM yyyy, HH:mm") : "-"}
+                            {dateStr
+                                ? format(new Date(dateStr), "dd MMM yyyy, HH:mm", { locale: dateFnsLocale(language) })
+                                : "-"}
                         </span>
                     );
                 },
             },
         ],
-        []
+        [text, history, sources, language]
     );
 
     return (
         <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 space-y-6">
             <PageHeader
-                title="Import Center"
-                breadcrumbs={[{ label: "Data Intelligence" }, { label: "Imports" }]}
+                title={text.title}
+                breadcrumbs={[{ label: nav("Data Intelligence") }, { label: nav("Imports") }]}
             />
 
             <div className="bg-white rounded-2xl shadow-sm border border-gray-200 min-h-[300px]">
                 <section className="px-6 pt-5">
-                    <p className="max-w-2xl text-sm text-gray-500">
-                        Every bulk company import lands here as a job - watch its progress, open a
-                        job to see exactly which companies it created, and stop, continue, rollback
-                        or replay it. New imports start from the Companies workspace (Discover tab,
-                        &quot;Import CSV&quot;).
-                    </p>
+                    <p className="max-w-2xl text-sm text-gray-500">{text.intro}</p>
                 </section>
 
                 <div className="mx-6 my-6">
                     <SuperTable<CompanyImportJobResponse>
-                        entityLabel="impor"
-                        searchPlaceholder="Cari nama berkas"
+                        entityLabel={history.entity}
+                        searchPlaceholder={history.search}
                         tableId="company-import-jobs"
                         columns={columns}
                         data={jobs}
                         rowCount={total}
                         isLoading={isLoading}
                         isFetching={isFetching}
-                        isError={!!error}
-                        errorMessage={error ?? undefined}
+                        isError={error !== null}
+                        errorMessage={error || text.loadFailed}
                         onRetry={() => fetchJobs()}
                         manualPagination
                         onStateChange={(state) => {
@@ -321,27 +340,27 @@ export default function ImportCenterClient() {
                                     <RefreshCw size={16} className={isFetching ? "animate-spin" : ""} />
                                 }
                             >
-                                Refresh
+                                {history.refresh}
                             </AppButton>
                         )}
                         rowActions={[
                             {
                                 id: "stop",
-                                label: "Stop",
+                                label: text.actions.stop,
                                 icon: <StopCircle size={16} />,
                                 hidden: (row) => !allowedJobActions(row.status).has("stop"),
                                 onClick: (row) => handleAction(row, "stop"),
                             },
                             {
                                 id: "continue",
-                                label: "Continue",
+                                label: text.actions.continue,
                                 icon: <PlayCircle size={16} />,
                                 hidden: (row) => !allowedJobActions(row.status).has("continue"),
                                 onClick: (row) => handleAction(row, "continue"),
                             },
                             {
                                 id: "rollback",
-                                label: "Rollback",
+                                label: text.actions.rollback,
                                 icon: <RotateCcw size={16} />,
                                 destructive: true,
                                 hidden: (row) => !allowedJobActions(row.status).has("rollback"),
@@ -349,7 +368,7 @@ export default function ImportCenterClient() {
                             },
                             {
                                 id: "replay",
-                                label: "Replay",
+                                label: text.actions.replay,
                                 icon: <RefreshCw size={16} />,
                                 hidden: (row) => !allowedJobActions(row.status).has("replay"),
                                 onClick: (row) => handleAction(row, "replay"),
@@ -358,8 +377,8 @@ export default function ImportCenterClient() {
                         renderEmptyState={() => (
                             <EmptyState
                                 icon={FileUp}
-                                title="No import jobs yet"
-                                description="Bulk imports you run from the Companies workspace will appear here with their progress and results."
+                                title={history.emptyTitle}
+                                description={text.emptyDescription}
                             />
                         )}
                         features={{

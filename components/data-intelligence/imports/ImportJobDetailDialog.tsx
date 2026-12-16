@@ -15,6 +15,9 @@ import {
     CompanyIntelligenceItem,
 } from "@/lib/types/company-intelligence";
 import { sourceGroup } from "@/lib/data/source-groups";
+import { useT } from "@/lib/hooks/useT";
+import { dateLocale, valueLabel } from "@/lib/utils/language";
+import { dateFnsLocale } from "@/lib/utils/dateFnsLocale";
 import { allowedJobActions } from "./ImportCenterClient";
 
 // Span-based (AppDialog's description slot is a <p>, so a MUI Chip's <div>
@@ -49,14 +52,13 @@ interface ImportJobDetailDialogProps {
 
 const ACTION_BUTTONS: Array<{
     action: CompanyImportJobAction;
-    label: string;
     icon: React.ReactNode;
     variantStyle: "outline" | "danger";
 }> = [
-    { action: "stop", label: "Stop", icon: <StopCircle size={16} />, variantStyle: "outline" },
-    { action: "continue", label: "Continue", icon: <PlayCircle size={16} />, variantStyle: "outline" },
-    { action: "rollback", label: "Rollback", icon: <RotateCcw size={16} />, variantStyle: "danger" },
-    { action: "replay", label: "Replay", icon: <RefreshCw size={16} />, variantStyle: "outline" },
+    { action: "stop", icon: <StopCircle size={16} />, variantStyle: "outline" },
+    { action: "continue", icon: <PlayCircle size={16} />, variantStyle: "outline" },
+    { action: "rollback", icon: <RotateCcw size={16} />, variantStyle: "danger" },
+    { action: "replay", icon: <RefreshCw size={16} />, variantStyle: "outline" },
 ];
 
 // Job drill-down: live counters, the guarded stop/continue/rollback/replay
@@ -68,12 +70,17 @@ export default function ImportJobDetailDialog({
     actionPending,
 }: ImportJobDetailDialogProps) {
     const { getToken } = useAuth();
+    const { t, language } = useT();
+    const center = t.importCenter;
+    const text = center.detail;
+    const locale = dateLocale(language);
 
     const [companies, setCompanies] = useState<CompanyIntelligenceItem[]>([]);
     const [companiesTotal, setCompaniesTotal] = useState(0);
     const [companiesPage, setCompaniesPage] = useState(1);
     const [companiesLimit, setCompaniesLimit] = useState(10);
     const [isCompaniesLoading, setIsCompaniesLoading] = useState(false);
+    // The API's message ("" when it gave none); null = no error.
     const [companiesError, setCompaniesError] = useState<string | null>(null);
 
     const jobId = job?.id ?? null;
@@ -101,7 +108,7 @@ export default function ImportJobDetailDialog({
             setCompanies(data.items || []);
             setCompaniesTotal(data.total || 0);
         } catch (err: any) {
-            setCompaniesError(err.message || "Failed to load this job's companies");
+            setCompaniesError(err.message || "");
         } finally {
             setIsCompaniesLoading(false);
         }
@@ -116,13 +123,13 @@ export default function ImportJobDetailDialog({
         () => [
             {
                 accessorKey: "name",
-                header: "Company",
+                header: text.columns.company,
                 enableColumnFilter: false,
                 Cell: ({ cell }) => <span className="font-medium">{cell.getValue<string>()}</span>,
             },
             {
                 accessorKey: "domain",
-                header: "Domain",
+                header: text.columns.domain,
                 enableColumnFilter: false,
                 Cell: ({ cell }) => (
                     <span className="text-sm text-gray-600">{cell.getValue<string | null>() || "-"}</span>
@@ -130,7 +137,7 @@ export default function ImportJobDetailDialog({
             },
             {
                 accessorKey: "industry",
-                header: "Industry",
+                header: text.columns.industry,
                 enableColumnFilter: false,
                 Cell: ({ cell }) => (
                     <span className="text-sm text-gray-600">{cell.getValue<string | null>() || "-"}</span>
@@ -138,14 +145,14 @@ export default function ImportJobDetailDialog({
             },
             {
                 accessorKey: "location",
-                header: "Location",
+                header: text.columns.location,
                 enableColumnFilter: false,
                 Cell: ({ cell }) => (
                     <span className="text-sm text-gray-600">{cell.getValue<string>() || "-"}</span>
                 ),
             },
         ],
-        []
+        [text]
     );
 
     if (!job) return null;
@@ -153,13 +160,14 @@ export default function ImportJobDetailDialog({
     const allowed = allowedJobActions(job.status);
     const group = sourceGroup(job.source);
     const SourceIcon = group.icon;
+    const sourceLabel = valueLabel(t.dataIntelligence.sources, group.label);
 
     return (
         <AppDialog
             open={!!job}
             onClose={onClose}
             maxWidth="lg"
-            title={job.file_name || "Import job"}
+            title={job.file_name || center.job}
             description={
                 <span className="inline-flex flex-wrap items-center gap-2">
                     <span
@@ -169,18 +177,18 @@ export default function ImportJobDetailDialog({
                     </span>
                     <span
                         className="inline-flex items-center gap-1.5 text-sm text-gray-600"
-                        title={job.source || group.label}
+                        title={job.source || sourceLabel}
                     >
                         <SourceIcon size={14} className="shrink-0 text-gray-400" />
-                        {group.label}
+                        {sourceLabel}
                     </span>
                     {job.is_shared_seed && (
                         <span className="rounded-full bg-purple-50 px-2 py-0.5 text-[11px] font-medium text-purple-700">
-                            Platform seed
+                            {center.platformSeed}
                         </span>
                     )}
                     <span className="text-sm text-gray-400">
-                        {format(new Date(job.created_at), "dd MMM yyyy, HH:mm")}
+                        {format(new Date(job.created_at), "dd MMM yyyy, HH:mm", { locale: dateFnsLocale(language) })}
                     </span>
                 </span>
             }
@@ -190,29 +198,29 @@ export default function ImportJobDetailDialog({
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                     <div className="rounded-lg bg-gray-50 p-4 text-center">
                         <div className="text-2xl font-bold text-gray-700">
-                            {job.processed_rows.toLocaleString()}
-                            <span className="text-sm font-medium text-gray-400"> / {job.total_rows.toLocaleString()}</span>
+                            {job.processed_rows.toLocaleString(locale)}
+                            <span className="text-sm font-medium text-gray-400"> / {job.total_rows.toLocaleString(locale)}</span>
                         </div>
-                        <div className="text-xs font-medium uppercase tracking-wider text-gray-500">Processed</div>
+                        <div className="text-xs font-medium uppercase tracking-wider text-gray-500">{text.processed}</div>
                     </div>
                     <div className="rounded-lg bg-green-50 p-4 text-center">
-                        <div className="text-2xl font-bold text-green-700">{job.created_rows.toLocaleString()}</div>
-                        <div className="text-xs font-medium uppercase tracking-wider text-green-700/80">Created</div>
+                        <div className="text-2xl font-bold text-green-700">{job.created_rows.toLocaleString(locale)}</div>
+                        <div className="text-xs font-medium uppercase tracking-wider text-green-700/80">{text.created}</div>
                     </div>
                     <div className="rounded-lg bg-amber-50 p-4 text-center">
-                        <div className="text-2xl font-bold text-amber-700">{job.skipped_rows.toLocaleString()}</div>
-                        <div className="text-xs font-medium uppercase tracking-wider text-amber-700/80">Skipped</div>
+                        <div className="text-2xl font-bold text-amber-700">{job.skipped_rows.toLocaleString(locale)}</div>
+                        <div className="text-xs font-medium uppercase tracking-wider text-amber-700/80">{text.skipped}</div>
                     </div>
                     <div className="rounded-lg bg-red-50 p-4 text-center">
-                        <div className="text-2xl font-bold text-red-700">{job.failed_rows.toLocaleString()}</div>
-                        <div className="text-xs font-medium uppercase tracking-wider text-red-700/80">Failed</div>
+                        <div className="text-2xl font-bold text-red-700">{job.failed_rows.toLocaleString(locale)}</div>
+                        <div className="text-xs font-medium uppercase tracking-wider text-red-700/80">{text.failed}</div>
                     </div>
                 </div>
 
                 {/* Actions - every control visible, non-applicable ones disabled
                     with the reason inline (mirrors the API's status guards). */}
                 <div className="flex flex-wrap items-center gap-3">
-                    {ACTION_BUTTONS.map(({ action, label, icon, variantStyle }) => (
+                    {ACTION_BUTTONS.map(({ action, icon, variantStyle }) => (
                         <AppButton
                             key={action}
                             variantStyle={variantStyle}
@@ -220,17 +228,15 @@ export default function ImportJobDetailDialog({
                             disabled={actionPending || !allowed.has(action)}
                             onClick={() => onAction(job, action)}
                         >
-                            {label}
+                            {center.actions[action]}
                         </AppButton>
                     ))}
-                    <span className="text-xs text-gray-400">
-                        Available actions depend on the job status.
-                    </span>
+                    <span className="text-xs text-gray-400">{text.actionsHint}</span>
                 </div>
 
                 {job.messages && job.messages.length > 0 && (
                     <div className="rounded-lg border border-gray-200 bg-gray-50 px-4 py-3">
-                        <h4 className="mb-1 text-xs font-bold uppercase tracking-wide text-gray-400">Messages</h4>
+                        <h4 className="mb-1 text-xs font-bold uppercase tracking-wide text-gray-400">{text.messages}</h4>
                         <ul className="list-disc space-y-0.5 pl-4 text-xs text-gray-600">
                             {job.messages.map((msg, idx) => (
                                 <li key={idx} className="break-words">{msg}</li>
@@ -242,18 +248,18 @@ export default function ImportJobDetailDialog({
                 {/* Companies this job created */}
                 <div>
                     <h4 className="mb-2 text-xs font-bold uppercase tracking-wide text-gray-400">
-                        Companies created by this job
+                        {text.companies}
                     </h4>
                     <SuperTable<CompanyIntelligenceItem>
-                        entityLabel="baris"
-                        searchPlaceholder="Cari baris"
+                        entityLabel={text.entity}
+                        searchPlaceholder={text.search}
                         tableId="company-import-job-companies"
                         columns={columns}
                         data={companies}
                         rowCount={companiesTotal}
                         isLoading={isCompaniesLoading}
-                        isError={!!companiesError}
-                        errorMessage={companiesError ?? undefined}
+                        isError={companiesError !== null}
+                        errorMessage={companiesError || text.loadFailed}
                         onRetry={fetchCompanies}
                         manualPagination
                         // Snap the table (and our mirrored state) back to page
@@ -271,8 +277,8 @@ export default function ImportJobDetailDialog({
                         renderEmptyState={() => (
                             <EmptyState
                                 icon={Building2}
-                                title="No companies from this job"
-                                description="Rows appear here as the job creates them; a rolled-back job leaves nothing behind."
+                                title={text.emptyTitle}
+                                description={text.emptyDescription}
                             />
                         )}
                         features={{

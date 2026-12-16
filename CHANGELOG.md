@@ -9,6 +9,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.212.0] - 2026-12-16
+
+### Detail Versi 1.212.0
+
+#### ✨ Data Intelligence › Imports, Data Sources, ICP Builder, Compliance, dan Prospecting dalam Bahasa Indonesia dan Inggris (M8h)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M8h, halaman Data Intelligence yang terakhir. Semuanya berbahasa Inggris di kedua mode, kecuali kotak cari dan filter tabel yang selalu berbahasa Indonesia.
+  - **Perubahan:**
+    - Imports (`/data-intelligence/imports`): tabel job, aksi Hentikan, Lanjutkan, Rollback, dan Ulangi beserta konfirmasi dan notifikasinya, serta dialog detail job
+    - Data Sources (`/data-intelligence/sources`): daftar provider, cache per sumber, dan riwayat registry loader
+    - ICP Builder (`/data-intelligence/icp`): daftar profil, langkah membuat ICP, pilihan deal, dan halaman detail
+    - Compliance (`/data-intelligence/compliance/...`): daftar pengecualian (Suppression List) dan permintaan subjek data (Data Subject Requests), termasuk modal tambahnya
+    - Prospecting dan profil orangnya: hanya tampil jika `NEXT_PUBLIC_ENABLE_DATA_INTEL_PREVIEW=true`
+  - **Tidak diterjemahkan (data dari API):** status dan pesan job impor, nama, jenis, dan detail provider, nama dimensi skor ICP, nama field dan sumber di profil orang, dan pesan error. Nama bawaan ICP ("ICP - 16/12/2026") juga tetap karena ikut disimpan.
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):**
+    - Imports: "impor" → "imports", "Cari nama berkas" → "Search file name"; di detail job: "baris" → "rows"
+    - Suppression List: "Cari alamat atau domain" → "Search address or domain", "entri" → "entries", "Tipe" → "Type"
+    - Data Subject Requests: "Cari email pemohon" → "Search requester's email", "permintaan" → "requests", "Tipe" → "Type"
+    - Angka memakai format Inggris. Contoh di browser berbahasa Indonesia: "12.345" → "12,345"; angka karyawan di ICP selalu "1.000" → "1,000"
+  - **Technical Notes:**
+    - Grup baru di kamus: `importCenter`, `dataSources`, `icp`, `compliance`, dan `prospecting`. Imports memakai ulang teks `importHistory`
+    - Ganti bahasa tidak memuat ulang data, termasuk muat ulang otomatis job impor setiap 5 detik dan daftar deal yang sedang dibuka
+  - **Rilis:** aman, tidak butuh perubahan API.
+
+- **🧪 Testing:** 1384 dari 1386 tes lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa error. Versi lama dan baru dijalankan berdampingan di luar repo dalam mode Inggris (412 kondisi: semua status job dan aksinya, muat ulang otomatis, membuat dan menghapus ICP, entri pengecualian, permintaan subjek data, kredit cukup, kurang, dan tanpa batas, error, loading, data kosong, ganti bahasa): data yang dikirim ke API identik, dan teksnya hanya berbeda seperti daftar di atas. Belum dites manual di browser.
+
+---
 ## [1.211.0] - 2026-12-16
 
 ### Detail Versi 1.211.0

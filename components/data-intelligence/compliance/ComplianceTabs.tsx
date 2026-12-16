@@ -2,14 +2,16 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useT } from "@/lib/hooks/useT";
 
 const TABS = [
-    { label: "Suppression List", href: "/data-intelligence/compliance/suppression" },
-    { label: "Data Subject Requests", href: "/data-intelligence/compliance/dsr" },
-];
+    { page: "suppression", href: "/data-intelligence/compliance/suppression" },
+    { page: "dsr", href: "/data-intelligence/compliance/dsr" },
+] as const;
 
 export default function ComplianceTabs() {
     const pathname = usePathname();
+    const { t } = useT();
 
     return (
         <div className="flex gap-1 border-b border-gray-200">
@@ -25,7 +27,7 @@ export default function ComplianceTabs() {
                                 : "border-transparent text-gray-500 hover:text-gray-700"
                         }`}
                     >
-                        {tab.label}
+                        {t.compliance.pages[tab.page]}
                     </Link>
                 );
             })}

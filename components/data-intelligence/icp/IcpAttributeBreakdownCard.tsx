@@ -2,6 +2,8 @@
 
 import React from "react";
 import { IcpAttributeStat, IcpEmployeeRangeStat } from "@/lib/types/icp";
+import { useT } from "@/lib/hooks/useT";
+import { dateLocale, pluralText } from "@/lib/utils/language";
 
 interface IcpAttributeBreakdownCardProps {
     label: string;
@@ -15,25 +17,30 @@ function isEmployeeRangeStat(
 }
 
 export default function IcpAttributeBreakdownCard({ label, stat }: IcpAttributeBreakdownCardProps) {
+    const { t, language } = useT();
+    const text = t.icp;
+
     if (!stat || stat.sample_size === 0) {
         return (
             <div className="rounded-xl border border-gray-200 bg-white p-4">
                 <div className="text-xs font-semibold uppercase text-gray-400">{label}</div>
-                <div className="mt-1 text-sm text-gray-400">No data</div>
+                <div className="mt-1 text-sm text-gray-400">{text.noData}</div>
             </div>
         );
     }
 
     if (isEmployeeRangeStat(stat)) {
+        const locale = dateLocale(language);
         return (
             <div className="rounded-xl border border-gray-200 bg-white p-4">
                 <div className="text-xs font-semibold uppercase text-gray-400">{label}</div>
                 <div className="mt-1 text-lg font-bold text-gray-900">
-                    {stat.employee_min?.toLocaleString("id-ID")} - {stat.employee_max?.toLocaleString("id-ID")}
+                    {stat.employee_min?.toLocaleString(locale)} - {stat.employee_max?.toLocaleString(locale)}
                 </div>
                 <div className="mt-1 text-xs text-gray-500">
-                    Median {stat.median?.toLocaleString("id-ID")} · from {stat.sample_size} deal
-                    {stat.sample_size === 1 ? "" : "s"}
+                    {pluralText(text.median, stat.sample_size, locale, {
+                        median: stat.median?.toLocaleString(locale) ?? "",
+                    })}
                 </div>
             </div>
         );

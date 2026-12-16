@@ -16,11 +16,17 @@ import { IcpDeriveResult } from "@/lib/types/icp";
 import DealPickerModal from "./DealPickerModal";
 import IcpAttributeBreakdownCard from "./IcpAttributeBreakdownCard";
 import { Loader2 } from "lucide-react";
+import { useT } from "@/lib/hooks/useT";
+import { dateLocale, formatText, pluralText } from "@/lib/utils/language";
+import { richText } from "@/lib/utils/richText";
 
 type WizardStep = "source" | "draft";
 
 export default function IcpWizard() {
     const router = useRouter();
+    const { t, language } = useT();
+    const text = t.icp;
+    const { wizard } = text;
     const [step, setStep] = useState<WizardStep>("source");
     const [isDealPickerOpen, setIsDealPickerOpen] = useState(false);
     const [derived, setDerived] = useState<IcpDeriveResult | null>(null);
@@ -49,18 +55,19 @@ export default function IcpWizard() {
                 max: result.draft_criteria.employee_max ?? 1000,
             });
             setFinancialStatuses((result.draft_criteria.financial_status as FinancialStatus[]) || []);
+            // Saved with the profile, so it is the same in both languages.
             setName(`ICP - ${new Date().toLocaleDateString("id-ID")}`);
             setStep("draft");
         } catch (error: any) {
             const message = handleError(error, "Derive ICP");
-            notify.error("Couldn't derive an ICP", { description: message });
+            notify.error(wizard.deriveFailed, { description: message });
         }
     };
 
     const handleSave = async () => {
         if (!derived) return;
         if (!name.trim()) {
-            notify.warning("Validation Error", { description: "Please enter a name for this ICP." });
+            notify.warning(wizard.validation, { description: wizard.nameRequired });
             return;
         }
         setIsSaving(true);
@@ -81,11 +88,13 @@ export default function IcpWizard() {
                 sample_size: derived.sample_size,
                 create_list: true,
             });
-            notify.success("ICP Saved", { description: `"${profile.name}" is ready.` });
+            notify.success(wizard.saved, {
+                description: formatText(wizard.savedDescription, { name: profile.name }),
+            });
             router.push(`/data-intelligence/icp/${profile.id}`);
         } catch (error: any) {
             const message = handleError(error, "Save ICP Profile");
-            notify.error("Error", { description: message });
+            notify.error(text.error, { description: message });
         } finally {
             setIsSaving(false);
         }
@@ -94,10 +103,9 @@ export default function IcpWizard() {
     if (step === "source") {
         return (
             <div className="mx-auto max-w-xl rounded-2xl border border-gray-200 bg-white p-8 text-center">
-                <h2 className="text-lg font-bold text-gray-900">Build an ICP from your closed-won deals</h2>
+                <h2 className="text-lg font-bold text-gray-900">{wizard.title}</h2>
                 <p className="mt-2 text-sm text-gray-500">
-                    We&apos;ll look at the companies behind your <strong>Closed - Won</strong> deals and derive a
-                    target profile from their industry, location, size, and financial status.
+                    {richText(wizard.intro, { stage: <strong>Closed - Won</strong> })}
                 </p>
                 <div className="mt-6 flex flex-col items-center gap-3">
                     <AppButton
@@ -105,13 +113,13 @@ export default function IcpWizard() {
                         onClick={() => runDerivation(null)}
                         disabled={deriveMutation.isPending}
                     >
-                        {deriveMutation.isPending ? <Loader2 className="animate-spin" /> : "Use All Closed-Won Deals"}
+                        {deriveMutation.isPending ? <Loader2 className="animate-spin" /> : wizard.useAll}
                     </AppButton>
                     <button
                         onClick={() => setIsDealPickerOpen(true)}
                         className="text-sm font-medium text-[#5479EE] hover:underline"
                     >
-                        Choose specific deals instead
+                        {wizard.choose}
                     </button>
                 </div>
 
@@ -131,24 +139,24 @@ export default function IcpWizard() {
             <div className="rounded-2xl border border-gray-200 bg-white p-6">
                 <div className="flex items-center justify-between">
                     <h2 className="text-sm font-bold uppercase tracking-wide text-gray-400">
-                        Derived From {derived.sample_size} Closed-Won Deal{derived.sample_size === 1 ? "" : "s"}
+                        {pluralText(text.derivedTitle, derived.sample_size, dateLocale(language))}
                     </h2>
                     <button
                         onClick={() => setStep("source")}
                         className="text-xs font-medium text-[#5479EE] hover:underline"
                     >
-                        Change deals
+                        {wizard.changeDeals}
                     </button>
                 </div>
                 <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                    <IcpAttributeBreakdownCard label="Industry" stat={derived.attribute_breakdown.industry} />
-                    <IcpAttributeBreakdownCard label="Location" stat={derived.attribute_breakdown.location} />
+                    <IcpAttributeBreakdownCard label={text.attributes.industry} stat={derived.attribute_breakdown.industry} />
+                    <IcpAttributeBreakdownCard label={text.attributes.location} stat={derived.attribute_breakdown.location} />
                     <IcpAttributeBreakdownCard
-                        label="Employee Range"
+                        label={text.attributes.employees}
                         stat={derived.attribute_breakdown.employee_range}
                     />
                     <IcpAttributeBreakdownCard
-                        label="Financial Status"
+                        label={text.attributes.financialStatus}
                         stat={derived.attribute_breakdown.financial_status}
                     />
                 </div>
@@ -156,7 +164,7 @@ export default function IcpWizard() {
 
             <div className="rounded-2xl border border-gray-200 bg-white p-6 space-y-5">
                 <h3 className="text-sm font-bold uppercase tracking-wide text-gray-400">
-                    Adjust The Target Profile
+                    {wizard.adjust}
                 </h3>
                 <IndustryFilterSection selectedIndustries={industries} onChange={setIndustries} />
                 <div className="border-t border-gray-100 pt-4">
@@ -175,26 +183,26 @@ export default function IcpWizard() {
             </div>
 
             <div className="rounded-2xl border border-gray-200 bg-white p-6 space-y-4">
-                <h3 className="text-sm font-bold uppercase tracking-wide text-gray-400">Save This ICP</h3>
+                <h3 className="text-sm font-bold uppercase tracking-wide text-gray-400">{wizard.save}</h3>
                 <div className="space-y-2">
                     <label className="text-sm font-medium text-gray-700">
-                        Name <span className="text-red-500">*</span>
+                        {wizard.name} <span className="text-red-500">*</span>
                     </label>
                     <AppInput isBgWhite fullWidth value={name} onChange={(e) => setName(e.target.value)} />
                 </div>
                 <div className="space-y-2">
-                    <label className="text-sm font-medium text-gray-700">Description (optional)</label>
+                    <label className="text-sm font-medium text-gray-700">{wizard.description}</label>
                     <AppInput
                         isBgWhite
                         fullWidth
                         value={description}
                         onChange={(e) => setDescription(e.target.value)}
-                        placeholder="What is this ICP for?"
+                        placeholder={wizard.descriptionPlaceholder}
                     />
                 </div>
                 <div className="flex justify-end">
                     <AppButton onClick={handleSave} disabled={isSaving} variantStyle="primary">
-                        {isSaving ? <Loader2 className="animate-spin" /> : "Save & Find Lookalikes"}
+                        {isSaving ? <Loader2 className="animate-spin" /> : wizard.submit}
                     </AppButton>
                 </div>
             </div>

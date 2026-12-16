@@ -15,25 +15,11 @@ import { useDeleteDsrRequest, useDsrRequests, useUpdateDsrRequestStatus } from "
 import { notify } from "@/lib/notifications";
 import { handleError } from "@/lib/utils/errorHandler";
 import { DsrRequestItem, DsrRequestStatus } from "@/lib/types/compliance";
+import { useT } from "@/lib/hooks/useT";
+import { formatText, valueLabel } from "@/lib/utils/language";
+import { dateFnsLocale } from "@/lib/utils/dateFnsLocale";
 
-const TYPE_LABELS: Record<string, string> = {
-    access: "Access",
-    deletion: "Deletion",
-    correction: "Correction",
-};
-
-const TYPE_OPTIONS = [
-    { value: "access", label: "Access" },
-    { value: "deletion", label: "Deletion" },
-    { value: "correction", label: "Correction" },
-];
-
-const STATUS_OPTIONS: { value: DsrRequestStatus; label: string }[] = [
-    { value: "pending", label: "Pending" },
-    { value: "in_progress", label: "In Progress" },
-    { value: "completed", label: "Completed" },
-    { value: "rejected", label: "Rejected" },
-];
+const STATUSES: DsrRequestStatus[] = ["pending", "in_progress", "completed", "rejected"];
 
 export default function DsrRequestsPage() {
     const { data: response, isLoading, isError, refetch } = useDsrRequests();
@@ -42,20 +28,24 @@ export default function DsrRequestsPage() {
     const updateStatus = useUpdateDsrRequestStatus();
     const deleteRequest = useDeleteDsrRequest();
     const { confirm, confirmationPopup } = useConfirmationPopup();
+    const { t, language, nav } = useT();
+    const text = t.compliance.dsr;
+    const typeOptions = Object.entries(text.types).map(([value, label]) => ({ value, label }));
+    const statusOptions = STATUSES.map((value) => ({ value, label: text.statuses[value] }));
 
     const handleDelete = (id: string) => {
         confirm({
             variant: "danger",
-            title: "Delete Request",
-            description: "Delete this data subject request? This action cannot be undone.",
-            confirmText: "Delete",
-            cancelText: "Cancel",
+            title: text.deleteTitle,
+            description: text.deleteDescription,
+            confirmText: text.delete,
+            cancelText: t.common.confirm.cancel,
             onConfirm: async () => {
                 try {
                     await deleteRequest.mutateAsync(id);
-                    notify.success("Deleted", { description: "Request removed." });
+                    notify.success(text.deleted, { description: text.deletedDescription });
                 } catch (err: any) {
-                    notify.error("Error", { description: handleError(err, "Delete DSR Request") });
+                    notify.error(t.compliance.error, { description: handleError(err, "Delete DSR Request") });
                 }
             },
         });
@@ -64,9 +54,9 @@ export default function DsrRequestsPage() {
     const applyStatusChange = async (id: string, status: DsrRequestStatus) => {
         try {
             await updateStatus.mutateAsync({ id, status });
-            notify.success("Status Updated");
+            notify.success(text.statusUpdated);
         } catch (err: any) {
-            notify.error("Error", { description: handleError(err, "Update DSR Status") });
+            notify.error(t.compliance.error, { description: handleError(err, "Update DSR Status") });
         }
     };
 
@@ -74,11 +64,10 @@ export default function DsrRequestsPage() {
         if (status === "completed" && requestType === "deletion") {
             confirm({
                 variant: "warning",
-                title: "Complete Deletion Request",
-                description:
-                    "Marking this deletion request completed will add the subject to your suppression list, so future searches and CRM saves exclude them. Continue?",
-                confirmText: "Continue",
-                cancelText: "Cancel",
+                title: text.completeTitle,
+                description: text.completeDescription,
+                confirmText: text.continue,
+                cancelText: t.common.confirm.cancel,
                 onConfirm: () => applyStatusChange(id, status),
             });
             return;
@@ -90,7 +79,7 @@ export default function DsrRequestsPage() {
         () => [
             {
                 accessorKey: "subject_name",
-                header: "Subject",
+                header: text.columns.subject,
                 enableColumnFilter: false,
                 Cell: ({ row }) => (
                     <div className="flex flex-col gap-0.5">
@@ -105,27 +94,29 @@ export default function DsrRequestsPage() {
             },
             {
                 accessorKey: "request_type",
-                header: "Type",
+                header: t.compliance.type,
                 filterFn: "equals",
                 Cell: ({ cell }) => (
                     <span className="inline-flex items-center rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-600">
-                        {TYPE_LABELS[cell.getValue<string>()] || cell.getValue<string>()}
+                        {valueLabel(text.types, cell.getValue<string>())}
                     </span>
                 ),
             },
             {
                 accessorKey: "created_at",
-                header: "Received",
+                header: text.columns.received,
                 enableColumnFilter: false,
                 Cell: ({ cell }) => (
                     <span className="text-sm text-gray-600">
-                        {format(new Date(cell.getValue<string>()), "dd MMM yyyy, HH:mm")}
+                        {format(new Date(cell.getValue<string>()), "dd MMM yyyy, HH:mm", {
+                            locale: dateFnsLocale(language),
+                        })}
                     </span>
                 ),
             },
             {
                 accessorKey: "status",
-                header: "Status",
+                header: text.columns.status,
                 filterFn: "equals",
                 size: 200,
                 Cell: ({ row }) => (
@@ -138,7 +129,7 @@ export default function DsrRequestsPage() {
                                 row.original.request_type
                             )
                         }
-                        options={STATUS_OPTIONS}
+                        options={statusOptions}
                         height="34px"
                         isBgWhite
                     />
@@ -146,17 +137,17 @@ export default function DsrRequestsPage() {
             },
         ],
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        []
+        [t, text, language]
     );
 
     return (
         <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 space-y-6">
             <PageHeader
-                title="Compliance · Data Subject Requests"
+                title={formatText(t.compliance.title, { page: t.compliance.pages.dsr })}
                 breadcrumbs={[
-                    { label: "Data Intelligence" },
-                    { label: "Compliance" },
-                    { label: "Data Subject Requests" },
+                    { label: nav("Data Intelligence") },
+                    { label: nav("Compliance") },
+                    { label: t.compliance.pages.dsr },
                 ]}
                 actions={
                     <AppButton
@@ -164,7 +155,7 @@ export default function DsrRequestsPage() {
                         variantStyle="primary"
                         startIcon={<Plus size={16} />}
                     >
-                        Log Request
+                        {text.add}
                     </AppButton>
                 }
             />
@@ -173,10 +164,7 @@ export default function DsrRequestsPage() {
                 <ComplianceTabs />
 
                 <section className="px-6 pt-5">
-                    <p className="max-w-lg text-sm text-gray-500">
-                        Log and track access, deletion, and correction requests from data subjects.
-                        Completing a deletion request auto-suppresses the subject going forward.
-                    </p>
+                    <p className="max-w-lg text-sm text-gray-500">{text.intro}</p>
                 </section>
 
                 <div className="mx-6 my-6">
@@ -187,12 +175,12 @@ export default function DsrRequestsPage() {
                         data={requests}
                         isLoading={isLoading}
                         isError={isError}
-                        errorMessage="Failed to load data subject requests. Please try again."
+                        errorMessage={text.loadFailed}
                         onRetry={() => refetch()}
                         rowActions={[
                             {
                                 id: "delete",
-                                label: "Delete",
+                                label: text.delete,
                                 icon: <Trash2 size={16} />,
                                 destructive: true,
                                 onClick: (row) => handleDelete(row.id),
@@ -201,26 +189,26 @@ export default function DsrRequestsPage() {
                         renderEmptyState={() => (
                             <EmptyState
                                 icon={FileClock}
-                                title="No requests logged yet"
-                                description="Access, deletion, and correction requests from data subjects will appear here."
-                                action={{ label: "Log Request", onClick: () => setOpenCreate(true), icon: <Plus size={16} /> }}
+                                title={text.emptyTitle}
+                                description={text.emptyDescription}
+                                action={{ label: text.add, onClick: () => setOpenCreate(true), icon: <Plus size={16} /> }}
                             />
                         )}
                         initialState={{ sorting: [{ id: "created_at", desc: true }] }}
-                        entityLabel="permintaan"
-                        searchPlaceholder="Cari email pemohon"
+                        entityLabel={text.entity}
+                        searchPlaceholder={text.search}
                         filters={[
                             {
                                 id: "request_type",
-                                label: "Tipe",
+                                label: t.compliance.type,
                                 type: "select",
-                                options: TYPE_OPTIONS,
+                                options: typeOptions,
                             },
                             {
                                 id: "status",
-                                label: "Status",
+                                label: text.columns.status,
                                 type: "select",
-                                options: STATUS_OPTIONS,
+                                options: statusOptions,
                             },
                         ]}
                         features={{

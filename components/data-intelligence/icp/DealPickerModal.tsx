@@ -1,11 +1,13 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { AppButton } from "@/components/ui/app-button";
 import { notify } from "@/lib/notifications";
 import { fetchClosedWonDeals } from "@/lib/api/icp-profiles";
 import { ClosedWonDeal } from "@/lib/types/icp";
 import { Loader2 } from "lucide-react";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 interface DealPickerModalProps {
     open: boolean;
@@ -16,6 +18,13 @@ interface DealPickerModalProps {
 }
 
 export default function DealPickerModal({ open, onClose, onConfirm }: DealPickerModalProps) {
+    const { t } = useT();
+    const text = t.icp.deals;
+    // For the toast below: a language switch must not load the deals again.
+    const tRef = useRef(t);
+    useEffect(() => {
+        tRef.current = t;
+    }, [t]);
     const [deals, setDeals] = useState<ClosedWonDeal[]>([]);
     const [selected, setSelected] = useState<Set<string>>(new Set());
     const [isLoading, setIsLoading] = useState(false);
@@ -29,7 +38,7 @@ export default function DealPickerModal({ open, onClose, onConfirm }: DealPicker
                 setSelected(new Set());
             })
             .catch(() => {
-                notify.error("Error", { description: "Failed to load closed-won deals." });
+                notify.error(tRef.current.icp.error, { description: tRef.current.icp.deals.loadFailed });
             })
             .finally(() => setIsLoading(false));
     }, [open]);
@@ -55,10 +64,8 @@ export default function DealPickerModal({ open, onClose, onConfirm }: DealPicker
                 onClick={(e) => e.stopPropagation()}
             >
                 <div className="p-6 border-b border-gray-100">
-                    <h2 className="text-xl font-bold text-gray-900">Choose Closed-Won Deals</h2>
-                    <p className="mt-1 text-sm text-gray-500">
-                        Pick specific deals to derive the ICP from, or use every closed-won deal.
-                    </p>
+                    <h2 className="text-xl font-bold text-gray-900">{text.title}</h2>
+                    <p className="mt-1 text-sm text-gray-500">{text.subtitle}</p>
                 </div>
 
                 <div className="flex-1 overflow-y-auto p-6 space-y-2">
@@ -67,7 +74,7 @@ export default function DealPickerModal({ open, onClose, onConfirm }: DealPicker
                             <Loader2 className="animate-spin text-gray-400" />
                         </div>
                     ) : deals.length === 0 ? (
-                        <p className="text-sm text-gray-500">No closed-won deals found.</p>
+                        <p className="text-sm text-gray-500">{text.empty}</p>
                     ) : (
                         deals.map((deal) => (
                             <label
@@ -97,18 +104,18 @@ export default function DealPickerModal({ open, onClose, onConfirm }: DealPicker
                         onClick={() => onConfirm(null)}
                         className="text-sm font-medium text-[#5479EE] hover:underline"
                     >
-                        Use all closed-won deals
+                        {text.useAll}
                     </button>
                     <div className="flex gap-3">
                         <AppButton onClick={onClose} variantStyle="outline" color="gray">
-                            Cancel
+                            {t.common.confirm.cancel}
                         </AppButton>
                         <AppButton
                             onClick={() => onConfirm(Array.from(selected))}
                             disabled={selected.size === 0}
                             variantStyle="primary"
                         >
-                            Use {selected.size || ""} Selected
+                            {formatText(text.useSelected, { count: selected.size || "" })}
                         </AppButton>
                     </div>
                 </div>

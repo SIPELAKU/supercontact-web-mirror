@@ -2,6 +2,7 @@
 
 import { ReactNode } from "react";
 import { CompanyProfile360 } from "@/lib/types/company-intelligence";
+import { useT } from "@/lib/hooks/useT";
 
 interface LegalRegistryCardProps {
     profile: CompanyProfile360;
@@ -19,6 +20,8 @@ interface RegistryEntry {
 // Maps/SerpAPI-discovered rows carry none of this, only registry-loader
 // (PSE/Kemenperin) and import/manual rows tend to.
 export default function LegalRegistryCard({ profile }: LegalRegistryCardProps) {
+    const { t } = useT();
+    const fields = t.companies.import.fields;
     const kbliCodes = (profile.kbliCodes ?? [])
         .map((code) => String(code).trim())
         .filter(Boolean);
@@ -28,11 +31,11 @@ export default function LegalRegistryCard({ profile }: LegalRegistryCardProps) {
     const ownedByCommercialCard = profile.source === "saved" && Boolean(profile.crmCompanyId);
 
     const entries: RegistryEntry[] = [];
-    if (profile.nib) entries.push({ label: "NIB", content: profile.nib });
-    if (profile.npwp && !ownedByCommercialCard) entries.push({ label: "NPWP", content: profile.npwp });
+    if (profile.nib) entries.push({ label: fields.nib, content: profile.nib });
+    if (profile.npwp && !ownedByCommercialCard) entries.push({ label: fields.npwp, content: profile.npwp });
     if (kbliCodes.length > 0) {
         entries.push({
-            label: "KBLI Codes",
+            label: fields.kbli_codes,
             content: (
                 <span className="flex flex-wrap gap-1.5">
                     {kbliCodes.map((code, index) => (
@@ -47,9 +50,9 @@ export default function LegalRegistryCard({ profile }: LegalRegistryCardProps) {
             ),
         });
     }
-    if (profile.legalForm) entries.push({ label: "Legal Form", content: profile.legalForm });
+    if (profile.legalForm) entries.push({ label: fields.legal_form, content: profile.legalForm });
     if (profile.foundedYear != null)
-        entries.push({ label: "Founded Year", content: String(profile.foundedYear) });
+        entries.push({ label: fields.founded_year, content: String(profile.foundedYear) });
     // Address and NPWP move to the EDITABLE commercial card on a saved
     // company (Phase 3, spec I5/0.20): before this phase they were rendered
     // read-only here AND had no write path anywhere, so the same values would
@@ -57,17 +60,17 @@ export default function LegalRegistryCard({ profile }: LegalRegistryCardProps) {
     // A still-only-cached search result has no CrmCompany row to edit, so it
     // keeps them here.
     if (!ownedByCommercialCard) {
-        if (profile.addressLine) entries.push({ label: "Address", content: profile.addressLine });
-        if (profile.kecamatan) entries.push({ label: "Kecamatan", content: profile.kecamatan });
-        if (profile.kabupaten) entries.push({ label: "Kabupaten", content: profile.kabupaten });
-        if (profile.postalCode) entries.push({ label: "Postal Code", content: profile.postalCode });
+        if (profile.addressLine) entries.push({ label: fields.address_line, content: profile.addressLine });
+        if (profile.kecamatan) entries.push({ label: fields.kecamatan, content: profile.kecamatan });
+        if (profile.kabupaten) entries.push({ label: fields.kabupaten, content: profile.kabupaten });
+        if (profile.postalCode) entries.push({ label: fields.postal_code, content: profile.postalCode });
     }
 
     if (entries.length === 0) return null;
 
     return (
         <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-lg">
-            <h4 className="mb-4 text-xs font-bold uppercase text-gray-400">Legal &amp; Registry</h4>
+            <h4 className="mb-4 text-xs font-bold uppercase text-gray-400">{t.companyDetail.registry}</h4>
             <dl className="grid grid-cols-1 gap-x-6 gap-y-4 text-sm sm:grid-cols-2 lg:grid-cols-3">
                 {entries.map((entry) => (
                     <div key={entry.label} className="min-w-0">

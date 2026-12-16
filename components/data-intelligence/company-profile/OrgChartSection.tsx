@@ -1,6 +1,7 @@
 "use client";
 
 import { usePeopleGroupedBySeniority } from "@/lib/hooks/usePeople";
+import { useT } from "@/lib/hooks/useT";
 
 interface OrgChartSectionProps {
     organizationId: string | null;
@@ -12,14 +13,14 @@ interface OrgChartSectionProps {
 // a separate drill-down route. Not a reporting-line graph - no "reports
 // to" relationships are inferred, only relative seniority.
 export default function OrgChartSection({ organizationId }: OrgChartSectionProps) {
+    const text = useT().t.companyDetail.orgChart;
     const { data, isLoading } = usePeopleGroupedBySeniority(organizationId);
     const groups = data?.groups || [];
 
     if (!organizationId) {
         return (
             <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center text-gray-500">
-                This company hasn&apos;t been saved to CRM yet, so there&apos;s no shared record to attach
-                people to.
+                {text.notSaved}
             </div>
         );
     }
@@ -27,7 +28,7 @@ export default function OrgChartSection({ organizationId }: OrgChartSectionProps
     if (isLoading) {
         return (
             <div className="flex min-h-[20vh] items-center justify-center text-gray-500">
-                Loading org chart...
+                {text.loading}
             </div>
         );
     }
@@ -35,7 +36,7 @@ export default function OrgChartSection({ organizationId }: OrgChartSectionProps
     if (groups.length === 0) {
         return (
             <div className="rounded-2xl border border-gray-200 bg-white p-8 text-center text-gray-500">
-                No people recorded for this company yet.
+                {text.empty}
             </div>
         );
     }
@@ -61,7 +62,7 @@ export default function OrgChartSection({ organizationId }: OrgChartSectionProps
                                         {person.full_name}
                                     </p>
                                     <p className="truncate text-xs text-gray-500">
-                                        {person.title || "Unknown title"}
+                                        {person.title || text.unknownTitle}
                                     </p>
                                 </div>
                             </div>

@@ -9,6 +9,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.211.0] - 2026-12-16
+
+### Detail Versi 1.211.0
+
+#### ✨ Data Intelligence › profil perusahaan dan People dalam Bahasa Indonesia dan Inggris (M8g)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M8g. Profil perusahaan dan halaman People (`/data-intelligence/people`) berbahasa Inggris di kedua mode, kecuali kartu "Data komersial", "Atribut perusahaan", dan kotak cari People yang selalu berbahasa Indonesia.
+  - **Perubahan:**
+    - Profil perusahaan: header, tombol, dan keempat tab (Ringkasan, Orang & Organisasi, Sinyal, Sumber)
+    - Kartu Kontak, Media Sosial, Intelijen Website, Legal & Registrasi, Data komersial, dan Atribut perusahaan, termasuk semua notifikasinya
+    - Modal Cari Halaman Facebook/Instagram
+    - People: tabel, filter, aksi baris, simpan sebagai kontak, dan verifikasi
+  - **Tidak diterjemahkan (data dari API):** nama industri, jabatan, status keuangan, nama kelompok di bagan organisasi, judul dan isi sinyal, status verifikasi di notifikasi, sinyal teknologi, dan pesan error. Nilai Rupiah tetap berformat Indonesia.
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):**
+    - Kartu "Data komersial" → "Commercial data" dan "Atribut perusahaan" → "Company attributes", dengan semua label, contoh isian, tombol, dan notifikasinya
+    - Kartu Legal & Registry: "Kecamatan" → "District", "Kabupaten" → "Regency/City"
+    - People: "Cari nama, jabatan, atau perusahaan" → "Search name, title, or company", dan satuan jumlah data "orang" → "people"
+    - Angka dan tanggal memakai format Inggris. Contoh di browser berbahasa Indonesia: "12.345 followers" → "12,345 followers", "5/11/2026" → "11/5/2026"
+  - **Technical Notes:**
+    - Grup baru di kamus: `companyDetail` dan `people`. Kartu Data komersial memakai ulang teks `contacts.commercial`
+    - Crawl website yang sedang ditunggu tidak terganggu saat ganti bahasa; notifikasi hasilnya mengikuti bahasa saat itu
+    - Ganti bahasa tidak memuat ulang data
+  - **Rilis:** aman, tidak butuh perubahan API.
+
+- **🧪 Testing:** 1384 dari 1386 tes lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa error. Versi lama dan baru dijalankan berdampingan di luar repo dalam mode Inggris (255 kondisi: semua tab, hasil pencarian dan perusahaan tersimpan, dengan dan tanpa izin ubah, verifikasi, tautan media sosial, crawl, simpan data komersial dan atribut, error, loading, ganti bahasa): data yang dikirim ke API identik, dan teksnya hanya berbeda seperti daftar di atas. Belum dites manual di browser.
+
+---
 ## [1.210.0] - 2026-12-16
 
 ### Detail Versi 1.210.0

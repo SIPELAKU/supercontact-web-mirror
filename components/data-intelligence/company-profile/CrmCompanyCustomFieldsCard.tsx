@@ -10,6 +10,7 @@ import { extractFieldErrors } from "@/lib/api/catalog-http";
 import { useAuth } from "@/lib/context/AuthContext";
 import { useCustomFieldDefinitionsFor } from "@/lib/hooks/useCustomFieldDefinitions";
 import { usePermission } from "@/lib/hooks/usePermission";
+import { useT } from "@/lib/hooks/useT";
 import { notify } from "@/lib/notifications";
 import {
     customFieldErrorsByKey,
@@ -33,6 +34,7 @@ interface CrmCompanyCustomFieldsCardProps {
 export default function CrmCompanyCustomFieldsCard({ crmCompanyId, values, onSaved }: CrmCompanyCustomFieldsCardProps) {
     const { getToken } = useAuth();
     const { can } = usePermission();
+    const text = useT().t.companyDetail.attributes;
     const canEdit = can("companies");
     const { definitions, isLoading } = useCustomFieldDefinitionsFor("crm_company");
 
@@ -83,13 +85,13 @@ export default function CrmCompanyCustomFieldsCard({ crmCompanyId, values, onSav
             const saved = await updateCrmCompanyCustomFields(token, crmCompanyId, payload);
             setErrors({});
             onSaved(saved?.custom_fields ?? payload);
-            notify.success("Atribut perusahaan disimpan");
+            notify.success(text.saved);
         } catch (error: any) {
             const fe = extractFieldErrors(error);
             const known = Object.keys(fe).filter((k) => k !== "_");
             if (known.length > 0) setErrors(fe);
             if (known.length === 0 || fe._) {
-                notify.error("Gagal menyimpan atribut", { description: fe._ ?? error?.message });
+                notify.error(text.saveFailed, { description: fe._ ?? error?.message });
             }
         } finally {
             setSaving(false);
@@ -99,7 +101,7 @@ export default function CrmCompanyCustomFieldsCard({ crmCompanyId, values, onSav
     return (
         <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-lg">
             <div className="mb-4 flex items-center justify-between gap-3">
-                <h4 className="text-xs font-bold uppercase text-gray-400">Atribut perusahaan</h4>
+                <h4 className="text-xs font-bold uppercase text-gray-400">{text.title}</h4>
                 {canEdit && (
                     <AppButton
                         size="small"
@@ -108,7 +110,7 @@ export default function CrmCompanyCustomFieldsCard({ crmCompanyId, values, onSav
                         isLoading={saving}
                         startIcon={<Save size={14} />}
                     >
-                        Simpan
+                        {text.save}
                     </AppButton>
                 )}
             </div>

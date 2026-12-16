@@ -13,14 +13,6 @@ interface ConfidenceBadgeProps {
 // filter's "minimum tier" options stay in sync with what the badge can show.
 export const CONFIDENCE_TIERS_ASCENDING = ["low", "medium", "high", "verified", "manual"];
 
-export const TIER_LABELS: Record<string, string> = {
-    verified: "Verified",
-    high: "High Confidence",
-    medium: "Medium Confidence",
-    low: "Low Confidence",
-    manual: "Manually Added",
-};
-
 const TIER_CLASSNAMES: Record<string, string> = {
     verified: "bg-emerald-100 text-emerald-700 hover:bg-emerald-200 border-none",
     high: "bg-blue-100 text-blue-700 hover:bg-blue-200 border-none",
@@ -31,7 +23,7 @@ const TIER_CLASSNAMES: Record<string, string> = {
 
 export function ConfidenceBadge({ tier }: ConfidenceBadgeProps) {
     const { t } = useT();
-    if (!tier || !TIER_LABELS[tier]) return null;
+    if (!tier || !TIER_CLASSNAMES[tier]) return null;
 
     return (
         <Badge

@@ -19,6 +19,8 @@ import { getIndividualIntelligence, saveContactsToCrm } from "@/lib/api/company-
 import { verifyContact, VerificationResultItem } from "@/lib/api/verification";
 import { notify } from "@/lib/notifications";
 import { handleError } from "@/lib/utils/errorHandler";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 // One row per PERSON, flattened from the API's "one item per company (with
 // a key_people[] array)" shape - fixes two things the old card-grid page
@@ -44,14 +46,6 @@ interface PersonRow {
     phoneVerifiedAt: string | null;
 }
 
-const SENIORITY_LABELS: Record<string, string> = {
-    c_suite: "C-Suite",
-    vp: "VP",
-    director: "Director",
-    manager: "Manager",
-    staff: "Staff",
-};
-
 const SENIORITY_COLORS: Record<string, { backgroundColor: string; color: string }> = {
     c_suite: { backgroundColor: "#E8E4FF", color: "#6A5BF7" },
     vp: { backgroundColor: "#DDF7FF", color: "#1C93B8" },
@@ -63,6 +57,8 @@ const SENIORITY_COLORS: Record<string, { backgroundColor: string; color: string 
 export default function PeopleClient() {
     const { getToken } = useAuth();
     const router = useRouter();
+    const { t, nav } = useT();
+    const text = t.people;
 
     const [rows, setRows] = useState<PersonRow[]>([]);
     const [totalCompanies, setTotalCompanies] = useState(0);
@@ -142,11 +138,13 @@ export default function PeopleClient() {
         setSavingRowId(row.rowId);
         try {
             const result = await saveToContact([row]);
-            notify.success("Contact Saved", {
-                description: result.created_count > 0 ? `${row.personName} saved as a contact.` : `${row.personName} was already a contact.`,
+            notify.success(text.saved, {
+                description: formatText(result.created_count > 0 ? text.savedNew : text.savedExisting, {
+                    name: row.personName,
+                }),
             });
         } catch (err: any) {
-            notify.error("Error", { description: handleError(err, "Save Contact") });
+            notify.error(text.error, { description: handleError(err, "Save Contact") });
         } finally {
             setSavingRowId(null);
         }
@@ -155,15 +153,11 @@ export default function PeopleClient() {
     const handleVerifyOne = async (row: PersonRow) => {
         if (verifyingRowIds.has(row.rowId)) return;
         if (!row.personId) {
-            notify.warning("Cannot Verify", {
-                description: "This entry is not backed by a person record yet.",
-            });
+            notify.warning(text.cannotVerify, { description: text.noRecord });
             return;
         }
         if (!row.email && !row.phone) {
-            notify.warning("Cannot Verify", {
-                description: "This person has no email address or phone number to verify.",
-            });
+            notify.warning(text.cannotVerify, { description: text.noContact });
             return;
         }
         setVerifyingRowIds((prev) => new Set(prev).add(row.rowId));
@@ -197,20 +191,20 @@ export default function PeopleClient() {
                 })
             );
             if (realResults.length > 0) {
-                notify.success("Contact Verified", {
+                const { kinds } = t.dataIntelligence.verification;
+                notify.success(text.verified, {
                     description: realResults
-                        .map((result) => `${result.kind === "email" ? "Email" : "Phone"}: ${result.status}`)
+                        .map((result) => `${result.kind === "email" ? kinds.email : kinds.phone}: ${result.status}`)
                         .join(" · "),
                 });
             }
             if (results.some(isEmailNoEvidence)) {
-                notify.info("No delivery evidence yet", {
-                    description:
-                        "This email will be marked automatically once a campaign or omnichannel email reaches it.",
+                notify.info(t.dataIntelligence.verification.noEvidence, {
+                    description: t.dataIntelligence.verification.noEvidenceDescription,
                 });
             }
         } catch (err: any) {
-            notify.error("Error", { description: handleError(err, "Verify Contact") });
+            notify.error(text.error, { description: handleError(err, "Verify Contact") });
         } finally {
             // Functional update deleting only THIS row's id - never clear the
             // whole set, other rows' requests may still be in flight.
@@ -227,22 +221,26 @@ export default function PeopleClient() {
         setIsSaving(true);
         try {
             const result = await saveToContact(people);
-            notify.success("Contacts Saved", {
-                description: `Successfully saved ${result.created_count} new contacts (${result.existing_count} already existed).`,
+            notify.success(text.savedMany, {
+                description: formatText(text.savedManyDescription, {
+                    created: result.created_count,
+                    existing: result.existing_count,
+                }),
             });
             clearSelection();
         } catch (err: any) {
-            notify.error("Error", { description: handleError(err, "Save Contacts") });
+            notify.error(text.error, { description: handleError(err, "Save Contacts") });
         } finally {
             setIsSaving(false);
         }
     };
 
+    const seniorityLabels: Record<string, string> = text.seniority;
     const columns = useMemo<MRT_ColumnDef<PersonRow>[]>(
         () => [
             {
                 accessorKey: "personName",
-                header: "Person",
+                header: text.columns.person,
                 enableColumnFilter: false,
                 Cell: ({ row }) => (
                     <div className="flex items-center gap-3">
@@ -255,15 +253,15 @@ export default function PeopleClient() {
             },
             {
                 accessorKey: "personRole",
-                header: "Title",
+                header: text.columns.title,
                 enableColumnFilter: false,
                 Cell: ({ row }) => (
                     <div className="flex items-center gap-2">
                         <span>{row.original.personRole || "-"}</span>
-                        {row.original.seniority && SENIORITY_LABELS[row.original.seniority] && (
+                        {row.original.seniority && seniorityLabels[row.original.seniority] && (
                             <Chip
                                 size="small"
-                                label={SENIORITY_LABELS[row.original.seniority]}
+                                label={seniorityLabels[row.original.seniority]}
                                 sx={{
                                     fontSize: "11px",
                                     height: "20px",
@@ -279,7 +277,7 @@ export default function PeopleClient() {
             },
             {
                 id: "contact",
-                header: "Contact",
+                header: text.columns.contact,
                 enableColumnFilter: false,
                 enableSorting: false,
                 Cell: ({ row }) => {
@@ -342,7 +340,7 @@ export default function PeopleClient() {
             },
             {
                 accessorKey: "companyName",
-                header: "Company",
+                header: text.columns.company,
                 enableColumnFilter: false,
                 Cell: ({ row }) =>
                     row.original.companyId ? (
@@ -361,18 +359,21 @@ export default function PeopleClient() {
             },
             {
                 accessorKey: "industry",
-                header: "Industry",
+                header: text.columns.industry,
                 enableColumnFilter: false,
                 Cell: ({ row }) => <>{row.original.industry || "-"}</>,
             },
         ],
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        []
+        [text]
     );
 
     return (
         <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 space-y-6">
-            <PageHeader title="People" breadcrumbs={[{ label: "Data Intelligence" }, { label: "People" }]} />
+            <PageHeader
+                title={nav("People")}
+                breadcrumbs={[{ label: nav("Data Intelligence") }, { label: nav("People") }]}
+            />
 
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
                 <div className="w-full sm:w-60">
@@ -381,7 +382,7 @@ export default function PeopleClient() {
                         options={INDUSTRY_OPTIONS}
                         value={selectedIndustries}
                         onChange={(_, newValue) => setSelectedIndustries(newValue)}
-                        placeholder="Industry"
+                        placeholder={text.columns.industry}
                         size="small"
                         isBgWhite
                     />
@@ -391,13 +392,13 @@ export default function PeopleClient() {
             {rows.length === 0 && !isLoading && !error ? (
                 <EmptyState
                     icon={Users}
-                    title="No people found"
-                    description="Try adjusting your filters or search query."
+                    title={text.emptyTitle}
+                    description={text.emptyDescription}
                 />
             ) : (
                 <SuperTable<PersonRow>
-                    entityLabel="orang"
-                    searchPlaceholder="Cari nama, jabatan, atau perusahaan"
+                    entityLabel={text.entity}
+                    searchPlaceholder={text.search}
                     tableId="people-table"
                     data={rows}
                     columns={columns}
@@ -414,13 +415,13 @@ export default function PeopleClient() {
                     manualSorting
                     isLoading={isLoading}
                     isError={!!error}
-                    errorMessage={error ?? "Failed to load people. Please try again."}
+                    errorMessage={error ?? text.loadFailed}
                     onRetry={fetchPeople}
                     // Rows are person-per-company flattenings with no `id` —
                     // rowId is the stable per-row key for selection state.
                     getRowId={(row) => row.rowId}
                     renderEmptyState={() => (
-                        <EmptyState icon={Users} title="No people found" description="Try adjusting your filters or search query." />
+                        <EmptyState icon={Users} title={text.emptyTitle} description={text.emptyDescription} />
                     )}
                     onStateChange={(s: SuperTableState) =>
                         setTableState({ pagination: s.pagination, globalFilter: s.globalFilter || "" })
@@ -428,14 +429,14 @@ export default function PeopleClient() {
                     rowActions={[
                         {
                             id: "save-contact",
-                            label: "Save as Contact",
+                            label: text.save,
                             icon: <SaveIcon size={16} />,
                             isLoading: (row) => savingRowId === row.rowId,
                             onClick: (row) => handleSaveOne(row),
                         },
                         {
                             id: "verify-contact",
-                            label: "Verify contact",
+                            label: text.verify,
                             icon: <ShieldCheck size={16} />,
                             isLoading: (row) => verifyingRowIds.has(row.rowId),
                             onClick: (row) => handleVerifyOne(row),
@@ -447,7 +448,7 @@ export default function PeopleClient() {
                             // paste-back/save flow - individual profile URLs
                             // are personal data (UU PDP) and are never stored.
                             id: "search-linkedin",
-                            label: "Search on LinkedIn",
+                            label: text.searchLinkedIn,
                             icon: <Linkedin size={16} />,
                             onClick: (row) =>
                                 window.open(
@@ -464,7 +465,7 @@ export default function PeopleClient() {
                             startIcon={<SaveIcon size={16} />}
                             onClick={() => handleBulkSave(selectedRows, clearSelection)}
                         >
-                            {isSaving ? "Saving..." : `Save Selected (${selectedRows.length})`}
+                            {isSaving ? text.saving : formatText(text.saveSelected, { count: selectedRows.length })}
                         </AppButton>
                     )}
                     features={{

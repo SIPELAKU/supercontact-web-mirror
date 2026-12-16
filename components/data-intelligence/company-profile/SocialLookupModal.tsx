@@ -7,6 +7,7 @@ import { notify } from "@/lib/notifications";
 import { handleError } from "@/lib/utils/errorHandler";
 import { enrichCompanySocial } from "@/lib/api/company-intelligence";
 import { useAuth } from "@/lib/context/AuthContext";
+import { useT } from "@/lib/hooks/useT";
 import { Loader2 } from "lucide-react";
 
 interface SocialLookupModalProps {
@@ -18,6 +19,7 @@ interface SocialLookupModalProps {
 
 const SocialLookupModal: React.FC<SocialLookupModalProps> = ({ open, onClose, onSuccess, cacheId }) => {
     const { getToken } = useAuth();
+    const text = useT().t.companyDetail.lookup;
     const [pageUrl, setPageUrl] = useState("");
     const [isLoading, setIsLoading] = useState(false);
 
@@ -25,20 +27,20 @@ const SocialLookupModal: React.FC<SocialLookupModalProps> = ({ open, onClose, on
 
     const handleSubmit = async () => {
         if (!pageUrl.trim()) {
-            notify.warning("Validation Error", { description: "Please enter a Page URL or username." });
+            notify.warning(text.validation, { description: text.required });
             return;
         }
         setIsLoading(true);
         try {
             const token = await getToken();
             await enrichCompanySocial(token, cacheId, pageUrl.trim());
-            notify.success("Facebook/Instagram Page data retrieved");
+            notify.success(text.done);
             setPageUrl("");
             onSuccess();
             onClose();
         } catch (error: any) {
             const message = handleError(error, "Look Up Social Page");
-            notify.error("Error", { description: message });
+            notify.error(text.error, { description: message });
         } finally {
             setIsLoading(false);
         }
@@ -54,32 +56,29 @@ const SocialLookupModal: React.FC<SocialLookupModalProps> = ({ open, onClose, on
                 onClick={(e) => e.stopPropagation()}
             >
                 <div className="p-6 border-b border-gray-100">
-                    <h2 className="text-xl font-bold text-gray-900">Look Up Facebook/Instagram Page</h2>
+                    <h2 className="text-xl font-bold text-gray-900">{text.title}</h2>
                 </div>
 
                 <div className="p-6 space-y-2">
                     <label className="text-sm font-medium text-gray-700">
-                        Page URL or Username <span className="text-red-500">*</span>
+                        {text.label} <span className="text-red-500">*</span>
                     </label>
                     <AppInput
                         isBgWhite
                         fullWidth
                         value={pageUrl}
                         onChange={(e) => setPageUrl(e.target.value)}
-                        placeholder="e.g. facebook.com/yourcompany or yourcompany"
+                        placeholder={text.placeholder}
                     />
-                    <p className="text-xs text-gray-500">
-                        Meta doesn&apos;t support searching Pages by company name, so paste the exact Page
-                        URL or username you want to look up.
-                    </p>
+                    <p className="text-xs text-gray-500">{text.help}</p>
                 </div>
 
                 <div className="p-6 border-t border-gray-100 flex justify-end gap-3">
                     <AppButton onClick={onClose} variantStyle="outline" color="gray">
-                        Cancel
+                        {text.cancel}
                     </AppButton>
                     <AppButton onClick={handleSubmit} disabled={isLoading} variantStyle="primary">
-                        {isLoading ? <Loader2 className="animate-spin" /> : "Look Up"}
+                        {isLoading ? <Loader2 className="animate-spin" /> : text.submit}
                     </AppButton>
                 </div>
             </div>

@@ -23,6 +23,7 @@ import { handleError, getErrorMessage } from "@/lib/utils/errorHandler";
 import { useAuth } from "@/lib/context/AuthContext";
 import PageHeader from "../ui/page-header";
 import { ConfirmationPopup } from "@/components/ui/confirmation-popup";
+import { useT } from "@/lib/hooks/useT";
 
 type SettingsTab = "account" | "security";
 const VALID_TABS: SettingsTab[] = ["account", "security"];
@@ -39,6 +40,8 @@ function withTab(pathname: string, current: URLSearchParams, tab: string) {
 
 export default function ProfileUserSettingClient() {
   const { getToken, reloadProfile, logout } = useAuth();
+  const { t, language, nav } = useT();
+  const text = t.profileSettings;
   const router = useRouter();
   const searchParams = useSearchParams();
   const [tab, setTab] = useState<SettingsTab>(() => {
@@ -140,7 +143,7 @@ export default function ProfileUserSettingClient() {
             setAvatar(profile.avatar_url);
           }
         } else {
-          notify.error("Failed to load profile data");
+          notify.error(text.loadFailed);
         }
       } catch (err) {
         const errorMessage = handleError(err, "Load Profile");
@@ -151,6 +154,8 @@ export default function ProfileUserSettingClient() {
     };
 
     loadProfile();
+    // Only a new load shows the toast; a language change does not repeat it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [getToken]);
 
   const handleInputChange =
@@ -184,9 +189,9 @@ export default function ProfileUserSettingClient() {
       const response = await updateProfile(token, profileData);
 
       if (response.success) {
-        notify.success("Profile updated successfully!");
+        notify.success(text.updated);
       } else {
-        notify.error(getErrorMessage(response, "Failed to update profile"));
+        notify.error(getErrorMessage(response, text.updateFailed));
       }
     } catch (err) {
       const errorMessage = handleError(err, "Update Profile");
@@ -198,7 +203,7 @@ export default function ProfileUserSettingClient() {
 
   const handleDeactivateAccount = () => {
     if (!confirmDeactivate) {
-      notify.error("Please confirm account deactivation first");
+      notify.error(text.deactivate.confirmFirst);
       return;
     }
     setIsConfirmDeactivateOpen(true);
@@ -213,7 +218,7 @@ export default function ProfileUserSettingClient() {
       const response = await deactivateAccount(token);
 
       if (response.success) {
-        notify.success("Account deactivated successfully. You will be logged out.");
+        notify.success(text.deactivate.done);
         setIsConfirmDeactivateOpen(false);
         // Logout user after successful deactivation
         setTimeout(() => {
@@ -221,11 +226,11 @@ export default function ProfileUserSettingClient() {
           window.location.href = "/login";
         }, 2000);
       } else {
-        notify.error("Failed to deactivate account");
+        notify.error(text.deactivate.failed);
       }
     } catch (err) {
       const errorMessage = handleError(err, "Deactivate Account");
-      notify.error("Deactivation failed", { description: errorMessage });
+      notify.error(text.deactivate.failedTitle, { description: errorMessage });
     } finally {
       setIsDeactivating(false);
     }
@@ -233,17 +238,17 @@ export default function ProfileUserSettingClient() {
 
   const handleChangePassword = async () => {
     if (!currentPassword || !newPassword || !confirmPassword) {
-      notify.error("Please fill in all password fields");
+      notify.error(text.password.fillAll);
       return;
     }
 
     if (newPassword !== confirmPassword) {
-      notify.error("New password and confirm password do not match");
+      notify.error(text.password.mismatch);
       return;
     }
 
     if (newPassword.length < 8) {
-      notify.error("New password must be at least 8 characters long");
+      notify.error(text.password.tooShort);
       return;
     }
 
@@ -259,17 +264,17 @@ export default function ProfileUserSettingClient() {
       });
 
       if (response.success) {
-        notify.success("Password changed successfully!");
+        notify.success(text.password.changed);
         // Clear fields
         setCurrentPassword("");
         setNewPassword("");
         setConfirmPassword("");
       } else {
-        notify.error(getErrorMessage(response, "Failed to change password"));
+        notify.error(getErrorMessage(response, text.password.changeFailed));
       }
     } catch (err) {
       const errorMessage = handleError(err, "Change Password");
-      notify.error("Password change failed", { description: errorMessage });
+      notify.error(text.password.changeFailedTitle, { description: errorMessage });
     } finally {
       setIsChangingPassword(false);
     }
@@ -308,7 +313,7 @@ export default function ProfileUserSettingClient() {
         if (profile.avatar_url) {
           setAvatar(profile.avatar_url);
         }
-        notify.success("Profile data reset to original values");
+        notify.success(text.resetDone);
       }
     } catch (err) {
       const errorMessage = handleError(err, "Reset Profile");
@@ -355,8 +360,8 @@ export default function ProfileUserSettingClient() {
       <Stack spacing={3}>
         {/* HEADER */}
         <PageHeader
-          title="Profile Settings"
-          breadcrumbs={[{ label: "Home", href: "/" }, { label: "Profile", href: "/profile" }, { label: "Profile Settings" }]}
+          title={text.title}
+          breadcrumbs={[{ label: nav("Home"), href: "/" }, { label: t.profile.title, href: "/profile" }, { label: text.title }]}
         />
 
         {/* TABS */}
@@ -375,7 +380,7 @@ export default function ProfileUserSettingClient() {
             }}
           >
             <Tab
-              label="Account"
+              label={text.account}
               value="account"
               disableRipple
               sx={{
@@ -396,7 +401,7 @@ export default function ProfileUserSettingClient() {
               }}
             />
             <Tab
-              label="Security"
+              label={text.security}
               value="security"
               disableRipple
               sx={{
@@ -434,7 +439,7 @@ export default function ProfileUserSettingClient() {
                 <Stack spacing={1}>
                   <Stack direction="row" spacing={2}>
                     <AppButton component="label">
-                      Upload New Photo
+                      {text.uploadPhoto}
                       <input
                         hidden
                         type="file"
@@ -450,11 +455,11 @@ export default function ProfileUserSettingClient() {
                         setAvatarFile(null);
                       }}
                     >
-                      Reset
+                      {text.reset}
                     </AppButton>
                   </Stack>
                   <Typography variant="caption" color="text.secondary">
-                    Allowed JPG, GIF or PNG. Max size of 800kb
+                    {text.photoHint}
                   </Typography>
                 </Stack>
               </Stack>
@@ -463,7 +468,7 @@ export default function ProfileUserSettingClient() {
               <Stack spacing={3}>
                 <Stack direction={{ xs: "column", md: "row" }} spacing={3}>
                   <Stack width={"100%"}>
-                    <label htmlFor="fullname">Full Name</label>
+                    <label htmlFor="fullname">{text.fullName}</label>
                     <AppInput
                       fullWidth
                       value={profileData.fullname}
@@ -472,7 +477,7 @@ export default function ProfileUserSettingClient() {
                     />
                   </Stack>
                   <Stack width={"100%"}>
-                    <label htmlFor="email">Email</label>
+                    <label htmlFor="email">{text.email}</label>
                     <AppInput
                       fullWidth
                       value={profileData.email}
@@ -485,7 +490,7 @@ export default function ProfileUserSettingClient() {
 
                 <Stack direction={{ xs: "column", md: "row" }} spacing={3}>
                   <Stack width={"100%"}>
-                    <label htmlFor="company">Company</label>
+                    <label htmlFor="company">{text.company}</label>
                     <AppInput
                       fullWidth
                       value={profileData.company}
@@ -494,7 +499,7 @@ export default function ProfileUserSettingClient() {
                     />
                   </Stack>
                   <Stack width={"100%"}>
-                    <label htmlFor="country">Country</label>
+                    <label htmlFor="country">{text.country}</label>
                     <AppInput
                       fullWidth
                       value={profileData.country}
@@ -507,7 +512,7 @@ export default function ProfileUserSettingClient() {
                 <Stack direction={{ xs: "column", md: "row" }} spacing={3}>
 
                   <Stack width={"100%"}>
-                    <label htmlFor="phone">Phone Number</label>
+                    <label htmlFor="phone">{text.phone}</label>
                     <AppInput
                       type="tel"
                       fullWidth
@@ -517,7 +522,7 @@ export default function ProfileUserSettingClient() {
                     />
                   </Stack>
                   <Stack width={"100%"}>
-                    <label htmlFor="state">State</label>
+                    <label htmlFor="state">{text.state}</label>
                     <AppInput
                       fullWidth
                       value={profileData.state}
@@ -529,7 +534,7 @@ export default function ProfileUserSettingClient() {
 
                 <Stack direction={{ xs: "column", md: "row" }} spacing={3}>
                   <Stack width={"100%"}>
-                    <label htmlFor="zip_code">Zip Code</label>
+                    <label htmlFor="zip_code">{text.zipCode}</label>
                     <AppInput
                       fullWidth
                       value={profileData.zip_code}
@@ -538,7 +543,7 @@ export default function ProfileUserSettingClient() {
                     />
                   </Stack>
                   <Stack width={"100%"}>
-                    <label htmlFor="language">Language</label>
+                    <label htmlFor="language">{text.language}</label>
                     <AppInput
                       fullWidth
                       value={profileData.language}
@@ -561,7 +566,7 @@ export default function ProfileUserSettingClient() {
 
                 <Stack direction={{ xs: "column", md: "row" }} spacing={3}>
                   <Stack width={"100%"}>
-                    <label htmlFor="address">Address</label>
+                    <label htmlFor="address">{text.address}</label>
                     <AppInput
                       fullWidth
                       value={profileData.address}
@@ -582,7 +587,7 @@ export default function ProfileUserSettingClient() {
 
 
                 <Stack width={"100%"}>
-                  <label htmlFor="bio">Bio</label>
+                  <label htmlFor="bio">{text.bio}</label>
                   <AppInput
                     isBgWhite
                     fullWidth
@@ -591,14 +596,14 @@ export default function ProfileUserSettingClient() {
                     height="auto"
                     value={profileData.bio}
                     onChange={handleInputChange("bio")}
-                    placeholder="Tell us about yourself"
+                    placeholder={text.bioPlaceholder}
                   />
                 </Stack>
               </Stack>
 
               <Stack direction="row" spacing={2} mt={4}>
                 <AppButton onClick={handleSaveProfile} isLoading={saving}>
-                  Save Changes
+                  {text.saveChanges}
                 </AppButton>
                 <AppButton
                   variantStyle="outline"
@@ -606,7 +611,7 @@ export default function ProfileUserSettingClient() {
                   onClick={handleResetProfile}
                   disabled={saving}
                 >
-                  Reset
+                  {text.reset}
                 </AppButton>
               </Stack>
             </Card>
@@ -614,7 +619,7 @@ export default function ProfileUserSettingClient() {
             {/* DELETE ACCOUNT */}
             <Card sx={{ p: 4 }}>
               <Typography variant="h6" fontWeight={600} mb={2}>
-                Delete Account
+                {text.deactivate.heading}
               </Typography>
               <FormControlLabel
                 control={
@@ -623,7 +628,7 @@ export default function ProfileUserSettingClient() {
                     onChange={(e) => setConfirmDeactivate(e.target.checked)}
                   />
                 }
-                label="I confirm my account deactivation"
+                label={text.deactivate.confirmCheckbox}
               />
 
               <Box mt={2}>
@@ -632,7 +637,7 @@ export default function ProfileUserSettingClient() {
                   onClick={handleDeactivateAccount}
                   isLoading={isDeactivating}
                 >
-                  Deactivate Account
+                  {text.deactivate.button}
                 </AppButton>
               </Box>
             </Card>
@@ -645,12 +650,12 @@ export default function ProfileUserSettingClient() {
             {/* CHANGE PASSWORD */}
             <Card sx={{ p: 4 }}>
               <Typography variant="h6" fontWeight={600} mb={3}>
-                Change Password
+                {text.password.heading}
               </Typography>
 
               <Stack spacing={3}>
                 <Stack width={"100%"}>
-                  <label htmlFor="current-password">Current Password</label>
+                  <label htmlFor="current-password">{text.password.current}</label>
                   <AppInput
                     isBgWhite
                     type="password"
@@ -662,7 +667,7 @@ export default function ProfileUserSettingClient() {
 
                 <Stack direction={{ xs: "column", md: "row" }} spacing={3}>
                   <Stack width={"100%"}>
-                    <label htmlFor="new-password">New Password</label>
+                    <label htmlFor="new-password">{text.password.new}</label>
                     <AppInput
                       isBgWhite
                       type="password"
@@ -672,7 +677,7 @@ export default function ProfileUserSettingClient() {
                     />
                   </Stack>
                   <Stack width={"100%"}>
-                    <label htmlFor="confirm-password">Confirm Password</label>
+                    <label htmlFor="confirm-password">{text.password.confirm}</label>
                     <AppInput
                       isBgWhite
                       type="password"
@@ -684,17 +689,17 @@ export default function ProfileUserSettingClient() {
                 </Stack>
                 <Box>
                   <Typography variant="subtitle2" mb={1}>
-                    Password Requirements:
+                    {text.password.requirements}
                   </Typography>
                   <ul style={{ paddingLeft: 20, color: "#6b7280" }}>
-                    <li>Minimum 8 characters long</li>
-                    <li>At least one lowercase character</li>
-                    <li>At least one number or symbol</li>
+                    <li>{text.password.minLength}</li>
+                    <li>{text.password.lowercase}</li>
+                    <li>{text.password.numberOrSymbol}</li>
                   </ul>
                 </Box>
                 <Stack direction="row" spacing={2} mt={4}>
                   <AppButton onClick={handleChangePassword} isLoading={isChangingPassword} disabled={isChangingPassword}>
-                    Save Changes
+                    {text.saveChanges}
                   </AppButton>
                   <AppButton
                     variantStyle="outline"
@@ -702,7 +707,7 @@ export default function ProfileUserSettingClient() {
                     onClick={handleResetPasswordFields}
                     disabled={isChangingPassword}
                   >
-                    Reset
+                    {text.reset}
                   </AppButton>
                 </Stack>
               </Stack>
@@ -711,16 +716,16 @@ export default function ProfileUserSettingClient() {
             {/* RECENT DEVICES */}
             <Card sx={{ p: 4, overflow: 'auto' }}>
               <Typography variant="h6" fontWeight={600} mb={3}>
-                Recent Devices
+                {text.devices.heading}
               </Typography>
 
               <table className="w-full text-sm text-left">
                 <thead className="text-[11px] font-bold uppercase text-slate-500 border-b">
                   <tr>
-                    <th className="pb-4 font-semibold">Browser</th>
-                    <th className="pb-4 font-semibold">Device</th>
-                    <th className="pb-4 font-semibold">Location</th>
-                    <th className="pb-4 font-semibold">Recent Activity</th>
+                    <th className="pb-4 font-semibold">{text.devices.browser}</th>
+                    <th className="pb-4 font-semibold">{text.devices.device}</th>
+                    <th className="pb-4 font-semibold">{text.devices.location}</th>
+                    <th className="pb-4 font-semibold">{text.devices.lastActivity}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y">
@@ -733,7 +738,7 @@ export default function ProfileUserSettingClient() {
                   ) : recentDevices.length === 0 ? (
                     <tr>
                       <td colSpan={4} className="py-8 text-center text-slate-400">
-                        No recent devices found
+                        {text.devices.none}
                       </td>
                     </tr>
                   ) : (
@@ -760,7 +765,7 @@ export default function ProfileUserSettingClient() {
                         <td className="py-4 text-slate-600">{device.device}</td>
                         <td className="py-4 text-slate-600">{device.location}</td>
                         <td className="py-4 text-slate-600">
-                          {new Date(device.last_activity).toLocaleString('en-GB', {
+                          {new Date(device.last_activity).toLocaleString(language === 'id' ? 'id-ID' : 'en-GB', {
                             day: '2-digit',
                             month: 'short',
                             year: 'numeric',
@@ -931,9 +936,9 @@ export default function ProfileUserSettingClient() {
         isOpen={isConfirmDeactivateOpen}
         onClose={() => setIsConfirmDeactivateOpen(false)}
         onConfirm={confirmDeactivationAction}
-        title="Deactivate Account"
-        description="Are you sure you want to deactivate your account? This action cannot be undone."
-        confirmText="Deactivate"
+        title={text.deactivate.title}
+        description={text.deactivate.question}
+        confirmText={text.deactivate.confirm}
         variant="danger"
         isLoading={isDeactivating}
       />

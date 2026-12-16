@@ -9,6 +9,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.205.0] - 2026-12-16
+
+### Detail Versi 1.205.0
+
+#### ✨ Catatan, Notifikasi, dan Pengaturan Profil dalam Bahasa Indonesia dan Inggris (M8a)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M8a, bagian pertama dari halaman yang tersisa. Keempat bagian di bawah berbahasa Inggris di kedua mode.
+  - **Perubahan:**
+    - Catatan (`/notes`): pencarian, urutan, waktu pengingat ("2 jam lagi", "3 hari yang lalu"), form tambah dan ubah, konfirmasi hapus, dan notifikasi
+    - Notifikasi (`/notifications`): judul, saringan belum dibaca, kelompok hari, tanggal, dan pesan error
+    - Dropdown lonceng di header: semua teks, dan waktu ("12 menit yang lalu")
+    - Pengaturan Profil (`/profile-user-setting`): tab Akun dan Keamanan, ubah kata sandi, nonaktifkan akun, dan daftar perangkat
+  - **Tidak diterjemahkan:** data dari API yang dari dulu tampil apa adanya: judul, isi, dan tipe notifikasi ("Update", "Reminder"), isi catatan, nama browser, perangkat, dan lokasi, serta pesan error.
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):** tidak ada.
+  - **Technical Notes:**
+    - Grup baru `notifications`, `notes`, dan `profileSettings` di kamus
+    - `GetRelativeTime` di `lib/utils.ts` menerima teks sebagai parameter ketiga. Kamusnya hanya diimpor sebagai tipe, jadi ukuran `lib/utils.ts` tidak bertambah
+    - Jam di form catatan tetap format 24 jam di kedua bahasa
+    - Ganti bahasa tidak memuat ulang notifikasi atau profil, dan tidak mengulang pesan error
+  - **Rilis:** aman, tidak butuh perubahan API.
+
+- **🧪 Testing:** 1375 dari 1377 tes lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa error. Versi lama dan baru dijalankan berdampingan di luar repo dalam mode Inggris (213 kondisi: daftar, form, konfirmasi, error, loading, data kosong, ganti bahasa): teks dan data yang dikirim ke API identik. Belum dites manual di browser.
+
+---
 ## [1.204.0] - 2026-12-16
 
 ### Detail Versi 1.204.0

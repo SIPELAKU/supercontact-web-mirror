@@ -7,6 +7,10 @@ import { fetchNotifications, getNotificationRoute, NotificationData } from "@/li
 import { useAuth } from "@/lib/context/AuthContext";
 import { useNotifications } from "@/lib/context/NotificationsContext";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
+import { dateFnsLocale } from "@/lib/utils/dateFnsLocale";
+import { formatText } from "@/lib/utils/language";
+import type { Language } from "@/lib/constants/i18n";
 import { formatDistanceToNow } from "date-fns";
 import Link from "next/link";
 
@@ -19,6 +23,8 @@ interface NotificationProps {
 export default function Notification({ anchorEl, open, onClose }: NotificationProps) {
   const { getToken, isAuthenticated } = useAuth();
   const { markRead, markAllRead, lastPushAt } = useNotifications();
+  const { t, language } = useT();
+  const text = t.notifications;
   const [notifications, setNotifications] = useState<NotificationData[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
@@ -36,7 +42,7 @@ export default function Notification({ anchorEl, open, onClose }: NotificationPr
     } catch (err) {
       console.error("Failed to load notifications:", err);
       setError(true);
-      notify.error("Failed to load notifications", { description: "Please try again." });
+      notify.error(text.loadFailed, { description: text.pleaseTryAgain });
     } finally {
       setLoading(false);
     }
@@ -59,7 +65,7 @@ export default function Notification({ anchorEl, open, onClose }: NotificationPr
       await markAllRead();
       setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
     } catch (err) {
-      notify.error("Failed to mark all as read", { description: "Please try again." });
+      notify.error(text.markAllFailed, { description: text.pleaseTryAgain });
     }
   };
 
@@ -68,7 +74,7 @@ export default function Notification({ anchorEl, open, onClose }: NotificationPr
       await markRead(id);
       setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, is_read: true } : n)));
     } catch (err) {
-      notify.error("Failed to mark notification as read", { description: "Please try again." });
+      notify.error(text.markFailed, { description: text.pleaseTryAgain });
     }
   };
 
@@ -84,7 +90,7 @@ export default function Notification({ anchorEl, open, onClose }: NotificationPr
       window.location.href = route;
       return;
     }
-    notify.info("This notification type can't be opened directly yet.");
+    notify.info(text.cannotOpen);
   };
 
   const unreadInList = notifications.filter((n) => !n.is_read).length;
@@ -99,7 +105,7 @@ export default function Notification({ anchorEl, open, onClose }: NotificationPr
       MenuListProps={{ sx: { p: 0 } }}
       slotProps={{
         paper: {
-          "aria-label": "Notifications",
+          "aria-label": t.topbar.notifications,
           sx: {
             width: 360,
             maxWidth: "calc(100vw - 2rem)",
@@ -110,29 +116,29 @@ export default function Notification({ anchorEl, open, onClose }: NotificationPr
       }}
     >
       <div className="flex items-center justify-between px-4 py-3 border-b">
-        <h2 className="font-semibold text-sm">Notifications</h2>
+        <h2 className="font-semibold text-sm">{t.topbar.notifications}</h2>
         {unreadInList > 0 && (
           <span className="text-xs bg-indigo-100 text-indigo-600 px-2 py-0.5 rounded-full">
-            {unreadInList} New
+            {formatText(text.newCount, { count: unreadInList })}
           </span>
         )}
       </div>
 
       <div className="max-h-[70vh] overflow-y-auto">
         {loading ? (
-          <div className="p-8 text-center text-sm text-gray-500">Loading notifications...</div>
+          <div className="p-8 text-center text-sm text-gray-500">{text.loading}</div>
         ) : error ? (
           <div className="p-8 text-center text-sm text-red-500">
-            Couldn't load notifications.
+            {text.loadError}
             <button onClick={loadNotifications} className="block mx-auto mt-2 text-indigo-600 hover:underline">
-              Try again
+              {text.tryAgain}
             </button>
           </div>
         ) : notifications.length === 0 ? (
-          <div className="p-8 text-center text-sm text-gray-500">No notifications yet</div>
+          <div className="p-8 text-center text-sm text-gray-500">{text.noneYet}</div>
         ) : (
           <>
-            <SectionLabel label="Recent" action="Mark All as Read" onAction={handleMarkAllRead} />
+            <SectionLabel label={text.recent} action={text.markAllRead} onAction={handleMarkAllRead} />
             {notifications.map((notif) => (
               <NotificationItem
                 key={notif.id}
@@ -140,7 +146,7 @@ export default function Notification({ anchorEl, open, onClose }: NotificationPr
                 tagColor={getTagColor(notif.type)}
                 title={notif.title}
                 description={notif.description}
-                time={formatTime(notif.created_at)}
+                time={formatTime(notif.created_at, language)}
                 isRead={notif.is_read}
                 onClick={() => handleNotificationClick(notif)}
               />
@@ -152,7 +158,7 @@ export default function Notification({ anchorEl, open, onClose }: NotificationPr
       <div className="p-3 border-t">
         <Link href={"/notifications"}>
           <AppButton onClick={() => onClose()} className="w-full">
-            View All Notifications
+            {text.viewAll}
           </AppButton>
         </Link>
       </div>
@@ -214,10 +220,10 @@ function getTagColor(type: string) {
   }
 }
 
-function formatTime(dateString: string) {
+function formatTime(dateString: string, language: Language) {
   if (!dateString) return "";
   try {
-    return formatDistanceToNow(new Date(dateString), { addSuffix: true });
+    return formatDistanceToNow(new Date(dateString), { addSuffix: true, locale: dateFnsLocale(language) });
   } catch (e) {
     return dateString;
   }

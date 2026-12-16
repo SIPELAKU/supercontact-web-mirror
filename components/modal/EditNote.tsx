@@ -12,9 +12,10 @@ import { parse, format as formatDate } from "date-fns";
 import { DateCalendar, StaticTimePicker } from "@mui/x-date-pickers";
 import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
 import { AdapterDateFns } from "@mui/x-date-pickers/AdapterDateFnsV3";
-import { enGB } from "date-fns/locale";
+import { enGB, id as idLocale } from "date-fns/locale";
 import { useRouter } from "next/navigation";
 import { handleError } from "@/lib/utils/errorHandler";
+import { useT } from "@/lib/hooks/useT";
 
 interface ModalContentProps {
   onClose: () => void;
@@ -41,6 +42,8 @@ const ModalContent: React.FC<ModalContentProps> = ({
   onSubmit,
   initialData,
 }) => {
+  const { t, language } = useT();
+  const text = t.notes.form;
   const [local, setLocal] = useState<LocalNoteState>({
     id: "",
     title: "",
@@ -102,21 +105,21 @@ const ModalContent: React.FC<ModalContentProps> = ({
   return (
     <div className="flex flex-col w-full p-5 md:p-6 text-start">
       <h2 className="text-xl md:text-2xl font-semibold text-[#5479EE]">
-        Edit Notes
+        {text.editTitle}
       </h2>
       <p className="text-gray-600 text-sm md:text-md mt-1">
-        Update the details below to edit Notes.
+        {text.editIntro}
       </p>
 
       <div className="mt-6 flex flex-col gap-4">
         <div className="flex flex-col gap-1.5">
-          <label className="text-sm font-medium text-gray-700">Title</label>
+          <label className="text-sm font-medium text-gray-700">{text.title}</label>
           <AppInput
             value={local.title}
             onChange={(e) =>
               setLocal((s: LocalNoteState) => ({ ...s, title: e.target.value }))
             }
-            placeholder="Enter Title Notes"
+            placeholder={text.titlePlaceholder}
             fullWidth
             isBgWhite
             rounded="12px"
@@ -124,7 +127,7 @@ const ModalContent: React.FC<ModalContentProps> = ({
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <label className="text-sm font-medium text-gray-700">Content</label>
+          <label className="text-sm font-medium text-gray-700">{text.content}</label>
           <AppTextarea
             value={local.content}
             onChange={(
@@ -135,7 +138,7 @@ const ModalContent: React.FC<ModalContentProps> = ({
                 content: e.target.value,
               }))
             }
-            placeholder="Write your notes here"
+            placeholder={text.contentPlaceholder}
             rows={4}
             fullWidth
             isBgWhite
@@ -145,7 +148,7 @@ const ModalContent: React.FC<ModalContentProps> = ({
 
         <div className="flex flex-col gap-1.5">
           <label className="text-sm font-medium text-gray-700">
-            Set Reminder
+            {text.reminder}
           </label>
 
           <div className="flex flex-col md:flex-row gap-3">
@@ -170,7 +173,12 @@ const ModalContent: React.FC<ModalContentProps> = ({
             </div>
 
             <div className="border border-gray-200 rounded-lg p-1 flex justify-center bg-[#fafafa]">
-              <LocalizationProvider dateAdapter={AdapterDateFns} adapterLocale={enGB}>
+              <LocalizationProvider
+                dateAdapter={AdapterDateFns}
+                // Its own provider for the 24-hour clock (en-GB); the picker's
+                // texts still come from MuiLocalizationProvider.
+                adapterLocale={language === "id" ? idLocale : enGB}
+              >
                 <StaticTimePicker
                   orientation="portrait"
                   value={local.time ? new Date(local.time) : null}
@@ -195,11 +203,11 @@ const ModalContent: React.FC<ModalContentProps> = ({
 
       <div className="flex justify-end gap-3 mt-8 font-medium">
         <AppButton variantStyle="soft" color="gray" onClick={onClose}>
-          Cancel
+          {text.cancel}
         </AppButton>
 
         <AppButton onClick={() => onSubmit(local)} variantStyle="primary">
-          Save Changes
+          {text.saveChanges}
         </AppButton>
       </div>
     </div>
@@ -222,6 +230,8 @@ const EditNoteModal: React.FC<EditNoteModalProps> = ({
   id,
 }) => {
   const { token } = useAuth();
+  const { t } = useT();
+  const text = t.notes.form;
   const [isSubmitting, setIsSubmitting] = useState(false);
   const router = useRouter();
 
@@ -236,8 +246,8 @@ const EditNoteModal: React.FC<EditNoteModalProps> = ({
     setIsSubmitting(true);
     try {
       if (!token) {
-        notify.error("Authentication required. Please login again.", {
-          description: "Please login again to continue.",
+        notify.error(text.loginRequired, {
+          description: text.loginRequiredDescription,
         });
         router.push("/login");
         return;
@@ -261,19 +271,19 @@ const EditNoteModal: React.FC<EditNoteModalProps> = ({
       );
 
       if (res.ok) {
-        notify.success("Notes updated!");
+        notify.success(text.updated);
         onSuccess();
         onClose();
       } else {
         const errorData = await res.json();
         const message = handleError(errorData, "Updating note")
-        notify.error("Error", {
+        notify.error(t.notes.errorTitle, {
           description: message,
         });
       }
     } catch (error) {
       const message = handleError(error, "Updating note")
-      notify.error("Error", {
+      notify.error(t.notes.errorTitle, {
         description: message,
       });
     } finally {

@@ -21,9 +21,13 @@ import { notify } from "@/lib/notifications";
 import { deleteNote } from "@/lib/api/notes";
 import { useConfirmationPopup } from "@/components/ui/confirmation-popup";
 import { DeleteButton } from "@/components/ui/app-action-buttons-table";
+import { useT } from "@/lib/hooks/useT";
+import { richText } from "@/lib/utils/richText";
 
 export default function NotesPage() {
   const { getToken } = useAuth();
+  const { t, nav } = useT();
+  const text = t.notes;
   const [order, setOrder] = useState<SortOrder>("");
   const [openAdd, setOpenAdd] = useState(false);
   const [openEdit, setOpenEdit] = useState(false);
@@ -57,7 +61,7 @@ export default function NotesPage() {
       setDataNote(notes);
     } catch (error) {
       const message = handleError(error, "Loading notes")
-      notify.error("Error", {
+      notify.error(text.errorTitle, {
         description: message,
       });
       setDataNote([]);
@@ -73,28 +77,25 @@ export default function NotesPage() {
   function handleDelete(item: Note) {
     confirm({
       variant: "danger",
-      title: "Delete Note",
-      description: (
-        <>
-          Delete the note <span className="font-semibold">&quot;{item.title}&quot;</span>?
-          This action cannot be undone.
-        </>
-      ),
-      confirmText: "Delete",
-      cancelText: "Cancel",
+      title: text.deleteTitle,
+      description: richText(text.deleteConfirm, {
+        title: <span className="font-semibold">&quot;{item.title}&quot;</span>,
+      }),
+      confirmText: t.common.confirm.delete,
+      cancelText: t.common.confirm.cancel,
       onConfirm: async () => {
         try {
           const token = await getToken();
           if (!token) return;
 
           await deleteNote(token, item.id);
-          notify.success("Note Deleted", {
-            description: "The note has been removed.",
+          notify.success(text.deleted, {
+            description: text.deletedDescription,
           });
           await loadDataAgain();
         } catch (error) {
           const message = handleError(error, "Deleting note");
-          notify.error("Error", {
+          notify.error(text.errorTitle, {
             description: message,
           });
         }
@@ -109,15 +110,15 @@ export default function NotesPage() {
   return (
     <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 space-y-6">
       <PageHeader
-        title="Notes"
-        breadcrumbs={[{ label: "Dashboard" }, { label: "Notes" }]}
+        title={nav("Notes")}
+        breadcrumbs={[{ label: nav("Dashboard") }, { label: nav("Notes") }]}
       />
 
       <div className="w-full flex flex-col md:flex-row md:items-center gap-3 md:gap-4 border-b pb-4">
         <div className="w-full md:flex-1">
           <AppInput
             startIcon={<IoIosSearch />}
-            placeholder="Search Notes"
+            placeholder={text.search}
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -132,12 +133,12 @@ export default function NotesPage() {
           <div className="w-full sm:w-48">
             <AppSelect
               value={order}
-              placeholder="Sort by"
+              placeholder={text.sortBy}
               onChange={(e) => setOrder(e.target.value as SortOrder)}
               options={[
-                { value: "", label: "Sort by" },
-                { value: "asc", label: "Oldest" },
-                { value: "desc", label: "Newest" },
+                { value: "", label: text.sortBy },
+                { value: "asc", label: text.oldest },
+                { value: "desc", label: text.newest },
               ]}
               fullWidth
               isBgWhite
@@ -152,7 +153,7 @@ export default function NotesPage() {
               startIcon={<IoIosAdd />}
               className="whitespace-nowrap px-5"
             >
-              Add Note
+              {text.add}
             </AppButton>
           </div>
         </div>
@@ -160,7 +161,7 @@ export default function NotesPage() {
 
       {dataNote.length === 0 && (
         <div className="flex justify-center items-center h-64">
-          <p className="text-gray-500">No notes found</p>
+          <p className="text-gray-500">{text.noneFound}</p>
         </div>
       )}
       <Stack spacing={2}>
@@ -179,13 +180,13 @@ export default function NotesPage() {
               <div className="flex flex-col items-start gap-2">
                 <div className="flex gap-2 items-center text-sm bg-amber-200 text-amber-500 px-4 py-2 rounded-full">
                   <BiSolidBellRing />
-                  {GetRelativeTime(item.reminder_date, item.reminder_time)}
+                  {GetRelativeTime(item.reminder_date, item.reminder_time, text.reminderTime)}
                 </div>
                 <h1 className="font-semibold">{item?.title}</h1>
                 <div className="text-gray-500">{item?.content}</div>
               </div>
               <div className="flex items-center gap-2">
-                <div>{GetRelativeTime(item.reminder_date, item.reminder_time)}</div>
+                <div>{GetRelativeTime(item.reminder_date, item.reminder_time, text.reminderTime)}</div>
                 <DeleteButton
                   onClick={(e) => {
                     e.stopPropagation();

@@ -1,9 +1,10 @@
 // lib/constants/promotion.ts
 //
-// COMMERCIAL Phase 5 (spec I2 / I6). The vocabulary of a PROMOTION, in one
-// place, because two screens and two documents have to say the same thing
-// about it: the promotions manager, the quotation form, the PDF and the public
-// acceptance page.
+// COMMERCIAL Phase 5 (spec I2 / I6). The values and limits of a PROMOTION and
+// its chip label, in one place, because two screens and two documents use
+// them: the promotions manager, the quotation form, the PDF and the public
+// acceptance page. The manager's texts are in the dictionary
+// (`catalogSettings.promotions`), by value.
 //
 // THE ONE DISTINCTION THIS FILE EXISTS TO KEEP (spec I6):
 //
@@ -12,7 +13,8 @@
 //   price BEFORE the seller's discount and OUTSIDE that ceiling.
 //
 // They now sit side by side in Settings > Sales, which is exactly why each
-// screen carries one sentence naming the other.
+// screen carries one sentence naming the other
+// (`catalogSettings.promotions.infoPolicies`, `.discountPolicies.infoPromotions`).
 //
 // The URL and the screens say "promosi"; the TABLE is `discount_rules`,
 // because that is what the commercial plan fixed. Both names are used
@@ -22,47 +24,14 @@
 /** `discount_rules.scope`: what the rule bites on (spec D4). */
 export type PromotionScope = "all" | "product" | "category";
 
-export const PROMOTION_SCOPE_LABELS: Record<PromotionScope, string> = {
-  all: "Semua produk",
-  product: "Satu produk",
-  category: "Satu kategori",
-};
-
-export const PROMOTION_SCOPE_OPTIONS: { value: PromotionScope; label: string }[] = [
-  { value: "all", label: PROMOTION_SCOPE_LABELS.all },
-  { value: "product", label: PROMOTION_SCOPE_LABELS.product },
-  { value: "category", label: PROMOTION_SCOPE_LABELS.category },
-];
+/** In the order the scope select shows them. */
+export const PROMOTION_SCOPES: readonly PromotionScope[] = ["all", "product", "category"] as const;
 
 /** `discount_rules.discount_type` - the same two words a line discount uses. */
 export type PromotionDiscountType = "percent" | "amount";
 
-export const PROMOTION_DISCOUNT_TYPE_OPTIONS: {
-  value: PromotionDiscountType;
-  label: string;
-}[] = [
-  { value: "percent", label: "%" },
-  { value: "amount", label: "Nominal" },
-];
-
-/**
- * The `stackable` copy, verbatim (spec I6). Non-stackable is the DEFAULT and
- * the walk stops at the first non-stackable winner (A24), so the control has to
- * say what leaving it off means rather than only what turning it on does.
- */
-export const PROMOTION_STACKABLE_HELP =
-  "tidak digabung dengan promo lain kecuali dicentang";
-
-/** A14: `min_quantity` never depends on the unit the seller happened to pick. */
-export const PROMOTION_MIN_QUANTITY_HELP = "minimum dalam satuan dasar produk";
-
-/** The one sentence the promotions screen prints about discount policies. */
-export const PROMOTION_VS_POLICY_HELP =
-  "Promosi adalah potongan yang DIBERIKAN PERUSAHAAN, sudah masuk ke harga satuan sebelum diskon penjual - berbeda dari Kebijakan Diskon, yang membatasi berapa banyak penjual boleh memberi diskon.";
-
-/** The mirror sentence, for the discount-policies screen. */
-export const POLICY_VS_PROMOTION_HELP =
-  "Kebijakan diskon membatasi diskon yang DIBERIKAN PENJUAL. Potongan yang diberikan perusahaan sendiri diatur di Settings > Sales > Promosi dan tidak dibatasi oleh angka di sini.";
+/** In the order the discount type select shows them. */
+export const PROMOTION_DISCOUNT_TYPES: readonly PromotionDiscountType[] = ["percent", "amount"] as const;
 
 /**
  * The promo chip's tone key. It is its own tone rather than reusing `list`,

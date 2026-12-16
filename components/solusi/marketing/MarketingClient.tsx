@@ -11,8 +11,11 @@ import MarketingImpactCTA from './MarketingImpactCTA';
 import MarketingComparison from './MarketingComparison';
 import MarketingFAQ from './MarketingFAQ';
 import RelatedReading from '@/components/layout/RelatedReading';
+import { useLanguage } from '@/lib/context/LanguageContext';
+import { strings } from '@/lib/utils/strings';
 
 export default function MarketingClient() {
+    useLanguage();
     return (
         <Box sx={{ bgcolor: 'white' }}>
             <Navbar />
@@ -23,11 +26,11 @@ export default function MarketingClient() {
             <MarketingFAQ />
             <MarketingImpactCTA />
             <RelatedReading
-                heading="Panduan marketing & integrasi sales"
+                heading={strings.related_mkt_heading}
                 items={[
-                    { href: '/blog/mql-vs-sql', title: 'MQL vs SQL', desc: 'Bedakan lead marketing vs sales sebelum di-follow-up.' },
-                    { href: '/blog/kesalahan-umum-integrasi-sales-marketing', title: 'Kesalahan integrasi sales-marketing', desc: 'Jebakan umum yang membuat leads bocor.' },
-                    { href: '/blog/cara-menghitung-leads-yang-hilang', title: 'Menghitung leads yang hilang', desc: 'Ukur kebocoran lead di tiap tahap corong.' },
+                    { href: '/blog/mql-vs-sql', title: strings.related_mql_title, desc: strings.related_mql_desc },
+                    { href: '/blog/kesalahan-umum-integrasi-sales-marketing', title: strings.related_mistakes_title, desc: strings.related_mistakes_desc },
+                    { href: '/blog/cara-menghitung-leads-yang-hilang', title: strings.related_lost_title, desc: strings.related_lost_desc },
                 ]}
             />
             <Footer />

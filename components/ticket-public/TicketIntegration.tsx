@@ -95,7 +95,7 @@ export default function TicketIntegration() {
                             }}
                         >
                             <Typography sx={{ fontWeight: 800, color: 'var(--dk-text, #1E293B)', mb: 4, textAlign: 'center' }}>
-                                Alur Data Terintegrasi
+                                {strings.ticket_flow_title}
                             </Typography>
 
                             {/* Node 1: Inbox */}
@@ -106,7 +106,7 @@ export default function TicketIntegration() {
                                     </Box>
                                     <Box>
                                         <Typography sx={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--dk-text, #1E293B)' }}>Inbox Omnichannel</Typography>
-                                        <Typography variant="caption" sx={{ color: 'var(--dk-muted, #64748B)' }}>Menerima chat dari pelanggan.</Typography>
+                                        <Typography variant="caption" sx={{ color: 'var(--dk-muted, #64748B)' }}>{strings.ticket_flow_inbox_desc}</Typography>
                                     </Box>
                                 </Paper>
                             </Box>
@@ -120,8 +120,8 @@ export default function TicketIntegration() {
                                         <ConfirmationNumberOutlinedIcon sx={{ fontSize: 20 }} />
                                     </Box>
                                     <Box>
-                                        <Typography sx={{ fontWeight: 700, fontSize: '0.9rem', color: '#4F46E5' }}>Pembuatan Tiket (Integrasi)</Typography>
-                                        <Typography variant="caption" sx={{ color: '#6366F1' }}>Mengubah isi pesan menjadi format tugas kerja terstruktur.</Typography>
+                                        <Typography sx={{ fontWeight: 700, fontSize: '0.9rem', color: '#4F46E5' }}>{strings.ticket_flow_create}</Typography>
+                                        <Typography variant="caption" sx={{ color: '#6366F1' }}>{strings.ticket_flow_create_desc}</Typography>
                                     </Box>
                                 </Paper>
                             </Box>
@@ -137,14 +137,14 @@ export default function TicketIntegration() {
                                     <Paper variant="outlined" sx={{ p: 2, borderRadius: '8px', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', bgcolor: 'var(--dk-raised, #FAFAFA)', borderColor: 'var(--dk-line, #E2E8F0)' }}>
                                         <SupportAgentIcon sx={{ fontSize: 24, color: '#A855F7', mb: 1 }} />
                                         <Typography sx={{ fontWeight: 700, fontSize: '0.85rem', color: 'var(--dk-text, #1E293B)' }}>CRM Services</Typography>
-                                        <Typography variant="caption" sx={{ color: 'var(--dk-muted, #64748B)' }}>Untuk keluhan teknis / support.</Typography>
+                                        <Typography variant="caption" sx={{ color: 'var(--dk-muted, #64748B)' }}>{strings.ticket_flow_services_desc}</Typography>
                                     </Paper>
                                 </Grid>
                                 <Grid item xs={6}>
                                     <Paper variant="outlined" sx={{ p: 2, borderRadius: '8px', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', bgcolor: 'var(--dk-raised, #FAFAFA)', borderColor: 'var(--dk-line, #E2E8F0)' }}>
                                         <BusinessCenterOutlinedIcon sx={{ fontSize: 24, color: '#22C55E', mb: 1 }} />
                                         <Typography sx={{ fontWeight: 700, fontSize: '0.85rem', color: 'var(--dk-text, #1E293B)' }}>CRM Sales</Typography>
-                                        <Typography variant="caption" sx={{ color: 'var(--dk-muted, #64748B)' }}>Untuk prospek penjualan baru.</Typography>
+                                        <Typography variant="caption" sx={{ color: 'var(--dk-muted, #64748B)' }}>{strings.ticket_flow_sales_desc}</Typography>
                                     </Paper>
                                 </Grid>
                             </Grid>

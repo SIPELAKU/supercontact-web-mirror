@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Box, Container, Typography, Paper } from "@mui/material";
+import { strings } from "@/lib/utils/strings";
 
 export interface RelatedReadingItem {
     href: string;
@@ -11,7 +12,7 @@ export interface RelatedReadingItem {
 // (solusi/produk) ke artikel blog klaster yang relevan. Glue topical-authority
 // dua arah: halaman uang berotoritas mengalirkan link ke klaster blog.
 export default function RelatedReading({
-    eyebrow = "PELAJARI LEBIH LANJUT",
+    eyebrow = strings.related_eyebrow,
     heading,
     items,
 }: {

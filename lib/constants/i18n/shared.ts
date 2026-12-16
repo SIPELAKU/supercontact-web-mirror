@@ -1,7 +1,7 @@
 // lib/constants/i18n/shared.ts
 //
 // The few texts that public pages load too: the toasts, the 404 and error
-// pages, the fallback error message. They are apart from the dictionaries
+// pages, the fallback error message, the light/dark button. They are apart from the dictionaries
 // (en.ts / id.ts) because those are big and belong to the logged-in app only.
 //   SHARED_TEXT[useLanguage().appLanguage].alert.close
 
@@ -18,6 +18,11 @@ const en = {
   },
   // An error without a readable message (lib/utils/errorHandler.ts).
   unknownError: "An error occurred",
+  // Tooltip of the light/dark button (components/layout/ThemeSwitch.tsx).
+  themeSwitch: {
+    toLight: "Switch to light mode",
+    toDark: "Switch to dark mode",
+  },
   // app/error.tsx
   errorPage: {
     title: "Something Went Wrong",
@@ -44,6 +49,10 @@ const id: typeof en = {
     close: "Tutup",
   },
   unknownError: "Terjadi kesalahan",
+  themeSwitch: {
+    toLight: "Ganti ke mode terang",
+    toDark: "Ganti ke mode gelap",
+  },
   errorPage: {
     title: "Terjadi Kesalahan",
     description: "Maaf, terjadi kesalahan yang tidak terduga. Silakan coba lagi, atau hubungi tim support jika masalah berlanjut.",

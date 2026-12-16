@@ -2,6 +2,8 @@
 
 import { AppButton } from "@/components/ui/app-button";
 import { AppInput } from "@/components/ui/app-input";
+import { useLanguage } from "@/lib/context/LanguageContext";
+import { strings } from "@/lib/utils/strings";
 import axios from "axios";
 import { Poppins } from "next/font/google";
 import Image from "next/image";
@@ -16,13 +18,14 @@ const poppins = Poppins({
 });
 
 export default function ForgotPasswordPage() {
+  useLanguage();
   const [email, setEmail] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const router = useRouter();
 
-  const handleSubmit = async (e?: React.FormEvent) => {
-    e?.preventDefault();
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
     setIsLoading(true);
     setError("");
 
@@ -41,13 +44,13 @@ export default function ForgotPasswordPage() {
           `/forgot-password/verify-otp?email=${encodeURIComponent(email)}`,
         );
       } else {
-        setError(response.data?.message || "Failed to send reset link");
+        setError(response.data?.message || strings.auth_forgot_failed);
       }
     } catch (error: any) {
       if (error.response) {
-        setError(error.response.data?.message || "Failed to send reset link");
+        setError(error.response.data?.message || strings.auth_forgot_failed);
       } else {
-        setError("Something went wrong. Please try again.");
+        setError(strings.auth_something_wrong);
       }
     } finally {
       setIsLoading(false);
@@ -76,37 +79,28 @@ export default function ForgotPasswordPage() {
           {/* Header */}
           <div className="text-center space-y-3">
             <h1 className="text-2xl md:text-[32px] font-bold text-gray-900 leading-tight">
-              Forgot Password?
+              {strings.auth_forgot_password}
             </h1>
             <p className="text-[#6B7280] text-sm md:text-base leading-relaxed">
-              Don't worry. Enter your registered email address and we'll send
-              you a password reset link.
+              {strings.auth_forgot_desc}
             </p>
           </div>
 
           {/* Form */}
-          <form
-            onSubmit={handleSubmit}
-            className="space-y-6"
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                handleSubmit();
-              }
-            }}
-          >
+          <form onSubmit={handleSubmit} className="space-y-6">
             <div className="space-y-1.5">
               <label
                 htmlFor="email"
                 className="block text-sm font-medium text-gray-700"
               >
-                Email
+                {strings.auth_email_label}
               </label>
               <AppInput
                 id="email"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="Enter your email address"
+                placeholder={strings.auth_email_placeholder}
                 required
               />
             </div>
@@ -118,24 +112,24 @@ export default function ForgotPasswordPage() {
             )}
 
             <AppButton
+              type="submit"
               variantStyle="primary"
               color="primary"
               disabled={isLoading || !email}
               fullWidth
-              onClick={handleSubmit}
             >
-              {isLoading ? "Sending..." : "Send Link Reset Password"}
+              {isLoading ? strings.auth_sending : strings.auth_forgot_btn}
             </AppButton>
           </form>
 
           {/* Footer */}
           <div className="text-center text-sm">
-            <span className="text-gray-500">Back to </span>
+            <span className="text-gray-500">{strings.auth_back_to} </span>
             <Link
               href="/login"
               className="text-[var(--brand)] font-semibold hover:underline"
             >
-              Login Page
+              {strings.auth_login_page}
             </Link>
           </div>
 

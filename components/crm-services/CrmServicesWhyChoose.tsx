@@ -176,7 +176,7 @@ export default function CrmServicesWhyChoose() {
                                                 {strings.crm_services_perf_response}
                                             </Typography>
                                             <Typography variant="h4" sx={{ fontWeight: 700 }}>
-                                                2.5 Menit
+                                                {strings.crm_services_perf_response_value}
                                             </Typography>
                                         </Box>
                                     </Grid>

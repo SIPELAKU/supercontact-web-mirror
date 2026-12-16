@@ -23,7 +23,7 @@ export const metadata: Metadata = {
     twitter: { card: "summary_large_image", title: `${TITLE} | SmartSales`, description: DESC, images: [OG_IMAGE] },
 };
 
-const data: CompareData = {
+const dataId: CompareData = {
     competitor: "Mekari Qontak",
     heroTitle: "SmartSales vs Mekari Qontak",
     heroSubtitle: "Perbandingan jujur dua CRM omnichannel Indonesia — untuk membantu Anda memilih sesuai kebutuhan, bukan sekadar fitur terbanyak.",
@@ -43,6 +43,29 @@ const data: CompareData = {
     chooseCompetitor: [
         "Anda sudah atau berencana memakai ekosistem Mekari (akuntansi, HR, payroll) dan ingin semuanya terhubung.",
         "Anda membutuhkan cakupan fitur yang sangat luas untuk operasi yang kompleks.",
+    ],
+};
+
+const dataEn: CompareData = {
+    competitor: "Mekari Qontak",
+    heroTitle: "SmartSales vs Mekari Qontak",
+    heroSubtitle: "An honest comparison of two Indonesian omnichannel CRMs — to help you choose by what you need, not by who has the most features.",
+    intro: "Both SmartSales and Mekari Qontak are omnichannel CRMs made in Indonesia with WhatsApp integration. Both are solid; what sets them apart is their focus and where they fit. Here is how each one is positioned, so you can choose the one that suits you best.",
+    rows: [
+        { dim: "Main focus", smartsales: "Sales & marketing integration and the sales pipeline in one CRM.", competitor: "An omnichannel CRM inside the Mekari business ecosystem." },
+        { dim: "Best suited for", smartsales: "Small and medium businesses and sales teams that want to start quickly without long training.", competitor: "Businesses that want their CRM connected to a wider business suite." },
+        { dim: "Ecosystem", smartsales: "Focused on sales CRM & omnichannel.", competitor: "Part of the Mekari ecosystem (accounting, HR, payroll, and more)." },
+        { dim: "Approach", smartsales: "Simple and easy for the team to adopt.", competitor: "A wide set of features for more complex needs." },
+        { dim: "WhatsApp & omnichannel", smartsales: "Connected directly to the sales pipeline.", competitor: "Full omnichannel with WhatsApp." },
+    ],
+    chooseSmartSales: [
+        "You want a CRM your team can start using quickly, without long training.",
+        "Your priority is bringing sales & marketing together and stopping lead leakage.",
+        "You are a small or medium business or a sales team that needs a pipeline + WhatsApp in one place.",
+    ],
+    chooseCompetitor: [
+        "You already use, or plan to use, the Mekari ecosystem (accounting, HR, payroll) and want everything connected.",
+        "You need a very wide set of features for complex operations.",
     ],
 };
 
@@ -70,7 +93,7 @@ export default function SmartSalesVsQontakPage() {
         <>
             <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }} />
             <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }} />
-            <ComparisonClient data={data} />
+            <ComparisonClient data={{ id: dataId, en: dataEn }} />
         </>
     );
 }

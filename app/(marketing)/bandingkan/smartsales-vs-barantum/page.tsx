@@ -23,7 +23,7 @@ export const metadata: Metadata = {
     twitter: { card: "summary_large_image", title: `${TITLE} | SmartSales`, description: DESC, images: [OG_IMAGE] },
 };
 
-const data: CompareData = {
+const dataId: CompareData = {
     competitor: "Barantum",
     heroTitle: "SmartSales vs Barantum",
     heroSubtitle: "Perbandingan jujur dua CRM Indonesia dengan integrasi WhatsApp dan dukungan lokal — agar Anda memilih sesuai prioritas.",
@@ -43,6 +43,29 @@ const data: CompareData = {
     chooseCompetitor: [
         "Operasi Anda sangat bergantung pada panggilan telepon / call center selain chat.",
         "Fitur telephony menjadi inti alur kerja tim Anda.",
+    ],
+};
+
+const dataEn: CompareData = {
+    competitor: "Barantum",
+    heroTitle: "SmartSales vs Barantum",
+    heroSubtitle: "An honest comparison of two Indonesian CRMs with WhatsApp integration and local support — so you can choose by your priorities.",
+    intro: "SmartSales and Barantum are both CRMs made in Indonesia with WhatsApp integration and local support. Both are good; the best choice depends on your operational priorities. Here is how each one is positioned.",
+    rows: [
+        { dim: "Main focus", smartsales: "Sales & marketing integration and the sales pipeline.", competitor: "A CRM with WhatsApp and a call center." },
+        { dim: "Best suited for", smartsales: "Teams that want to bring sales & marketing together and stop lead leakage.", competitor: "Teams whose operations rely on a call center as well as chat." },
+        { dim: "Approach", smartsales: "Simple and easy for the team to adopt.", competitor: "Strong in telephony / call center features." },
+        { dim: "WhatsApp & omnichannel", smartsales: "Connected directly to the sales pipeline.", competitor: "Integrated, with call center capabilities." },
+        { dim: "Local support", smartsales: "Yes, an Indonesian team.", competitor: "Yes, an Indonesian team." },
+    ],
+    chooseSmartSales: [
+        "Your priority is bringing sales & marketing together in one pipeline.",
+        "You want a CRM you can start using quickly, without long training.",
+        "You need WhatsApp + a sales pipeline in one simple place.",
+    ],
+    chooseCompetitor: [
+        "Your operations rely heavily on phone calls / a call center as well as chat.",
+        "Telephony is at the core of your team's workflow.",
     ],
 };
 
@@ -70,7 +93,7 @@ export default function SmartSalesVsBarantumPage() {
         <>
             <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }} />
             <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }} />
-            <ComparisonClient data={data} />
+            <ComparisonClient data={{ id: dataId, en: dataEn }} />
         </>
     );
 }

@@ -9,6 +9,56 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.214.1] - 2026-12-16
+
+### Detail Versi 1.214.1
+
+#### 🐛 Lupa password: menekan Enter tidak lagi mengirim kode dua kali
+
+- **Deskripsi:**
+  - **Latar belakang:** di `/forgot-password`, satu kali Enter mengirim dua permintaan kode OTP, jadi pengguna bisa menerima dua email. Form menangani Enter sendiri, padahal browser juga mengirim form saat Enter ditekan. Enter di kolom kosong juga tetap mengirim permintaan. Bug lama, bukan dari pekerjaan bahasa.
+  - **Perubahan:** form dikirim lewat satu jalur saja (tombol `type="submit"`), sama seperti halaman Masuk dan Daftar.
+  - **Hasil:** satu Enter atau satu klik mengirim satu permintaan. Selama permintaan berjalan, Enter berikutnya diabaikan.
+  - **⚠️ Yang terlihat berubah di PROD:** kalau kolom kosong atau isinya bukan alamat email, tidak ada permintaan yang dikirim. Untuk email yang formatnya salah, browser menampilkan pesannya sendiri.
+  - **Rilis:** aman, tidak butuh perubahan API.
+
+- **🧪 Testing:** dites di browser (Edge) dengan permintaan ke server dicegat, sebelum dan sesudah perbaikan. Satu Enter: 2 → 1 permintaan. Enter tiga kali cepat: 6 → 1. Enter di kolom kosong: 1 → 0. Klik tombol tetap 1, dan pengalihan ke halaman OTP serta pesan error dari API tetap sama.
+
+---
+## [1.214.0] - 2026-12-16
+
+### Detail Versi 1.214.0
+
+#### ✨ Halaman password, verifikasi email, Bandingkan, dan sisa teks situs publik dalam Bahasa Indonesia dan Inggris (P)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah P, langkah terakhir dari rencana bahasa. Situs publik sudah punya tombol ID/EN, tetapi beberapa halaman masih hanya satu bahasa.
+  - **Perubahan:**
+    - Lupa password, verifikasi OTP, password baru, dan verifikasi email: sebelumnya hanya Inggris (pesan validasinya hanya Indonesia), sekarang mengikuti pilihan bahasa
+    - `/bandingkan/smartsales-vs-qontak` dan `/bandingkan/smartsales-vs-barantum`: isi halaman sekarang punya versi Inggris
+    - Kotak tautan blog "Panduan…" di halaman CRM Sales, Omnichannel, solusi Sales, dan solusi Marketing
+    - Keterangan pada ilustrasi di halaman Ticket, Omnichannel, CRM Services, Integrasi Sales & Marketing, dan beranda
+    - `/price`: label "Recommended" menjadi "Rekomendasi" di mode Indonesia
+    - Tooltip tombol mode terang/gelap
+  - **Tidak diterjemahkan:** pesan error dari API, nama paket (Free Trial, Exclusive), testimoni pelanggan, nama dan chat contoh di ilustrasi, judul dan data halaman untuk Google (tetap Indonesia), serta Kebijakan Privasi dan Syarat & Ketentuan.
+  - **⚠️ Yang terlihat berubah di PROD:**
+    - Empat halaman password dan verifikasi email tampil dalam Bahasa Indonesia secara bawaan, sama seperti halaman Masuk dan Daftar
+    - Mode Inggris, teks yang dibetulkan:
+      - "Send Link Reset Password" → "Send Reset Code", dan "password reset link" → "a code to reset your password". Yang dikirim memang kode OTP, bukan link
+      - "Verification your email" → "Verify Your Email", "Input OTP Code" → "Enter OTP Code"
+      - "Success change password, you will be redirected to login page..." → "Password changed. You will be redirected to the login page..."
+      - Pesan validasi password baru: Indonesia → Inggris
+      - Ilustrasi CRM Sales: "NEW PROSPECTS" → "NEW PROSPECTS (12)", begitu juga "NEGOTIATION" dan "WON". Versi Indonesia sudah menampilkan angkanya
+    - Mode Indonesia: "Recommended" → "Rekomendasi" di `/price`, dan "Centralized History on Customer Profile" → "Riwayat Terpusat di Profil Pelanggan" di halaman Ticket
+  - **Technical Notes:**
+    - Teks baru ada di `lib/utils/strings.ts`, bukan kamus aplikasi, jadi halaman publik tetap ringan (tambahan sekitar 3 KB gzip)
+    - `ComparisonClient` menerima `data` dalam dua bahasa: `{ id, en }`
+    - Tes baru `lib/utils/strings.test.ts`: teks publik harus ada di kedua bahasa dengan tempat angka (`{0}`) yang sama
+  - **Rilis:** aman, tidak butuh perubahan API.
+
+- **🧪 Testing:** 1401 dari 1403 tes lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa error. Versi lama dan baru dijalankan berdampingan di luar repo dalam kedua bahasa (158 kondisi per bahasa: kode benar dan salah, kirim ulang, token hilang, validasi, jaringan putus, ganti bahasa): data yang dikirim ke API dan pengalihan halaman identik, dan teksnya hanya berbeda seperti daftar di atas. HTML dari server tetap Bahasa Indonesia. Belum dites manual di browser.
+
+---
 ## [1.213.0] - 2026-12-16
 
 ### Detail Versi 1.213.0

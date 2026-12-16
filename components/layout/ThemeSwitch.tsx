@@ -8,6 +8,8 @@ import { Tooltip } from "@mui/material";
 import { Moon, Sun } from "lucide-react";
 import { AppButton } from "@/components/ui/app-button";
 import { isFeatureHidden } from "@/lib/config/featureFlags";
+import { SHARED_TEXT } from "@/lib/constants/i18n/shared";
+import { useLanguage } from "@/lib/context/LanguageContext";
 import { useThemeMode } from "@/lib/context/ThemeModeContext";
 import { usePathname } from "next/navigation";
 import { isDarkReadyPath } from "@/lib/config/appRoutes";
@@ -15,10 +17,11 @@ import { isDarkReadyPath } from "@/lib/config/appRoutes";
 export default function ThemeSwitch() {
   const { mode, setTheme } = useThemeMode();
   const pathname = usePathname();
+  const text = SHARED_TEXT[useLanguage().appLanguage].themeSwitch;
   if (isFeatureHidden("themeSwitch") || !isDarkReadyPath(pathname)) return null;
 
   const dark = mode === "dark";
-  const label = dark ? "Switch to light mode" : "Switch to dark mode";
+  const label = dark ? text.toLight : text.toDark;
   return (
     <Tooltip title={label}>
       <AppButton

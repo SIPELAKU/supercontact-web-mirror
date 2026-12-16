@@ -5,6 +5,9 @@ import { Chip, Tooltip } from "@mui/material";
 import { SlidersHorizontal, Star, Users } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SuperTable, MRT_ColumnDef } from "@/components/ui/super-table";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
+import { richText } from "@/lib/utils/richText";
 import type { AgentRosterItem } from "@/lib/types/agents";
 import { useAgentRoster } from "@/lib/hooks/useAgents";
 import AgentManageModal from "./AgentManageModal";
@@ -18,6 +21,10 @@ interface AgentRosterTabProps {
 // handled client-side by SuperTable's built-in global filter. Managers get a
 // per-row action to edit seat type, capacity and skills.
 export default function AgentRosterTab({ canManage }: AgentRosterTabProps) {
+  const { t } = useT();
+  const agentText = t.ticketSettings.agents;
+  const text = agentText.roster;
+  const common = t.ticketSettings.common;
   const { data: agents = [], isLoading, isError, refetch } = useAgentRoster();
 
   // Track the managed agent by id and re-derive from the live roster so its
@@ -32,7 +39,7 @@ export default function AgentRosterTab({ canManage }: AgentRosterTabProps) {
     () => [
       {
         accessorKey: "fullname",
-        header: "Name",
+        header: common.name,
         Cell: ({ row }) => (
           <span
             className={
@@ -45,12 +52,12 @@ export default function AgentRosterTab({ canManage }: AgentRosterTabProps) {
       },
       {
         accessorKey: "email",
-        header: "Email",
+        header: text.columns.email,
         Cell: ({ cell }) => <span className="text-gray-600">{cell.getValue<string>()}</span>,
       },
       {
         accessorKey: "role_name",
-        header: "Role",
+        header: text.columns.role,
         Cell: ({ cell }) => {
           const value = cell.getValue<string | null>();
           return value ? (
@@ -62,17 +69,13 @@ export default function AgentRosterTab({ canManage }: AgentRosterTabProps) {
       },
       {
         id: "seat_type",
-        header: "Seat",
-        accessorFn: (row) => (row.seat_type === "light" ? "Light" : "Full"),
+        header: text.columns.seat,
+        accessorFn: (row) => agentText.seats[row.seat_type === "light" ? "light" : "full"],
         Cell: ({ row }) => {
           const isLight = row.original.seat_type === "light";
           return (
             <Tooltip
-              title={
-                isLight
-                  ? "Light seat: read + internal-note only"
-                  : "Full seat: can be assigned work and reply publicly"
-              }
+              title={isLight ? text.lightSeatHint : text.fullSeatHint}
               arrow
             >
               <span
@@ -82,7 +85,7 @@ export default function AgentRosterTab({ canManage }: AgentRosterTabProps) {
                     : "inline-flex items-center rounded-full bg-indigo-50 px-2 py-0.5 text-xs font-semibold text-indigo-700"
                 }
               >
-                {isLight ? "Light" : "Full"}
+                {isLight ? agentText.seats.light : agentText.seats.full}
               </span>
             </Tooltip>
           );
@@ -90,7 +93,7 @@ export default function AgentRosterTab({ canManage }: AgentRosterTabProps) {
       },
       {
         id: "skills",
-        header: "Skills",
+        header: agentText.tabs.skills,
         // Flatten to skill names so the global search can match on them.
         accessorFn: (row) => (row.skills ?? []).map((s) => s.name).join(", "),
         enableSorting: false,
@@ -117,7 +120,7 @@ export default function AgentRosterTab({ canManage }: AgentRosterTabProps) {
       },
       {
         id: "groups",
-        header: "Groups",
+        header: agentText.tabs.groups,
         // Flatten to group names so the global search can match on them.
         accessorFn: (row) => row.groups.map((g) => g.name).join(", "),
         enableSorting: false,
@@ -131,7 +134,7 @@ export default function AgentRosterTab({ canManage }: AgentRosterTabProps) {
                 return (
                   <Tooltip
                     key={g.group_id}
-                    title={isLead ? `Lead of ${g.name}` : `Member of ${g.name}`}
+                    title={formatText(isLead ? text.leadOf : text.memberOf, { name: g.name })}
                     arrow
                   >
                     <Chip
@@ -162,7 +165,7 @@ export default function AgentRosterTab({ canManage }: AgentRosterTabProps) {
       },
       {
         accessorKey: "is_active",
-        header: "Status",
+        header: text.columns.status,
         Cell: ({ row }) => {
           const active = row.original.is_active;
           return (
@@ -173,40 +176,34 @@ export default function AgentRosterTab({ canManage }: AgentRosterTabProps) {
                   : "inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-500"
               }
             >
-              {active ? "Active" : "Inactive"}
+              {active ? common.active : common.inactive}
             </span>
           );
         },
       },
     ],
-    []
+    [agentText, text, common]
   );
 
   return (
     <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 space-y-6">
       <p className="text-sm text-gray-500 max-w-2xl">
-        Everyone in your workspace who can be assigned support work. Group membership is managed from
-        the <span className="font-medium text-gray-700">Groups</span> tab
-        {canManage ? (
-          <>
-            ; use the <span className="font-medium text-gray-700">manage</span> action to set an
-            agent&apos;s seat, capacity and skills.
-          </>
-        ) : (
-          "."
-        )}
+        {richText(canManage ? text.introManage : text.intro, {
+          groups: <span className="font-medium text-gray-700">{agentText.tabs.groups}</span>,
+          manage: <span className="font-medium text-gray-700">{text.manageAction}</span>,
+        })}
       </p>
 
       <SuperTable<AgentRosterItem>
-        entityLabel="agen"
-        searchPlaceholder="Cari nama atau email agen"
+        entityLabel={text.entity}
+        searchPlaceholder={text.searchPlaceholder}
         tableId="agent-roster-table"
         urlKey="roster"
         columns={columns}
         data={agents}
         isLoading={isLoading}
         isError={isError}
-        errorMessage="Failed to load agents. Please try again."
+        errorMessage={text.loadFailed}
         onRetry={() => refetch()}
         // Class A: the agent record is scalar and has no page of its own, so the
         // row opens the same manage modal the kebab does. Only for managers -
@@ -215,7 +212,7 @@ export default function AgentRosterTab({ canManage }: AgentRosterTabProps) {
         rowActions={[
           {
             id: "manage",
-            label: "Manage",
+            label: text.manage,
             icon: <SlidersHorizontal size={16} />,
             hidden: () => !canManage,
             onClick: (row) => setManageId(row.id),
@@ -224,8 +221,8 @@ export default function AgentRosterTab({ canManage }: AgentRosterTabProps) {
         renderEmptyState={() => (
           <EmptyState
             icon={Users}
-            title="No agents yet"
-            description="Agents added to your workspace will appear here."
+            title={text.empty}
+            description={text.emptyDescription}
           />
         )}
         features={{          urlSync: true,

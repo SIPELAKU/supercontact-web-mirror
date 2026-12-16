@@ -5,8 +5,13 @@ import Grid from "@mui/material/Grid";
 
 import CardStatistik, { UserStatType } from "../../components/ui/card-stat";
 import useManagedUsers from "@/lib/hooks/useManagedUser";
+import { useT } from "@/lib/hooks/useT";
+import { dateLocale } from "@/lib/utils/language";
 
 const CardStatUser = () => {
+  const { t, language } = useT();
+  const text = t.users.stats;
+  const locale = dateLocale(language);
   const {
     data: usersResponse,
     isLoading,
@@ -25,34 +30,34 @@ const CardStatUser = () => {
 
   const cardData: UserStatType[] = [
     {
-      title: "Total Users",
-      stats: totalUsers.toLocaleString(),
+      title: text.total,
+      stats: totalUsers.toLocaleString(locale),
       avatarIcon: Users,
       avatarColor: "#5479EE",
       avatarBgColor: "#E4ECFF",
       trend: "positive",
       trendNumber: "0%",
-      subtitle: "Total Users",
+      subtitle: text.total,
     },
     {
-      title: "Active Users",
-      stats: activeUsers.toLocaleString(),
+      title: text.active,
+      stats: activeUsers.toLocaleString(locale),
       avatarIcon: UserCheck,
       avatarColor: "#22c55e",
       avatarBgColor: "#DCFCE7",
       trend: "negative",
       trendNumber: "0%",
-      subtitle: "Last week analytics",
+      subtitle: text.lastWeek,
     },
     {
-      title: "Pending Users",
-      stats: pendingUsers.toLocaleString(),
+      title: text.pending,
+      stats: pendingUsers.toLocaleString(locale),
       avatarIcon: UserSearch,
       avatarColor: "#f59e0b",
       avatarBgColor: "#FEF3C7",
       trend: "positive",
       trendNumber: "0%",
-      subtitle: "Last week analytics",
+      subtitle: text.lastWeek,
     },
   ];
 

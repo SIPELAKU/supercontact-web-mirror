@@ -13,10 +13,12 @@ import { AppButton } from "@/components/ui/app-button";
 import { useCreateManagedUser } from "@/lib/hooks/useManagedUser";
 import useRoles from "@/lib/hooks/useRoles";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 import { ConfirmationPopup } from "@/components/ui/confirmation-popup";
 import { handleError } from "@/lib/utils/errorHandler";
 import { BranchPicker } from "./BranchPicker";
-import { DEPARTMENT_OPTIONS, LEVEL_OPTIONS, positionOptionsFor } from "./userFormOptions";
+import { departmentOptions, LEVEL_OPTIONS, positionOptionsFor } from "./userFormOptions";
 
 type AddUserDialogProps = {
   open: boolean;
@@ -25,6 +27,8 @@ type AddUserDialogProps = {
 
 
 export default function AddUserDialog({ open, setOpen }: AddUserDialogProps) {
+  const { t } = useT();
+  const text = t.users.form;
   // Form State
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -63,23 +67,23 @@ export default function AddUserDialog({ open, setOpen }: AddUserDialogProps) {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const missingFields = [];
-    if (!fullName.trim()) missingFields.push("Full Name");
-    if (!email) missingFields.push("Email");
-    if (!departmentName) missingFields.push("Department");
-    if (!branchName) missingFields.push("Branch");
-    if (!roleId) missingFields.push("Role Access");
-    if (!position) missingFields.push("Position");
+    if (!fullName.trim()) missingFields.push(text.fields.fullName);
+    if (!email) missingFields.push(text.fields.email);
+    if (!departmentName) missingFields.push(text.fields.department);
+    if (!branchName) missingFields.push(text.fields.branch);
+    if (!roleId) missingFields.push(text.fields.role);
+    if (!position) missingFields.push(text.fields.position);
 
     if (missingFields.length > 0) {
       notify.error(
-        `Please fill in the following fields: ${missingFields.join(", ")}`,
+        formatText(text.missingFields, { fields: missingFields.join(", ") }),
       );
       return;
     }
 
     if (!departmentUuid) {
-      notify.error("Error", {
-        description: "Choose a branch from the list, or add a new one.",
+      notify.error(text.errorTitle, {
+        description: text.branchRequired,
         duration: 2000,
       });
       return;
@@ -96,14 +100,14 @@ export default function AddUserDialog({ open, setOpen }: AddUserDialogProps) {
         role_id: roleId,
         status: status,
       });
-      notify.success("User added", {
-        description: `Invitation sent to ${email}. Ask them to check the spam folder too.`,
+      notify.success(text.added, {
+        description: formatText(text.addedDescription, { email }),
       });
       handleClose();
     } catch (error: any) {
       console.error("Failed to create user:", error);
       const message = handleError(error, "Create Managed User");
-      notify.error("Failed to create user: ", {
+      notify.error(text.addFailed, {
         description: message,
       });
     }
@@ -144,7 +148,7 @@ export default function AddUserDialog({ open, setOpen }: AddUserDialogProps) {
       >
         <form onSubmit={handleSubmit}>
           <DialogTitle>
-            <span className="text-2xl font-bold text-[#5479EE]">Add User</span>
+            <span className="text-2xl font-bold text-[#5479EE]">{t.users.add}</span>
           </DialogTitle>
 
           <div className="px-6 pb-3">
@@ -153,7 +157,7 @@ export default function AddUserDialog({ open, setOpen }: AddUserDialogProps) {
               variant="body2"
               className="text-md mt-0 font-semibold text-gray-600"
             >
-              Fill in the details below to create a new user account
+              {text.addDescription}
             </Typography>
           </div>
 
@@ -164,7 +168,7 @@ export default function AddUserDialog({ open, setOpen }: AddUserDialogProps) {
               {/* Email */}
               <div className="relative">
                 <div className="py-1">
-                  <label className="text-sm font-medium">Email</label>
+                  <label className="text-sm font-medium">{text.fields.email}</label>
                 </div>
                 <AppInput
                   placeholder="name@example.com"
@@ -180,10 +184,10 @@ export default function AddUserDialog({ open, setOpen }: AddUserDialogProps) {
               {/* Full Name */}
               <div className="relative">
                 <div className="py-1">
-                  <label className="text-sm font-medium">Full Name</label>
+                  <label className="text-sm font-medium">{text.fields.fullName}</label>
                 </div>
                 <AppInput
-                  placeholder="Enter full name"
+                  placeholder={text.fullNamePlaceholder}
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   isBgWhite
@@ -194,10 +198,10 @@ export default function AddUserDialog({ open, setOpen }: AddUserDialogProps) {
               {/* Employee ID */}
               <div className="relative">
                 <div className="py-1">
-                  <label className="text-sm font-medium">Employee ID</label>
+                  <label className="text-sm font-medium">{text.fields.employeeId}</label>
                 </div>
                 <AppInput
-                  placeholder="Enter employee ID"
+                  placeholder={text.employeeIdPlaceholder}
                   value={employeeId}
                   onChange={(e) => setEmployeeId(e.target.value)}
                   isBgWhite
@@ -208,11 +212,11 @@ export default function AddUserDialog({ open, setOpen }: AddUserDialogProps) {
               {/* Department */}
               <div>
                 <div className="py-1">
-                  <label className="text-sm font-medium">Department</label>
+                  <label className="text-sm font-medium">{text.fields.department}</label>
                 </div>
                 <AppSelect
-                  options={DEPARTMENT_OPTIONS}
-                  placeholder="Select department"
+                  options={departmentOptions(text.departmentPlaceholder)}
+                  placeholder={text.departmentPlaceholder}
                   value={departmentName}
                   onChange={(e) => {
                     const newDept = e.target.value as string;
@@ -239,11 +243,11 @@ export default function AddUserDialog({ open, setOpen }: AddUserDialogProps) {
               {/* Level */}
               <div>
                 <div className="py-1">
-                  <label className="text-sm font-medium">Level</label>
+                  <label className="text-sm font-medium">{text.fields.level}</label>
                 </div>
                 <AppSelect
                   options={LEVEL_OPTIONS}
-                  placeholder="Select level"
+                  placeholder={text.levelPlaceholder}
                   value={level}
                   onChange={(e) => setLevel(e.target.value as string)}
                   isBgWhite
@@ -253,11 +257,11 @@ export default function AddUserDialog({ open, setOpen }: AddUserDialogProps) {
               {/* Role / Role Access */}
               <div>
                 <div className="py-1">
-                  <label className="text-sm font-medium">Role Access</label>
+                  <label className="text-sm font-medium">{text.fields.role}</label>
                 </div>
                 <AppSelect
                   options={roleOptions}
-                  placeholder="Select role"
+                  placeholder={text.rolePlaceholder}
                   value={roleId}
                   onChange={(e) => setRoleId(e.target.value as string)}
                   isBgWhite
@@ -267,12 +271,12 @@ export default function AddUserDialog({ open, setOpen }: AddUserDialogProps) {
               {/* Position */}
               <div>
                 <div className="py-1">
-                  <label className="text-sm font-medium">Position</label>
+                  <label className="text-sm font-medium">{text.fields.position}</label>
                 </div>
                 <AppSelect
                   options={positionOptions}
                   placeholder={
-                    departmentName ? "Select position" : "Select department first"
+                    departmentName ? text.positionPlaceholder : text.departmentFirst
                   }
                   value={position}
                   onChange={(e) => setPosition(e.target.value as string)}
@@ -285,7 +289,7 @@ export default function AddUserDialog({ open, setOpen }: AddUserDialogProps) {
 
           <DialogActions className="flex justify-end gap-3 px-6 pb-4">
             <AppButton variantStyle="outline" onClick={() => confirmClose()}>
-              Cancel
+              {t.users.cancel}
             </AppButton>
 
             <AppButton
@@ -293,7 +297,7 @@ export default function AddUserDialog({ open, setOpen }: AddUserDialogProps) {
               type="submit"
               disabled={isSubmitting || !email}
             >
-              {isSubmitting ? "Saving..." : "Save User"}
+              {isSubmitting ? text.saving : text.save}
             </AppButton>
           </DialogActions>
         </form>
@@ -306,10 +310,10 @@ export default function AddUserDialog({ open, setOpen }: AddUserDialogProps) {
           setShowCloseConfirmation(false);
           confirmClose();
         }}
-        title="Are you sure?"
-        description="This will discard your current record."
-        confirmText="Discard record"
-        cancelText="Cancel"
+        title={text.discardTitle}
+        description={text.discardDescription}
+        confirmText={text.discard}
+        cancelText={t.users.cancel}
         variant="discard"
       />
     </>

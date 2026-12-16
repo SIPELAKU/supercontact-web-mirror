@@ -1,17 +1,19 @@
 "use client";
 
 import SettingsPageHeader from "@/components/settings/SettingsPageHeader";
+import { useT } from "@/lib/hooks/useT";
 import CsatSettingsTab from "@/components/admin/ticket-settings/CsatSettingsTab";
 
 export default function SettingsSupportCsatPage() {
+  const { nav } = useT();
   return (
     <div className="w-full flex flex-col gap-4">
       <SettingsPageHeader
-        title="CSAT Surveys"
+        title={nav("CSAT Surveys")}
         breadcrumbs={[
-          { label: "Settings", href: "/settings" },
-          { label: "Support", href: "/settings/support" },
-          { label: "CSAT Surveys" },
+          { label: nav("Settings"), href: "/settings" },
+          { label: nav("Support"), href: "/settings/support" },
+          { label: nav("CSAT Surveys") },
         ]}
       />
       <CsatSettingsTab />

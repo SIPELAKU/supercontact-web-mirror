@@ -8,6 +8,8 @@ import { AppInput } from "@/components/ui/app-input";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ConfirmationPopup } from "@/components/ui/confirmation-popup";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
+import { formatText, pluralText } from "@/lib/utils/language";
 import {
     useCreateQaScorecard,
     useDeleteQaScorecard,
@@ -39,6 +41,9 @@ const slugify = (value: string) =>
         .slice(0, 64);
 
 export default function QaScorecardsSettingsTab() {
+    const { t } = useT();
+    const text = t.ticketSettings.qaScorecards;
+    const common = t.ticketSettings.common;
     const { data: scorecards = [], isLoading } = useQaScorecards();
 
     const createMutation = useCreateQaScorecard();
@@ -110,12 +115,12 @@ export default function QaScorecardsSettingsTab() {
     // non-empty label, integer 1..100 points, unique non-empty keys.
     const validate = (): QaCriterion[] | null => {
         if (!name.trim()) {
-            notify.warning("Validation Error", { description: "Please enter a scorecard name." });
+            notify.warning(common.validationTitle, { description: text.nameRequired });
             return null;
         }
         if (rows.length === 0) {
-            notify.warning("Validation Error", {
-                description: "Add at least one criterion to the scorecard.",
+            notify.warning(common.validationTitle, {
+                description: text.criterionRequired,
             });
             return null;
         }
@@ -126,21 +131,21 @@ export default function QaScorecardsSettingsTab() {
             const row = rows[i];
             const label = row.label.trim();
             if (!label) {
-                notify.warning("Validation Error", {
-                    description: `Criterion ${i + 1}: label is required.`,
+                notify.warning(common.validationTitle, {
+                    description: formatText(text.labelRequired, { n: i + 1 }),
                 });
                 return null;
             }
             const key = (row.key.trim() || slugify(label)).toLowerCase();
             if (!key) {
-                notify.warning("Validation Error", {
-                    description: `Criterion ${i + 1}: key is required.`,
+                notify.warning(common.validationTitle, {
+                    description: formatText(text.keyRequired, { n: i + 1 }),
                 });
                 return null;
             }
             if (seenKeys.has(key)) {
-                notify.warning("Validation Error", {
-                    description: `Criterion ${i + 1}: key "${key}" is used more than once. Keys must be unique.`,
+                notify.warning(common.validationTitle, {
+                    description: formatText(text.keyDuplicate, { n: i + 1, key }),
                 });
                 return null;
             }
@@ -152,8 +157,12 @@ export default function QaScorecardsSettingsTab() {
                 points < MAX_POINTS_MIN ||
                 points > MAX_POINTS_MAX
             ) {
-                notify.warning("Validation Error", {
-                    description: `Criterion ${i + 1}: max points must be a whole number between ${MAX_POINTS_MIN} and ${MAX_POINTS_MAX}.`,
+                notify.warning(common.validationTitle, {
+                    description: formatText(text.pointsInvalid, {
+                        n: i + 1,
+                        min: MAX_POINTS_MIN,
+                        max: MAX_POINTS_MAX,
+                    }),
                 });
                 return null;
             }
@@ -172,15 +181,15 @@ export default function QaScorecardsSettingsTab() {
         try {
             if (editingId) {
                 await updateMutation.mutateAsync({ id: editingId, data: payload });
-                notify.success("Scorecard updated");
+                notify.success(text.updated);
             } else {
                 await createMutation.mutateAsync(payload);
-                notify.success("Scorecard created");
+                notify.success(text.created);
             }
             resetForm();
         } catch (error: any) {
             // Surfaces the friendly 409 dup-name message from the API layer.
-            notify.error("Error", { description: error?.message || "Failed to save scorecard" });
+            notify.error(common.errorTitle, { description: error?.message || text.saveFailed });
         }
     };
 
@@ -188,11 +197,11 @@ export default function QaScorecardsSettingsTab() {
         if (!deleteTarget) return;
         try {
             await deleteMutation.mutateAsync(deleteTarget.id);
-            notify.success("Scorecard deleted");
+            notify.success(text.deleted);
             if (editingId === deleteTarget.id) resetForm();
             setDeleteTarget(null);
         } catch (error: any) {
-            notify.error("Error", { description: error?.message || "Failed to delete scorecard" });
+            notify.error(common.errorTitle, { description: error?.message || text.deleteFailed });
         }
     };
 
@@ -201,21 +210,17 @@ export default function QaScorecardsSettingsTab() {
 
     return (
         <div className="space-y-6 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-            <p className="text-sm text-gray-500">
-                QA scorecards define the criteria reviewers grade an interaction against - an
-                ordered list of criteria, each worth 1-100 points, optionally grouped under a
-                section label. Active scorecards can be picked when creating a QA review.
-            </p>
+            <p className="text-sm text-gray-500">{text.description}</p>
 
             {/* Editor */}
             <div className="space-y-4 rounded-xl border border-gray-200 bg-gray-50/60 p-4">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     <div className="space-y-1 sm:col-span-2">
-                        <label className="text-xs font-medium text-gray-500">Scorecard name</label>
+                        <label className="text-xs font-medium text-gray-500">{text.scorecardName}</label>
                         <AppInput
                             isBgWhite
                             fullWidth
-                            placeholder="e.g. Support Call Quality"
+                            placeholder={text.namePlaceholder}
                             value={name}
                             onChange={(e) => setName(e.target.value)}
                         />
@@ -226,9 +231,9 @@ export default function QaScorecardsSettingsTab() {
                                 size="small"
                                 checked={isActive}
                                 onChange={(e) => setIsActive(e.target.checked)}
-                                inputProps={{ "aria-label": "Scorecard active" }}
+                                inputProps={{ "aria-label": text.activeSwitch }}
                             />
-                            Active
+                            {common.active}
                         </label>
                     </div>
                 </div>
@@ -236,15 +241,15 @@ export default function QaScorecardsSettingsTab() {
                 {/* Criteria editor */}
                 <div className="space-y-2">
                     <div className="flex items-center justify-between">
-                        <p className="text-sm font-medium text-gray-700">Criteria</p>
+                        <p className="text-sm font-medium text-gray-700">{text.criteria}</p>
                         <AppButton variantStyle="outline" onClick={addRow} startIcon={<Plus size={14} />}>
-                            Add criterion
+                            {text.addCriterion}
                         </AppButton>
                     </div>
 
                     {rows.length === 0 ? (
                         <p className="rounded-lg border border-dashed border-gray-200 bg-white px-3 py-4 text-center text-xs text-gray-400">
-                            No criteria yet. Add criteria to build the scorecard.
+                            {text.noCriteria}
                         </p>
                     ) : (
                         <div className="space-y-2">
@@ -260,7 +265,7 @@ export default function QaScorecardsSettingsTab() {
                                         <AppInput
                                             isBgWhite
                                             fullWidth
-                                            placeholder="Label (e.g. Greeting)"
+                                            placeholder={text.labelPlaceholder}
                                             value={row.label}
                                             onChange={(e) => updateRow(index, { label: e.target.value })}
                                         />
@@ -269,7 +274,7 @@ export default function QaScorecardsSettingsTab() {
                                         <AppInput
                                             isBgWhite
                                             fullWidth
-                                            placeholder="key"
+                                            placeholder={text.keyPlaceholder}
                                             value={row.key}
                                             onChange={(e) =>
                                                 updateRow(index, { key: e.target.value })
@@ -281,7 +286,7 @@ export default function QaScorecardsSettingsTab() {
                                             isBgWhite
                                             fullWidth
                                             type="number"
-                                            placeholder="Points"
+                                            placeholder={text.pointsPlaceholder}
                                             inputProps={{ min: MAX_POINTS_MIN, max: MAX_POINTS_MAX }}
                                             value={row.maxPoints}
                                             onChange={(e) =>
@@ -293,7 +298,7 @@ export default function QaScorecardsSettingsTab() {
                                         <AppInput
                                             isBgWhite
                                             fullWidth
-                                            placeholder="Section (optional)"
+                                            placeholder={text.sectionPlaceholder}
                                             value={row.section}
                                             onChange={(e) =>
                                                 updateRow(index, { section: e.target.value })
@@ -306,7 +311,7 @@ export default function QaScorecardsSettingsTab() {
                                             onClick={() => moveRow(index, -1)}
                                             disabled={index === 0}
                                             className="text-gray-300 hover:text-gray-700 disabled:opacity-30"
-                                            aria-label="Move up"
+                                            aria-label={t.ticketSettings.ticketForms.moveUp}
                                         >
                                             <ArrowUp size={16} />
                                         </button>
@@ -315,7 +320,7 @@ export default function QaScorecardsSettingsTab() {
                                             onClick={() => moveRow(index, 1)}
                                             disabled={index === rows.length - 1}
                                             className="text-gray-300 hover:text-gray-700 disabled:opacity-30"
-                                            aria-label="Move down"
+                                            aria-label={t.ticketSettings.ticketForms.moveDown}
                                         >
                                             <ArrowDown size={16} />
                                         </button>
@@ -323,7 +328,7 @@ export default function QaScorecardsSettingsTab() {
                                             type="button"
                                             onClick={() => removeRow(index)}
                                             className="text-gray-300 hover:text-red-500"
-                                            aria-label="Remove criterion"
+                                            aria-label={text.removeCriterion}
                                         >
                                             <Trash2 size={16} />
                                         </button>
@@ -337,7 +342,7 @@ export default function QaScorecardsSettingsTab() {
                 <div className="flex items-center justify-end gap-3">
                     {editingId && (
                         <AppButton variantStyle="outline" onClick={resetForm}>
-                            Cancel
+                            {common.cancel}
                         </AppButton>
                     )}
                     <AppButton
@@ -345,19 +350,19 @@ export default function QaScorecardsSettingsTab() {
                         disabled={createMutation.isPending || updateMutation.isPending}
                         startIcon={editingId ? undefined : <Plus size={16} />}
                     >
-                        {editingId ? "Save scorecard" : "Add scorecard"}
+                        {editingId ? text.save : text.add}
                     </AppButton>
                 </div>
             </div>
 
             {/* List */}
             {isLoading ? (
-                <p className="text-sm text-gray-400">Loading scorecards...</p>
+                <p className="text-sm text-gray-400">{text.loading}</p>
             ) : scorecards.length === 0 ? (
                 <EmptyState
                     icon={ClipboardCheck}
-                    title="No QA scorecards yet"
-                    description="Create a scorecard above to start grading tickets and conversations."
+                    title={text.empty}
+                    description={text.emptyDescription}
                 />
             ) : (
                 <ul className="divide-y divide-gray-100 rounded-xl border border-gray-200">
@@ -378,13 +383,13 @@ export default function QaScorecardsSettingsTab() {
                                                 : "bg-gray-100 text-gray-500"
                                         }`}
                                     >
-                                        {scorecard.is_active ? "Active" : "Inactive"}
+                                        {scorecard.is_active ? common.active : common.inactive}
                                     </span>
                                 </div>
                                 <p className="mt-0.5 truncate text-xs text-gray-400">
-                                    {(scorecard.criteria || []).length} criteri
-                                    {(scorecard.criteria || []).length === 1 ? "on" : "a"} ·{" "}
-                                    {totalPoints(scorecard.criteria || [])} points max
+                                    {pluralText(text.summary, (scorecard.criteria || []).length, undefined, {
+                                        points: totalPoints(scorecard.criteria || []),
+                                    })}
                                     {scorecard.criteria?.length
                                         ? ` · ${scorecard.criteria.map((c) => c.label).join(", ")}`
                                         : ""}
@@ -394,7 +399,7 @@ export default function QaScorecardsSettingsTab() {
                                 <button
                                     onClick={() => handleEdit(scorecard)}
                                     className="text-gray-300 hover:text-gray-700"
-                                    aria-label="Edit scorecard"
+                                    aria-label={text.edit}
                                 >
                                     <Pencil size={16} />
                                 </button>
@@ -403,7 +408,7 @@ export default function QaScorecardsSettingsTab() {
                                         setDeleteTarget({ id: scorecard.id, name: scorecard.name })
                                     }
                                     className="text-gray-300 hover:text-red-500"
-                                    aria-label="Delete scorecard"
+                                    aria-label={text.delete}
                                 >
                                     <Trash2 size={16} />
                                 </button>
@@ -417,10 +422,10 @@ export default function QaScorecardsSettingsTab() {
                 isOpen={!!deleteTarget}
                 onClose={() => setDeleteTarget(null)}
                 onConfirm={handleConfirmDelete}
-                title="Delete QA Scorecard"
-                description={`Are you sure you want to delete "${deleteTarget?.name ?? ""}"? Existing reviews keep their criteria snapshot and are not affected.`}
-                confirmText="Delete"
-                cancelText="Cancel"
+                title={text.deleteTitle}
+                description={formatText(text.deleteDescription, { name: deleteTarget?.name ?? "" })}
+                confirmText={common.delete}
+                cancelText={common.cancel}
                 variant="danger"
                 isLoading={deleteMutation.isPending}
             />

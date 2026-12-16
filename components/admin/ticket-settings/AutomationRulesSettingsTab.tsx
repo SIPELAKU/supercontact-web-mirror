@@ -9,6 +9,8 @@ import { AppSelect } from "@/components/ui/app-select";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SuperTable, MRT_ColumnDef } from "@/components/ui/super-table";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 import { ConfirmationPopup } from "@/components/ui/confirmation-popup";
 import {
     useTicketAutomationRules,
@@ -27,40 +29,16 @@ import {
     TicketConditionOp,
 } from "@/lib/types/TicketAutomation";
 
-const TRIGGER_OPTIONS: { value: TicketAutomationTriggerType; label: string }[] = [
-    { value: "on_create", label: "On Ticket Created" },
-    { value: "on_update", label: "On Ticket Updated" },
-    { value: "time_based", label: "Time-based (scheduled)" },
-];
-
-function triggerLabel(trigger: TicketAutomationTriggerType): string {
-    if (trigger === "on_create") return "On Create";
-    if (trigger === "on_update") return "On Update";
-    return "Time-based";
-}
-
-const FIELD_OPTIONS = [
-    { value: "priority", label: "Priority" },
-    { value: "status", label: "Status" },
-];
-
-const OP_OPTIONS: { value: TicketConditionOp; label: string }[] = [
-    { value: "eq", label: "is" },
-    { value: "neq", label: "is not" },
-    { value: "in", label: "is any of" },
-    { value: "changed_to", label: "changed to" },
-    { value: "changed_from", label: "changed from" },
-];
+// The lists below are in the order their select shows them. Labels are in
+// `ticketSettings.automation`, those of the fields in `tickets.form`.
+const TRIGGERS: TicketAutomationTriggerType[] = ["on_create", "on_update", "time_based"];
+const CONDITION_FIELDS = ["priority", "status"] as const;
+const CONDITION_OPS: TicketConditionOp[] = ["eq", "neq", "in", "changed_to", "changed_from"];
 
 const PRIORITY_VALUES = ["Urgent", "High", "Medium", "Low"];
 const STATUS_VALUES = ["Open", "Pending", "On-hold", "In Progress", "Solved", "Closed"];
 
-const ACTION_TYPE_OPTIONS = [
-    { value: "assign", label: "Assign to agent" },
-    { value: "tag", label: "Add tag(s)" },
-    { value: "notify", label: "Send notification" },
-    { value: "change_status", label: "Change status" },
-];
+const ACTION_TYPES: TicketAutomationAction["type"][] = ["assign", "tag", "notify", "change_status"];
 
 function valueOptionsForField(field: string): string[] {
     if (field === "priority") return PRIORITY_VALUES;
@@ -77,6 +55,9 @@ function emptyAction(): TicketAutomationAction {
 }
 
 export default function AutomationRulesSettingsTab() {
+    const { t } = useT();
+    const text = t.ticketSettings.automation;
+    const common = t.ticketSettings.common;
     const { data, isLoading, isError, refetch } = useTicketAutomationRules();
     const rules = data?.data?.data || [];
     const { data: agentsData } = useAssignableAgents();
@@ -107,9 +88,9 @@ export default function AutomationRulesSettingsTab() {
         } else {
             const parsed = Number(trimmed);
             if (!Number.isInteger(parsed) || parsed < 0 || parsed > 365) {
-                notify.warning("Validation Error", {
+                notify.warning(common.validationTitle, {
                     description:
-                        "Enter a whole number of days between 0 and 365 (0 or empty disables auto-close).",
+                        text.autoClose.invalid,
                 });
                 return;
             }
@@ -117,9 +98,9 @@ export default function AutomationRulesSettingsTab() {
         }
         try {
             await updateAutoCloseMutation.mutateAsync(value);
-            notify.success("Auto-close setting saved");
+            notify.success(text.autoClose.saved);
         } catch (error: any) {
-            notify.error("Error", { description: error.message });
+            notify.error(common.errorTitle, { description: error.message });
         }
     };
 
@@ -159,7 +140,7 @@ export default function AutomationRulesSettingsTab() {
 
     const handleSave = async () => {
         if (!name.trim()) {
-            notify.warning("Validation Error", { description: "Please enter a rule name." });
+            notify.warning(common.validationTitle, { description: text.nameRequired });
             return;
         }
         try {
@@ -174,7 +155,7 @@ export default function AutomationRulesSettingsTab() {
                         actions,
                     },
                 });
-                notify.success("Automation rule updated");
+                notify.success(text.updated);
             } else {
                 await createMutation.mutateAsync({
                     name: name.trim(),
@@ -184,11 +165,11 @@ export default function AutomationRulesSettingsTab() {
                     conditions: { all: conditions },
                     actions,
                 });
-                notify.success("Automation rule added");
+                notify.success(text.added);
             }
             resetForm();
         } catch (error: any) {
-            notify.error("Error", { description: error.message });
+            notify.error(common.errorTitle, { description: error.message });
         }
     };
 
@@ -196,7 +177,7 @@ export default function AutomationRulesSettingsTab() {
         try {
             await updateMutation.mutateAsync({ id, data: { is_enabled } });
         } catch (error: any) {
-            notify.error("Error", { description: error.message });
+            notify.error(common.errorTitle, { description: error.message });
         }
     };
 
@@ -204,21 +185,21 @@ export default function AutomationRulesSettingsTab() {
         () => [
             {
                 accessorKey: "name",
-                header: "Name",
+                header: common.name,
             },
             {
                 id: "trigger",
-                accessorFn: (row) => triggerLabel(row.trigger_type),
-                header: "Trigger",
+                accessorFn: (row) => text.triggerNames[row.trigger_type],
+                header: text.trigger,
             },
             {
                 accessorKey: "priority",
-                header: "Priority",
+                header: common.priority,
             },
             {
                 id: "enabled",
-                accessorFn: (row) => (row.is_enabled ? "Yes" : "No"),
-                header: "Enabled",
+                accessorFn: (row) => (row.is_enabled ? common.yes : common.no),
+                header: text.enabled,
                 Cell: ({ row }) => (
                     <Switch
                         checked={row.original.is_enabled}
@@ -229,35 +210,29 @@ export default function AutomationRulesSettingsTab() {
             },
         ],
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        []
+        [text, common]
     );
 
     return (
         <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 space-y-6">
-            <p className="text-sm text-gray-500 max-w-2xl">
-                Automatically assign, tag, notify, or change the status of tickets when they&apos;re
-                created or updated and match the conditions below. Every enabled matching rule runs, in
-                priority order (lower number = runs first).
-            </p>
+            <p className="text-sm text-gray-500 max-w-2xl">{text.description}</p>
 
             <div className="rounded-xl border border-gray-200 p-4 space-y-3">
                 <div>
-                    <h3 className="text-sm font-semibold text-gray-800">Auto-close solved tickets</h3>
+                    <h3 className="text-sm font-semibold text-gray-800">{text.autoClose.title}</h3>
                     <p className="text-xs text-gray-500 mt-1 max-w-2xl">
-                        Automatically move a ticket from Solved to Closed after it has stayed Solved for
-                        the number of days below. Set to 0 or leave empty to disable. Checked on a
-                        schedule (hourly).
+                        {text.autoClose.description}
                     </p>
                 </div>
                 <div className="flex flex-wrap items-end gap-3">
                     <div className="space-y-1">
                         <label className="text-xs font-medium text-gray-500">
-                            Automatically close Solved tickets after (days)
+                            {text.autoClose.days}
                         </label>
                         <AppInput
                             isBgWhite
                             type="number"
-                            placeholder="Disabled"
+                            placeholder={text.autoClose.placeholder}
                             value={autoCloseDays}
                             inputProps={{ min: 0, max: 365 }}
                             onChange={(e) => setAutoCloseDays(e.target.value)}
@@ -267,7 +242,7 @@ export default function AutomationRulesSettingsTab() {
                         onClick={handleSaveAutoClose}
                         disabled={updateAutoCloseMutation.isPending}
                     >
-                        Save
+                        {common.save}
                     </AppButton>
                 </div>
             </div>
@@ -275,33 +250,32 @@ export default function AutomationRulesSettingsTab() {
             <div className="rounded-xl border border-gray-200 p-4 space-y-4">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div className="space-y-1">
-                        <label className="text-xs font-medium text-gray-500">Rule name</label>
+                        <label className="text-xs font-medium text-gray-500">{text.ruleName}</label>
                         <AppInput
                             isBgWhite
                             fullWidth
-                            placeholder="e.g. Escalate high priority"
+                            placeholder={text.namePlaceholder}
                             value={name}
                             onChange={(e) => setName(e.target.value)}
                         />
                     </div>
                     <div className="space-y-1">
-                        <label className="text-xs font-medium text-gray-500">Trigger</label>
+                        <label className="text-xs font-medium text-gray-500">{text.trigger}</label>
                         <AppSelect
                             isBgWhite
                             fullWidth
                             value={triggerType}
-                            options={TRIGGER_OPTIONS}
+                            options={TRIGGERS.map((value) => ({ value, label: text.triggers[value] }))}
                             onChange={(e) => setTriggerType(e.target.value as TicketAutomationTriggerType)}
                         />
                         {triggerType === "time_based" && (
                             <p className="text-xs text-gray-500">
-                                Time-based rules are re-evaluated on a schedule (hourly) against open
-                                tickets and fire at most once per ticket.
+                                {text.timeBasedHint}
                             </p>
                         )}
                     </div>
                     <div className="space-y-1">
-                        <label className="text-xs font-medium text-gray-500">Priority (lower runs first)</label>
+                        <label className="text-xs font-medium text-gray-500">{text.priorityLabel}</label>
                         <AppInput
                             isBgWhite
                             fullWidth
@@ -313,13 +287,13 @@ export default function AutomationRulesSettingsTab() {
                 </div>
 
                 <div className="space-y-2">
-                    <label className="text-xs font-medium text-gray-500">Conditions (all must match)</label>
+                    <label className="text-xs font-medium text-gray-500">{text.conditions}</label>
                     {conditions.map((condition, index) => (
                         <div key={index} className="flex flex-wrap items-center gap-2">
                             <AppSelect
                                 isBgWhite
                                 value={condition.field}
-                                options={FIELD_OPTIONS}
+                                options={CONDITION_FIELDS.map((value) => ({ value, label: t.tickets.form[value] }))}
                                 onChange={(e) =>
                                     updateCondition(index, {
                                         field: e.target.value as string,
@@ -330,7 +304,7 @@ export default function AutomationRulesSettingsTab() {
                             <AppSelect
                                 isBgWhite
                                 value={condition.op}
-                                options={OP_OPTIONS}
+                                options={CONDITION_OPS.map((value) => ({ value, label: text.ops[value] }))}
                                 onChange={(e) => updateCondition(index, { op: e.target.value as TicketConditionOp })}
                             />
                             <AppSelect
@@ -342,7 +316,7 @@ export default function AutomationRulesSettingsTab() {
                             <button
                                 onClick={() => setConditions((prev) => prev.filter((_, i) => i !== index))}
                                 className="text-gray-400 hover:text-red-600"
-                                aria-label="Remove condition"
+                                aria-label={text.removeCondition}
                             >
                                 <Trash2 size={16} />
                             </button>
@@ -352,24 +326,24 @@ export default function AutomationRulesSettingsTab() {
                         onClick={() => setConditions((prev) => [...prev, emptyCondition()])}
                         className="text-xs font-medium text-[#5479EE] hover:underline"
                     >
-                        + Add condition
+                        {text.addCondition}
                     </button>
                 </div>
 
                 <div className="space-y-2">
-                    <label className="text-xs font-medium text-gray-500">Actions (run in order)</label>
+                    <label className="text-xs font-medium text-gray-500">{text.actions}</label>
                     {actions.map((action, index) => (
                         <div key={index} className="flex flex-wrap items-center gap-2">
                             <AppSelect
                                 isBgWhite
                                 value={action.type}
-                                options={ACTION_TYPE_OPTIONS}
+                                options={ACTION_TYPES.map((value) => ({ value, label: text.actionTypes[value] }))}
                                 onChange={(e) => updateAction(index, { type: e.target.value as TicketAutomationAction["type"] })}
                             />
                             {action.type === "assign" && (
                                 <AppSelect
                                     isBgWhite
-                                    placeholder="Select agent"
+                                    placeholder={text.selectAgent}
                                     value={action.assigned_agent_id || ""}
                                     options={agentOptions}
                                     onChange={(e) => updateAction(index, { assigned_agent_id: e.target.value as string })}
@@ -378,11 +352,11 @@ export default function AutomationRulesSettingsTab() {
                             {action.type === "tag" && (
                                 <AppInput
                                     isBgWhite
-                                    placeholder="tag1, tag2"
+                                    placeholder={text.tagsPlaceholder}
                                     value={(action.tags || []).join(", ")}
                                     onChange={(e) =>
                                         updateAction(index, {
-                                            tags: e.target.value.split(",").map((t) => t.trim()).filter(Boolean),
+                                            tags: e.target.value.split(",").map((tag) => tag.trim()).filter(Boolean),
                                         })
                                     }
                                 />
@@ -391,13 +365,13 @@ export default function AutomationRulesSettingsTab() {
                                 <>
                                     <AppInput
                                         isBgWhite
-                                        placeholder="Notification title"
+                                        placeholder={text.notificationTitle}
                                         value={action.title || ""}
                                         onChange={(e) => updateAction(index, { title: e.target.value })}
                                     />
                                     <AppInput
                                         isBgWhite
-                                        placeholder="Notification description"
+                                        placeholder={text.notificationDescription}
                                         value={action.description || ""}
                                         onChange={(e) => updateAction(index, { description: e.target.value })}
                                     />
@@ -414,7 +388,7 @@ export default function AutomationRulesSettingsTab() {
                             <button
                                 onClick={() => setActions((prev) => prev.filter((_, i) => i !== index))}
                                 className="text-gray-400 hover:text-red-600"
-                                aria-label="Remove action"
+                                aria-label={text.removeAction}
                             >
                                 <Trash2 size={16} />
                             </button>
@@ -424,14 +398,14 @@ export default function AutomationRulesSettingsTab() {
                         onClick={() => setActions((prev) => [...prev, emptyAction()])}
                         className="text-xs font-medium text-[#5479EE] hover:underline"
                     >
-                        + Add action
+                        {text.addAction}
                     </button>
                 </div>
 
                 <div className="flex justify-end gap-2">
                     {editingId && (
                         <AppButton variantStyle="outline" onClick={resetForm}>
-                            Cancel
+                            {common.cancel}
                         </AppButton>
                     )}
                     <AppButton
@@ -439,32 +413,32 @@ export default function AutomationRulesSettingsTab() {
                         disabled={createMutation.isPending || updateMutation.isPending}
                         startIcon={editingId ? undefined : <Plus size={16} />}
                     >
-                        {editingId ? "Save Changes" : "Add Rule"}
+                        {editingId ? text.saveChanges : text.add}
                     </AppButton>
                 </div>
             </div>
 
             <SuperTable<TicketAutomationRule>
-                entityLabel="aturan"
-                searchPlaceholder="Cari nama aturan"
+                entityLabel={text.entity}
+                searchPlaceholder={text.searchPlaceholder}
                 tableId="ticket-automation-rules-table"
                 urlKey="rules"
                 columns={columns}
                 data={rules}
                 isLoading={isLoading}
                 isError={isError}
-                errorMessage="Failed to load automation rules. Please try again."
+                errorMessage={text.loadFailed}
                 onRetry={() => refetch()}
                 rowActions={[
                     {
                         id: "edit",
-                        label: "Edit",
+                        label: common.edit,
                         icon: <Pencil size={16} />,
                         onClick: (row) => handleEdit(row),
                     },
                     {
                         id: "delete",
-                        label: "Delete",
+                        label: common.delete,
                         icon: <Trash2 size={16} />,
                         destructive: true,
                         onClick: (row) => setDeleteTarget({ id: row.id, name: row.name }),
@@ -473,8 +447,8 @@ export default function AutomationRulesSettingsTab() {
                 renderEmptyState={() => (
                     <EmptyState
                         icon={Zap}
-                        title="No automation rules configured yet"
-                        description="Rules you add run automatically when tickets are created or updated."
+                        title={text.empty}
+                        description={text.emptyDescription}
                     />
                 )}
                 features={{          urlSync: true,
@@ -488,16 +462,16 @@ export default function AutomationRulesSettingsTab() {
                     if (!deleteTarget) return;
                     try {
                         await deleteMutation.mutateAsync(deleteTarget.id);
-                        notify.success("Automation rule removed");
+                        notify.success(text.removed);
                         setDeleteTarget(null);
                     } catch (error: any) {
-                        notify.error("Error", { description: error.message });
+                        notify.error(common.errorTitle, { description: error.message });
                     }
                 }}
-                title="Delete Automation Rule"
-                description={`Are you sure you want to delete "${deleteTarget?.name ?? ""}"? This action cannot be undone.`}
-                confirmText="Delete"
-                cancelText="Cancel"
+                title={text.deleteTitle}
+                description={formatText(common.deleteDescription, { name: deleteTarget?.name ?? "" })}
+                confirmText={common.delete}
+                cancelText={common.cancel}
                 variant="danger"
                 isLoading={deleteMutation.isPending}
             />

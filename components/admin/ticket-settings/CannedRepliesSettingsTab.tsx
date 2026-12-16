@@ -11,6 +11,9 @@ import { SuperTable, MRT_ColumnDef } from "@/components/ui/super-table";
 import { ConfirmationPopup } from "@/components/ui/confirmation-popup";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
+import { richText } from "@/lib/utils/richText";
 import { handleError } from "@/lib/utils/errorHandler";
 import { CannedReply } from "@/lib/types/omnichannel";
 import {
@@ -21,6 +24,9 @@ import {
 } from "@/lib/hooks/useOmnichannel";
 
 export default function CannedRepliesSettingsTab() {
+  const { t } = useT();
+  const text = t.ticketSettings.cannedReplies;
+  const common = t.ticketSettings.common;
   // Full listing (active + inactive) for management.
   const { data: replies = [], isLoading, isError, refetch } = useCannedReplies(true);
   const createMutation = useCreateCannedReply();
@@ -62,7 +68,7 @@ export default function CannedRepliesSettingsTab() {
 
   const handleSave = async () => {
     if (!title.trim() || !body.trim()) {
-      notify.warning("Validation Error", { description: "Please fill in a title and a reply body." });
+      notify.warning(common.validationTitle, { description: text.titleAndBodyRequired });
       return;
     }
     const shortcutValue = shortcut.trim() || null;
@@ -72,7 +78,7 @@ export default function CannedRepliesSettingsTab() {
           id: editing.id,
           data: { title: title.trim(), shortcut: shortcutValue, body: body.trim(), is_active: isActive },
         });
-        notify.success("Canned reply updated");
+        notify.success(text.updated);
       } else {
         await createMutation.mutateAsync({
           title: title.trim(),
@@ -80,11 +86,11 @@ export default function CannedRepliesSettingsTab() {
           body: body.trim(),
           is_active: isActive,
         });
-        notify.success("Canned reply added");
+        notify.success(text.added);
       }
       setModalOpen(false);
     } catch (error) {
-      notify.error("Error", { description: handleError(error, editing ? "Update Canned Reply" : "Create Canned Reply") });
+      notify.error(common.errorTitle, { description: handleError(error, editing ? "Update Canned Reply" : "Create Canned Reply") });
     }
   };
 
@@ -92,8 +98,8 @@ export default function CannedRepliesSettingsTab() {
     updateMutation.mutate(
       { id: reply.id, data: { is_active: !reply.is_active } },
       {
-        onSuccess: () => notify.success(reply.is_active ? "Canned reply deactivated" : "Canned reply activated"),
-        onError: (error) => notify.error("Error", { description: handleError(error, "Update Canned Reply") }),
+        onSuccess: () => notify.success(reply.is_active ? text.deactivated : text.activated),
+        onError: (error) => notify.error(common.errorTitle, { description: handleError(error, "Update Canned Reply") }),
       }
     );
   };
@@ -102,10 +108,10 @@ export default function CannedRepliesSettingsTab() {
     if (!deleteTarget) return;
     try {
       await deleteMutation.mutateAsync(deleteTarget.id);
-      notify.success("Canned reply removed");
+      notify.success(text.removed);
       setDeleteTarget(null);
     } catch (error) {
-      notify.error("Error", { description: handleError(error, "Delete Canned Reply") });
+      notify.error(common.errorTitle, { description: handleError(error, "Delete Canned Reply") });
     }
   };
 
@@ -113,7 +119,7 @@ export default function CannedRepliesSettingsTab() {
     () => [
       {
         accessorKey: "title",
-        header: "Title",
+        header: text.title,
         Cell: ({ row }) => (
           <span className={row.original.is_active ? "font-semibold text-gray-800" : "font-semibold text-gray-400"}>
             {row.original.title}
@@ -122,7 +128,7 @@ export default function CannedRepliesSettingsTab() {
       },
       {
         accessorKey: "shortcut",
-        header: "Shortcut",
+        header: text.shortcut,
         Cell: ({ cell }) => {
           const value = cell.getValue<string | null>();
           return value ? (
@@ -136,7 +142,7 @@ export default function CannedRepliesSettingsTab() {
       },
       {
         accessorKey: "body",
-        header: "Body",
+        header: text.body,
         Cell: ({ cell }) => (
           <div className="max-w-md truncate text-gray-600" title={cell.getValue<string>()}>
             {cell.getValue<string>()}
@@ -145,7 +151,7 @@ export default function CannedRepliesSettingsTab() {
       },
       {
         accessorKey: "is_active",
-        header: "Active",
+        header: common.active,
         enableColumnFilter: false,
         Cell: ({ row }) => (
           <span data-st-no-row-click>
@@ -154,53 +160,53 @@ export default function CannedRepliesSettingsTab() {
               checked={row.original.is_active}
               onChange={() => handleToggleActive(row.original)}
               disabled={updateMutation.isPending}
-              inputProps={{ "aria-label": `Toggle ${row.original.title} active` }}
+              inputProps={{ "aria-label": formatText(text.toggle, { name: row.original.title }) }}
             />
           </span>
         ),
       },
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [updateMutation.isPending]
+    [updateMutation.isPending, text, common]
   );
 
   return (
     <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <p className="text-sm text-gray-500 max-w-2xl">
-          Saved replies agents can insert in the workspace by clicking the canned-replies button or typing{" "}
-          <code className="bg-gray-100 px-1 rounded">/</code> followed by a shortcut. Use{" "}
-          <code className="bg-gray-100 px-1 rounded">{"{{customer_name}}"}</code> and{" "}
-          <code className="bg-gray-100 px-1 rounded">{"{{agent_name}}"}</code> as placeholders - they are filled
-          in when the reply is inserted.
+          {richText(text.description, {
+            slash: <code className="bg-gray-100 px-1 rounded">/</code>,
+            customerName: <code className="bg-gray-100 px-1 rounded">{"{{customer_name}}"}</code>,
+            agentName: <code className="bg-gray-100 px-1 rounded">{"{{agent_name}}"}</code>,
+          })}
         </p>
         <AppButton onClick={openCreate} startIcon={<Plus size={16} />} className="shrink-0">
-          Add canned reply
+          {text.add}
         </AppButton>
       </div>
 
       <SuperTable<CannedReply>
-        entityLabel="balasan"
-        searchPlaceholder="Cari judul atau isi balasan"
+        entityLabel={text.entity}
+        searchPlaceholder={text.searchPlaceholder}
         tableId="canned-replies-table"
         urlKey="canned"
         columns={columns}
         data={replies}
         isLoading={isLoading}
         isError={isError}
-        errorMessage="Failed to load canned replies. Please try again."
+        errorMessage={text.loadFailed}
         onRetry={() => refetch()}
         onRowClick={(row) => openEdit(row)}
         rowActions={[
           {
             id: "edit",
-            label: "Edit",
+            label: common.edit,
             icon: <Pencil size={16} />,
             onClick: (row) => openEdit(row),
           },
           {
             id: "delete",
-            label: "Delete",
+            label: common.delete,
             icon: <Trash2 size={16} />,
             destructive: true,
             onClick: (row) => setDeleteTarget(row),
@@ -209,8 +215,8 @@ export default function CannedRepliesSettingsTab() {
         renderEmptyState={() => (
           <EmptyState
             icon={MessageSquareText}
-            title="No canned replies yet"
-            description="Add saved replies your agents can insert into any conversation in one click."
+            title={text.empty}
+            description={text.emptyDescription}
           />
         )}
         features={{          urlSync: true,
@@ -220,33 +226,33 @@ export default function CannedRepliesSettingsTab() {
       <Dialog open={modalOpen} onOpenChange={(next) => (next ? undefined : closeModal())} maxWidth="sm">
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{editing ? "Edit canned reply" : "Add canned reply"}</DialogTitle>
+            <DialogTitle>{editing ? text.editTitle : text.add}</DialogTitle>
           </DialogHeader>
 
           <div className="space-y-4">
             <AppInput
               isBgWhite
               fullWidth
-              label="Title"
+              label={text.title}
               required
-              placeholder="e.g. Greeting"
+              placeholder={text.titlePlaceholder}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
             />
             <AppInput
               isBgWhite
               fullWidth
-              label="Shortcut"
-              placeholder="e.g. greeting (optional)"
+              label={text.shortcut}
+              placeholder={text.shortcutPlaceholder}
               value={shortcut}
               onChange={(e) => setShortcut(e.target.value)}
             />
             <AppTextarea
               isBgWhite
-              label="Reply body"
+              label={text.replyBody}
               required
               rows={5}
-              placeholder="Hi {{customer_name}}, thanks for reaching out. This is {{agent_name}}…"
+              placeholder={text.replyBodyPlaceholder}
               value={body}
               onChange={(e) => setBody(e.target.value)}
             />
@@ -255,18 +261,18 @@ export default function CannedRepliesSettingsTab() {
                 size="small"
                 checked={isActive}
                 onChange={(e) => setIsActive(e.target.checked)}
-                inputProps={{ "aria-label": "Active" }}
+                inputProps={{ "aria-label": common.active }}
               />
-              Active (available to agents in the workspace)
+              {text.active}
             </label>
           </div>
 
           <DialogFooter>
             <AppButton variantStyle="outline" color="gray" onClick={closeModal} disabled={isSaving}>
-              Cancel
+              {common.cancel}
             </AppButton>
             <AppButton onClick={handleSave} disabled={isSaving} isLoading={isSaving}>
-              {editing ? "Save changes" : "Add canned reply"}
+              {editing ? common.saveChanges : text.add}
             </AppButton>
           </DialogFooter>
         </DialogContent>
@@ -276,10 +282,10 @@ export default function CannedRepliesSettingsTab() {
         isOpen={!!deleteTarget}
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleConfirmDelete}
-        title="Delete canned reply"
-        description={`Are you sure you want to delete "${deleteTarget?.title ?? ""}"? This action cannot be undone.`}
-        confirmText="Delete"
-        cancelText="Cancel"
+        title={text.deleteTitle}
+        description={formatText(common.deleteDescription, { name: deleteTarget?.title ?? "" })}
+        confirmText={common.delete}
+        cancelText={common.cancel}
         variant="danger"
         isLoading={deleteMutation.isPending}
       />

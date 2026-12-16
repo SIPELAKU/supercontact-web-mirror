@@ -8,6 +8,8 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { SuperTable, MRT_ColumnDef } from "@/components/ui/super-table";
 import { ConfirmationPopup } from "@/components/ui/confirmation-popup";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 import { handleError } from "@/lib/utils/errorHandler";
 import type { AgentGroup } from "@/lib/types/agents";
 import { useAgentGroups, useDeleteAgentGroup } from "@/lib/hooks/useAgents";
@@ -22,6 +24,9 @@ interface AgentGroupsTabProps {
 // Agent groups (teams) management: list + create/edit/soft-delete, and a row
 // click opens the member-management detail modal.
 export default function AgentGroupsTab({ canManage }: AgentGroupsTabProps) {
+  const { t } = useT();
+  const text = t.ticketSettings.agents.groups;
+  const common = t.ticketSettings.common;
   const [includeInactive, setIncludeInactive] = useState(false);
   const { data: groups = [], isLoading, isError, refetch } = useAgentGroups(includeInactive);
   const deleteMutation = useDeleteAgentGroup();
@@ -45,10 +50,10 @@ export default function AgentGroupsTab({ canManage }: AgentGroupsTabProps) {
     if (!deleteTarget) return;
     try {
       await deleteMutation.mutateAsync(deleteTarget.id);
-      notify.success("Group deleted");
+      notify.success(text.deleted);
       setDeleteTarget(null);
     } catch (error) {
-      notify.error("Error", { description: handleError(error, "Delete Agent Group") });
+      notify.error(common.errorTitle, { description: handleError(error, "Delete Agent Group") });
     }
   };
 
@@ -56,7 +61,7 @@ export default function AgentGroupsTab({ canManage }: AgentGroupsTabProps) {
     () => [
       {
         accessorKey: "name",
-        header: "Name",
+        header: common.name,
         Cell: ({ row }) => (
           <span
             className={
@@ -69,7 +74,7 @@ export default function AgentGroupsTab({ canManage }: AgentGroupsTabProps) {
       },
       {
         accessorKey: "description",
-        header: "Description",
+        header: text.description,
         enableSorting: false,
         Cell: ({ cell }) => {
           const value = cell.getValue<string | null>();
@@ -84,7 +89,7 @@ export default function AgentGroupsTab({ canManage }: AgentGroupsTabProps) {
       },
       {
         accessorKey: "member_count",
-        header: "Members",
+        header: text.members,
         Cell: ({ cell }) => (
           <span className="inline-flex items-center gap-1.5 text-gray-700">
             <UsersRound size={14} className="text-gray-400" />
@@ -94,7 +99,7 @@ export default function AgentGroupsTab({ canManage }: AgentGroupsTabProps) {
       },
       {
         accessorKey: "is_active",
-        header: "Active",
+        header: common.active,
         Cell: ({ row }) => {
           const active = row.original.is_active;
           return (
@@ -105,64 +110,61 @@ export default function AgentGroupsTab({ canManage }: AgentGroupsTabProps) {
                   : "inline-flex items-center rounded-full bg-gray-100 px-2 py-0.5 text-xs font-semibold text-gray-500"
               }
             >
-              {active ? "Active" : "Inactive"}
+              {active ? common.active : common.inactive}
             </span>
           );
         },
       },
     ],
-    []
+    [text, common]
   );
 
   return (
     <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <p className="text-sm text-gray-500 max-w-2xl">
-          Organize agents into groups (teams) so you can route and report on support work. Click a
-          group to manage its members.
-        </p>
+        <p className="text-sm text-gray-500 max-w-2xl">{text.intro}</p>
         <div className="flex items-center gap-4 shrink-0">
           <label className="flex items-center gap-1.5 text-sm text-gray-600 whitespace-nowrap">
             <Switch
               size="small"
               checked={includeInactive}
               onChange={(e) => setIncludeInactive(e.target.checked)}
-              inputProps={{ "aria-label": "Show inactive groups" }}
+              inputProps={{ "aria-label": text.showInactiveSwitch }}
             />
-            Show inactive
+            {t.ticketSettings.routing.showInactive}
           </label>
           {canManage && (
             <AppButton onClick={openCreate} startIcon={<Plus size={16} />} className="shrink-0">
-              Add group
+              {text.add}
             </AppButton>
           )}
         </div>
       </div>
 
       <SuperTable<AgentGroup>
-        entityLabel="grup"
-        searchPlaceholder="Cari nama grup"
+        entityLabel={text.entity}
+        searchPlaceholder={text.searchPlaceholder}
         tableId="agent-groups-table"
         urlKey="groups"
         columns={columns}
         data={groups}
         isLoading={isLoading}
         isError={isError}
-        errorMessage="Failed to load agent groups. Please try again."
+        errorMessage={text.loadFailed}
         onRetry={() => refetch()}
         onRowClick={(row) => setDetailGroupId(row.id)}
         getRowClassName={() => "cursor-pointer"}
         rowActions={[
           {
             id: "edit",
-            label: "Edit",
+            label: common.edit,
             icon: <Pencil size={16} />,
             hidden: () => !canManage,
             onClick: (row) => openEdit(row),
           },
           {
             id: "delete",
-            label: "Delete",
+            label: common.delete,
             icon: <Trash2 size={16} />,
             hidden: () => !canManage,
             destructive: true,
@@ -172,15 +174,13 @@ export default function AgentGroupsTab({ canManage }: AgentGroupsTabProps) {
         renderEmptyState={() => (
           <EmptyState
             icon={UsersRound}
-            title="No groups yet"
+            title={text.empty}
             description={
-              canManage
-                ? "Create your first agent group to start organizing your support team."
-                : "No agent groups have been created yet."
+              canManage ? text.emptyCanManage : text.emptyReadOnly
             }
             action={
               canManage
-                ? { label: "Add group", onClick: openCreate, icon: <Plus size={16} /> }
+                ? { label: text.add, onClick: openCreate, icon: <Plus size={16} /> }
                 : undefined
             }
           />
@@ -210,10 +210,10 @@ export default function AgentGroupsTab({ canManage }: AgentGroupsTabProps) {
         isOpen={!!deleteTarget}
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleConfirmDelete}
-        title="Delete group"
-        description={`Are you sure you want to delete "${deleteTarget?.name ?? ""}"? Members will be detached from this group. This can be reversed by re-activating the group.`}
-        confirmText="Delete"
-        cancelText="Cancel"
+        title={text.deleteTitle}
+        description={formatText(text.deleteDescription, { name: deleteTarget?.name ?? "" })}
+        confirmText={common.delete}
+        cancelText={common.cancel}
         variant="danger"
         isLoading={deleteMutation.isPending}
       />

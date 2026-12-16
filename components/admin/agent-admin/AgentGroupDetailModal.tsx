@@ -10,6 +10,8 @@ import { Spinner } from "@/components/ui/spinner";
 import { ConfirmationPopup } from "@/components/ui/confirmation-popup";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 import { handleError } from "@/lib/utils/errorHandler";
 import { useUsers } from "@/lib/hooks/useUsers";
 import {
@@ -34,10 +36,8 @@ interface UserOption {
   email: string;
 }
 
-const ROLE_OPTIONS: { value: AgentGroupRole; label: string }[] = [
-  { value: "member", label: "Member" },
-  { value: "lead", label: "Lead" },
-];
+/** In the order the role selects show them. */
+const ROLES: AgentGroupRole[] = ["member", "lead"];
 
 // Group detail modal: shows the group's members and (for `agents:manage`)
 // lets the admin add members via a user picker, toggle each member's role
@@ -48,6 +48,10 @@ export default function AgentGroupDetailModal({
   onClose,
   canManage,
 }: AgentGroupDetailModalProps) {
+  const { t } = useT();
+  const text = t.ticketSettings.agents.members;
+  const common = t.ticketSettings.common;
+  const roleOptions = ROLES.map((value) => ({ value, label: text.roles[value] }));
   const { data: group, isLoading, isError, refetch } = useAgentGroup(open ? groupId : null);
 
   const addMutation = useAddGroupMember();
@@ -89,7 +93,7 @@ export default function AgentGroupDetailModal({
 
   const handleAddMember = async () => {
     if (!groupId || !selectedUser) {
-      notify.warning("Validation Error", { description: "Please select an agent to add." });
+      notify.warning(common.validationTitle, { description: text.agentRequired });
       return;
     }
     try {
@@ -97,10 +101,10 @@ export default function AgentGroupDetailModal({
         groupId,
         data: { user_id: selectedUser.value, role: newRole },
       });
-      notify.success("Member added");
+      notify.success(text.added);
       resetAddControl();
     } catch (error) {
-      notify.error("Error", { description: handleError(error, "Add Group Member") });
+      notify.error(common.errorTitle, { description: handleError(error, "Add Group Member") });
     }
   };
 
@@ -110,9 +114,9 @@ export default function AgentGroupDetailModal({
       { groupId, userId: member.user_id, role },
       {
         onSuccess: () =>
-          notify.success(role === "lead" ? "Promoted to lead" : "Changed to member"),
+          notify.success(role === "lead" ? text.promoted : text.demoted),
         onError: (error) =>
-          notify.error("Error", { description: handleError(error, "Update Member Role") }),
+          notify.error(common.errorTitle, { description: handleError(error, "Update Member Role") }),
       }
     );
   };
@@ -121,10 +125,10 @@ export default function AgentGroupDetailModal({
     if (!groupId || !removeTarget) return;
     try {
       await removeMutation.mutateAsync({ groupId, userId: removeTarget.user_id });
-      notify.success("Member removed");
+      notify.success(text.removed);
       setRemoveTarget(null);
     } catch (error) {
-      notify.error("Error", { description: handleError(error, "Remove Group Member") });
+      notify.error(common.errorTitle, { description: handleError(error, "Remove Group Member") });
     }
   };
 
@@ -140,7 +144,7 @@ export default function AgentGroupDetailModal({
       <Dialog open={open} onOpenChange={(next) => (next ? undefined : closeModal())} maxWidth="md">
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{group ? group.name : "Group members"}</DialogTitle>
+            <DialogTitle>{group ? group.name : text.title}</DialogTitle>
             {group?.description && (
               <p className="text-sm text-gray-500">{group.description}</p>
             )}
@@ -152,9 +156,9 @@ export default function AgentGroupDetailModal({
             </div>
           ) : isError ? (
             <div className="flex flex-col items-center gap-3 py-10 text-center">
-              <p className="text-sm text-gray-500">Failed to load group members.</p>
+              <p className="text-sm text-gray-500">{text.loadFailed}</p>
               <AppButton variantStyle="outline" color="gray" onClick={() => refetch()}>
-                Retry
+                {text.retry}
               </AppButton>
             </div>
           ) : (
@@ -162,12 +166,12 @@ export default function AgentGroupDetailModal({
               {/* Add-member control */}
               {canManage && (
                 <div className="rounded-xl border border-gray-200 bg-gray-50/60 p-4">
-                  <p className="mb-3 text-sm font-semibold text-gray-700">Add member</p>
+                  <p className="mb-3 text-sm font-semibold text-gray-700">{text.addTitle}</p>
                   <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
                     <div className="flex-1">
                       <AppAutocomplete<UserOption, false, false, false>
                         isBgWhite
-                        label="Agent"
+                        label={text.agent}
                         options={userOptions}
                         value={selectedUser}
                         onChange={(_e, value) => setSelectedUser(value)}
@@ -185,15 +189,15 @@ export default function AgentGroupDetailModal({
                             </div>
                           </li>
                         )}
-                        placeholder="Search agents…"
-                        noOptionsText="No matching agents"
+                        placeholder={text.agentPlaceholder}
+                        noOptionsText={text.noAgents}
                       />
                     </div>
                     <div className="w-full sm:w-36">
                       <AppSelect
                         isBgWhite
-                        label="Role"
-                        options={ROLE_OPTIONS}
+                        label={text.role}
+                        options={roleOptions}
                         value={newRole}
                         onChange={(e) => setNewRole(e.target.value as AgentGroupRole)}
                       />
@@ -205,7 +209,7 @@ export default function AgentGroupDetailModal({
                       startIcon={<UserPlus size={16} />}
                       className="shrink-0"
                     >
-                      Add
+                      {common.add}
                     </AppButton>
                   </div>
                 </div>
@@ -214,16 +218,14 @@ export default function AgentGroupDetailModal({
               {/* Members list */}
               <div>
                 <p className="mb-2 text-[11px] font-bold uppercase tracking-wider text-gray-400">
-                  Members ({members.length})
+                  {formatText(text.count, { count: members.length })}
                 </p>
                 {members.length === 0 ? (
                   <EmptyState
                     icon={Users}
-                    title="No members yet"
+                    title={text.empty}
                     description={
-                      canManage
-                        ? "Add agents to this group using the control above."
-                        : "This group has no members."
+                      canManage ? text.emptyCanManage : text.emptyReadOnly
                     }
                   />
                 ) : (
@@ -250,7 +252,7 @@ export default function AgentGroupDetailModal({
                             <div className="w-32">
                               <AppSelect
                                 isBgWhite
-                                options={ROLE_OPTIONS}
+                                options={roleOptions}
                                 value={member.role}
                                 onChange={(e) =>
                                   handleRoleChange(member, e.target.value as AgentGroupRole)
@@ -268,7 +270,7 @@ export default function AgentGroupDetailModal({
                               type="button"
                               onClick={() => setRemoveTarget(member)}
                               className="text-gray-300 hover:text-red-500"
-                              aria-label={`Remove ${member.fullname}`}
+                              aria-label={formatText(text.removeMember, { name: member.fullname })}
                             >
                               <Trash2 size={16} />
                             </button>
@@ -288,10 +290,10 @@ export default function AgentGroupDetailModal({
         isOpen={!!removeTarget}
         onClose={() => setRemoveTarget(null)}
         onConfirm={handleConfirmRemove}
-        title="Remove member"
-        description={`Remove ${removeTarget?.fullname ?? "this member"} from the group? They will keep their account but lose this team membership.`}
-        confirmText="Remove"
-        cancelText="Cancel"
+        title={text.removeTitle}
+        description={formatText(text.removeDescription, { name: removeTarget?.fullname ?? text.thisMember })}
+        confirmText={text.remove}
+        cancelText={common.cancel}
         variant="danger"
         isLoading={removeMutation.isPending}
       />

@@ -22,10 +22,14 @@ import { Plus, Printer } from "lucide-react";
 import { SuperTableState } from "@/components/ui/super-table";
 import { fetchManagedUsers } from "@/lib/api/manage-users";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 import { handleError } from "@/lib/utils/errorHandler";
 import { ConfirmationPopup } from "@/components/ui/confirmation-popup";
 
 export default function UsersClient() {
+  const { t, nav } = useT();
+  const text = t.users;
   const { token } = useAuth();
   
   // Modals Setup
@@ -42,23 +46,23 @@ export default function UsersClient() {
   // Ported as-is from the deleted DeleteUserModal (users-modal/delete-users)
   const handleConfirmDelete = async () => {
     if (!selectedUser?.id) {
-      notify.error("Please select a user.");
+      notify.error(text.selectUser);
       return;
     }
     if (!token) {
-      notify.error("You are not authorized to delete this user.", {
-        description: "Please login first.",
+      notify.error(text.notAuthorized, {
+        description: text.loginFirst,
       });
       router.push("/login");
       return;
     }
     try {
       await deleteMutation.mutateAsync(selectedUser.id);
-      notify.success("User deleted successfully");
+      notify.success(text.deleted);
       setOpenDelete(false);
     } catch (error: any) {
       const message = handleError(error, "Delete Managed User");
-      notify.error("Failed to delete user: ", {
+      notify.error(text.deleteFailed, {
         description: message,
       });
     }
@@ -69,7 +73,7 @@ export default function UsersClient() {
   const componentRef = useRef<HTMLDivElement>(null);
   const handlePrint = useReactToPrint({
     contentRef: componentRef,
-    documentTitle: "Managed Users",
+    documentTitle: text.printTitle,
   });
 
   const [allPositions, setAllPositions] = useState<string[]>([]);
@@ -132,9 +136,9 @@ export default function UsersClient() {
   useEffect(() => {
     if (isError && error) {
       const message = handleError(error, "Fetch Managed Users");
-      notify.error("Failed to load users", { description: message });
+      notify.error(text.loadFailed, { description: message });
     }
-  }, [isError, error]);
+  }, [isError, error, text]);
 
   const displayUsers = usersResponse?.data?.manage_users || [];
   const totalCount = usersResponse?.data?.total || 0;
@@ -219,25 +223,25 @@ export default function UsersClient() {
     clearSelection();
 
     if (successCount > 0) {
-      notify.success(`${successCount} user(s) deleted successfully`);
+      notify.success(formatText(text.bulkDeleted, { count: successCount }));
     }
     if (failCount > 0) {
-      notify.error(`${failCount} user(s) failed to delete`);
+      notify.error(formatText(text.bulkDeleteFailed, { count: failCount }));
     }
   };
 
   const printableColumns = [
-    { header: "User", accessorKey: "fullname" },
-    { header: "Email", accessorKey: "email" },
-    { header: "Position", accessorKey: "position" },
-    { header: "Employee ID", accessorKey: "employee_code" },
+    { header: text.columns.user, accessorKey: "fullname" },
+    { header: text.columns.email, accessorKey: "email" },
+    { header: text.columns.position, accessorKey: "position" },
+    { header: text.columns.employeeId, accessorKey: "employee_code" },
   ];
 
   return (
     <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 space-y-6">
       <SettingsPageHeader
-        title="Users"
-        breadcrumbs={[{ label: "Settings", href: "/settings" }, { label: "Users" }]}
+        title={nav("Users")}
+        breadcrumbs={[{ label: nav("Settings"), href: "/settings" }, { label: nav("Users") }]}
       />
 
       {/* Card Statistik */}
@@ -275,11 +279,11 @@ export default function UsersClient() {
             onResendInvitation={(user) =>
               resendInvitation.mutate(String(user.id), {
                 onSuccess: () =>
-                  notify.success("Invitation sent again", {
-                    description: `A new invitation went to ${user.email}. The previous link no longer works.`,
+                  notify.success(text.invitationSent, {
+                    description: formatText(text.invitationSentDescription, { email: user.email }),
                   }),
                 onError: (error) =>
-                  notify.error("Failed to send the invitation", {
+                  notify.error(text.invitationFailed, {
                     description: handleError(error, "Resend Invitation"),
                   }),
               })
@@ -290,11 +294,11 @@ export default function UsersClient() {
                 <div className="hidden md:flex gap-2">
                   <AppButton onClick={() => setOpenAdd(true)}
                     startIcon={<Plus size={16} />}>
-                    Add User
+                    {text.add}
                   </AppButton>
                   <AppButton variantStyle="outline" onClick={handlePrint}
                     startIcon={<Printer size={16} />}>
-                    Print PDF
+                    {text.printPdf}
                   </AppButton>
                 </div>
 
@@ -324,10 +328,10 @@ export default function UsersClient() {
             isOpen={openDelete}
             onClose={() => setOpenDelete(false)}
             onConfirm={handleConfirmDelete}
-            title="Are you sure you want to delete this user?"
-            description="This action is permanent and cannot be undone"
-            confirmText="Delete User"
-            cancelText="Cancel"
+            title={text.deleteTitle}
+            description={text.deleteDescription}
+            confirmText={text.deleteUser}
+            cancelText={text.cancel}
             variant="danger"
             isLoading={deleteMutation.isPending}
           />
@@ -346,7 +350,7 @@ export default function UsersClient() {
       <div style={{ display: "none" }}>
         <PrintableTable
           ref={componentRef}
-          title="Managed Users"
+          title={text.printTitle}
           data={displayUsers}
           columns={printableColumns}
         />
@@ -356,10 +360,10 @@ export default function UsersClient() {
         isOpen={!!bulkDeleteTarget}
         onClose={() => setBulkDeleteTarget(null)}
         onConfirm={performBulkDelete}
-        title={`Delete ${bulkDeleteTarget?.users.length ?? 0} user(s)?`}
-        description="The selected users will be permanently deleted. This action cannot be undone."
-        confirmText="Delete"
-        cancelText="Cancel"
+        title={formatText(text.bulkDeleteTitle, { count: bulkDeleteTarget?.users.length ?? 0 })}
+        description={text.bulkDeleteDescription}
+        confirmText={text.delete}
+        cancelText={text.cancel}
         variant="danger"
         isLoading={isBulkDeleting}
       />

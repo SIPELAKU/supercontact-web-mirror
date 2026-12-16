@@ -8,6 +8,9 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { SuperTable, MRT_ColumnDef } from "@/components/ui/super-table";
 import { ConfirmationPopup } from "@/components/ui/confirmation-popup";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
+import { richText } from "@/lib/utils/richText";
 import { handleError } from "@/lib/utils/errorHandler";
 import type { AgentSkill } from "@/lib/types/agents";
 import {
@@ -25,6 +28,9 @@ interface AgentSkillsTabProps {
 // Company skill vocabulary: list + create/edit/soft-delete. Skills are assigned
 // to agents (Roster tab) and can gate conversation queues (Routing settings).
 export default function AgentSkillsTab({ canManage }: AgentSkillsTabProps) {
+  const { t } = useT();
+  const text = t.ticketSettings.agents.skills;
+  const common = t.ticketSettings.common;
   const [includeInactive, setIncludeInactive] = useState(false);
   const { data: skills = [], isLoading, isError, refetch } = useAgentSkills(includeInactive);
   const updateMutation = useUpdateAgentSkill();
@@ -48,8 +54,8 @@ export default function AgentSkillsTab({ canManage }: AgentSkillsTabProps) {
     updateMutation.mutate(
       { id: skill.id, data: { is_active: !skill.is_active } },
       {
-        onSuccess: () => notify.success(skill.is_active ? "Skill deactivated" : "Skill activated"),
-        onError: (error) => notify.error("Error", { description: handleError(error, "Update Skill") }),
+        onSuccess: () => notify.success(skill.is_active ? text.deactivated : text.activated),
+        onError: (error) => notify.error(common.errorTitle, { description: handleError(error, "Update Skill") }),
       }
     );
   };
@@ -58,10 +64,10 @@ export default function AgentSkillsTab({ canManage }: AgentSkillsTabProps) {
     if (!deleteTarget) return;
     try {
       await deleteMutation.mutateAsync(deleteTarget.id);
-      notify.success("Skill deleted");
+      notify.success(text.deleted);
       setDeleteTarget(null);
     } catch (error) {
-      notify.error("Error", { description: handleError(error, "Delete Agent Skill") });
+      notify.error(common.errorTitle, { description: handleError(error, "Delete Agent Skill") });
     }
   };
 
@@ -69,7 +75,7 @@ export default function AgentSkillsTab({ canManage }: AgentSkillsTabProps) {
     () => [
       {
         accessorKey: "name",
-        header: "Name",
+        header: common.name,
         Cell: ({ row }) => (
           <span
             className={
@@ -82,7 +88,7 @@ export default function AgentSkillsTab({ canManage }: AgentSkillsTabProps) {
       },
       {
         accessorKey: "is_active",
-        header: "Active",
+        header: common.active,
         enableColumnFilter: false,
         Cell: ({ row }) => (
           <Switch
@@ -90,23 +96,25 @@ export default function AgentSkillsTab({ canManage }: AgentSkillsTabProps) {
             checked={row.original.is_active}
             onChange={() => handleToggleActive(row.original)}
             disabled={!canManage || updateMutation.isPending}
-            inputProps={{ "aria-label": `Toggle ${row.original.name} active` }}
+            inputProps={{ "aria-label": formatText(text.toggle, { name: row.original.name }) }}
           />
         ),
       },
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [canManage, updateMutation.isPending]
+    [canManage, updateMutation.isPending, text, common]
   );
 
   return (
     <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <p className="text-sm text-gray-500 max-w-2xl">
-          A shared skill vocabulary for your workspace. Assign skills to agents from the{" "}
-          <span className="font-medium text-gray-700">Roster</span> tab, and require a skill on a
-          queue from <span className="font-medium text-gray-700">Routing settings</span> so only
-          qualified agents receive that work.
+          {richText(text.intro, {
+            roster: (
+              <span className="font-medium text-gray-700">{t.ticketSettings.agents.tabs.roster}</span>
+            ),
+            routing: <span className="font-medium text-gray-700">{text.routingSettings}</span>,
+          })}
         </p>
         <div className="flex items-center gap-4 shrink-0">
           <label className="flex items-center gap-1.5 text-sm text-gray-600 whitespace-nowrap">
@@ -114,40 +122,40 @@ export default function AgentSkillsTab({ canManage }: AgentSkillsTabProps) {
               size="small"
               checked={includeInactive}
               onChange={(e) => setIncludeInactive(e.target.checked)}
-              inputProps={{ "aria-label": "Show inactive skills" }}
+              inputProps={{ "aria-label": text.showInactiveSwitch }}
             />
-            Show inactive
+            {t.ticketSettings.routing.showInactive}
           </label>
           {canManage && (
             <AppButton onClick={openCreate} startIcon={<Plus size={16} />} className="shrink-0">
-              Add skill
+              {text.add}
             </AppButton>
           )}
         </div>
       </div>
 
       <SuperTable<AgentSkill>
-        entityLabel="skill"
-        searchPlaceholder="Cari nama skill"
+        entityLabel={text.entity}
+        searchPlaceholder={text.searchPlaceholder}
         tableId="agent-skills-table"
         urlKey="skills"
         columns={columns}
         data={skills}
         isLoading={isLoading}
         isError={isError}
-        errorMessage="Failed to load skills. Please try again."
+        errorMessage={text.loadFailed}
         onRetry={() => refetch()}
         rowActions={[
           {
             id: "edit",
-            label: "Edit",
+            label: common.edit,
             icon: <Pencil size={16} />,
             hidden: () => !canManage,
             onClick: (row) => openEdit(row),
           },
           {
             id: "delete",
-            label: "Delete",
+            label: common.delete,
             icon: <Trash2 size={16} />,
             hidden: () => !canManage,
             destructive: true,
@@ -157,15 +165,13 @@ export default function AgentSkillsTab({ canManage }: AgentSkillsTabProps) {
         renderEmptyState={() => (
           <EmptyState
             icon={Tags}
-            title="No skills yet"
+            title={text.empty}
             description={
-              canManage
-                ? "Create your first skill to start tagging agents and queues."
-                : "No skills have been created yet."
+              canManage ? text.emptyCanManage : text.emptyReadOnly
             }
             action={
               canManage
-                ? { label: "Add skill", onClick: openCreate, icon: <Plus size={16} /> }
+                ? { label: text.add, onClick: openCreate, icon: <Plus size={16} /> }
                 : undefined
             }
           />
@@ -187,10 +193,10 @@ export default function AgentSkillsTab({ canManage }: AgentSkillsTabProps) {
         isOpen={!!deleteTarget}
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleConfirmDelete}
-        title="Delete skill"
-        description={`Are you sure you want to delete "${deleteTarget?.name ?? ""}"? It will be removed from agents and any queues requiring it. This can be reversed by re-activating the skill.`}
-        confirmText="Delete"
-        cancelText="Cancel"
+        title={text.deleteTitle}
+        description={formatText(text.deleteDescription, { name: deleteTarget?.name ?? "" })}
+        confirmText={common.delete}
+        cancelText={common.cancel}
         variant="danger"
         isLoading={deleteMutation.isPending}
       />

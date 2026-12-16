@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
 import { handleError } from "@/lib/utils/errorHandler";
 import type { AgentSkill } from "@/lib/types/agents";
 import { useCreateAgentSkill, useUpdateAgentSkill } from "@/lib/hooks/useAgents";
@@ -25,6 +26,9 @@ interface AgentSkillFormModalProps {
 // Create / edit form for a company skill (just its name). Reused for both
 // flows: `skill === null` -> create, otherwise -> rename.
 export default function AgentSkillFormModal({ open, onClose, skill }: AgentSkillFormModalProps) {
+  const { t } = useT();
+  const text = t.ticketSettings.agents.skills;
+  const common = t.ticketSettings.common;
   const createMutation = useCreateAgentSkill();
   const updateMutation = useUpdateAgentSkill();
 
@@ -48,20 +52,20 @@ export default function AgentSkillFormModal({ open, onClose, skill }: AgentSkill
   const handleSave = async () => {
     const trimmed = name.trim();
     if (!trimmed) {
-      notify.warning("Validation Error", { description: "Please enter a skill name." });
+      notify.warning(common.validationTitle, { description: text.nameRequired });
       return;
     }
     try {
       if (skill) {
         await updateMutation.mutateAsync({ id: skill.id, data: { name: trimmed } });
-        notify.success("Skill updated");
+        notify.success(text.updated);
       } else {
         await createMutation.mutateAsync({ name: trimmed });
-        notify.success("Skill created");
+        notify.success(text.created);
       }
       onClose();
     } catch (error) {
-      notify.error("Error", {
+      notify.error(common.errorTitle, {
         description: handleError(error, isEditing ? "Update Agent Skill" : "Create Agent Skill"),
       });
     }
@@ -71,16 +75,16 @@ export default function AgentSkillFormModal({ open, onClose, skill }: AgentSkill
     <Dialog open={open} onOpenChange={(next) => (next ? undefined : closeModal())} maxWidth="sm">
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{isEditing ? "Edit skill" : "Add skill"}</DialogTitle>
+          <DialogTitle>{isEditing ? text.editTitle : text.add}</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4">
           <AppInput
             isBgWhite
             fullWidth
-            label="Name"
+            label={common.name}
             required
-            placeholder="e.g. Billing, Spanish, Tier 2"
+            placeholder={text.namePlaceholder}
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
@@ -88,10 +92,10 @@ export default function AgentSkillFormModal({ open, onClose, skill }: AgentSkill
 
         <DialogFooter>
           <AppButton variantStyle="outline" color="gray" onClick={closeModal} disabled={isSaving}>
-            Cancel
+            {common.cancel}
           </AppButton>
           <AppButton onClick={handleSave} disabled={isSaving} isLoading={isSaving}>
-            {isEditing ? "Save changes" : "Add skill"}
+            {isEditing ? common.saveChanges : text.add}
           </AppButton>
         </DialogFooter>
       </DialogContent>

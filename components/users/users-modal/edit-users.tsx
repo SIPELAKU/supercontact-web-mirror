@@ -14,10 +14,11 @@ import { useUpdateManagedUser } from "@/lib/hooks/useManagedUser";
 import useRoles from "@/lib/hooks/useRoles";
 import { ManageUser } from "@/lib/types/manage-users";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
 import { ConfirmationPopup } from "@/components/ui/confirmation-popup";
 import { handleError } from "@/lib/utils/errorHandler";
 import { BranchPicker } from "./BranchPicker";
-import { DEPARTMENT_OPTIONS, LEVEL_OPTIONS, positionOptionsFor } from "./userFormOptions";
+import { departmentOptions, LEVEL_OPTIONS, positionOptionsFor } from "./userFormOptions";
 
 
 
@@ -32,6 +33,8 @@ export default function EditUserDialog({
   setOpen,
   user,
 }: EditUserDialogProps) {
+  const { t } = useT();
+  const text = t.users.form;
   // Form State
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
@@ -76,7 +79,7 @@ export default function EditUserDialog({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!departmentUuid || !roleId) {
-      notify.error("Please select a department/branch and a role.");
+      notify.error(text.departmentAndRoleRequired);
       return;
     }
 
@@ -94,13 +97,13 @@ export default function EditUserDialog({
           status: status,
         },
       });
-      notify.success("User edited successfully");
+      notify.success(text.edited);
       handleClose();
     } catch (error: any) {
       console.log("error", error);
       console.error("Failed to edit user:", error);
       const message = handleError(error, "Edit Managed User");
-      notify.error("Failed to edit user: ", {
+      notify.error(text.editFailed, {
         description: message,
       });
     }
@@ -134,7 +137,7 @@ export default function EditUserDialog({
       }}
     >
       <DialogTitle>
-        <span className="text-2xl font-bold text-[#5479EE]">Edit User</span>
+        <span className="text-2xl font-bold text-[#5479EE]">{text.editTitle}</span>
       </DialogTitle>
 
       <div className="px-6 pb-3">
@@ -143,7 +146,7 @@ export default function EditUserDialog({
           variant="body2"
           className="text-md mt-0 font-semibold text-gray-600"
         >
-          Update the user&apos;s profile information and settings
+          {text.editDescription}
         </Typography>
       </div>
 
@@ -155,7 +158,7 @@ export default function EditUserDialog({
             {/* Email */}
             <div className="relative">
               <div className="py-1">
-                <label className="text-sm font-medium">Email</label>
+                <label className="text-sm font-medium">{text.fields.email}</label>
               </div>
               <AppInput
                 placeholder="name@example.com"
@@ -171,10 +174,10 @@ export default function EditUserDialog({
             {/* Full Name */}
             <div className="relative">
               <div className="py-1">
-                <label className="text-sm font-medium">Full Name</label>
+                <label className="text-sm font-medium">{text.fields.fullName}</label>
               </div>
               <AppInput
-                placeholder="Enter full name"
+                placeholder={text.fullNamePlaceholder}
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 isBgWhite
@@ -185,10 +188,10 @@ export default function EditUserDialog({
             {/* Employee ID */}
             <div className="relative">
               <div className="py-1">
-                <label className="text-sm font-medium">Employee ID</label>
+                <label className="text-sm font-medium">{text.fields.employeeId}</label>
               </div>
               <AppInput
-                placeholder="Enter employee ID"
+                placeholder={text.employeeIdPlaceholder}
                 value={employeeId}
                 onChange={(e) => setEmployeeId(e.target.value)}
                 isBgWhite
@@ -199,11 +202,11 @@ export default function EditUserDialog({
             {/* Department */}
             <div>
               <div className="py-1">
-                <label className="text-sm font-medium">Department</label>
+                <label className="text-sm font-medium">{text.fields.department}</label>
               </div>
               <AppSelect
-                options={DEPARTMENT_OPTIONS}
-                placeholder="Select department"
+                options={departmentOptions(text.departmentPlaceholder)}
+                placeholder={text.departmentPlaceholder}
                 value={departmentName}
                 onChange={(e) => {
                   setDepartmentName(e.target.value as string);
@@ -229,11 +232,11 @@ export default function EditUserDialog({
             {/* Level */}
             <div>
               <div className="py-1">
-                <label className="text-sm font-medium">Level</label>
+                <label className="text-sm font-medium">{text.fields.level}</label>
               </div>
               <AppSelect
                 options={LEVEL_OPTIONS}
-                placeholder="Select level"
+                placeholder={text.levelPlaceholder}
                 value={level}
                 onChange={(e) => setLevel(e.target.value as string)}
                 isBgWhite
@@ -243,11 +246,11 @@ export default function EditUserDialog({
             {/* Role / Role Access */}
             <div>
               <div className="py-1">
-                <label className="text-sm font-medium">Role Access</label>
+                <label className="text-sm font-medium">{text.fields.role}</label>
               </div>
               <AppSelect
                 options={roleOptions}
-                placeholder="Select role"
+                placeholder={text.rolePlaceholder}
                 value={roleId}
                 onChange={(e) => setRoleId(e.target.value as string)}
                 isBgWhite
@@ -257,12 +260,12 @@ export default function EditUserDialog({
             {/* Position */}
             <div>
               <div className="py-1">
-                <label className="text-sm font-medium">Position</label>
+                <label className="text-sm font-medium">{text.fields.position}</label>
               </div>
               <AppSelect
                 options={positionOptions}
                 placeholder={
-                  departmentName ? "Select position" : "Select department first"
+                  departmentName ? text.positionPlaceholder : text.departmentFirst
                 }
                 value={position}
                 onChange={(e) => setPosition(e.target.value as string)}
@@ -275,7 +278,7 @@ export default function EditUserDialog({
 
         <DialogActions className="flex justify-end gap-3 px-2 pb-4">
           <AppButton variantStyle="outline" onClick={handleClose}>
-            Cancel
+            {t.users.cancel}
           </AppButton>
 
           <AppButton
@@ -283,7 +286,7 @@ export default function EditUserDialog({
             type="submit"
             disabled={isSubmitting}
           >
-            {isSubmitting ? "Saving..." : "Save User"}
+            {isSubmitting ? text.saving : text.save}
           </AppButton>
         </DialogActions>
       </form>

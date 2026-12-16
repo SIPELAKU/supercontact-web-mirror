@@ -13,6 +13,8 @@ import { AppButton } from "@/components/ui/app-button";
 import { AppInput } from "@/components/ui/app-input";
 import { EmptyState } from "@/components/ui/empty-state";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
+import { dateLocale, formatText } from "@/lib/utils/language";
 import { usePermission } from "@/lib/hooks/usePermission";
 import {
   useCsatConfig,
@@ -23,13 +25,16 @@ import type { CsatResponse } from "@/lib/api/csat-admin";
 
 const RATING_FACE: Record<number, string> = { 1: "😠", 2: "😕", 3: "😐", 4: "🙂", 5: "😍" };
 
-function formatDateTime(iso: string): string {
+function formatDateTime(iso: string, locale: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "-";
-  return d.toLocaleString();
+  return d.toLocaleString(locale);
 }
 
 function ConfigSection() {
+  const { t } = useT();
+  const text = t.ticketSettings.csat;
+  const common = t.ticketSettings.common;
   const { data, isLoading } = useCsatConfig();
   const saveMutation = useUpdateCsatConfig();
 
@@ -47,29 +52,25 @@ function ConfigSection() {
   const handleSave = async () => {
     const days = Number.parseInt(cooldown, 10);
     if (Number.isNaN(days) || days < 0) {
-      notify.warning("Validation Error", {
-        description: "Cooldown must be a whole number of days (0 or more).",
+      notify.warning(common.validationTitle, {
+        description: text.cooldownInvalid,
       });
       return;
     }
     try {
       await saveMutation.mutateAsync({ csat_enabled: enabled, csat_cooldown_days: days });
-      notify.success("CSAT settings saved");
+      notify.success(text.saved);
     } catch (error: any) {
-      notify.error("Error", { description: error?.message || "Failed to save CSAT settings" });
+      notify.error(common.errorTitle, { description: error?.message || text.saveFailed });
     }
   };
 
   return (
     <div className="space-y-6 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-      <p className="text-sm text-gray-500">
-        Automatically send a short satisfaction survey to customers when their ticket
-        or conversation is resolved. Surveys are opt-in and go out over the same
-        channel the conversation used.
-      </p>
+      <p className="text-sm text-gray-500">{text.description}</p>
 
       {isLoading ? (
-        <p className="text-sm text-gray-400">Loading CSAT settings...</p>
+        <p className="text-sm text-gray-400">{text.loading}</p>
       ) : (
         <div className="max-w-xl space-y-5">
           <label className="flex items-center gap-3 text-sm text-gray-700">
@@ -77,24 +78,21 @@ function ConfigSection() {
               size="small"
               checked={enabled}
               onChange={(e) => setEnabled(e.target.checked)}
-              inputProps={{ "aria-label": "Enable CSAT surveys" }}
+              inputProps={{ "aria-label": text.enable }}
             />
-            Enable CSAT surveys
+            {text.enable}
           </label>
 
           <div className="max-w-xs">
             <AppInput
               isBgWhite
               type="number"
-              label="Cooldown (days)"
+              label={text.cooldown}
               inputProps={{ min: 0 }}
               value={cooldown}
               onChange={(e) => setCooldown(e.target.value)}
             />
-            <p className="mt-1 text-xs text-gray-400">
-              Don&apos;t survey the same ticket or conversation again within this many
-              days.
-            </p>
+            <p className="mt-1 text-xs text-gray-400">{text.cooldownHint}</p>
           </div>
 
           <div>
@@ -103,7 +101,7 @@ function ConfigSection() {
               disabled={saveMutation.isPending}
               isLoading={saveMutation.isPending}
             >
-              Save settings
+              {text.save}
             </AppButton>
           </div>
         </div>
@@ -113,6 +111,8 @@ function ConfigSection() {
 }
 
 function ResponsesSection() {
+  const { t, language } = useT();
+  const text = t.ticketSettings.csat.responses;
   const { data, isLoading, isError, refetch } = useCsatResponses({ limit: 50, offset: 0 });
 
   const items: CsatResponse[] = data?.items ?? [];
@@ -125,45 +125,43 @@ function ResponsesSection() {
     <div className="space-y-5 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="text-base font-semibold text-gray-900">Recent responses</h2>
-          <p className="text-sm text-gray-500">
-            The latest customer satisfaction ratings.
-          </p>
+          <h2 className="text-base font-semibold text-gray-900">{text.title}</h2>
+          <p className="text-sm text-gray-500">{text.description}</p>
         </div>
         <div className="flex items-center gap-2 rounded-2xl bg-indigo-50 px-4 py-2">
           <Star size={18} className="text-indigo-500" />
           <span className="text-2xl font-bold text-indigo-600">{avgLabel}</span>
           <span className="text-xs text-gray-500">
-            avg{count > 0 ? ` · ${count} responses` : ""}
+            {count > 0 ? formatText(text.averageOf, { count }) : text.average}
           </span>
         </div>
       </div>
 
       {isLoading ? (
-        <p className="text-sm text-gray-400">Loading responses...</p>
+        <p className="text-sm text-gray-400">{text.loading}</p>
       ) : isError ? (
         <div className="space-y-3 py-6 text-center">
-          <p className="text-sm text-red-500">Failed to load responses.</p>
+          <p className="text-sm text-red-500">{text.loadFailed}</p>
           <AppButton variantStyle="outline" onClick={() => refetch()}>
-            Retry
+            {text.retry}
           </AppButton>
         </div>
       ) : items.length === 0 ? (
         <EmptyState
           icon={Star}
-          title="No responses yet"
-          description="Customer satisfaction ratings will appear here once surveys start coming back."
+          title={text.empty}
+          description={text.emptyDescription}
         />
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[720px] border-collapse text-sm">
             <thead>
               <tr className="border-b border-gray-100 text-left text-xs font-medium uppercase tracking-wide text-gray-400">
-                <th className="py-2 pr-4">Rating</th>
-                <th className="py-2 pr-4">Agent</th>
-                <th className="py-2 pr-4">Channel</th>
-                <th className="py-2 pr-4">Comment</th>
-                <th className="py-2 pr-4">Answered</th>
+                <th className="py-2 pr-4">{text.rating}</th>
+                <th className="py-2 pr-4">{text.agent}</th>
+                <th className="py-2 pr-4">{text.channel}</th>
+                <th className="py-2 pr-4">{text.comment}</th>
+                <th className="py-2 pr-4">{text.answered}</th>
               </tr>
             </thead>
             <tbody>
@@ -189,7 +187,7 @@ function ResponsesSection() {
                     )}
                   </td>
                   <td className="py-3 pr-4 whitespace-nowrap text-gray-500">
-                    {formatDateTime(r.answered_at)}
+                    {formatDateTime(r.answered_at, dateLocale(language))}
                   </td>
                 </tr>
               ))}
@@ -202,6 +200,7 @@ function ResponsesSection() {
 }
 
 export default function CsatSettingsTab() {
+  const { t } = useT();
   const { can } = usePermission();
   const canManage = can("support:csat:manage");
   const canView = can("support:csat:view");
@@ -212,7 +211,7 @@ export default function CsatSettingsTab() {
       {canView && <ResponsesSection />}
       {!canManage && !canView && (
         <div className="rounded-2xl border border-gray-200 bg-white p-6 text-sm text-gray-500 shadow-sm">
-          You don&apos;t have permission to view CSAT settings.
+          {t.ticketSettings.csat.noAccess}
         </div>
       )}
     </div>

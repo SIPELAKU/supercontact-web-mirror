@@ -25,6 +25,9 @@ import {
 import { AppDialog } from "@/components/ui/app-dialog";
 import { AppTabs } from "@/components/ui/app-tabs";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
+import { dateLocale, formatText } from "@/lib/utils/language";
+import { richText } from "@/lib/utils/richText";
 import { handleError } from "@/lib/utils/errorHandler";
 import {
   useActivateBot,
@@ -69,16 +72,17 @@ interface Exchange {
 type TriState = "config" | "on" | "off";
 type TabValue = "tester" | "testset" | "shadow" | "gaps" | "golive";
 
-const SOURCE_LABEL: Record<string, { label: string; className: string }> = {
-  llm: { label: "AI answer", className: "bg-emerald-100 text-emerald-700" },
-  articles: { label: "Article list", className: "bg-blue-100 text-blue-700" },
-  no_answer_text: { label: "No-answer text", className: "bg-amber-100 text-amber-700" },
-  silence: { label: "Silence", className: "bg-red-100 text-red-700" },
-  greeting: { label: "Greeting", className: "bg-violet-100 text-violet-700" },
-  contact_ack: { label: "Contact noted", className: "bg-teal-100 text-teal-700" },
-  closing: { label: "Closing", className: "bg-slate-200 text-slate-700" },
-  clarify: { label: "Asked back", className: "bg-sky-100 text-sky-700" },
-  llm_no_article: { label: "AI reply, no article", className: "bg-orange-100 text-orange-700" },
+// The badge of each reply source; its name is botPlayground.sources.
+const SOURCE_CLASS: Record<string, string> = {
+  llm: "bg-emerald-100 text-emerald-700",
+  articles: "bg-blue-100 text-blue-700",
+  no_answer_text: "bg-amber-100 text-amber-700",
+  silence: "bg-red-100 text-red-700",
+  greeting: "bg-violet-100 text-violet-700",
+  contact_ack: "bg-teal-100 text-teal-700",
+  closing: "bg-slate-200 text-slate-700",
+  clarify: "bg-sky-100 text-sky-700",
+  llm_no_article: "bg-orange-100 text-orange-700",
 };
 
 function triToBool(v: TriState): boolean | undefined {
@@ -89,8 +93,8 @@ function TriSelect({
   label,
   value,
   onChange,
-  onLabel = "On",
-  offLabel = "Off",
+  onLabel,
+  offLabel,
 }: {
   label: string;
   value: TriState;
@@ -98,6 +102,8 @@ function TriSelect({
   onLabel?: string;
   offLabel?: string;
 }) {
+  const { t } = useT();
+  const text = t.botPlayground.tester;
   return (
     <label className="flex items-center gap-2 text-sm text-gray-700">
       <span>{label}</span>
@@ -106,56 +112,62 @@ function TriSelect({
         onChange={(e) => onChange(e.target.value as TriState)}
         className="h-8 rounded-md border border-gray-200 bg-white px-2 text-sm text-gray-700"
       >
-        <option value="config">Follow config</option>
-        <option value="on">{onLabel}</option>
-        <option value="off">{offLabel}</option>
+        <option value="config">{text.followConfig}</option>
+        <option value="on">{onLabel ?? text.on}</option>
+        <option value="off">{offLabel ?? text.off}</option>
       </select>
     </label>
   );
 }
 
 function TabError({ onRetry }: { onRetry: () => void }) {
+  const { t } = useT();
+  const text = t.botPlayground;
   return (
     <div className="flex flex-col items-center gap-2 py-8 text-center">
       <p className="text-sm text-red-600">
-        Failed to load — the server may still be deploying or unreachable.
+        {text.loadFailed}
       </p>
       <button
         type="button"
         onClick={onRetry}
         className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-gray-300 text-sm text-gray-700 hover:bg-gray-50"
       >
-        <RotateCcw size={13} /> Retry
+        <RotateCcw size={13} /> {text.retry}
       </button>
     </div>
   );
 }
 
 function ResultDetails({ result }: { result: BotPlaygroundAskResponse }) {
+  const { t } = useT();
+  const text = t.botPlayground.details;
   const sales = result.sales;
-  const followUp = followUpRows(result);
+  const followUp = followUpRows(result, t.botPlayground.hints);
   return (
     <div className="mt-2 rounded-lg border border-gray-200 bg-gray-50 p-3 text-xs text-gray-700 flex flex-col gap-3">
       <div className="flex flex-wrap gap-x-4 gap-y-1">
         <span>
-          Confidence <strong>{result.confidence.toFixed(2)}</strong> (threshold{" "}
-          {result.effective_config.min_confidence.toFixed(2)})
+          {richText(text.confidence, {
+            value: <strong>{result.confidence.toFixed(2)}</strong>,
+            min: result.effective_config.min_confidence.toFixed(2),
+          })}
         </span>
         <span>
-          Ranking <strong>{result.ranking_mode}</strong>
+          {richText(text.ranking, { mode: <strong>{result.ranking_mode}</strong> })}
         </span>
         <span>
-          LLM {result.used_llm ? "used" : result.llm_configured ? "not used" : "not configured"}
+          {result.used_llm ? text.llmUsed : result.llm_configured ? text.llmNotUsed : text.llmNotConfigured}
         </span>
         <span>{result.elapsed_ms} ms</span>
         {result.would_deflect && (
-          <span className="text-emerald-700 font-medium">would deflect (no ticket until feedback)</span>
+          <span className="text-emerald-700 font-medium">{text.wouldDeflect}</span>
         )}
       </div>
 
       {followUp.length > 0 && (
         <div>
-          <p className="font-medium text-gray-800 mb-1">Follow-up question</p>
+          <p className="font-medium text-gray-800 mb-1">{text.followUp}</p>
           <ul className="flex flex-col gap-0.5">
             {followUp.map((row) => (
               <li key={row.label}>
@@ -168,7 +180,7 @@ function ResultDetails({ result }: { result: BotPlaygroundAskResponse }) {
 
       {result.articles.length > 0 && (
         <div>
-          <p className="font-medium text-gray-800 mb-1">Matched articles</p>
+          <p className="font-medium text-gray-800 mb-1">{text.articles}</p>
           <ul className="flex flex-col gap-1.5">
             {result.articles.map((a) => (
               <li key={a.article_id}>
@@ -183,7 +195,7 @@ function ResultDetails({ result }: { result: BotPlaygroundAskResponse }) {
                   </span>
                 </div>
                 {a.guardrails.length > 0 && (
-                  <p className="text-gray-500">Guardrails: {a.guardrails.join("; ")}</p>
+                  <p className="text-gray-500">{formatText(text.guardrails, { list: a.guardrails.join("; ") })}</p>
                 )}
               </li>
             ))}
@@ -192,35 +204,39 @@ function ResultDetails({ result }: { result: BotPlaygroundAskResponse }) {
       )}
 
       <div>
-        <p className="font-medium text-gray-800 mb-1">Sales layer</p>
+        <p className="font-medium text-gray-800 mb-1">{text.salesTitle}</p>
         {!sales.effective ? (
           <p className="text-gray-500">
-            Not running ({sales.platform_enabled ? "tenant has not opted in" : "platform switch off"}).
+            {sales.platform_enabled ? text.salesNotOptedIn : text.salesPlatformOff}
           </p>
         ) : !sales.applied ? (
-          <p className="text-gray-500">Enabled but not applied to this answer.</p>
+          <p className="text-gray-500">{text.salesNotApplied}</p>
         ) : (
           <div className="flex flex-wrap gap-x-4 gap-y-1">
             <span>
-              State <strong>{sales.state}</strong>
+              {richText(text.state, { value: <strong>{sales.state}</strong> })}
             </span>
             <span>
-              Stage <strong>{sales.stage}</strong>
+              {richText(text.stage, { value: <strong>{sales.stage}</strong> })}
             </span>
             <span>
-              Score <strong>{sales.score?.toFixed(1) ?? "-"}</strong>
+              {richText(text.score, { value: <strong>{sales.score?.toFixed(1) ?? "-"}</strong> })}
             </span>
-            {sales.veto && <span className="text-red-600 font-medium">veto: {sales.veto}</span>}
-            {sales.needs_human && <span className="text-amber-700 font-medium">needs human</span>}
-            <span>selling {sales.selling_allowed ? "allowed" : "closed"}</span>
+            {sales.veto && <span className="text-red-600 font-medium">{formatText(text.veto, { value: sales.veto })}</span>}
+            {sales.needs_human && <span className="text-amber-700 font-medium">{text.needsHuman}</span>}
+            <span>{sales.selling_allowed ? text.sellingAllowed : text.sellingClosed}</span>
             {sales.signals.length > 0 && (
               <span className="w-full text-gray-500">
-                Signals: {sales.signals.map((s) => `${s.id} ${s.name} (${s.weight > 0 ? "+" : ""}${s.weight})`).join(", ")}
+                {formatText(text.signals, {
+                  list: sales.signals.map((s) => `${s.id} ${s.name} (${s.weight > 0 ? "+" : ""}${s.weight})`).join(", "),
+                })}
               </span>
             )}
             {sales.forbidden_matches.length > 0 && (
               <span className="w-full text-red-600">
-                Forbidden technique in reply: {sales.forbidden_matches.map((f) => `${f.technique} ("${f.matched}")`).join(", ")}
+                {formatText(text.forbidden, {
+                  list: sales.forbidden_matches.map((f) => `${f.technique} ("${f.matched}")`).join(", "),
+                })}
               </span>
             )}
           </div>
@@ -252,10 +268,12 @@ function ExchangeRow({
   onSaveCase: (e: Exchange) => void;
   onAttach: (e: Exchange) => void;
 }) {
+  const { t } = useT();
+  const text = t.botPlayground.tester;
   const [open, setOpen] = useState(false);
   const result = exchange.result;
-  const source = result ? SOURCE_LABEL[result.reply_source] : undefined;
-  const reasonHint = result ? fallbackReasonHint(result) : null;
+  const sourceClass = result ? SOURCE_CLASS[result.reply_source] : undefined;
+  const reasonHint = result ? fallbackReasonHint(result, t.botPlayground.hints) : null;
   return (
     <div className="flex flex-col gap-2">
       <div className="self-end max-w-[85%] rounded-2xl rounded-br-sm bg-blue-600 text-white px-3.5 py-2 text-sm whitespace-pre-wrap">
@@ -271,14 +289,14 @@ function ExchangeRow({
             <div className="rounded-2xl rounded-bl-sm bg-gray-100 text-gray-900 px-3.5 py-2 text-sm whitespace-pre-wrap">
               {result.reply_text || (
                 <em className="text-gray-500">
-                  (silence — the visitor would get no reply at all)
+                  {text.silent}
                 </em>
               )}
             </div>
             <div className="mt-1 flex items-center gap-2.5 flex-wrap">
-              {source && (
-                <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${source.className}`}>
-                  {source.label}
+              {sourceClass && (
+                <span className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${sourceClass}`}>
+                  {t.botPlayground.sources[result.reply_source]}
                 </span>
               )}
               <button
@@ -287,27 +305,26 @@ function ExchangeRow({
                 className="inline-flex items-center gap-0.5 text-[11px] text-gray-500 hover:text-gray-700"
               >
                 {open ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
-                Why this answer
+                {text.why}
               </button>
               <button
                 type="button"
                 onClick={() => onSaveCase(exchange)}
                 className="text-[11px] text-blue-600 hover:text-blue-800"
               >
-                Save as test case
+                {text.saveCase}
               </button>
               <button
                 type="button"
                 onClick={() => onAttach(exchange)}
                 className="text-[11px] text-blue-600 hover:text-blue-800"
               >
-                Attach to article
+                {text.attach}
               </button>
             </div>
             {isAiOffArticleList(result) && (
               <p className="mt-1 text-[11px] text-amber-700">
-                AI answer is off for this test, so this is only the article list. Set &quot;AI
-                answer&quot; to On above to see a written answer.
+                {text.aiOffHint}
               </p>
             )}
             {reasonHint && <p className="mt-1 text-[11px] text-amber-700">{reasonHint}</p>}
@@ -335,6 +352,9 @@ function SaveCaseDialog({
   exchange: Exchange | null;
   onClose: () => void;
 }) {
+  const { t } = useT();
+  const text = t.botPlayground.saveCase;
+  const common = t.ticketSettings.common;
   const createMutation = useCreateBotTestCase(accountId);
   const [expectation, setExpectation] = useState<BotTestExpectation>("answered");
   const [articleId, setArticleId] = useState<string>("");
@@ -356,12 +376,12 @@ function SaveCaseDialog({
         expectation,
         expected_article_id: expectation === "article" ? articleId : undefined,
       });
-      notify.success("Saved to test set", {
-        description: "Run the test set anytime to re-check this question.",
+      notify.success(text.saved, {
+        description: text.savedDescription,
       });
       onClose();
     } catch (error: unknown) {
-      notify.error("Error", { description: handleError(error, "Save Test Case") });
+      notify.error(common.errorTitle, { description: handleError(error, "Save Test Case") });
     }
   };
 
@@ -369,8 +389,8 @@ function SaveCaseDialog({
     <AppDialog
       open={!!exchange}
       onClose={onClose}
-      title="Save as test case"
-      description="The question joins this widget's regression set; every run re-checks it against the live pipeline."
+      title={text.title}
+      description={text.description}
       maxWidth="sm"
       fullWidth
       actions={
@@ -380,7 +400,7 @@ function SaveCaseDialog({
             onClick={onClose}
             className="px-4 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-100"
           >
-            Cancel
+            {common.cancel}
           </button>
           <button
             type="button"
@@ -389,7 +409,7 @@ function SaveCaseDialog({
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
           >
             {createMutation.isPending && <Loader2 className="animate-spin" size={14} />}
-            Save case
+            {text.submit}
           </button>
         </>
       }
@@ -399,22 +419,22 @@ function SaveCaseDialog({
           {exchange?.question}
         </div>
         <label className="flex flex-col gap-1 text-sm text-gray-700">
-          <span className="font-medium">Expected result</span>
+          <span className="font-medium">{text.expected}</span>
           <select
             value={expectation}
             onChange={(e) => setExpectation(e.target.value as BotTestExpectation)}
             className="h-10 rounded-md border border-gray-200 bg-white px-2 text-sm"
           >
-            <option value="answered">Bot must answer (any article)</option>
+            <option value="answered">{text.answered}</option>
             <option value="article" disabled={articles.length === 0}>
-              Bot must surface a specific article
+              {text.article}
             </option>
-            <option value="no_answer">Bot must stay silent (out of scope)</option>
+            <option value="no_answer">{text.noAnswer}</option>
           </select>
         </label>
         {expectation === "article" && (
           <label className="flex flex-col gap-1 text-sm text-gray-700">
-            <span className="font-medium">Expected article</span>
+            <span className="font-medium">{text.expectedArticle}</span>
             <select
               value={articleId}
               onChange={(e) => setArticleId(e.target.value)}
@@ -445,6 +465,9 @@ function AttachDialog({
   exchange: Exchange | null;
   onClose: () => void;
 }) {
+  const { t } = useT();
+  const text = t.botPlayground.attach;
+  const common = t.ticketSettings.common;
   const attachMutation = useAttachQuestionToArticle(accountId);
   const { data: allArticles } = useKbArticles({ status: "published", limit: 200 });
   const matched = exchange?.result?.articles ?? [];
@@ -461,13 +484,13 @@ function AttachDialog({
     const out: { id: string; title: string; group: string }[] = [];
     for (const a of matched) {
       seen.add(a.article_id);
-      out.push({ id: a.article_id, title: a.title, group: "Matched by this search" });
+      out.push({ id: a.article_id, title: a.title, group: text.matched });
     }
     for (const a of allArticles ?? []) {
-      if (!seen.has(a.id)) out.push({ id: a.id, title: a.title, group: "All published articles" });
+      if (!seen.has(a.id)) out.push({ id: a.id, title: a.title, group: text.all });
     }
     return out;
-  }, [matched, allArticles]);
+  }, [matched, allArticles, text]);
 
   const attach = async () => {
     if (!exchange || !articleId) return;
@@ -480,12 +503,12 @@ function AttachDialog({
           .map((k) => k.trim())
           .filter(Boolean),
       });
-      notify.success("Question attached", {
-        description: "The article now carries this phrasing — the next search finds it.",
+      notify.success(text.attached, {
+        description: text.attachedDescription,
       });
       onClose();
     } catch (error: unknown) {
-      notify.error("Error", { description: handleError(error, "Attach Question") });
+      notify.error(common.errorTitle, { description: handleError(error, "Attach Question") });
     }
   };
 
@@ -495,8 +518,8 @@ function AttachDialog({
     <AppDialog
       open={!!exchange}
       onClose={onClose}
-      title="Attach question to an article"
-      description="Adds this exact phrasing to the article's question variants (and optional keywords) so retrieval finds it — no manual KB editing."
+      title={text.title}
+      description={text.description}
       maxWidth="sm"
       fullWidth
       actions={
@@ -506,7 +529,7 @@ function AttachDialog({
             onClick={onClose}
             className="px-4 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-100"
           >
-            Cancel
+            {common.cancel}
           </button>
           <button
             type="button"
@@ -515,7 +538,7 @@ function AttachDialog({
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
           >
             {attachMutation.isPending && <Loader2 className="animate-spin" size={14} />}
-            Attach
+            {text.submit}
           </button>
         </>
       }
@@ -525,14 +548,14 @@ function AttachDialog({
           {exchange?.question}
         </div>
         <label className="flex flex-col gap-1 text-sm text-gray-700">
-          <span className="font-medium">Article that should answer it</span>
+          <span className="font-medium">{text.article}</span>
           <select
             value={articleId}
             onChange={(e) => setArticleId(e.target.value)}
             className="h-10 rounded-md border border-gray-200 bg-white px-2 text-sm"
           >
             <option value="" disabled>
-              Choose an article…
+              {text.choose}
             </option>
             {groups.map((g) => (
               <optgroup key={g} label={g}>
@@ -548,7 +571,7 @@ function AttachDialog({
           </select>
         </label>
         <label className="flex flex-col gap-1 text-sm text-gray-700">
-          <span className="font-medium">Extra keywords (optional, comma-separated)</span>
+          <span className="font-medium">{text.keywords}</span>
           <input
             value={keywords}
             onChange={(e) => setKeywords(e.target.value)}
@@ -583,6 +606,10 @@ function ApplyConfigDialog({
   onClose: () => void;
   overrides: BotPlaygroundOverrides | undefined;
 }) {
+  const { t } = useT();
+  const text = t.botPlayground.applyConfig;
+  const tester = t.botPlayground.tester;
+  const common = t.ticketSettings.common;
   const { data: config } = useWebWidgetConfig(accountId);
   const updateMutation = useUpdateWebWidgetConfig(accountId);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -593,9 +620,9 @@ function ApplyConfigDialog({
     if (overrides?.use_llm != null && overrides.use_llm !== config.answer_bot_use_llm) {
       out.push({
         key: "answer_bot_use_llm",
-        label: "AI answer (LLM)",
-        current: config.answer_bot_use_llm ? "On" : "Off",
-        next: overrides.use_llm ? "On" : "Off",
+        label: text.aiAnswer,
+        current: config.answer_bot_use_llm ? tester.on : tester.off,
+        next: overrides.use_llm ? tester.on : tester.off,
         value: overrides.use_llm,
       });
     }
@@ -605,14 +632,14 @@ function ApplyConfigDialog({
     ) {
       out.push({
         key: "answer_bot_min_confidence",
-        label: "Min confidence",
+        label: tester.minConfidence,
         current: String(config.answer_bot_min_confidence),
         next: String(overrides.min_confidence),
         value: overrides.min_confidence,
       });
     }
     return out;
-  }, [config, overrides]);
+  }, [config, overrides, text, tester]);
 
   React.useEffect(() => {
     if (open) setSelected(new Set(changes.map((c) => String(c.key))));
@@ -627,12 +654,12 @@ function ApplyConfigDialog({
     ) as Partial<UpdateWebWidgetConfigRequest>;
     try {
       await updateMutation.mutateAsync(widgetConfigPayload(config, values));
-      notify.success("Config applied", {
-        description: "The tested settings are now the widget's stored config.",
+      notify.success(text.applied, {
+        description: text.appliedDescription,
       });
       onClose();
     } catch (error: unknown) {
-      notify.error("Error", { description: handleError(error, "Apply Config") });
+      notify.error(common.errorTitle, { description: handleError(error, "Apply Config") });
     }
   };
 
@@ -640,8 +667,8 @@ function ApplyConfigDialog({
     <AppDialog
       open={open}
       onClose={onClose}
-      title="Apply tested settings"
-      description="Copies the overrides you tested with into this widget's stored configuration."
+      title={text.title}
+      description={text.description}
       maxWidth="sm"
       fullWidth
       actions={
@@ -651,7 +678,7 @@ function ApplyConfigDialog({
             onClick={onClose}
             className="px-4 py-2 rounded-lg text-sm text-gray-600 hover:bg-gray-100"
           >
-            Cancel
+            {common.cancel}
           </button>
           <button
             type="button"
@@ -660,15 +687,14 @@ function ApplyConfigDialog({
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 disabled:opacity-50"
           >
             {updateMutation.isPending && <Loader2 className="animate-spin" size={14} />}
-            Apply to config
+            {text.submit}
           </button>
         </>
       }
     >
       {changes.length === 0 ? (
         <p className="text-sm text-gray-500 py-2">
-          Nothing to apply — your test overrides match the stored config. Change a knob
-          in the tester first (AI answer or Min confidence), then apply it here.
+          {text.nothing}
         </p>
       ) : (
         <div className="flex flex-col gap-2 py-1">
@@ -706,6 +732,9 @@ function ApplyConfigDialog({
 // Tab: test set
 // --------------------------------------------------------------------------
 function TestSetTab({ accountId }: { accountId: string }) {
+  const { t } = useT();
+  const text = t.botPlayground.testSet;
+  const common = t.ticketSettings.common;
   const { data: cases, isLoading, isError, refetch } = useBotTestCases(accountId);
   const runMutation = useRunBotTestSet(accountId);
   const deleteMutation = useDeleteBotTestCase(accountId);
@@ -713,11 +742,11 @@ function TestSetTab({ accountId }: { accountId: string }) {
   const run = async () => {
     try {
       const res = await runMutation.mutateAsync(undefined);
-      notify.success(`Test set: ${res.passed}/${res.total} passed`, {
-        description: `Pass rate ${res.pass_rate_pct}%. Results are saved per case.`,
+      notify.success(formatText(text.finished, { passed: res.passed, total: res.total }), {
+        description: formatText(text.finishedDescription, { rate: res.pass_rate_pct }),
       });
     } catch (error: unknown) {
-      notify.error("Error", { description: handleError(error, "Run Test Set") });
+      notify.error(common.errorTitle, { description: handleError(error, "Run Test Set") });
     }
   };
 
@@ -725,7 +754,7 @@ function TestSetTab({ accountId }: { accountId: string }) {
     try {
       await deleteMutation.mutateAsync(caseId);
     } catch (error: unknown) {
-      notify.error("Error", { description: handleError(error, "Delete Test Case") });
+      notify.error(common.errorTitle, { description: handleError(error, "Delete Test Case") });
     }
   };
 
@@ -737,9 +766,7 @@ function TestSetTab({ accountId }: { accountId: string }) {
     <div className="flex flex-col gap-4">
       <div className="flex items-center gap-3 flex-wrap">
         <p className="text-sm text-gray-600 flex-1 min-w-[240px]">
-          This widget&apos;s own regression suite. Save real visitor questions from the
-          tester, then run them all in one click — results gate the Go-Live tab.
-          Runs skip the LLM (deterministic and free); pass criteria are retrieval-based.
+          {text.intro}
         </p>
         <button
           type="button"
@@ -752,15 +779,17 @@ function TestSetTab({ accountId }: { accountId: string }) {
           ) : (
             <Play size={15} />
           )}
-          Run test set
+          {text.run}
         </button>
       </div>
 
       {ran.length > 0 && (
         <p className="text-sm text-gray-700">
-          Last run: <strong>{passed}/{ran.length} passed</strong>
+          {richText(text.lastRun, {
+            result: <strong>{formatText(text.lastRunResult, { passed, total: ran.length })}</strong>,
+          })}
           {total > ran.length && (
-            <span className="text-amber-700"> · {total - ran.length} never run</span>
+            <span className="text-amber-700"> · {formatText(text.neverRunCount, { count: total - ran.length })}</span>
           )}
         </p>
       )}
@@ -773,8 +802,7 @@ function TestSetTab({ accountId }: { accountId: string }) {
         </div>
       ) : total === 0 ? (
         <p className="text-sm text-gray-400 text-center py-8">
-          No test cases yet. In the Tester tab, ask a question and click
-          &quot;Save as test case&quot;.
+          {text.empty}
         </p>
       ) : (
         <ul className="flex flex-col divide-y divide-gray-100 border border-gray-200 rounded-xl bg-white">
@@ -782,7 +810,7 @@ function TestSetTab({ accountId }: { accountId: string }) {
             <li key={c.id} className="flex items-start gap-3 p-3">
               <span className="mt-0.5 shrink-0">
                 {c.last_passed == null ? (
-                  <span className="inline-block w-4 h-4 rounded-full bg-gray-200" title="Never run" />
+                  <span className="inline-block w-4 h-4 rounded-full bg-gray-200" title={text.neverRun} />
                 ) : c.last_passed ? (
                   <CheckCircle2 className="text-emerald-600" size={17} />
                 ) : (
@@ -793,13 +821,17 @@ function TestSetTab({ accountId }: { accountId: string }) {
                 <p className="text-sm text-gray-900 break-words">{c.question}</p>
                 <p className="text-xs text-gray-500">
                   {c.expectation === "article"
-                    ? `expects: ${c.expected_article_title ?? "specific article"}`
+                    ? formatText(text.expectsArticle, { title: c.expected_article_title ?? text.specificArticle })
                     : c.expectation === "no_answer"
-                      ? "expects: silence"
-                      : "expects: any answer"}
+                      ? text.expectsSilence
+                      : text.expectsAny}
                   {c.last_passed != null && (
                     <>
-                      {" "}· last: {c.last_outcome} ({(c.last_confidence ?? 0).toFixed(2)})
+                      {" "}·{" "}
+                      {formatText(text.last, {
+                        outcome: String(c.last_outcome ?? ""),
+                        confidence: (c.last_confidence ?? 0).toFixed(2),
+                      })}
                       {c.last_top_article_title ? ` → ${c.last_top_article_title}` : ""}
                     </>
                   )}
@@ -809,7 +841,7 @@ function TestSetTab({ accountId }: { accountId: string }) {
                 type="button"
                 onClick={() => void remove(c.id)}
                 className="text-gray-400 hover:text-red-600 shrink-0"
-                title="Delete case"
+                title={text.deleteCase}
               >
                 <Trash2 size={15} />
               </button>
@@ -825,6 +857,9 @@ function TestSetTab({ accountId }: { accountId: string }) {
 // Tab: shadow review
 // --------------------------------------------------------------------------
 function ShadowTab({ accountId }: { accountId: string }) {
+  const { t, language } = useT();
+  const text = t.botPlayground.shadow;
+  const common = t.ticketSettings.common;
   const { data: config } = useWebWidgetConfig(accountId);
   const updateMutation = useUpdateWebWidgetConfig(accountId);
   const { data: shadow, isLoading, isError, refetch } = useBotShadow(accountId, "pending");
@@ -837,13 +872,13 @@ function ShadowTab({ accountId }: { accountId: string }) {
     if (!config) return;
     try {
       await updateMutation.mutateAsync(widgetConfigPayload(config, { answer_bot_shadow: !shadowOn }));
-      notify.success(!shadowOn ? "Shadow mode on" : "Shadow mode off", {
+      notify.success(!shadowOn ? text.turnedOn : text.turnedOff, {
         description: !shadowOn
-          ? "New visitor conversations will be answered silently, for your review only."
-          : "The bot stops computing shadow answers.",
+          ? text.turnedOnDescription
+          : text.turnedOffDescription,
       });
     } catch (error: unknown) {
-      notify.error("Error", { description: handleError(error, "Shadow Mode") });
+      notify.error(common.errorTitle, { description: handleError(error, "Shadow Mode") });
     }
   };
 
@@ -851,7 +886,7 @@ function ShadowTab({ accountId }: { accountId: string }) {
     try {
       await reviewMutation.mutateAsync({ shadowId, approve });
     } catch (error: unknown) {
-      notify.error("Error", { description: handleError(error, "Review Shadow") });
+      notify.error(common.errorTitle, { description: handleError(error, "Review Shadow") });
     }
   };
 
@@ -859,14 +894,13 @@ function ShadowTab({ accountId }: { accountId: string }) {
     <div className="flex flex-col gap-4">
       <div className="flex items-start gap-3 flex-wrap rounded-xl border border-gray-200 bg-gray-50 p-3">
         <div className="flex-1 min-w-[240px]">
-          <p className="text-sm font-medium text-gray-800">Shadow mode</p>
+          <p className="text-sm font-medium text-gray-800">{text.title}</p>
           <p className="text-sm text-gray-600">
-            While the live bot stays off, every new visitor conversation gets a silent
-            dry-run answer logged here. Review them; the approval rate feeds Go-Live.
+            {text.intro}
           </p>
           {botOn && (
             <p className="text-xs text-amber-700 mt-1">
-              The live answer bot is ON, so shadow answers are not being recorded.
+              {text.botIsOn}
             </p>
           )}
         </div>
@@ -880,17 +914,19 @@ function ShadowTab({ accountId }: { accountId: string }) {
               : "bg-blue-600 text-white hover:bg-blue-700"
           }`}
         >
-          {updateMutation.isPending ? "…" : shadowOn ? "Turn off" : "Turn on shadow mode"}
+          {updateMutation.isPending ? "…" : shadowOn ? text.turnOff : text.turnOn}
         </button>
       </div>
 
       {shadow && (
         <p className="text-sm text-gray-700">
-          Pending <strong>{shadow.total_pending}</strong> · reviewed{" "}
-          <strong>{shadow.total_reviewed}</strong>
+          {richText(text.counts, {
+            pending: <strong>{shadow.total_pending}</strong>,
+            reviewed: <strong>{shadow.total_reviewed}</strong>,
+          })}
           {shadow.approval_rate_pct != null && (
             <>
-              {" "}· approval <strong>{shadow.approval_rate_pct}%</strong>
+              {" "}· {richText(text.approval, { rate: <strong>{shadow.approval_rate_pct}%</strong> })}
             </>
           )}
         </p>
@@ -904,26 +940,26 @@ function ShadowTab({ accountId }: { accountId: string }) {
         </div>
       ) : (shadow?.results ?? []).length === 0 ? (
         <p className="text-sm text-gray-400 text-center py-8">
-          Nothing pending. {shadowOn ? "New visitor questions will appear here." : "Turn on shadow mode to start collecting."}
+          {shadowOn ? text.emptyOn : text.emptyOff}
         </p>
       ) : (
         <ul className="flex flex-col gap-3">
           {(shadow?.results ?? []).map((r) => (
             <li key={r.id} className="border border-gray-200 rounded-xl bg-white p-3 flex flex-col gap-2">
               <p className="text-sm text-gray-500">
-                Visitor asked · {r.created_at ? new Date(r.created_at).toLocaleString() : ""}
+                {formatText(text.asked, { date: r.created_at ? new Date(r.created_at).toLocaleString(dateLocale(language)) : "" })}
               </p>
               <p className="text-sm text-gray-900">{r.question}</p>
               <div className="rounded-lg bg-gray-50 border border-gray-100 p-2.5 text-sm text-gray-800 whitespace-pre-wrap">
-                {r.reply_text || <em className="text-gray-500">(silence)</em>}
+                {r.reply_text || <em className="text-gray-500">{text.silent}</em>}
               </div>
               <div className="flex items-center gap-2 flex-wrap">
                 <span
-                  className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${SOURCE_LABEL[r.reply_source]?.className ?? "bg-gray-100 text-gray-600"}`}
+                  className={`px-2 py-0.5 rounded-full text-[11px] font-medium ${SOURCE_CLASS[r.reply_source] ?? "bg-gray-100 text-gray-600"}`}
                 >
-                  {SOURCE_LABEL[r.reply_source]?.label ?? r.reply_source}
+                  {(t.botPlayground.sources as Record<string, string>)[r.reply_source] ?? r.reply_source}
                 </span>
-                <span className="text-xs text-gray-500">conf {r.confidence.toFixed(2)}</span>
+                <span className="text-xs text-gray-500">{formatText(text.confidence, { value: r.confidence.toFixed(2) })}</span>
                 <span className="ml-auto flex gap-2">
                   <button
                     type="button"
@@ -931,7 +967,7 @@ function ShadowTab({ accountId }: { accountId: string }) {
                     disabled={reviewMutation.isPending}
                     className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-medium hover:bg-emerald-700 disabled:opacity-50"
                   >
-                    <Check size={13} /> Good answer
+                    <Check size={13} /> {text.good}
                   </button>
                   <button
                     type="button"
@@ -939,7 +975,7 @@ function ShadowTab({ accountId }: { accountId: string }) {
                     disabled={reviewMutation.isPending}
                     className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-red-50 text-red-700 border border-red-200 text-xs font-medium hover:bg-red-100 disabled:opacity-50"
                   >
-                    <X size={13} /> Not good
+                    <X size={13} /> {text.notGood}
                   </button>
                 </span>
               </div>
@@ -955,16 +991,15 @@ function ShadowTab({ accountId }: { accountId: string }) {
 // Tab: content gaps - fill raw {{VAR}} template placeholders in place
 // --------------------------------------------------------------------------
 function ContentGapsTab({ accountId }: { accountId: string }) {
+  const { t } = useT();
   return (
     <div className="flex flex-col gap-4">
       <KbPlaceholderFillForm
         accountId={accountId}
         intro={
-          <>
-            Articles installed from templates still contain raw <code className="text-xs bg-gray-100 px-1 rounded">{"{{PLACEHOLDER}}"}</code> values
-            — the bot would read them out loud. Fill in your real business values here and apply
-            them to every affected article at once. Leave a field blank to decide later.
-          </>
+          richText(t.botPlayground.gaps.intro, {
+            placeholder: <code className="text-xs bg-gray-100 px-1 rounded">{"{{PLACEHOLDER}}"}</code>,
+          })
         }
       />
 
@@ -974,18 +1009,18 @@ function ContentGapsTab({ accountId }: { accountId: string }) {
 }
 
 function ArticlePerformanceBlock() {
+  const { t } = useT();
+  const text = t.botPlayground.gaps;
   const { data } = useArticlePerformance(30);
   const items = (data?.items ?? []).filter((i) => i.helpful_rate_pct !== null);
   if (items.length === 0) return null;
   return (
     <div className="flex flex-col gap-2 pt-2">
       <p className="text-sm font-medium text-gray-800">
-        Article performance (last {data?.days ?? 30} days)
+        {formatText(text.performance, { days: data?.days ?? 30 })}
       </p>
       <p className="text-xs text-gray-500">
-        How visitors judged the bot&apos;s top article - worst first. A low rate
-        means the article (or its wording) needs work: edit it, or attach the
-        real questions to a better one from the Tester tab.
+        {text.performanceHint}
       </p>
       <ul className="flex flex-col divide-y divide-gray-100 border border-gray-200 rounded-xl bg-white">
         {items.slice(0, 8).map((i) => (
@@ -1023,6 +1058,9 @@ const STATUS_PILL: Record<ReadinessItem["status"], string> = {
 };
 
 function GoLiveTab({ accountId }: { accountId: string }) {
+  const { t } = useT();
+  const text = t.botPlayground.goLive;
+  const common = t.ticketSettings.common;
   const { data: readiness, isLoading, isError, refetch } = useBotReadiness(accountId);
   const { data: config } = useWebWidgetConfig(accountId);
   const activateMutation = useActivateBot(accountId);
@@ -1031,17 +1069,17 @@ function GoLiveTab({ accountId }: { accountId: string }) {
     try {
       const res = await activateMutation.mutateAsync();
       if (res.activated) {
-        notify.success("Answer bot is LIVE", {
-          description: "Shadow mode ended. Visitors now get bot answers.",
+        notify.success(text.live, {
+          description: text.liveDescription,
         });
       } else {
-        notify.error("Not ready yet", {
+        notify.error(text.notReady, {
           description: res.failing.map((f) => f.label).join(", "),
         });
       }
       void refetch();
     } catch (error: unknown) {
-      notify.error("Error", { description: handleError(error, "Activate Bot") });
+      notify.error(common.errorTitle, { description: handleError(error, "Activate Bot") });
     }
   };
 
@@ -1050,8 +1088,7 @@ function GoLiveTab({ accountId }: { accountId: string }) {
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm text-gray-600">
-        The gate behind the switch: the bot goes live only when every required item
-        passes — so what reaches your visitors is what your tests approved.
+        {text.intro}
       </p>
 
       {isError ? (
@@ -1082,7 +1119,7 @@ function GoLiveTab({ accountId }: { accountId: string }) {
       <div className="flex items-center gap-3">
         {alreadyLive ? (
           <p className="text-sm text-emerald-700 font-medium inline-flex items-center gap-1.5">
-            <CheckCircle2 size={16} /> The answer bot is live on this widget.
+            <CheckCircle2 size={16} /> {text.alreadyLive}
           </p>
         ) : (
           <button
@@ -1090,13 +1127,13 @@ function GoLiveTab({ accountId }: { accountId: string }) {
             onClick={() => void activate()}
             disabled={activateMutation.isPending || !readiness?.ready}
             className="inline-flex items-center gap-1.5 h-11 px-5 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 disabled:opacity-50"
-            title={readiness?.ready ? "" : "Selesaikan item bertanda * dulu"}
+            title={readiness?.ready ? "" : text.finishFirst}
           >
             {activateMutation.isPending && <Loader2 className="animate-spin" size={15} />}
-            Activate answer bot
+            {text.activate}
           </button>
         )}
-        <span className="text-xs text-gray-400">* required to activate</span>
+        <span className="text-xs text-gray-400">{text.required}</span>
       </div>
     </div>
   );
@@ -1106,6 +1143,9 @@ function GoLiveTab({ accountId }: { accountId: string }) {
 // Main panel
 // --------------------------------------------------------------------------
 export default function BotPlaygroundPanel({ accountId }: BotPlaygroundPanelProps) {
+  const { t } = useT();
+  const panel = t.botPlayground;
+  const text = panel.tester;
   const askMutation = useBotPlaygroundAsk();
   const [tab, setTab] = useState<TabValue>("tester");
   const [exchanges, setExchanges] = useState<Exchange[]>([]);
@@ -1170,11 +1210,9 @@ export default function BotPlaygroundPanel({ accountId }: BotPlaygroundPanelProp
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h2 className="text-xl font-semibold text-gray-900 mb-1">Bot Playground</h2>
+        <h2 className="text-xl font-semibold text-gray-900 mb-1">{panel.title}</h2>
         <p className="text-sm text-gray-600">
-          Test, tune, rehearse on real traffic, then activate — all from here. The
-          playground runs the exact production pipeline (knowledge base, AI, sales
-          layer) but saves nothing to visitor-facing data.
+          {panel.intro}
         </p>
       </div>
 
@@ -1182,26 +1220,26 @@ export default function BotPlaygroundPanel({ accountId }: BotPlaygroundPanelProp
         value={tab}
         onChange={setTab}
         tabs={[
-          { value: "tester", label: "Tester" },
-          { value: "testset", label: "Test set" },
-          { value: "shadow", label: "Shadow review" },
-          { value: "gaps", label: "Content Gaps" },
-          { value: "golive", label: "Go-Live" },
+          { value: "tester", label: panel.tabs.tester },
+          { value: "testset", label: panel.tabs.testset },
+          { value: "shadow", label: panel.tabs.shadow },
+          { value: "gaps", label: panel.tabs.gaps },
+          { value: "golive", label: panel.tabs.golive },
         ]}
       />
 
       {tab === "tester" && (
         <div className="flex flex-col gap-4">
           <div className="flex items-center gap-4 flex-wrap rounded-xl border border-gray-200 bg-gray-50 px-3 py-2">
-            <TriSelect label="AI answer" value={useLlm} onChange={setUseLlm} />
+            <TriSelect label={text.aiAnswer} value={useLlm} onChange={setUseLlm} />
             <TriSelect
-              label="Sales layer"
+              label={text.salesLayer}
               value={includeSales}
               onChange={setIncludeSales}
-              offLabel="Off (support only)"
+              offLabel={text.salesOff}
             />
             <label className="flex items-center gap-2 text-sm text-gray-700">
-              <span>Min confidence</span>
+              <span>{text.minConfidence}</span>
               <input
                 type="number"
                 min={0}
@@ -1209,7 +1247,7 @@ export default function BotPlaygroundPanel({ accountId }: BotPlaygroundPanelProp
                 step={0.05}
                 value={minConfidence}
                 onChange={(e) => setMinConfidence(e.target.value)}
-                placeholder="config"
+                placeholder={text.fromConfig}
                 className="h-8 w-20 rounded-md border border-gray-200 bg-white px-2 text-sm text-gray-700"
               />
             </label>
@@ -1220,7 +1258,7 @@ export default function BotPlaygroundPanel({ accountId }: BotPlaygroundPanelProp
                 className="inline-flex items-center gap-1.5 text-sm text-blue-600 hover:text-blue-800 font-medium"
               >
                 <Check size={14} />
-                Apply to config…
+                {text.apply}
               </button>
               {exchanges.length > 0 && (
                 <button
@@ -1229,7 +1267,7 @@ export default function BotPlaygroundPanel({ accountId }: BotPlaygroundPanelProp
                   className="inline-flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-700"
                 >
                   <RotateCcw size={14} />
-                  Clear
+                  {text.clear}
                 </button>
               )}
             </div>
@@ -1238,8 +1276,7 @@ export default function BotPlaygroundPanel({ accountId }: BotPlaygroundPanelProp
           <div className="rounded-xl border border-gray-200 bg-white min-h-[220px] max-h-[420px] overflow-y-auto p-4 flex flex-col gap-4">
             {exchanges.length === 0 ? (
               <p className="m-auto text-sm text-gray-400 text-center max-w-sm">
-                Type a question a visitor might ask — for example the ones your team
-                hears most — and see exactly what the bot would send back, and why.
+                {text.empty}
               </p>
             ) : (
               exchanges.map((e) => (
@@ -1264,7 +1301,7 @@ export default function BotPlaygroundPanel({ accountId }: BotPlaygroundPanelProp
             <input
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
-              placeholder="Ask as if you were a visitor…"
+              placeholder={text.placeholder}
               maxLength={2000}
               className="flex-1 h-11 rounded-xl border border-gray-200 bg-white px-3.5 text-sm text-gray-900 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/40"
             />
@@ -1274,7 +1311,7 @@ export default function BotPlaygroundPanel({ accountId }: BotPlaygroundPanelProp
               className="inline-flex items-center gap-1.5 h-11 px-4 rounded-xl bg-blue-600 text-white text-sm font-medium hover:bg-blue-700 disabled:opacity-50 transition-colors"
             >
               {askMutation.isPending ? <Loader2 className="animate-spin" size={16} /> : <Send size={16} />}
-              Test
+              {text.submit}
             </button>
           </form>
         </div>

@@ -7,6 +7,8 @@ import { AppInput } from "@/components/ui/app-input";
 import { AppButton } from "@/components/ui/app-button";
 import { AppSelect } from "@/components/ui/app-select";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
+import { richText } from "@/lib/utils/richText";
 import { handleError } from "@/lib/utils/errorHandler";
 import { useWebWidgetConfig, useUpdateWebWidgetConfig } from "@/lib/hooks/useOmnichannel";
 import { useBusinessHours } from "@/lib/hooks/useBusinessHours";
@@ -127,6 +129,9 @@ const Section: React.FC<{
 );
 
 const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }) => {
+  const { t } = useT();
+  const text = t.webWidget.config;
+  const common = t.ticketSettings.common;
   const { data: config, isLoading } = useWebWidgetConfig(accountId);
   const updateMutation = useUpdateWebWidgetConfig(accountId);
   const { data: calendarsData } = useBusinessHours();
@@ -138,10 +143,10 @@ const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }
     .map((q) => ({ value: q.id, label: q.name }));
   // Quick-action cards may be intentionally unrouted; handoff simply "none".
   const quickActionQueueOptions = [
-    { value: "", label: "None (unrouted)" },
+    { value: "", label: text.unrouted },
     ...activeQueueOptions,
   ];
-  const handoffQueueOptions = [{ value: "", label: "None" }, ...activeQueueOptions];
+  const handoffQueueOptions = [{ value: "", label: text.none }, ...activeQueueOptions];
 
   const [form, setForm] = useState<UpdateWebWidgetConfigRequest>(DEFAULT_FORM);
   const [domainsInput, setDomainsInput] = useState("");
@@ -227,7 +232,7 @@ const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }
       .filter(Boolean);
 
     if (gradientColor !== null && !isHexColor(gradientColor)) {
-      notify.error("Invalid gradient color", { description: "Pick a color in the #RRGGBB form." });
+      notify.error(text.gradientInvalid, { description: text.gradientInvalidDescription });
       return;
     }
 
@@ -235,10 +240,10 @@ const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }
       // On top of the stored config, so fields this form doesn't show (Shadow
       // mode, allow_native_apps) aren't reset to their defaults.
       await updateMutation.mutateAsync(widgetConfigPayload(config, { ...form, allowed_domains }));
-      notify.success("Settings Saved", { description: "Your Web Widget configuration has been updated." });
+      notify.success(text.saved, { description: text.savedDescription });
     } catch (error: any) {
       const message = handleError(error, "Update Web Widget Config");
-      notify.error("Error", { description: message });
+      notify.error(common.errorTitle, { description: message });
     }
   };
 
@@ -255,18 +260,18 @@ const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }
       {/* Branding */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-2">
-          <label className="text-sm font-medium text-gray-700">Widget Title</label>
+          <label className="text-sm font-medium text-gray-700">{text.title}</label>
           <AppInput
             fullWidth
             isBgWhite
             value={form.title}
             onChange={(e) => setField("title", e.target.value)}
-            placeholder="Chat with us"
+            placeholder={text.titlePlaceholder}
           />
         </div>
 
         <div className="space-y-2">
-          <label className="text-sm font-medium text-gray-700">Brand Color</label>
+          <label className="text-sm font-medium text-gray-700">{text.brandColor}</label>
           <div className="flex items-center gap-2 h-10">
             <input
               type="color"
@@ -286,12 +291,12 @@ const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }
                     setField("brand_gradient_color", on ? lastGradientRef.current : null)
                   }
                 />
-                <span className="text-sm font-medium text-gray-700">Gradient</span>
+                <span className="text-sm font-medium text-gray-700">{text.gradient}</span>
                 {gradientColor !== null && (
                   <div className="flex items-center gap-2">
                     <input
                       type="color"
-                      aria-label="Gradient Color"
+                      aria-label={text.gradientColor}
                       value={gradientColor}
                       onChange={(e) => {
                         const color = e.target.value.toUpperCase();
@@ -306,7 +311,7 @@ const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }
               </div>
               {gradientColor !== null && isHexColor(gradientColor) && (
                 <div
-                  aria-label="Gradient preview"
+                  aria-label={text.gradientPreview}
                   className="h-7 w-full rounded-full"
                   style={{
                     background: `linear-gradient(135deg, ${form.brand_color} 0%, ${readableGradientEnd(gradientColor)} 100%)`,
@@ -315,8 +320,8 @@ const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }
               )}
               <p className="text-xs text-gray-500">
                 {gradientColor !== null
-                  ? "The widget's gradient (header, chat button, visitor messages, send button) runs from Brand Color to this color. A very light color is darkened a little so white text stays readable."
-                  : "Off: the widget uses Brand Color as one solid color."}
+                  ? text.gradientOnHint
+                  : text.gradientOffHint}
               </p>
             </div>
           )}
@@ -325,25 +330,25 @@ const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-2">
-          <label className="text-sm font-medium text-gray-700">Bot Name</label>
+          <label className="text-sm font-medium text-gray-700">{text.botName}</label>
           <AppInput
             fullWidth
             isBgWhite
             value={form.bot_name}
             onChange={(e) => setField("bot_name", e.target.value)}
-            placeholder="Support Assistant"
+            placeholder={text.botNamePlaceholder}
           />
-          <p className="text-xs text-gray-500">Name shown for automated / assistant replies.</p>
+          <p className="text-xs text-gray-500">{text.botNameHint}</p>
         </div>
 
         <div className="space-y-2">
-          <label className="text-sm font-medium text-gray-700">Bot Avatar URL</label>
+          <label className="text-sm font-medium text-gray-700">{text.botAvatar}</label>
           <div className="flex items-center gap-3">
             {form.bot_avatar_url ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={form.bot_avatar_url}
-                alt="Bot avatar preview"
+                alt={text.botAvatarPreview}
                 className="h-10 w-10 shrink-0 rounded-full border border-gray-200 object-cover bg-white"
                 onError={(e) => {
                   (e.currentTarget as HTMLImageElement).style.visibility = "hidden";
@@ -364,7 +369,7 @@ const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }
       </div>
 
       <div className="space-y-2">
-        <label className="text-sm font-medium text-gray-700">Greeting Message</label>
+        <label className="text-sm font-medium text-gray-700">{text.greeting}</label>
         <AppInput
           fullWidth
           isBgWhite
@@ -373,13 +378,12 @@ const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }
           placeholder={homeDefault("greeting_message")}
         />
         <p className="text-xs text-gray-500">
-          Shown to visitors before they send their first message. Leave blank for the default in the widget&apos;s
-          language.
+          {text.greetingHint}
         </p>
       </div>
 
       <div className="space-y-2">
-        <label className="text-sm font-medium text-gray-700">Allowed Domains</label>
+        <label className="text-sm font-medium text-gray-700">{text.domains}</label>
         <AppInput
           fullWidth
           isBgWhite
@@ -388,19 +392,19 @@ const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }
           placeholder="example.com, shop.example.com"
         />
         <p className="text-xs text-gray-500">
-          Comma-separated. Optional deterrence only, not a hard security boundary — leave blank to allow any site.
+          {text.domainsHint}
         </p>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-2">
-          <label className="text-sm font-medium text-gray-700">Business Hours</label>
+          <label className="text-sm font-medium text-gray-700">{text.businessHours}</label>
           <select
             value={form.business_hours_calendar_id || ""}
             onChange={(e) => setField("business_hours_calendar_id", e.target.value || null)}
             className="w-full h-10 rounded-md border border-gray-200 bg-white px-3 text-sm text-gray-700"
           >
-            <option value="">Always online</option>
+            <option value="">{text.alwaysOnline}</option>
             {calendars.map((cal: { id: string; name: string }) => (
               <option key={cal.id} value={cal.id}>
                 {cal.name}
@@ -408,18 +412,18 @@ const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }
             ))}
           </select>
           <p className="text-xs text-gray-500">
-            This schedule decides when your team counts as available. Outside these hours, visitors who ask for an agent are told the team is offline.
+            {text.businessHoursHint}
           </p>
         </div>
 
         <div className="space-y-2">
-          <label className="text-sm font-medium text-gray-700">Offline Message</label>
+          <label className="text-sm font-medium text-gray-700">{text.offlineMessage}</label>
           <AppInput
             fullWidth
             isBgWhite
             value={form.offline_message || ""}
             onChange={(e) => setField("offline_message", e.target.value)}
-            placeholder="We're offline right now — leave a message and we'll reply by email."
+            placeholder={text.offlinePlaceholder}
             disabled={!form.business_hours_calendar_id}
           />
         </div>
@@ -427,7 +431,7 @@ const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-2">
-          <label className="text-sm font-medium text-gray-700">Widget Language</label>
+          <label className="text-sm font-medium text-gray-700">{text.language}</label>
           <select
             value={form.default_locale ?? ""}
             onChange={(e) => setField("default_locale", e.target.value || null)}
@@ -435,33 +439,32 @@ const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }
           >
             {/* The widget never reads the browser language: embed data-locale,
                 else Indonesian. */}
-            <option value="">Automatic (embed code, default Indonesian)</option>
+            <option value="">{text.languageAutomatic}</option>
             <option value="id">Bahasa Indonesia</option>
             <option value="en">English</option>
           </select>
           <p className="text-xs text-gray-500">
-            Automatic uses the language set on your embed code, or falls back to the widget default. This changes the
-            widget&apos;s buttons and default messages, not your articles: they stay in the language they were written in.
+            {text.languageHint}
           </p>
         </div>
       </div>
 
       {/* Home screen */}
       <Section
-        title="Home screen"
-        description="The visitor's first view when they open the widget, before starting a conversation."
+        title={text.home.title}
+        description={text.home.description}
       >
         <div className="border-t border-gray-100">
           <ToggleRow
-            label="Show home screen"
-            description="Show a welcome screen with quick actions. When off, visitors go straight to the chat composer."
+            label={text.home.show}
+            description={text.home.showHint}
             checked={form.show_home_screen}
             onChange={(checked) => setField("show_home_screen", checked)}
           />
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-700">Home Headline</label>
+            <label className="text-sm font-medium text-gray-700">{text.home.headline}</label>
             <AppInput
               fullWidth
               isBgWhite
@@ -470,10 +473,10 @@ const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }
               placeholder={homeDefault("home_headline")}
               disabled={!form.show_home_screen}
             />
-            <p className="text-xs text-gray-500">Leave blank for the default in the widget&apos;s language.</p>
+            <p className="text-xs text-gray-500">{text.blankHint}</p>
           </div>
           <div className="space-y-2">
-            <label className="text-sm font-medium text-gray-700">Home Subtext</label>
+            <label className="text-sm font-medium text-gray-700">{text.home.subtext}</label>
             <AppInput
               fullWidth
               isBgWhite
@@ -483,7 +486,7 @@ const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }
               disabled={!form.show_home_screen}
             />
             <p className="text-xs text-gray-500">
-              Leave blank to show the Greeting Message, or the default in the widget&apos;s language.
+              {text.home.subtextHint}
             </p>
           </div>
         </div>
@@ -491,8 +494,8 @@ const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }
 
       {/* Quick actions */}
       <Section
-        title="Quick actions"
-        description="Option cards on the home screen. Each can route a new conversation to a specific queue and prefill the composer."
+        title={text.quickActions.title}
+        description={text.quickActions.description}
       >
         <QuickActionsBuilder
           actions={form.quick_actions}
@@ -502,7 +505,7 @@ const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }
         />
         {!form.show_home_screen && (
           <p className="text-xs text-gray-400">
-            Quick actions only appear when the home screen is enabled.
+            {text.quickActions.homeOff}
           </p>
         )}
       </Section>
@@ -511,8 +514,8 @@ const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }
           drops it on save, so a choice made here would silently revert. */}
       {config?.page_detection_mode !== undefined && (
         <Section
-          title="Page detection"
-          description="When the widget recognises the product or service page the visitor is on, its home screen introduces that product from the Knowledge Base, with its top questions as buttons."
+          title={text.pageDetection.title}
+          description={text.pageDetection.description}
         >
           <PageDetectionSettings
             value={toPageDetectionMode(form.page_detection_mode)}
@@ -523,11 +526,11 @@ const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }
 
       {/* Presence & response time */}
       <Section
-        title="Presence & response time"
-        description="Set expectations for how quickly visitors hear back."
+        title={text.presence.title}
+        description={text.presence.description}
       >
         <div className="space-y-2">
-          <label className="text-sm font-medium text-gray-700">Response Time Label</label>
+          <label className="text-sm font-medium text-gray-700">{text.presence.responseTime}</label>
           <AppInput
             fullWidth
             isBgWhite
@@ -535,12 +538,12 @@ const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }
             onChange={(e) => setField("response_time_label", e.target.value)}
             placeholder={homeDefault("response_time_label")}
           />
-          <p className="text-xs text-gray-500">Leave blank for the default in the widget&apos;s language.</p>
+          <p className="text-xs text-gray-500">{text.blankHint}</p>
         </div>
         <div className="border-t border-gray-100">
           <ToggleRow
-            label="Show presence"
-            description="Show whether agents are online/offline on the widget."
+            label={text.presence.show}
+            description={text.presence.showHint}
             checked={form.show_presence}
             onChange={(checked) => setField("show_presence", checked)}
           />
@@ -549,13 +552,13 @@ const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }
 
       {/* Human handoff */}
       <Section
-        title="Human handoff"
-        description="Give visitors a way to escalate from self-serve to a live agent."
+        title={text.handoff.title}
+        description={text.handoff.description}
       >
         <div className="border-t border-gray-100">
           <ToggleRow
-            label="Enable human handoff"
-            description='Show a "Talk to a human" action that routes the visitor to a live agent queue.'
+            label={text.handoff.enable}
+            description={text.handoff.enableHint}
             checked={form.enable_human_handoff}
             onChange={(checked) => setField("enable_human_handoff", checked)}
           />
@@ -563,7 +566,7 @@ const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }
         {form.enable_human_handoff && (
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-700">Handoff Label</label>
+              <label className="text-sm font-medium text-gray-700">{text.handoff.label}</label>
               <AppInput
                 fullWidth
                 isBgWhite
@@ -571,10 +574,10 @@ const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }
                 onChange={(e) => setField("handoff_label", e.target.value)}
                 placeholder={homeDefault("handoff_label")}
               />
-              <p className="text-xs text-gray-500">Leave blank for the default in the widget&apos;s language.</p>
+              <p className="text-xs text-gray-500">{text.blankHint}</p>
             </div>
             <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-700">Handoff Queue</label>
+              <label className="text-sm font-medium text-gray-700">{text.handoff.queue}</label>
               <AppSelect
                 isBgWhite
                 value={form.handoff_queue_id ?? ""}
@@ -584,7 +587,7 @@ const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }
                 }
               />
               <p className="text-xs text-gray-500">
-                Which queue a handoff routes to. Leave as None to use default routing.
+                {text.handoff.queueHint}
               </p>
             </div>
           </div>
@@ -593,21 +596,21 @@ const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }
 
       {/* Privacy */}
       <Section
-        title="Privacy"
-        description="Optional footer note and link shown at the bottom of the widget."
+        title={text.privacy.title}
+        description={text.privacy.description}
       >
         <div className="space-y-2">
-          <label className="text-sm font-medium text-gray-700">Privacy Footer Text</label>
+          <label className="text-sm font-medium text-gray-700">{text.privacy.footer}</label>
           <AppInput
             fullWidth
             isBgWhite
             value={form.privacy_footer_text ?? ""}
             onChange={(e) => setField("privacy_footer_text", e.target.value || null)}
-            placeholder="By chatting you agree to our privacy policy."
+            placeholder={text.privacy.footerPlaceholder}
           />
         </div>
         <div className="space-y-2">
-          <label className="text-sm font-medium text-gray-700">Privacy Policy URL</label>
+          <label className="text-sm font-medium text-gray-700">{text.privacy.url}</label>
           <AppInput
             fullWidth
             isBgWhite
@@ -620,13 +623,13 @@ const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }
 
       {/* Idle auto-close */}
       <Section
-        title="Tutup otomatis saat tidak ada balasan"
-        description="Chat widget adalah sesi, bukan kotak masuk. Pengunjung yang pergi meninggalkan percakapan terbuka selamanya — memakan kuota agen dan tidak pernah menghasilkan survei CSAT."
+        title={text.idle.title}
+        description={text.idle.description}
       >
         <div className="border-t border-gray-100">
           <ToggleRow
-            label="Aktifkan tutup otomatis"
-            description="Bot menanyakan apakah pengunjung masih ada, lalu menandai percakapan selesai bila tidak ada jawaban. Jam diam dihitung dari pesan MANUSIA terakhir — pesan bot tidak mereset hitungannya."
+            label={text.idle.enable}
+            description={text.idle.enableHint}
             checked={form.auto_close_idle_enabled}
             onChange={(checked) => setField("auto_close_idle_enabled", checked)}
           />
@@ -636,7 +639,7 @@ const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }
           <>
             <div className="space-y-2">
               <label className="text-sm font-medium text-gray-700">
-                Pesan &quot;masih di sana?&quot;
+                {text.idle.warnText}
               </label>
               <AppInput
                 fullWidth
@@ -646,15 +649,14 @@ const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }
                 placeholder={defaultText("idle_warn")}
               />
               <p className="text-xs text-gray-500">
-                Boleh dikosongkan: bot memakai teks bawaan yang tampil samar di
-                kolom, dalam bahasa widget.
+                {text.idle.warnTextHint}
               </p>
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <label className="text-sm font-medium text-gray-700">
-                  Diam berapa menit sebelum ditanya
+                  {text.idle.warnMinutes}
                 </label>
                 <AppInput
                   fullWidth
@@ -671,7 +673,7 @@ const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }
               </div>
               <div className="space-y-2">
                 <label className="text-sm font-medium text-gray-700">
-                  Menit setelah ditanya sebelum ditutup
+                  {text.idle.closeMinutes}
                 </label>
                 <AppInput
                   fullWidth
@@ -688,9 +690,7 @@ const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }
               </div>
             </div>
             <p className="text-xs text-gray-500">
-              Percakapan ditandai <strong>Selesai</strong>, bukan dihapus, sehingga
-              survei CSAT tetap terkirim. Pengunjung yang membalas setelah
-              ditanya membatalkan penutupan.
+              {richText(text.idle.note, { status: <strong>{text.idle.noteStatus}</strong> })}
             </p>
           </>
         )}
@@ -698,13 +698,13 @@ const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }
 
       {/* AI Answer Bot */}
       <Section
-        title="AI Answer Bot"
-        description="Automatically answer a visitor's first message from your published Knowledge Base before an agent picks it up. The reply arrives as a normal message in the conversation."
+        title={text.answerBot.title}
+        description={text.answerBot.description}
       >
         <div className="border-t border-gray-100">
           <ToggleRow
-            label="Enable answer bot"
-            description="Search the published Knowledge Base on the visitor's first message and post a suggested answer. Agents and routing are unaffected."
+            label={text.answerBot.enable}
+            description={text.answerBot.enableHint}
             checked={form.answer_bot_enabled}
             onChange={(checked) => setField("answer_bot_enabled", checked)}
           />
@@ -716,8 +716,8 @@ const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }
             reach the switch that controls their flow's answers. */}
         <div className="border-t border-gray-100">
           <ToggleRow
-            label="Use AI to compose an answer"
-            description="Let AI write a grounded reply from the matched articles. Applies to the answer bot and to Knowledge Base steps in your conversation flows. When off, the bot only sends a list of matching article titles."
+            label={text.answerBot.useAi}
+            description={text.answerBot.useAiHint}
             checked={form.answer_bot_use_llm}
             onChange={(checked) => setField("answer_bot_use_llm", checked)}
           />
@@ -727,16 +727,15 @@ const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }
           <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5">
             <AlertTriangle size={16} className="text-amber-600 shrink-0 mt-0.5" />
             <p className="text-xs text-amber-800">
-              AI writing is off, so visitors only get a list of matching article titles, not an
-              answer. Turn on <strong>Use AI to compose an answer</strong> to reply in full sentences.
+              {richText(text.answerBot.aiOffWarning, { setting: <strong>{text.answerBot.useAi}</strong> })}
             </p>
           </div>
         )}
 
         <div className="border-t border-gray-100">
           <ToggleRow
-            label="Hold the ticket until the visitor asks (true deflection)"
-            description="When the bot answers from the Knowledge Base, no ticket is created and agents are not notified yet. The visitor sees 'For more details, talk to an agent? Yes / No' under the answer, at most once every 5 minutes; a ticket is opened and agents are notified only when they choose Yes or ask for an agent. Off = a ticket is always created alongside the bot's answer and every message notifies agents."
+            label={text.answerBot.deflect}
+            description={text.answerBot.deflectHint}
             checked={form.answer_bot_deflect ?? false}
             onChange={(checked) => setField("answer_bot_deflect", checked)}
             disabled={!form.answer_bot_enabled || !form.answer_bot_use_llm}
@@ -747,7 +746,7 @@ const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }
           <>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="space-y-2">
-                <label className="text-sm font-medium text-gray-700">Max Articles</label>
+                <label className="text-sm font-medium text-gray-700">{text.answerBot.maxArticles}</label>
                 <AppInput
                   fullWidth
                   isBgWhite
@@ -761,12 +760,12 @@ const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }
                   }}
                 />
                 <p className="text-xs text-gray-500">
-                  How many top Knowledge Base articles to ground the answer on (1–5).
+                  {text.answerBot.maxArticlesHint}
                 </p>
               </div>
 
               <div className="space-y-2">
-                <label className="text-sm font-medium text-gray-700">Minimum Confidence</label>
+                <label className="text-sm font-medium text-gray-700">{text.answerBot.minConfidence}</label>
                 <AppInput
                   fullWidth
                   isBgWhite
@@ -780,14 +779,14 @@ const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }
                   }}
                 />
                 <p className="text-xs text-gray-500">
-                  Suppress answers below this match score (0.0–1.0). Higher is stricter.
+                  {text.answerBot.minConfidenceHint}
                 </p>
               </div>
             </div>
 
 
             <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-700">Greeting Reply (optional)</label>
+              <label className="text-sm font-medium text-gray-700">{text.answerBot.greetingReply}</label>
               <AppInput
                 fullWidth
                 isBgWhite
@@ -796,13 +795,12 @@ const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }
                 placeholder={defaultText("greeting")}
               />
               <p className="text-xs text-gray-500">
-                Sent when a visitor opens with just a greeting (&quot;halo&quot;, &quot;selamat pagi&quot;).
-                Leave blank for the default in the widget&apos;s language.
+                {text.answerBot.greetingReplyHint}
               </p>
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-700">Closing Reply (optional)</label>
+              <label className="text-sm font-medium text-gray-700">{text.answerBot.closingReply}</label>
               <AppInput
                 fullWidth
                 isBgWhite
@@ -811,14 +809,12 @@ const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }
                 placeholder={defaultText("closing")}
               />
               <p className="text-xs text-gray-500">
-                Sent when a visitor wraps up (&quot;sudah cukup&quot;, &quot;terima kasih&quot;,
-                &quot;saya tunggu follow up-nya&quot;). Leave blank for the default in the
-                widget&apos;s language.
+                {text.answerBot.closingReplyHint}
               </p>
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-700">Intro Text (optional)</label>
+              <label className="text-sm font-medium text-gray-700">{text.answerBot.intro}</label>
               <AppInput
                 fullWidth
                 isBgWhite
@@ -827,13 +823,12 @@ const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }
                 placeholder={defaultText("intro")}
               />
               <p className="text-xs text-gray-500">
-                Shown above the article list when AI doesn&apos;t write an answer. Leave blank for the
-                default in the widget&apos;s language.
+                {text.answerBot.introHint}
               </p>
             </div>
 
             <div className="space-y-2">
-              <label className="text-sm font-medium text-gray-700">No-Answer Text (optional)</label>
+              <label className="text-sm font-medium text-gray-700">{text.answerBot.noAnswer}</label>
               <AppInput
                 fullWidth
                 isBgWhite
@@ -842,8 +837,7 @@ const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }
                 placeholder={defaultText("no_answer")}
               />
               <p className="text-xs text-gray-500">
-                Sent when the bot finds no answer. Leave blank for the default in the widget&apos;s
-                language (the text shown in the field).
+                {text.answerBot.noAnswerHint}
               </p>
             </div>
           </>
@@ -853,20 +847,20 @@ const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }
       {/* Behaviour toggles */}
       <div className="border-t border-gray-200 divide-y divide-gray-100">
         <ToggleRow
-          label="Widget Enabled"
-          description="Turn off to immediately stop accepting new messages (kill switch)."
+          label={text.enabled}
+          description={text.enabledHint}
           checked={form.is_widget_enabled}
           onChange={(checked) => setField("is_widget_enabled", checked)}
         />
         <ToggleRow
-          label="Auto-create Ticket"
-          description="Automatically open a support ticket on the visitor's first message. When off, agents convert conversations to tickets manually."
+          label={text.autoTicket}
+          description={text.autoTicketHint}
           checked={form.auto_create_ticket}
           onChange={(checked) => setField("auto_create_ticket", checked)}
         />
         <ToggleRow
-          label="Smart Triage (AI)"
-          description="Suggest a priority, category, and draft reply as an internal note on every new widget ticket. Never sent to the visitor automatically."
+          label={text.triage}
+          description={text.triageHint}
           checked={form.enable_ai_triage}
           onChange={(checked) => setField("enable_ai_triage", checked)}
           disabled={!form.auto_create_ticket}
@@ -884,10 +878,10 @@ const WebWidgetConfigPanel: React.FC<WebWidgetConfigPanelProps> = ({ accountId }
           {updateMutation.isPending ? (
             <>
               <Loader2 className="animate-spin mr-2" size={16} />
-              Saving...
+              {text.saving}
             </>
           ) : (
-            "Save Settings"
+            text.save
           )}
         </AppButton>
       </div>

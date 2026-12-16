@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useMemo } from "react";
 import {
   MessageCircle,
   FileText,
@@ -21,6 +21,9 @@ import { AppInput } from "@/components/ui/app-input";
 import { AppButton } from "@/components/ui/app-button";
 import { AppSelect } from "@/components/ui/app-select";
 import { useKbCategories } from "@/lib/hooks/useKnowledge";
+import { useT } from "@/lib/hooks/useT";
+import type { Dictionary } from "@/lib/constants/i18n/en";
+import { formatText } from "@/lib/utils/language";
 import type { QuickAction } from "@/lib/types/omnichannel";
 import {
   WIDGET_QUICK_ACTION_ICON_KEYS,
@@ -42,45 +45,39 @@ const ICON_GLYPHS: Record<WidgetQuickActionIconKey, LucideIcon> = {
   star: Star,
 };
 
-const ICON_LABELS: Record<WidgetQuickActionIconKey, string> = {
-  chat: "Chat",
-  quote: "Quote",
-  order: "Order",
-  sales: "Sales",
-  help: "Help",
-  info: "Info",
-  calendar: "Calendar",
-  star: "Star",
-};
+type QuickActionTexts = Dictionary["webWidget"]["quickActions"];
+type IconOption = { value: string; label: React.ReactNode };
 
-const ICON_OPTIONS = WIDGET_QUICK_ACTION_ICON_KEYS.map((key) => {
-  const Glyph = ICON_GLYPHS[key];
-  return {
-    value: key,
-    label: (
-      <span className="flex items-center gap-2">
-        <Glyph size={16} />
-        <span>{ICON_LABELS[key]}</span>
-      </span>
-    ),
-  };
-});
+function iconKeyOptions(labels: QuickActionTexts["icons"]): IconOption[] {
+  return WIDGET_QUICK_ACTION_ICON_KEYS.map((key) => {
+    const Glyph = ICON_GLYPHS[key];
+    return {
+      value: key,
+      label: (
+        <span className="flex items-center gap-2">
+          <Glyph size={16} />
+          <span>{labels[key]}</span>
+        </span>
+      ),
+    };
+  });
+}
 
 // The keys, plus the action's emoji while it has one from a Setup Cepat
 // template, so the select shows it and the admin can keep or replace it.
-function iconOptions(icon: string) {
+function iconOptions(icon: string, keyOptions: IconOption[], fromTemplateLabel: string): IconOption[] {
   const emoji = quickActionEmoji(icon);
-  if (!emoji) return ICON_OPTIONS;
+  if (!emoji) return keyOptions;
   const fromTemplate = {
     value: icon,
     label: (
       <span className="flex items-center gap-2">
         <span className="text-base leading-none">{emoji}</span>
-        <span>From template</span>
+        <span>{fromTemplateLabel}</span>
       </span>
     ),
   };
-  return [fromTemplate, ...ICON_OPTIONS];
+  return [fromTemplate, ...keyOptions];
 }
 
 // Small live preview of the selected icon, so admins see what the card shows:
@@ -132,6 +129,9 @@ const QuickActionsBuilder: React.FC<QuickActionsBuilderProps> = ({
   queueOptions,
   disabled,
 }) => {
+  const { t } = useT();
+  const text = t.webWidget.quickActions;
+  const keyOptions = useMemo(() => iconKeyOptions(text.icons), [text]);
   // B3k: per-button KB scoping - a Billing button answers from billing
   // articles instead of whatever shares its wording. Max 10 per button.
   const { data: kbCategories } = useKbCategories();
@@ -163,7 +163,7 @@ const QuickActionsBuilder: React.FC<QuickActionsBuilderProps> = ({
     <div className="space-y-3">
       {actions.length === 0 && (
         <p className="rounded-md border border-dashed border-gray-200 bg-gray-50 px-4 py-6 text-center text-sm text-gray-500">
-          No quick actions yet. Add option cards visitors can tap to start the right conversation.
+          {text.empty}
         </p>
       )}
 
@@ -176,7 +176,7 @@ const QuickActionsBuilder: React.FC<QuickActionsBuilderProps> = ({
             <IconPreview icon={action.icon} />
             <div className="flex-1 min-w-0">
               <p className="text-xs font-medium uppercase tracking-wide text-gray-400">
-                Action {index + 1}
+                {formatText(text.action, { number: index + 1 })}
               </p>
             </div>
             <div className="flex items-center gap-1">
@@ -184,7 +184,7 @@ const QuickActionsBuilder: React.FC<QuickActionsBuilderProps> = ({
                 type="button"
                 onClick={() => move(index, -1)}
                 disabled={disabled || index === 0}
-                aria-label={`Move action ${index + 1} up`}
+                aria-label={formatText(text.moveUp, { number: index + 1 })}
                 className="rounded-md p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <ChevronUp size={16} />
@@ -193,7 +193,7 @@ const QuickActionsBuilder: React.FC<QuickActionsBuilderProps> = ({
                 type="button"
                 onClick={() => move(index, 1)}
                 disabled={disabled || index === actions.length - 1}
-                aria-label={`Move action ${index + 1} down`}
+                aria-label={formatText(text.moveDown, { number: index + 1 })}
                 className="rounded-md p-1.5 text-gray-400 hover:bg-gray-100 hover:text-gray-600 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <ChevronDown size={16} />
@@ -202,7 +202,7 @@ const QuickActionsBuilder: React.FC<QuickActionsBuilderProps> = ({
                 type="button"
                 onClick={() => remove(index)}
                 disabled={disabled}
-                aria-label={`Remove action ${index + 1}`}
+                aria-label={formatText(text.remove, { number: index + 1 })}
                 className="rounded-md p-1.5 text-gray-400 hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <Trash2 size={16} />
@@ -212,23 +212,23 @@ const QuickActionsBuilder: React.FC<QuickActionsBuilderProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="text-xs font-medium text-gray-600">Label</label>
+              <label className="text-xs font-medium text-gray-600">{text.label}</label>
               <AppInput
                 fullWidth
                 isBgWhite
                 value={action.label}
                 disabled={disabled}
                 onChange={(e) => patch(index, { label: e.target.value })}
-                placeholder="Get a quote"
+                placeholder={text.labelPlaceholder}
               />
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-medium text-gray-600">Icon</label>
+              <label className="text-xs font-medium text-gray-600">{text.icon}</label>
               <AppSelect
                 isBgWhite
                 value={action.icon}
                 disabled={disabled}
-                options={iconOptions(action.icon)}
+                options={iconOptions(action.icon, keyOptions, text.fromTemplate)}
                 onChange={(e: SelectChangeEvent<unknown>) =>
                   patch(index, { icon: e.target.value as string })
                 }
@@ -237,20 +237,20 @@ const QuickActionsBuilder: React.FC<QuickActionsBuilderProps> = ({
           </div>
 
           <div className="space-y-1">
-            <label className="text-xs font-medium text-gray-600">Description</label>
+            <label className="text-xs font-medium text-gray-600">{text.description}</label>
             <AppInput
               fullWidth
               isBgWhite
               value={action.description}
               disabled={disabled}
               onChange={(e) => patch(index, { description: e.target.value })}
-              placeholder="Tell us what you need and we'll send pricing."
+              placeholder={text.descriptionPlaceholder}
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="space-y-1">
-              <label className="text-xs font-medium text-gray-600">Queue when the visitor asks for an agent</label>
+              <label className="text-xs font-medium text-gray-600">{text.queue}</label>
               <AppSelect
                 isBgWhite
                 value={action.target_queue_id ?? ""}
@@ -263,7 +263,7 @@ const QuickActionsBuilder: React.FC<QuickActionsBuilderProps> = ({
             </div>
             <div className="space-y-1">
               <label className="text-xs font-medium text-gray-600">
-                Answer from KB categories (optional)
+                {text.categories}
               </label>
               <AppSelect
                 isBgWhite
@@ -280,23 +280,23 @@ const QuickActionsBuilder: React.FC<QuickActionsBuilderProps> = ({
               />
               {action.kb_category_ids?.length ? (
                 <p className="text-[11px] text-gray-400">
-                  Visitors tapping this button get bot answers from these categories only.
+                  {text.categoriesHint}
                 </p>
               ) : (
                 <p className="text-[11px] text-amber-700">
-                  No category selected: the bot searches every public article, so the answer may be off-topic.
+                  {text.noCategory}
                 </p>
               )}
             </div>
             <div className="space-y-1">
-              <label className="text-xs font-medium text-gray-600">Prefill message (optional)</label>
+              <label className="text-xs font-medium text-gray-600">{text.prefill}</label>
               <AppInput
                 fullWidth
                 isBgWhite
                 value={action.prefill ?? ""}
                 disabled={disabled}
                 onChange={(e) => patch(index, { prefill: e.target.value || null })}
-                placeholder="Hi, I'd like a quote for..."
+                placeholder={text.prefillPlaceholder}
               />
             </div>
           </div>
@@ -310,7 +310,7 @@ const QuickActionsBuilder: React.FC<QuickActionsBuilderProps> = ({
         variantStyle="outline"
       >
         <Plus size={16} className="mr-2" />
-        Add action
+        {text.add}
       </AppButton>
     </div>
   );

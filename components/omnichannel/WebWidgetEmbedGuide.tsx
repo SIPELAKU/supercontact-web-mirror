@@ -3,6 +3,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Copy, Globe, AlertTriangle } from "lucide-react";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
+import { richText } from "@/lib/utils/richText";
 import { widgetEmbedUrls } from "@/lib/utils/widgetEmbed";
 
 interface WebWidgetEmbedGuideProps {
@@ -14,11 +16,13 @@ interface WebWidgetEmbedGuideProps {
 // Connection & Embed section's core interaction, reused verbatim rather
 // than the broken EmbedShareTab.tsx pattern (see plans/).
 const CopyField: React.FC<{ value: string; multiline?: boolean }> = ({ value, multiline }) => {
+  const { t } = useT();
+  const text = t.webWidget.embed;
   const copy = useCallback(() => {
     if (!value) return;
     navigator.clipboard.writeText(value);
-    notify.success("Copied to clipboard!");
-  }, [value]);
+    notify.success(text.copied);
+  }, [value, text]);
 
   return (
     <div className="flex items-start gap-2">
@@ -33,7 +37,7 @@ const CopyField: React.FC<{ value: string; multiline?: boolean }> = ({ value, mu
         type="button"
         onClick={copy}
         className="p-2 border border-gray-200 rounded-lg hover:bg-gray-50 text-gray-500 transition-colors shrink-0"
-        title="Copy"
+        title={text.copy}
       >
         <Copy size={16} />
       </button>
@@ -43,14 +47,15 @@ const CopyField: React.FC<{ value: string; multiline?: boolean }> = ({ value, mu
 
 type Platform = "html" | "wordpress" | "shopify" | "mobile";
 
-const PLATFORM_TABS: { id: Platform; label: string }[] = [
-  { id: "html", label: "Plain HTML" },
-  { id: "wordpress", label: "WordPress" },
-  { id: "shopify", label: "Shopify" },
-  { id: "mobile", label: "Mobile App" },
-];
+// WordPress and Shopify are product names; the other tabs come from the
+// dictionary. Menu and button names inside those products stay in English.
+const PLATFORM_TABS: Platform[] = ["html", "wordpress", "shopify", "mobile"];
 
 const WebWidgetEmbedGuide: React.FC<WebWidgetEmbedGuideProps> = ({ widgetKey }) => {
+  const { t } = useT();
+  const text = t.webWidget.embed;
+  const tabLabels: Record<Platform, string> = { wordpress: "WordPress", shopify: "Shopify", ...text.tabs };
+  const bodyTag = <code className="bg-gray-100 px-1 rounded">&lt;/body&gt;</code>;
   const [origin, setOrigin] = useState("");
   const [tab, setTab] = useState<Platform>("html");
 
@@ -80,33 +85,32 @@ const WebWidgetEmbedGuide: React.FC<WebWidgetEmbedGuideProps> = ({ widgetKey }) 
         <div className="flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5">
           <AlertTriangle size={16} className="text-amber-600 shrink-0 mt-0.5" />
           <p className="text-xs text-amber-800">
-            <strong>Heads up:</strong> this environment has no absolute API address (
-            <code className="bg-amber-100 px-1 rounded">NEXT_PUBLIC_WS_URL</code> is empty), so no embed
-            snippet can be built - a widget on another website would not connect. Contact your
-            administrator before installing it.
+            {richText(text.noApi, {
+              label: <strong>{text.noApiLabel}</strong>,
+              variable: <code className="bg-amber-100 px-1 rounded">NEXT_PUBLIC_WS_URL</code>,
+            })}
           </p>
         </div>
       )}
 
       {/* Connection & Embed */}
       <div>
-        <h3 className="text-sm font-semibold text-gray-900 mb-1">Connection & Embed</h3>
+        <h3 className="text-sm font-semibold text-gray-900 mb-1">{text.title}</h3>
         <p className="text-xs text-gray-500 mb-4">
-          This key identifies your company to the widget — anyone with your embed snippet can start
-          conversations on your behalf, so treat it like a public-but-not-advertised credential.
+          {text.intro}
         </p>
 
         <div className="space-y-4">
           <div>
             <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
-              Widget Key
+              {text.widgetKey}
             </label>
             <CopyField value={widgetKey} />
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">
-              Embed Snippet
+              {text.snippet}
             </label>
             <CopyField value={snippet} multiline />
           </div>
@@ -117,55 +121,55 @@ const WebWidgetEmbedGuide: React.FC<WebWidgetEmbedGuideProps> = ({ widgetKey }) 
       <div>
         <h3 className="text-sm font-semibold text-gray-900 mb-1 flex items-center gap-2">
           <Globe size={16} className="text-gray-400" />
-          Installation Guide
+          {text.guideTitle}
         </h3>
         <p className="text-xs text-gray-500 mb-4">
-          Pick the platform your website (or app) runs on for step-by-step instructions.
+          {text.guideIntro}
         </p>
 
         <div className="flex gap-1 border-b border-gray-200 mb-4 overflow-x-auto">
-          {PLATFORM_TABS.map((t) => (
+          {PLATFORM_TABS.map((id) => (
             <button
-              key={t.id}
+              key={id}
               type="button"
-              onClick={() => setTab(t.id)}
+              onClick={() => setTab(id)}
               className={`px-4 py-2.5 text-sm font-medium border-b-2 whitespace-nowrap transition-colors ${
-                tab === t.id
+                tab === id
                   ? "border-[#5479EE] text-[#5479EE]"
                   : "border-transparent text-gray-500 hover:text-gray-700"
               }`}
             >
-              {t.label}
+              {tabLabels[id]}
             </button>
           ))}
         </div>
 
         {tab === "html" && (
           <div className="space-y-3 text-sm text-gray-700">
-            <p>Paste the embed snippet above right before the closing <code className="bg-gray-100 px-1 rounded">&lt;/body&gt;</code> tag on every page you want the chat bubble to appear.</p>
+            <p>{richText(text.html.step, { tag: bodyTag })}</p>
             <CopyField value={snippet} multiline />
             <p className="text-xs text-gray-500">
-              The bubble appears in the bottom-right corner automatically — no extra markup needed.
+              {text.html.note}
             </p>
           </div>
         )}
 
         {tab === "wordpress" && (
           <div className="space-y-3 text-sm text-gray-700">
-            <p>Two options, no coding required:</p>
+            <p>{text.wordpress.intro}</p>
             <ol className="list-decimal list-inside space-y-2">
               <li>
-                Install a footer-script plugin such as <strong>Insert Headers and Footers</strong>, paste the
-                embed snippet into the &quot;Footer&quot; box, and save.
+                {richText(text.wordpress.plugin, { plugin: <strong>Insert Headers and Footers</strong> })}
               </li>
               <li>
-                Or, if you edit your theme directly: open <strong>Appearance → Theme File Editor →
-                footer.php</strong> and paste the snippet just before <code className="bg-gray-100 px-1 rounded">&lt;/body&gt;</code>.
+                {richText(text.wordpress.theme, {
+                  menu: <strong>Appearance → Theme File Editor → footer.php</strong>,
+                  tag: bodyTag,
+                })}
               </li>
             </ol>
             <p className="text-xs text-gray-500">
-              Plugin route is safer — it survives theme updates that would otherwise overwrite a direct
-              footer.php edit.
+              {text.wordpress.note}
             </p>
           </div>
         )}
@@ -173,13 +177,13 @@ const WebWidgetEmbedGuide: React.FC<WebWidgetEmbedGuideProps> = ({ widgetKey }) 
         {tab === "shopify" && (
           <div className="space-y-3 text-sm text-gray-700">
             <ol className="list-decimal list-inside space-y-2">
-              <li>From your Shopify admin, go to <strong>Online Store → Themes</strong>.</li>
-              <li>On your live theme, click <strong>Edit code</strong>.</li>
-              <li>Open <code className="bg-gray-100 px-1 rounded">layout/theme.liquid</code>.</li>
-              <li>Paste the embed snippet just before <code className="bg-gray-100 px-1 rounded">&lt;/body&gt;</code>, then click <strong>Save</strong>.</li>
+              <li>{richText(text.shopify.themes, { menu: <strong>Online Store → Themes</strong> })}</li>
+              <li>{richText(text.shopify.edit, { button: <strong>Edit code</strong> })}</li>
+              <li>{richText(text.shopify.open, { file: <code className="bg-gray-100 px-1 rounded">layout/theme.liquid</code> })}</li>
+              <li>{richText(text.shopify.paste, { tag: bodyTag, button: <strong>Save</strong> })}</li>
             </ol>
             <p className="text-xs text-gray-500">
-              This adds the chat bubble to every page of your storefront, including checkout on most plans.
+              {text.shopify.note}
             </p>
           </div>
         )}
@@ -187,12 +191,10 @@ const WebWidgetEmbedGuide: React.FC<WebWidgetEmbedGuideProps> = ({ widgetKey }) 
         {tab === "mobile" && (
           <div className="space-y-3 text-sm text-gray-700">
             <p>
-              Native mobile SDKs (iOS, Android, React Native, Flutter) are on the roadmap as a headless
-              client library — your app builds its own chat UI against it, using this same Widget Key.
+              {text.mobile.body}
             </p>
             <p className="text-xs text-gray-500">
-              Coming soon. In the meantime, an embedded web view pointed at a page with the HTML snippet
-              above is a workable stopgap for a mobile app.
+              {text.mobile.note}
             </p>
           </div>
         )}

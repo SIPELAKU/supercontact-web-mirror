@@ -9,6 +9,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.204.0] - 2026-12-16
+
+### Detail Versi 1.204.0
+
+#### ✨ Settings › Web Widget dan Pusat Bantuan dalam Bahasa Indonesia dan Inggris (M7l)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M7l, langkah terakhir untuk Settings. Kedua halaman berbahasa Inggris di kedua mode, sedangkan bagian "Tutup otomatis" di Web Widget berbahasa Indonesia di kedua mode.
+  - **Perubahan:**
+    - Web Widget: form buat widget, pilihan widget, semua pengaturan, tombol cepat, deteksi halaman, dan panduan pemasangan
+    - Bot Playground: kelima tab (Uji coba, Kumpulan uji, Tinjauan bayangan, Placeholder kosong, Aktivasi), rincian jawaban, dialog, dan notifikasi
+    - Pusat Bantuan: portal publik, slug, merek, pesan validasi, dan notifikasi
+  - **Tidak diterjemahkan:**
+    - Teks yang dilihat pengunjung di widget. Contoh teks bawaan di kolom pengaturan tetap mengikuti "Bahasa Widget", bukan bahasa aplikasi
+    - Nilai yang dari dulu tampil apa adanya dari API: syarat aktivasi bot beserta statusnya ("pass", "fail"), peringatan, kode status dan tahap penjualan, hasil uji terakhir, dan pesan error
+    - Nama menu di WordPress dan Shopify ("Edit code", "Save"), karena menu itu ada di aplikasi mereka
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):**
+    - Bagian tutup otomatis di Web Widget, dari Indonesia ke Inggris. Contoh: "Tutup otomatis saat tidak ada balasan" → "Auto-close when there is no reply", "Aktifkan tutup otomatis" → "Enable auto-close"
+    - Tooltip tombol aktivasi bot: "Selesaikan item bertanda * dulu" → "Finish the items marked * first"
+    - Tanggal di Shadow review memakai format Inggris. Contoh di browser berbahasa Indonesia: "15/12/2026, 15.30.00" → "12/15/2026, 3:30:00 PM"
+  - **Technical Notes:**
+    - Grup baru `webWidget`, `botPlayground`, dan `helpCenterSettings` di kamus. Kata umum memakai `ticketSettings.common`
+    - `followUpRows` dan `fallbackReasonHint` menerima teks sebagai parameter kedua, bawaannya Inggris
+    - Nilai bawaan yang dikirim ke API ("Chat with us", "Support Assistant") tidak ikut bahasa aplikasi
+  - **Rilis:** aman, tidak butuh perubahan API.
+
+- **🧪 Testing:** 1375 dari 1377 tes lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa error. Versi lama dan baru dijalankan berdampingan di luar repo dalam mode Inggris (640 kondisi: semua kolom dan sakelar, tombol cepat, semua jenis jawaban bot, kelima tab, dialog, error, loading, data kosong): data yang dikirim ke API identik, dan teksnya hanya berbeda di hal yang disebut di atas. Belum dites manual di browser.
+
+---
 ## [1.203.0] - 2026-12-16
 
 ### Detail Versi 1.203.0

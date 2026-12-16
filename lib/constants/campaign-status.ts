@@ -80,15 +80,3 @@ export function canResendCampaign(status: string): boolean {
 export function deletingLosesHistory(status: string): boolean {
   return status === CAMPAIGN_STATUS.SENT || status === CAMPAIGN_STATUS.STOPPED;
 }
-
-export function campaignDeleteBlockedReason(status: string): string | undefined {
-  return canDeleteCampaign(status)
-    ? undefined
-    : 'Stop the campaign before deleting it';
-}
-
-export function campaignEditBlockedReason(status: string): string | undefined {
-  return canEditCampaign(status)
-    ? undefined
-    : 'Only Draft and Failed campaigns can be edited';
-}

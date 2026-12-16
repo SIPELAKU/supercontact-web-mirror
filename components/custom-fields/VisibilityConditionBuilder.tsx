@@ -4,6 +4,8 @@ import { Plus, Trash2 } from "lucide-react";
 import { AppButton } from "@/components/ui/app-button";
 import { AppInput } from "@/components/ui/app-input";
 import { AppSelect } from "@/components/ui/app-select";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 import type { VisibilityClause, VisibilityOp } from "@/lib/types/CustomFieldDefinition";
 
 export interface ConditionFieldOption {
@@ -19,15 +21,12 @@ interface VisibilityConditionBuilderProps {
   /** Built-ins of the entity plus every OTHER definition of the same entity. */
   fieldOptions: ConditionFieldOption[];
   disabled?: boolean;
-  /** What the clauses gate ("produk", "quotation", ...) for the helper copy. */
-  entityNoun?: string;
+  /** What the clauses gate ("product", "quotation", ...), in the user's
+   *  language, for the helper copy. */
+  entityNoun: string;
 }
 
-const CONDITION_OP_OPTIONS: { value: VisibilityOp; label: string }[] = [
-  { value: "eq", label: "adalah" },
-  { value: "neq", label: "bukan" },
-  { value: "in", label: "salah satu dari" },
-];
+const CONDITION_OPS: VisibilityOp[] = ["eq", "neq", "in"];
 
 /**
  * The clause builder extracted from the ticket settings tab (which keeps its
@@ -39,8 +38,10 @@ export default function VisibilityConditionBuilder({
   onChange,
   fieldOptions,
   disabled,
-  entityNoun = "data",
+  entityNoun,
 }: VisibilityConditionBuilderProps) {
+  const { t } = useT();
+  const text = t.catalogSettings.customFields.conditions;
   const knownOptionsFor = (fieldName: string): string[] =>
     fieldOptions.find((o) => o.value === fieldName)?.options ?? [];
 
@@ -56,7 +57,7 @@ export default function VisibilityConditionBuilder({
   const handleFieldChange = (index: number, newField: string) =>
     updateClause(index, { field: newField, value: clauses[index].op === "in" ? [] : "" });
 
-  // Switching to/from "salah satu dari" coerces between string and string[].
+  // Switching to/from "is one of" coerces between string and string[].
   const handleOpChange = (index: number, newOp: VisibilityOp) => {
     const current = clauses[index];
     let value: string | string[];
@@ -72,11 +73,9 @@ export default function VisibilityConditionBuilder({
     <div className="rounded-xl border border-gray-200 bg-gray-50/60 p-4 space-y-3">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="text-sm font-medium text-gray-700">Tampilkan field ini hanya jika…</p>
+          <p className="text-sm font-medium text-gray-700">{text.title}</p>
           <p className="text-xs text-gray-500">
-            {clauses.length === 0
-              ? `Selalu tampil. Tambah kondisi untuk menampilkannya hanya pada ${entityNoun} tertentu.`
-              : `Semua kondisi di bawah harus terpenuhi agar field ini muncul di form ${entityNoun}.`}
+            {formatText(clauses.length === 0 ? text.none : text.some, { entity: entityNoun })}
           </p>
         </div>
         <AppButton
@@ -85,7 +84,7 @@ export default function VisibilityConditionBuilder({
           startIcon={<Plus size={14} />}
           disabled={disabled || fieldOptions.length === 0}
         >
-          Tambah kondisi
+          {text.add}
         </AppButton>
       </div>
 
@@ -109,7 +108,7 @@ export default function VisibilityConditionBuilder({
                 isBgWhite
                 fullWidth
                 value={clause.op}
-                options={CONDITION_OP_OPTIONS}
+                options={CONDITION_OPS.map((op) => ({ value: op, label: text.ops[op] }))}
                 onChange={(e) => handleOpChange(index, e.target.value as VisibilityOp)}
                 disabled={disabled}
               />
@@ -146,7 +145,7 @@ export default function VisibilityConditionBuilder({
                   <AppInput
                     isBgWhite
                     fullWidth
-                    placeholder="nilai1, nilai2"
+                    placeholder={text.listPlaceholder}
                     value={Array.isArray(clause.value) ? clause.value.join(", ") : clause.value}
                     onChange={(e) => updateClause(index, { value: e.target.value.split(",").map((s) => s.trim()) })}
                     disabled={disabled}
@@ -156,7 +155,7 @@ export default function VisibilityConditionBuilder({
                 <AppSelect
                   isBgWhite
                   fullWidth
-                  placeholder="Pilih nilai"
+                  placeholder={text.choosePlaceholder}
                   value={singleValue}
                   options={options.map((o) => ({ value: o, label: o }))}
                   onChange={(e) => updateClause(index, { value: e.target.value as string })}
@@ -166,7 +165,7 @@ export default function VisibilityConditionBuilder({
                 <AppInput
                   isBgWhite
                   fullWidth
-                  placeholder="Isi nilai"
+                  placeholder={text.valuePlaceholder}
                   value={singleValue}
                   onChange={(e) => updateClause(index, { value: e.target.value })}
                   disabled={disabled}
@@ -177,7 +176,7 @@ export default function VisibilityConditionBuilder({
               type="button"
               onClick={() => removeClause(index)}
               className="text-gray-300 hover:text-red-500 disabled:opacity-40"
-              aria-label="Hapus kondisi"
+              aria-label={text.remove}
               disabled={disabled}
             >
               <Trash2 size={16} />

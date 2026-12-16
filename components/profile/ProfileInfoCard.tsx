@@ -1,6 +1,7 @@
 "use client";
 
 import { Box, Grid, Paper, Stack, Typography } from "@mui/material";
+import { useT } from "@/lib/hooks/useT";
 
 export interface ProfileInfoRow {
   icon: React.ReactNode;
@@ -29,11 +30,12 @@ const isEmpty = (value: React.ReactNode) => value === null || value === undefine
 // "Personal Information" with its ABOUT / CONTACTS columns. Used by My Profile
 // and the Key People profile.
 export function ProfileInfoCard({ sections, hideEmpty = false, layout = "wide", children }: ProfileInfoCardProps) {
+  const text = useT().t.profile;
   const columns = layout === "narrow" ? { xs: 12, xl: 6 } : { xs: 12, md: 6, lg: 4 };
   return (
     <Paper sx={{ p: { xs: 2.5, sm: 4 }, borderRadius: 3, boxShadow: "0px 4px 20px rgba(0,0,0,0.05)" }}>
       <Typography variant="h6" fontWeight={700} mb={3}>
-        Personal Information
+        {text.personalInformation}
       </Typography>
 
       <Grid container spacing={4}>

@@ -12,7 +12,10 @@ import { AppInput } from "@/components/ui/app-input";
 import { AppTextarea } from "@/components/ui/app-textarea";
 import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/lib/context/AuthContext";
+import { useT } from "@/lib/hooks/useT";
 import { notify } from "@/lib/notifications";
+import { formatText } from "@/lib/utils/language";
+import { richText } from "@/lib/utils/richText";
 import { updateCompanyGeneral } from "@/lib/api/company-profile";
 import { myCompanyKey, useMyCompany } from "@/lib/hooks/useMyCompany";
 import type { CompanyGeneral } from "@/lib/types/company-profile";
@@ -57,10 +60,12 @@ export function normaliseTaxRate(value: string): string | null {
 
 export default function CompanyQuotationDefaults() {
   const { getToken } = useAuth();
+  const { t, nav } = useT();
+  const text = t.companyProfile.quotationDefaults;
   const queryClient = useQueryClient();
   // The company row is shared with the rest of the page (one GET /companies).
   const { data: company, isLoading: loading, error, refetch } = useMyCompany();
-  const loadError = error ? (error as Error).message || "Gagal memuat pengaturan quotation" : "";
+  const loadError = error ? (error as Error).message || text.loadFailed : "";
   const [form, setForm] = useState<DefaultsForm>({
     taxRate: "11",
     pricesIncludeTax: false,
@@ -68,7 +73,8 @@ export default function CompanyQuotationDefaults() {
     paymentTerms: "",
   });
   const [saving, setSaving] = useState(false);
-  const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof DefaultsForm, string>>>({});
+  // Each field can only be wrong in one way, so a mark is enough.
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof DefaultsForm, boolean>>>({});
 
   // The form starts from the saved values once they arrive, and only then: a
   // background refetch must not wipe what the user is typing.
@@ -89,15 +95,15 @@ export default function CompanyQuotationDefaults() {
       saved.paymentTerms !== form.paymentTerms);
 
   const validate = (): boolean => {
-    const next: Partial<Record<keyof DefaultsForm, string>> = {};
+    const next: Partial<Record<keyof DefaultsForm, boolean>> = {};
     if (normaliseTaxRate(form.taxRate) === null) {
-      next.taxRate = "Tarif PPN harus 0-100 dengan maksimal 2 desimal";
+      next.taxRate = true;
     }
     if (form.terms.length > TERMS_MAX) {
-      next.terms = `Maksimal ${TERMS_MAX} karakter`;
+      next.terms = true;
     }
     if (form.paymentTerms.length > PAYMENT_TERMS_MAX) {
-      next.paymentTerms = `Maksimal ${PAYMENT_TERMS_MAX} karakter`;
+      next.paymentTerms = true;
     }
     setFieldErrors(next);
     return Object.keys(next).length === 0;
@@ -119,11 +125,11 @@ export default function CompanyQuotationDefaults() {
       });
       queryClient.setQueryData<CompanyGeneral>(myCompanyKey, updated);
       setForm(formFromCompany(updated));
-      notify.success("Pengaturan quotation disimpan", {
-        description: "Berlaku untuk quotation yang dibuat setelah ini; quotation lama tidak berubah.",
+      notify.success(text.saved, {
+        description: text.savedDescription,
       });
     } catch (err: any) {
-      notify.error("Gagal menyimpan", { description: err?.message || "Terjadi kesalahan" });
+      notify.error(text.saveFailed, { description: err?.message || text.error });
     } finally {
       setSaving(false);
     }
@@ -133,9 +139,9 @@ export default function CompanyQuotationDefaults() {
     <Card className="rounded-2xl! shadow-lg!">
       <CardContent className="p-0!">
         <div className="p-5">
-          <Typography className="text-base! font-semibold!">Pengaturan Quotation</Typography>
+          <Typography className="text-base! font-semibold!">{text.title}</Typography>
           <Typography className="mt-1 text-xs! text-slate-500!">
-            Nilai bawaan untuk quotation baru. Quotation yang sudah dibuat menyimpan nilainya sendiri.
+            {text.description}
           </Typography>
         </div>
 
@@ -146,7 +152,7 @@ export default function CompanyQuotationDefaults() {
             <div className="space-y-3">
               <Typography className="text-sm! text-red-500!">{loadError}</Typography>
               <AppButton variantStyle="outline" size="small" onClick={() => refetch()}>
-                Coba lagi
+                {text.tryAgain}
               </AppButton>
             </div>
           ) : (
@@ -164,29 +170,29 @@ export default function CompanyQuotationDefaults() {
                   policies, while a quotation may be ISSUED in another currency
                   at a recorded rate. */}
               <AppInput
-                label="Mata uang default"
+                label={text.currency}
                 value={company?.default_currency || "IDR"}
                 disabled
                 isBgWhite
                 helperText={
                   <>
-                    Mata uang perusahaan adalah dasar semua harga, daftar harga dan kebijakan
-                    diskon, dan belum bisa diubah untuk workspace yang sudah berjalan. Quotation
-                    tetap bisa <b>diterbitkan</b> dalam mata uang lain dengan kurs yang tercatat -
-                    atur di{" "}
-                    <Link
-                      href="/settings/sales/exchange-rates"
-                      className="font-medium text-[#5479EE] underline-offset-2 hover:underline"
-                    >
-                      Settings &rsaquo; Sales &rsaquo; Kurs Mata Uang
-                    </Link>
-                    .
+                    {richText(text.currencyHelp, {
+                      issued: <b>{text.issued}</b>,
+                      link: (
+                        <Link
+                          href="/settings/sales/exchange-rates"
+                          className="font-medium text-[#5479EE] underline-offset-2 hover:underline"
+                        >
+                          {nav("Settings")} &rsaquo; {nav("Sales")} &rsaquo; {nav("Kurs Mata Uang")}
+                        </Link>
+                      ),
+                    })}
                   </>
                 }
               />
 
               <AppInput
-                label="Tarif PPN default (%)"
+                label={text.taxRate}
                 type="number"
                 value={form.taxRate}
                 onChange={(e) => {
@@ -198,52 +204,56 @@ export default function CompanyQuotationDefaults() {
                 isBgWhite
                 disabled={loading || saving}
                 error={!!fieldErrors.taxRate}
-                helperText={fieldErrors.taxRate}
+                helperText={fieldErrors.taxRate && text.taxRateError}
               />
 
               <div className="flex items-center justify-between gap-4">
                 <div>
-                  <Typography className="text-sm! font-medium!">Harga sudah termasuk PPN</Typography>
+                  <Typography className="text-sm! font-medium!">{text.includesTax}</Typography>
                   <Typography className="text-xs! text-slate-500!">
-                    Nyalakan bila harga katalog sudah memuat PPN.
+                    {text.includesTaxHelp}
                   </Typography>
                 </div>
                 <Switch
                   checked={form.pricesIncludeTax}
                   onCheckedChange={(checked) => setForm((p) => ({ ...p, pricesIncludeTax: checked }))}
                   disabled={loading || saving}
-                  aria-label="Harga sudah termasuk PPN"
+                  aria-label={text.includesTax}
                 />
               </div>
 
               <AppTextarea
-                label="Syarat & ketentuan quotation"
+                label={text.terms}
                 value={form.terms}
                 onChange={(e) => {
                   setForm((p) => ({ ...p, terms: e.target.value }));
                   if (fieldErrors.terms) setFieldErrors((p) => ({ ...p, terms: undefined }));
                 }}
-                placeholder="Dicetak di setiap quotation baru"
+                placeholder={text.termsPlaceholder}
                 rows={4}
                 isBgWhite
                 disabled={loading || saving}
                 error={!!fieldErrors.terms}
-                helperText={fieldErrors.terms ?? `${form.terms.length}/${TERMS_MAX}`}
+                helperText={
+                  fieldErrors.terms
+                    ? formatText(text.tooLong, { max: TERMS_MAX })
+                    : `${form.terms.length}/${TERMS_MAX}`
+                }
               />
 
               <AppInput
-                label="Termin pembayaran"
+                label={text.paymentTerms}
                 value={form.paymentTerms}
                 onChange={(e) => {
                   setForm((p) => ({ ...p, paymentTerms: e.target.value }));
                   if (fieldErrors.paymentTerms) setFieldErrors((p) => ({ ...p, paymentTerms: undefined }));
                 }}
-                placeholder="mis. 50% DP, pelunasan 14 hari setelah invoice"
+                placeholder={text.paymentTermsPlaceholder}
                 inputProps={{ maxLength: PAYMENT_TERMS_MAX }}
                 isBgWhite
                 disabled={loading || saving}
                 error={!!fieldErrors.paymentTerms}
-                helperText={fieldErrors.paymentTerms}
+                helperText={fieldErrors.paymentTerms && formatText(text.tooLong, { max: PAYMENT_TERMS_MAX })}
               />
 
               <div className="flex justify-end gap-2 pt-2">
@@ -257,7 +267,7 @@ export default function CompanyQuotationDefaults() {
                   }}
                   disabled={!dirty || saving}
                 >
-                  Batal
+                  {text.cancel}
                 </AppButton>
                 <AppButton
                   size="small"
@@ -265,7 +275,7 @@ export default function CompanyQuotationDefaults() {
                   isLoading={saving}
                   disabled={loading || saving || !dirty}
                 >
-                  Simpan
+                  {text.save}
                 </AppButton>
               </div>
             </>

@@ -1,11 +1,13 @@
 "use client";
 
-// The preview's breakdown of the "Tahapan penjualan" plan: one line per
+// The preview's breakdown of the "Pipeline stages" plan: one line per
 // blueprint stage - rename, new, or left out - with the API's error for that
 // stage (matched on `index`) under it.
 
 import { AlertCircle, ArrowRight, MinusCircle, Pencil, Plus } from "lucide-react";
 import type { BlueprintStage, ModuleReport, PipelineStagePlanItem } from "@/lib/types/IndustryBlueprint";
+import { useT } from "@/lib/hooks/useT";
+import { en } from "@/lib/constants/i18n/en";
 import { describePlan, type ExistingStage } from "./stageMappingRules";
 
 interface StageMappingPreviewProps {
@@ -17,22 +19,26 @@ interface StageMappingPreviewProps {
 }
 
 const KIND = {
-  rename: { icon: Pencil, label: "Ganti nama", tone: "text-brand" },
-  keep: { icon: ArrowRight, label: "Tetap", tone: "text-muted-foreground" },
-  create: { icon: Plus, label: "Tahapan baru", tone: "text-emerald-700" },
-  skip: { icon: MinusCircle, label: "Tidak dipasang", tone: "text-muted-foreground" },
+  rename: { icon: Pencil, tone: "text-brand" },
+  keep: { icon: ArrowRight, tone: "text-muted-foreground" },
+  create: { icon: Plus, tone: "text-emerald-700" },
+  skip: { icon: MinusCircle, tone: "text-muted-foreground" },
 } as const;
 
-/** The API's error for one blueprint stage, if any. */
-export function errorForIndex(report: ModuleReport | undefined, index: number): string | null {
+/** The API's error for one blueprint stage, if any; `failed` when it sent no text. */
+export function errorForIndex(
+  report: ModuleReport | undefined,
+  index: number,
+  failed: string = en.quickSetup.stagePreview.failed,
+): string | null {
   const found = (report?.errors ?? []).find((e) => Number((e as { index?: unknown }).index) === index);
   if (!found) return null;
   const message = (found as { error?: unknown }).error;
-  return typeof message === "string" && message ? message : "Gagal";
+  return typeof message === "string" && message ? message : failed;
 }
 
 /** Errors about the plan as a whole (the 8-stage limit, a name twice): no index. */
-export function planErrors(report: ModuleReport | undefined): string[] {
+export function planErrors(report: ModuleReport | undefined, failed: string = en.quickSetup.stagePreview.failed): string[] {
   return (report?.errors ?? [])
     .filter((e) => {
       const index = (e as { index?: unknown }).index;
@@ -40,16 +46,18 @@ export function planErrors(report: ModuleReport | undefined): string[] {
     })
     .map((e) => {
       const message = (e as { error?: unknown }).error;
-      return typeof message === "string" && message ? message : "Gagal";
+      return typeof message === "string" && message ? message : failed;
     });
 }
 
 export default function StageMappingPreview({ plan, stages, existing, variables, report }: StageMappingPreviewProps) {
-  const lines = describePlan(plan, stages, existing, variables);
-  const general = planErrors(report);
+  const { t } = useT();
+  const text = t.quickSetup.stagePreview;
+  const lines = describePlan(plan, stages, existing, variables, t.quickSetup.mapping.rules);
+  const general = planErrors(report, text.failed);
   return (
     <section className="rounded-lg border">
-      <h4 className="border-b bg-muted/50 px-3 py-2 text-sm font-medium">Rincian tahapan penjualan</h4>
+      <h4 className="border-b bg-muted/50 px-3 py-2 text-sm font-medium">{text.title}</h4>
       {general.length > 0 && (
         <div className="flex flex-col gap-1 border-b bg-red-50 px-3 py-2 text-xs text-red-700">
           {general.map((message, i) => (
@@ -63,7 +71,7 @@ export default function StageMappingPreview({ plan, stages, existing, variables,
         {lines.map((line) => {
           const kind = KIND[line.kind];
           const Icon = kind.icon;
-          const error = errorForIndex(report, line.index);
+          const error = errorForIndex(report, line.index, text.failed);
           return (
             <li key={line.index} className="flex items-start gap-3 px-3 py-2">
               <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${kind.tone}`} aria-hidden />
@@ -75,7 +83,7 @@ export default function StageMappingPreview({ plan, stages, existing, variables,
                   </p>
                 )}
               </div>
-              <span className={`shrink-0 text-xs font-medium ${kind.tone}`}>{kind.label}</span>
+              <span className={`shrink-0 text-xs font-medium ${kind.tone}`}>{text.kinds[line.kind]}</span>
             </li>
           );
         })}

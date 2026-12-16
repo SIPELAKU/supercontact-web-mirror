@@ -7,6 +7,7 @@ import Divider from "@mui/material/Divider";
 import Typography from "@mui/material/Typography";
 import Link from "next/link";
 import { ArrowRight, Mail, MapPin, Phone } from "lucide-react";
+import { useT } from "@/lib/hooks/useT";
 import type { CompanyProfileKeyPerson } from "@/lib/types/company-profile";
 import { departmentLine, personInitials, presenceBadge, whatsappLink } from "@/lib/utils/keyPeople";
 import { ContactLine } from "./ContactLine";
@@ -18,6 +19,7 @@ interface KeyPeopleCardProps {
 // One person on Settings › Company Profile › Key People: who they are, where
 // they sit, how to reach them. Only what the API knows is shown.
 export default function KeyPeopleCard({ person }: KeyPeopleCardProps) {
+  const text = useT().t.keyPeople;
   const where = departmentLine(person.department, person.branch) || person.location || "";
   const presence = presenceBadge(person.presence);
   return (
@@ -30,8 +32,8 @@ export default function KeyPeopleCard({ person }: KeyPeopleCardProps) {
             </Avatar>
             {presence && (
               <span
-                title={presence.label}
-                aria-label={presence.label}
+                title={text.presence[presence.status]}
+                aria-label={text.presence[presence.status]}
                 className={`absolute -bottom-0.5 right-1 h-3.5 w-3.5 rounded-full border-2 border-white ${presence.dot}`}
               />
             )}
@@ -42,7 +44,7 @@ export default function KeyPeopleCard({ person }: KeyPeopleCardProps) {
               (person.departmentId ? (
                 <Link
                   href={`/settings/organization/${person.departmentId}`}
-                  title="Open this department"
+                  title={text.openDepartment}
                   className="block truncate text-xs font-medium text-[#5479EE] hover:underline"
                 >
                   {person.title}
@@ -61,14 +63,14 @@ export default function KeyPeopleCard({ person }: KeyPeopleCardProps) {
 
         <div className="px-4 pb-3">
           {person.email && (
-            <ContactLine icon={<Mail className="h-4 w-4" />} value={person.email} href={`mailto:${person.email}`} copyLabel="Copy email" />
+            <ContactLine icon={<Mail className="h-4 w-4" />} value={person.email} href={`mailto:${person.email}`} copyLabel={text.copyEmail} />
           )}
           {person.phone && (
             <ContactLine
               icon={<Phone className="h-4 w-4" />}
               value={person.phone}
               href={whatsappLink(person.phone) ?? `tel:${person.phone}`}
-              copyLabel="Copy phone number"
+              copyLabel={text.copyPhone}
             />
           )}
         </div>
@@ -94,7 +96,7 @@ export default function KeyPeopleCard({ person }: KeyPeopleCardProps) {
             href={`/settings/general/company/key-people/${encodeURIComponent(person.id)}`}
             className="flex items-center gap-1 text-xs font-medium text-[#5479EE] hover:underline"
           >
-            Full Profile <ArrowRight className="h-4 w-4" />
+            {text.fullProfile} <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
       </CardContent>

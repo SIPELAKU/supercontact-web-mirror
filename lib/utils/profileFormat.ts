@@ -2,16 +2,12 @@
 //
 // Shared by My Profile and the Key People profile page.
 
-const MONTHS = [
-  "January", "February", "March", "April", "May", "June",
-  "July", "August", "September", "October", "November", "December",
-];
-
-/** "Joined February 2026"; "Joined -" when the date is missing or unreadable. */
-export function formatJoinedDate(value?: string | null): string {
+/** "February 2026" in the given locale; "-" when the date is missing or
+ *  unreadable. */
+export function formatJoinedDate(value: string | null | undefined, locale: string): string {
   const date = value ? new Date(value) : null;
-  if (!date || Number.isNaN(date.getTime())) return "Joined -";
-  return `Joined ${MONTHS[date.getMonth()]} ${date.getFullYear()}`;
+  if (!date || Number.isNaN(date.getTime())) return "-";
+  return date.toLocaleDateString(locale, { month: "long", year: "numeric" });
 }
 
 /** The clock where someone is, e.g. "14:05"; null for an unknown time zone. */

@@ -17,12 +17,15 @@ import {
 } from "lucide-react";
 import { Box, Button, MenuItem, Select, Stack, Tooltip } from "@mui/material";
 import { themed } from "@/lib/constants/theme";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 interface RichTextToolbarProps {
     onAction: (command: string, value?: string) => void;
 }
 
 const RichTextToolbar: React.FC<RichTextToolbarProps> = ({ onAction }) => {
+    const text = useT().t.common.textEditor;
     const handleCommand = (e: React.MouseEvent, command: string, value: string = "") => {
         e.preventDefault();
         onAction(command, value);
@@ -50,10 +53,10 @@ const RichTextToolbar: React.FC<RichTextToolbarProps> = ({ onAction }) => {
                     "& .MuiSelect-select": { py: 0.5, fontSize: "14px" }
                 }}
             >
-                <MenuItem value="p">Paragraph</MenuItem>
-                <MenuItem value="h1">Heading 1</MenuItem>
-                <MenuItem value="h2">Heading 2</MenuItem>
-                <MenuItem value="h3">Heading 3</MenuItem>
+                <MenuItem value="p">{text.paragraph}</MenuItem>
+                <MenuItem value="h1">{formatText(text.heading, { level: 1 })}</MenuItem>
+                <MenuItem value="h2">{formatText(text.heading, { level: 2 })}</MenuItem>
+                <MenuItem value="h3">{formatText(text.heading, { level: 3 })}</MenuItem>
             </Select>
 
             <Box sx={{ width: "1px", height: 24, bgcolor: themed("line", "#e5e7eb"), mx: 1 }} />
@@ -62,17 +65,17 @@ const RichTextToolbar: React.FC<RichTextToolbarProps> = ({ onAction }) => {
                 <ToolbarButton
                     icon={<Bold size={18} />}
                     onClick={(e) => handleCommand(e, "bold")}
-                    tooltip="Bold"
+                    tooltip={text.bold}
                 />
                 <ToolbarButton
                     icon={<Italic size={18} />}
                     onClick={(e) => handleCommand(e, "italic")}
-                    tooltip="Italic"
+                    tooltip={text.italic}
                 />
                 <ToolbarButton
                     icon={<Strikethrough size={18} />}
                     onClick={(e) => handleCommand(e, "strikeThrough")}
-                    tooltip="Strikethrough"
+                    tooltip={text.strikethrough}
                 />
             </Stack>
 
@@ -82,12 +85,12 @@ const RichTextToolbar: React.FC<RichTextToolbarProps> = ({ onAction }) => {
                 <ToolbarButton
                     icon={<ListOrdered size={18} />}
                     onClick={(e) => handleCommand(e, "insertOrderedList")}
-                    tooltip="Numbered List"
+                    tooltip={text.numberedList}
                 />
                 <ToolbarButton
                     icon={<List size={18} />}
                     onClick={(e) => handleCommand(e, "insertUnorderedList")}
-                    tooltip="Bullet List"
+                    tooltip={text.bulletList}
                 />
             </Stack>
 
@@ -97,17 +100,17 @@ const RichTextToolbar: React.FC<RichTextToolbarProps> = ({ onAction }) => {
                 <ToolbarButton
                     icon={<Quote size={18} />}
                     onClick={(e) => handleCommand(e, "formatBlock", "blockquote")}
-                    tooltip="Quote"
+                    tooltip={text.quote}
                 />
                 <ToolbarButton
                     icon={<Code size={18} />}
                     onClick={(e) => handleCommand(e, "formatBlock", "pre")}
-                    tooltip="Code"
+                    tooltip={text.code}
                 />
                 <ToolbarButton
                     icon={<Minus size={18} />}
                     onClick={(e) => handleCommand(e, "insertHorizontalRule")}
-                    tooltip="Horizontal Line"
+                    tooltip={text.horizontalLine}
                 />
             </Stack>
 
@@ -117,17 +120,17 @@ const RichTextToolbar: React.FC<RichTextToolbarProps> = ({ onAction }) => {
                 <ToolbarButton
                     icon={<Undo2 size={18} />}
                     onClick={(e) => handleCommand(e, "undo")}
-                    tooltip="Undo"
+                    tooltip={text.undo}
                 />
                 <ToolbarButton
                     icon={<Redo2 size={18} />}
                     onClick={(e) => handleCommand(e, "redo")}
-                    tooltip="Redo"
+                    tooltip={text.redo}
                 />
                 <ToolbarButton
                     icon={<RemoveFormatting size={18} />}
                     onClick={(e) => handleCommand(e, "removeFormat")}
-                    tooltip="Clear Formatting"
+                    tooltip={text.clearFormatting}
                 />
             </Stack>
         </Box>

@@ -50,12 +50,13 @@ export function fitWholeZoom(width: number, height: number): number {
   return Math.min(width, height) / Math.max(width, height);
 }
 
-/** The cropped logo as a PNG file (keeps transparency), named after the original. */
+/** The cropped logo as a PNG file (keeps transparency), named after the original.
+ *  Fails with a key of the dictionary's logo.prepareErrors as its message. */
 export async function cropLogoImage(src: string, area: PixelArea, originalName: string): Promise<File> {
   const image = await new Promise<HTMLImageElement>((resolve, reject) => {
     const img = new Image();
     img.onload = () => resolve(img);
-    img.onerror = () => reject(new Error("The image could not be read."));
+    img.onerror = () => reject(new Error("unreadable"));
     img.src = src;
   });
 
@@ -63,7 +64,7 @@ export async function cropLogoImage(src: string, area: PixelArea, originalName: 
   canvas.width = LOGO_OUTPUT_SIZE;
   canvas.height = LOGO_OUTPUT_SIZE;
   const context = canvas.getContext("2d");
-  if (!context) throw new Error("The image could not be prepared.");
+  if (!context) throw new Error("notPrepared");
   context.imageSmoothingQuality = "high";
 
   const plan = cropDrawPlan(area, { width: image.naturalWidth, height: image.naturalHeight });
@@ -72,7 +73,7 @@ export async function cropLogoImage(src: string, area: PixelArea, originalName: 
   }
 
   const blob = await new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("The image could not be prepared."))), "image/png")
+    canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("notPrepared"))), "image/png")
   );
   const baseName = originalName.replace(/\.[^.]+$/, "") || "logo";
   return new File([blob], `${baseName}.png`, { type: "image/png" });

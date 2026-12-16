@@ -1,6 +1,6 @@
 "use client";
 
-// Setup Cepat, step "Isi data & modul": what the "Tahapan penjualan" module
+// Setup Cepat, step "Data & modules": what the "Pipeline stages" module
 // does with each blueprint stage. Each row answers one question - rename one
 // of my stages, add it as a new stage, or skip it - and the resulting
 // pipeline is drawn underneath, so the outcome is visible before the preview.
@@ -13,7 +13,9 @@ import { Tooltip } from "@mui/material";
 import { AlertTriangle, ArrowRight, Ban, Info, Lock, Pencil, Plus } from "lucide-react";
 import { AppButton } from "@/components/ui/app-button";
 import { AppSelect } from "@/components/ui/app-select";
+import { useT } from "@/lib/hooks/useT";
 import { cn } from "@/lib/utils";
+import { dateLocale, formatText, pluralText } from "@/lib/utils/language";
 import { stageColor, stageTint } from "@/components/pipeline/stage-editor/stageRules";
 import type { BlueprintStage, PipelineStagePlanItem } from "@/lib/types/IndustryBlueprint";
 import {
@@ -47,10 +49,11 @@ interface StageMappingSectionProps {
   creatingDefaults: boolean;
 }
 
-const ACTIONS: { action: MappingAction; label: string; icon: typeof Pencil; help: string }[] = [
-  { action: "assign", label: "Ganti nama", icon: Pencil, help: "Salah satu tahapan Anda diberi nama dari template. Deal di dalamnya tetap." },
-  { action: "create", label: "Tambah baru", icon: Plus, help: "Dibuat sebagai tahapan baru di pipeline Anda." },
-  { action: "skip", label: "Lewati", icon: Ban, help: "Tahapan ini tidak dipasang." },
+// Their names and help are in the dictionary, by action.
+const ACTIONS: { action: MappingAction; icon: typeof Pencil }[] = [
+  { action: "assign", icon: Pencil },
+  { action: "create", icon: Plus },
+  { action: "skip", icon: Ban },
 ];
 
 function Notice({ tone = "info", children }: { tone?: "info" | "warning"; children: React.ReactNode }) {
@@ -74,9 +77,9 @@ function ColorDot({ color }: { color: string | null }) {
 }
 
 const KIND_BADGE = {
-  renamed: { label: "Nama baru", className: "bg-brand-light text-brand" },
-  new: { label: "Baru", className: "bg-emerald-100 text-emerald-800" },
-  kept: { label: "Tetap", className: "bg-gray-100 text-gray-600" },
+  renamed: "bg-brand-light text-brand",
+  new: "bg-emerald-100 text-emerald-800",
+  kept: "bg-gray-100 text-gray-600",
 } as const;
 
 export default function StageMappingSection({
@@ -91,24 +94,27 @@ export default function StageMappingSection({
   onCreateDefaultStages,
   creatingDefaults,
 }: StageMappingSectionProps) {
+  const { t, language } = useT();
+  const text = t.quickSetup.mapping;
+  const locale = dateLocale(language);
   if (status === "loading" || (status === "ready" && !plan)) {
-    return <div className="h-40 animate-pulse rounded-lg bg-muted" aria-busy="true" aria-label="Memuat tahapan" />;
+    return <div className="h-40 animate-pulse rounded-lg bg-muted" aria-busy="true" aria-label={text.loading} />;
   }
   if (status === "error") {
     return (
       <Notice tone="warning">
-        Tahapan pipeline perusahaan gagal dimuat.{" "}
+        {text.loadFailed}{" "}
         <button type="button" onClick={onRetry} className="cursor-pointer font-medium text-brand underline">
-          Coba lagi
+          {t.quickSetup.tryAgain}
         </button>
       </Notice>
     );
   }
   if (status === "no-access") {
-    return <Notice tone="warning">Anda butuh akses pipeline untuk mengatur tahapan penjualan.</Notice>;
+    return <Notice tone="warning">{text.noAccess}</Notice>;
   }
   if (status === "not-admin") {
-    return <Notice tone="warning">Hanya Admin yang bisa memasang tahapan penjualan dari template.</Notice>;
+    return <Notice tone="warning">{text.notAdmin}</Notice>;
   }
   if (status === "no-stages") {
     // Template stages can only rename existing ones, so a pipeline with none
@@ -116,16 +122,13 @@ export default function StageMappingSection({
     // until an Admin sets the pipeline up) - no trip to the Pipeline page.
     return (
       <div className="flex flex-col gap-3 rounded-lg border border-dashed p-4 text-sm">
-        <p>
-          Pipeline Anda belum punya tahapan. Buat dulu 6 tahapan bawaan (Prospect, Qualified, Negotiation, Proposal, Closed - Won,
-          Closed - Lost), lalu pilih tahapan mana yang diganti namanya dengan tahapan dari template.
-        </p>
+        <p>{text.noStages}</p>
         <div className="flex flex-wrap items-center gap-3">
           <AppButton onClick={onCreateDefaultStages} isLoading={creatingDefaults} disabled={creatingDefaults}>
-            Buat 6 tahapan bawaan
+            {text.createDefaults}
           </AppButton>
           <Link href="/sales/pipeline" className="text-sm text-muted-foreground underline-offset-4 hover:text-brand hover:underline">
-            atau atur sendiri di halaman Pipeline
+            {text.setUpYourself}
           </Link>
         </div>
       </div>
@@ -134,11 +137,7 @@ export default function StageMappingSection({
   if (status === "no-template" || !plan || !check) {
     // The API did not send the template's stages, so they can't be mapped here.
     return (
-      <Notice tone="warning">
-        Daftar tahapan dari template ini belum dikirim oleh server, jadi pilihan ganti nama belum bisa ditampilkan. Kalau dipasang
-        sekarang, tahapan template ditambahkan dengan cara lama: yang namanya sudah ada dilewati, sisanya ditambah sampai batas 8
-        tahapan.
-      </Notice>
+      <Notice tone="warning">{text.noTemplate}</Notice>
     );
   }
 
@@ -152,16 +151,14 @@ export default function StageMappingSection({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2">
-        <p className="text-sm text-muted-foreground">
-          Tentukan apa yang terjadi pada setiap tahapan dari template. Deal di pipeline Anda tidak akan hilang.
-        </p>
-        <ul className="grid gap-2 sm:grid-cols-3" aria-label="Arti pilihan">
-          {ACTIONS.map(({ action, label, icon: Icon, help }) => (
+        <p className="text-sm text-muted-foreground">{text.intro}</p>
+        <ul className="grid gap-2 sm:grid-cols-3" aria-label={text.meaning}>
+          {ACTIONS.map(({ action, icon: Icon }) => (
             <li key={action} className="flex gap-2 rounded-lg border bg-muted/30 p-2.5 text-xs">
               <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
               <span>
-                <strong className="text-foreground">{label}</strong>
-                <span className="block text-muted-foreground">{help}</span>
+                <strong className="text-foreground">{text.actions[action]}</strong>
+                <span className="block text-muted-foreground">{text.actionHelp[action]}</span>
               </span>
             </li>
           ))}
@@ -169,13 +166,10 @@ export default function StageMappingSection({
       </div>
 
       {companyFull && (
-        <Notice>
-          Pipeline Anda sudah punya {existing.length} tahapan (maksimal {MAX_STAGES}, termasuk yang non-aktif), jadi tidak bisa menambah
-          tahapan baru. Tahapan dari template hanya bisa dipakai untuk mengganti nama.
-        </Notice>
+        <Notice>{formatText(text.full, { count: existing.length, max: MAX_STAGES })}</Notice>
       )}
 
-      <ul className="flex flex-col gap-2" aria-label="Tahapan dari template">
+      <ul className="flex flex-col gap-2" aria-label={text.templateStages}>
         {plan.map((row) => {
           const stage = stages[row.index];
           const name = renderStageName(stage.name, variables);
@@ -188,9 +182,9 @@ export default function StageMappingSection({
               row.action === "assign" || free.length > 0
                 ? null
                 : targets.length === 0
-                  ? "Tidak ada tahapan Anda yang cocok."
-                  : "Tahapan Anda yang cocok sudah dipakai baris lain.",
-            create: createBlockReason(stage, existing),
+                  ? text.noMatch
+                  : text.matchTaken,
+            create: createBlockReason(stage, existing, text.rules),
             skip: null,
           };
           const target = row.action === "assign" && row.stage_id ? byId.get(row.stage_id) : undefined;
@@ -209,10 +203,10 @@ export default function StageMappingSection({
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 <p className="min-w-0 break-words text-sm font-semibold">
                   <span className="mr-2 text-xs font-medium text-muted-foreground">{row.index + 1}.</span>
-                  {name || "(tanpa nama)"}
+                  {name || text.unnamed}
                 </p>
-                <div role="radiogroup" aria-label={`Pilihan untuk ${name}`} className="inline-flex shrink-0 rounded-lg border bg-muted/40 p-0.5">
-                  {ACTIONS.map(({ action, label, icon: Icon }) => {
+                <div role="radiogroup" aria-label={formatText(text.choiceFor, { name })} className="inline-flex shrink-0 rounded-lg border bg-muted/40 p-0.5">
+                  {ACTIONS.map(({ action, icon: Icon }) => {
                     const selected = row.action === action;
                     const reason = reasons[action];
                     const button = (
@@ -232,7 +226,7 @@ export default function StageMappingSection({
                         )}
                       >
                         <Icon className="h-3.5 w-3.5" aria-hidden />
-                        {label}
+                        {text.actions[action]}
                       </button>
                     );
                     return reason ? (
@@ -251,35 +245,35 @@ export default function StageMappingSection({
                   (paired ? (
                     // Its one entry/quotation/won/lost stage: nothing to pick.
                     <p className="flex flex-wrap items-center gap-1.5 text-muted-foreground">
-                      Menggantikan tahapan Anda
+                      {text.replaces}
                       <strong className="inline-flex items-center gap-1 text-foreground">
                         {target && <ColorDot color={target.color} />}
-                        “{target?.name ?? "?"}”{target?.isLocked && <Lock className="h-3 w-3" aria-label="Tahapan wajib" />}
+                        “{target?.name ?? "?"}”{target?.isLocked && <Lock className="h-3 w-3" aria-label={text.requiredStage} />}
                       </strong>
-                      <span className="text-xs">({target?.dealCount ?? 0} deal)</span>
+                      <span className="text-xs">({pluralText(text.dealCount, target?.dealCount ?? 0, locale)})</span>
                     </p>
                   ) : (
                     <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:gap-3">
-                      <span className="shrink-0 text-muted-foreground">Tahapan Anda yang diganti:</span>
+                      <span className="shrink-0 text-muted-foreground">{text.stageToReplace}</span>
                       <div className="min-w-0 sm:w-72">
                         <AppSelect
                           value={row.stage_id ?? ""}
                           onChange={(event) => setRow(chooseAction(row.index, "assign", String(event.target.value)))}
-                          options={targets.map((t) => {
-                            const usedBy = rowUsing(plan, t.id);
+                          options={targets.map((target) => {
+                            const usedBy = rowUsing(plan, target.id);
                             const takenElsewhere = usedBy !== null && usedBy !== row.index;
                             return {
-                              value: t.id,
+                              value: target.id,
                               disabled: takenElsewhere,
                               label: (
                                 <span className="flex items-center gap-1.5">
-                                  <ColorDot color={t.color} />
-                                  {t.name}
-                                  {t.isLocked && <Lock className="h-3 w-3 text-muted-foreground" aria-label="Tahapan wajib" />}
+                                  <ColorDot color={target.color} />
+                                  {target.name}
+                                  {target.isLocked && <Lock className="h-3 w-3 text-muted-foreground" aria-label={text.requiredStage} />}
                                   <span className="text-xs text-muted-foreground">
                                     {takenElsewhere
-                                      ? `· dipakai “${renderStageName(stages[usedBy].name, variables)}”`
-                                      : `· ${t.dealCount} deal`}
+                                      ? `· ${formatText(text.usedBy, { name: renderStageName(stages[usedBy].name, variables) })}`
+                                      : `· ${pluralText(text.dealCount, target.dealCount, locale)}`}
                                   </span>
                                 </span>
                               ),
@@ -287,7 +281,7 @@ export default function StageMappingSection({
                           })}
                           height="36px"
                           error={Boolean(error)}
-                          inputProps={{ "aria-label": `Tahapan Anda yang diganti dengan ${name}` }}
+                          inputProps={{ "aria-label": formatText(text.stageToReplaceFor, { name }) }}
                         />
                       </div>
                     </div>
@@ -295,17 +289,17 @@ export default function StageMappingSection({
                 {row.action === "assign" && target && !error && (
                   <p className="mt-1.5 flex flex-wrap items-center gap-1 text-xs text-muted-foreground">
                     {target.name.trim().toLowerCase() === name.trim().toLowerCase() ? (
-                      "Namanya sudah sama, tidak ada yang berubah."
+                      text.sameName
                     ) : (
                       <>
                         “{target.name}” <ArrowRight className="h-3 w-3" aria-hidden /> “{name}”
-                        {target.dealCount > 0 && <span>· {target.dealCount} deal tetap di dalamnya</span>}
+                        {target.dealCount > 0 && <span>· {pluralText(text.dealsStay, target.dealCount, locale)}</span>}
                       </>
                     )}
                   </p>
                 )}
-                {row.action === "create" && <p className="text-xs text-muted-foreground">Ditambahkan sebagai tahapan baru, sebelum tahapan menang.</p>}
-                {row.action === "skip" && <p className="text-xs text-muted-foreground">Tidak dipasang.</p>}
+                {row.action === "create" && <p className="text-xs text-muted-foreground">{text.createNote}</p>}
+                {row.action === "skip" && <p className="text-xs text-muted-foreground">{text.skipNote}</p>}
                 {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
               </div>
             </li>
@@ -313,17 +307,16 @@ export default function StageMappingSection({
         })}
       </ul>
 
-      <section className="rounded-lg border p-3" aria-label="Hasil pipeline Anda">
+      <section className="rounded-lg border p-3" aria-label={text.resultTitle}>
         <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-          <h4 className="text-sm font-semibold">Hasil pipeline Anda</h4>
+          <h4 className="text-sm font-semibold">{text.resultTitle}</h4>
           <span aria-live="polite" className={cn("text-xs font-medium", overLimit ? "text-red-600" : "text-muted-foreground")}>
-            {result.total} dari maks. {MAX_STAGES} tahapan
-            {result.inactive > 0 && ` (termasuk ${result.inactive} non-aktif yang tidak tampil di board)`}
+            {formatText(text.resultCount, { count: result.total, max: MAX_STAGES })}
+            {result.inactive > 0 && formatText(text.resultInactive, { count: result.inactive })}
           </span>
         </div>
         <ol className="flex flex-wrap gap-2">
           {result.stages.map((s, i) => {
-            const badge = KIND_BADGE[s.kind];
             return (
               <li
                 key={s.key}
@@ -333,15 +326,14 @@ export default function StageMappingSection({
                 <span className="h-1 w-full rounded-full" style={{ backgroundColor: stageColor(s.color) }} aria-hidden />
                 <span className="text-[11px] text-muted-foreground">{i + 1}</span>
                 <span className="break-words text-xs font-medium leading-snug">{s.name}</span>
-                {s.previousName && <span className="break-words text-[11px] text-muted-foreground">dulu: {s.previousName}</span>}
-                <span className={cn("mt-auto w-fit rounded-full px-1.5 py-0.5 text-[10px] font-semibold", badge.className)}>{badge.label}</span>
+                {s.previousName && <span className="break-words text-[11px] text-muted-foreground">{formatText(text.previously, { name: s.previousName })}</span>}
+                <span className={cn("mt-auto w-fit rounded-full px-1.5 py-0.5 text-[10px] font-semibold", KIND_BADGE[s.kind])}>{text.kinds[s.kind]}</span>
               </li>
             );
           })}
         </ol>
         <p className="mt-2 text-[11px] text-muted-foreground">
-          Tahapan lama tidak dihapus di sini. Yang tidak diganti tetap seperti sekarang. Tahapan yang diganti namanya tetap memakai
-          warnanya; tahapan baru berwarna abu-abu dan warnanya bisa diganti di halaman Pipeline (tombol ⚙).
+          {text.resultNote}
         </p>
       </section>
 

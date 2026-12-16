@@ -8,7 +8,9 @@ import MenuItem from "@mui/material/MenuItem";
 import Typography from "@mui/material/Typography";
 import { Globe, Loader2, Mail, MapPin, Pencil, Phone, Trash2, Upload } from "lucide-react";
 import { ConfirmationPopup } from "@/components/ui/confirmation-popup";
+import { useT } from "@/lib/hooks/useT";
 import { notify } from "@/lib/notifications";
+import { formatText } from "@/lib/utils/language";
 import { useDeleteCompanyLogo, useUploadCompanyLogo } from "@/lib/hooks/useMyCompany";
 import type { CompanyGeneral } from "@/lib/types/company-profile";
 import { companyInitials, websiteHref, websiteLabel } from "./companyIdentity";
@@ -44,6 +46,7 @@ const preloadImage = (src: string | null | undefined) =>
  * An Admin changes the logo from the edit button on its corner.
  */
 export default function CompanyIdentityCard({ name, company, isLoading, canEditLogo = false }: CompanyIdentityCardProps) {
+  const text = useT().t.companyProfile.logo;
   // The URL that failed to load; a new logo URL gets a fresh try.
   const [brokenLogo, setBrokenLogo] = useState<string | null>(null);
   // The picked file, shown at once while it uploads.
@@ -85,7 +88,7 @@ export default function CompanyIdentityCard({ name, company, isLoading, canEditL
 
     const error = logoFileError(file);
     if (error) {
-      notify.error("Logo not uploaded", { description: error });
+      notify.error(text.notUploaded, { description: text.fileErrors[error] });
       return;
     }
     setCropSource({ url: URL.createObjectURL(file), name: file.name });
@@ -97,10 +100,10 @@ export default function CompanyIdentityCard({ name, company, isLoading, canEditL
       const updated = await upload.mutateAsync(file);
       // Keep the preview until the stored logo is in, so it doesn't blink.
       await preloadImage(updated.logo_url);
-      notify.success("Company logo updated");
+      notify.success(text.updated);
     } catch (err) {
-      notify.error("Logo not uploaded", {
-        description: err instanceof Error ? err.message : "Please try again.",
+      notify.error(text.notUploaded, {
+        description: err instanceof Error ? err.message : text.tryAgain,
       });
     } finally {
       setPreview(null);
@@ -115,10 +118,10 @@ export default function CompanyIdentityCard({ name, company, isLoading, canEditL
   const handleRemove = async () => {
     try {
       await remove.mutateAsync();
-      notify.success("Company logo removed");
+      notify.success(text.removed);
     } catch (err) {
-      notify.error("Logo not removed", {
-        description: err instanceof Error ? err.message : "Please try again.",
+      notify.error(text.notRemoved, {
+        description: err instanceof Error ? err.message : text.tryAgain,
       });
     } finally {
       setConfirmRemove(false);
@@ -157,13 +160,13 @@ export default function CompanyIdentityCard({ name, company, isLoading, canEditL
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={logoSrc}
-                  alt={`${displayName} logo`}
+                  alt={formatText(text.alt, { name: displayName })}
                   className="h-full w-full object-contain"
                   onError={() => logoSrc === logoUrl && setBrokenLogo(logoUrl)}
                 />
               ) : (
                 <span
-                  aria-label={`${displayName} initials`}
+                  aria-label={formatText(text.initials, { name: displayName })}
                   className="flex h-full w-full items-center justify-center bg-brand-light text-xl font-semibold text-brand"
                 >
                   {companyInitials(displayName)}
@@ -171,7 +174,7 @@ export default function CompanyIdentityCard({ name, company, isLoading, canEditL
               )}
               {busy && (
                 <div className="absolute inset-0 flex items-center justify-center bg-white/60" aria-busy="true">
-                  <Loader2 className="h-5 w-5 animate-spin text-brand" aria-label="Saving logo" />
+                  <Loader2 className="h-5 w-5 animate-spin text-brand" aria-label={text.saving} />
                 </div>
               )}
             </div>
@@ -183,8 +186,8 @@ export default function CompanyIdentityCard({ name, company, isLoading, canEditL
                   disabled={busy}
                   // With a logo: a menu to change or remove it. Without: straight to the file picker.
                   onClick={(event) => (logoUrl ? setMenuAnchor(event.currentTarget) : pickFile())}
-                  aria-label={logoUrl ? "Edit company logo" : "Upload company logo"}
-                  title={logoUrl ? "Edit logo" : "Upload logo"}
+                  aria-label={logoUrl ? text.editCompany : text.uploadCompany}
+                  title={logoUrl ? text.edit : text.upload}
                   className="absolute -bottom-1.5 -right-1.5 flex h-7 w-7 items-center justify-center rounded-full border border-gray-200 bg-white text-slate-600 shadow-sm transition hover:border-brand hover:text-brand focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-60"
                 >
                   <Pencil className="h-3.5 w-3.5" />
@@ -224,7 +227,7 @@ export default function CompanyIdentityCard({ name, company, isLoading, canEditL
         transformOrigin={{ vertical: "top", horizontal: "right" }}
       >
         <MenuItem onClick={pickFile} sx={{ fontSize: 14, gap: 1.25 }}>
-          <Upload className="h-4 w-4" /> Upload new logo
+          <Upload className="h-4 w-4" /> {text.uploadNew}
         </MenuItem>
         <MenuItem
           onClick={() => {
@@ -233,7 +236,7 @@ export default function CompanyIdentityCard({ name, company, isLoading, canEditL
           }}
           sx={{ fontSize: 14, gap: 1.25, color: "error.main" }}
         >
-          <Trash2 className="h-4 w-4" /> Remove logo
+          <Trash2 className="h-4 w-4" /> {text.remove}
         </MenuItem>
       </Menu>
 
@@ -241,9 +244,9 @@ export default function CompanyIdentityCard({ name, company, isLoading, canEditL
         isOpen={confirmRemove}
         onClose={() => setConfirmRemove(false)}
         onConfirm={handleRemove}
-        title="Remove company logo?"
-        description="The company profile will show its initials instead. You can upload a new logo at any time."
-        confirmText="Remove"
+        title={text.removeTitle}
+        description={text.removeDescription}
+        confirmText={text.removeConfirm}
         variant="danger"
         isLoading={remove.isPending}
       />
@@ -252,6 +255,7 @@ export default function CompanyIdentityCard({ name, company, isLoading, canEditL
 }
 
 function CompanyIdentitySkeleton() {
+  const text = useT().t.companyProfile.logo;
   return (
     <Card className="rounded-2xl! shadow-lg!" aria-busy="true">
       <CardContent className="p-6!">
@@ -262,7 +266,7 @@ function CompanyIdentitySkeleton() {
             <div className="h-4 w-80 max-w-full rounded bg-gray-100" />
           </div>
         </div>
-        <span className="sr-only">Loading company...</span>
+        <span className="sr-only">{text.loading}</span>
       </CardContent>
     </Card>
   );

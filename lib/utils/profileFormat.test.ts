@@ -3,12 +3,12 @@ import { formatJoinedDate, localTime } from "./profileFormat";
 
 describe("formatJoinedDate", () => {
   it("month and year", () => {
-    expect(formatJoinedDate("2026-02-14T08:00:00Z")).toBe("Joined February 2026");
-    expect(formatJoinedDate("2025-12-01")).toBe("Joined December 2025");
+    expect(formatJoinedDate("2026-02-14T08:00:00Z", "en-US")).toBe("February 2026");
+    expect(formatJoinedDate("2025-12-01", "id-ID")).toBe("Desember 2025");
   });
 
   it("missing or unreadable", () => {
-    for (const value of [undefined, null, "", "not a date"]) expect(formatJoinedDate(value)).toBe("Joined -");
+    for (const value of [undefined, null, "", "not a date"]) expect(formatJoinedDate(value, "en-US")).toBe("-");
   });
 });
 

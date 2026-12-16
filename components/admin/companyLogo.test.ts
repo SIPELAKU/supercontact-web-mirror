@@ -12,17 +12,17 @@ describe('logoFileError (the rules of POST /internal/company-profile/logo)', () 
   });
 
   it('rejects other files, SVG included', () => {
-    expect(logoFileError(file('logo.svg', 'image/svg+xml'))).toBe('Use a JPG, PNG, GIF or WebP image.');
-    expect(logoFileError(file('profile.pdf', 'application/pdf'))).toBe('Use a JPG, PNG, GIF or WebP image.');
+    expect(logoFileError(file('logo.svg', 'image/svg+xml'))).toBe('type');
+    expect(logoFileError(file('profile.pdf', 'application/pdf'))).toBe('type');
   });
 
   it('allows up to 10 MB and no more', () => {
     expect(logoFileError(file('a.png', 'image/png', LOGO_MAX_BYTES))).toBeNull();
-    expect(logoFileError(file('a.png', 'image/png', LOGO_MAX_BYTES + 1))).toBe('The logo must be 10 MB or smaller.');
+    expect(logoFileError(file('a.png', 'image/png', LOGO_MAX_BYTES + 1))).toBe('size');
   });
 
   it('goes by the extension when the system gives no file type', () => {
     expect(logoFileError(file('Logo.PNG', ''))).toBeNull();
-    expect(logoFileError(file('logo.svg', ''))).toBe('Use a JPG, PNG, GIF or WebP image.');
+    expect(logoFileError(file('logo.svg', ''))).toBe('type');
   });
 });

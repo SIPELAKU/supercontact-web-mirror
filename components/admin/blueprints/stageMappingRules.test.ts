@@ -16,6 +16,7 @@ import {
   stagesAfterInstall,
   type ExistingStage,
 } from "./stageMappingRules";
+import { id } from "@/lib/constants/i18n/id";
 import type { BlueprintStage } from "@/lib/types/IndustryBlueprint";
 
 const stage = (id: string, outcome: ExistingStage["outcome"], extra: Partial<ExistingStage> = {}): ExistingStage => ({
@@ -165,14 +166,23 @@ describe("targets", () => {
   });
 
   it("why a stage can't be added", () => {
-    expect(createBlockReason(blueprint[0], company())).toBe("Pipeline hanya punya satu tahapan awal.");
-    expect(createBlockReason(blueprint[2], company())).toBe("Pipeline hanya punya satu tahapan quotation.");
-    expect(createBlockReason(blueprint[4], company())).toBe("Pipeline hanya punya satu tahapan menang.");
-    expect(createBlockReason(blueprint[5], company())).toBe("Pipeline hanya punya satu tahapan kalah.");
+    expect(createBlockReason(blueprint[0], company())).toBe("A pipeline has only one entry stage.");
+    expect(createBlockReason(blueprint[2], company())).toBe("A pipeline has only one quotation stage.");
+    expect(createBlockReason(blueprint[4], company())).toBe("A pipeline has only one won stage.");
+    expect(createBlockReason(blueprint[5], company())).toBe("A pipeline has only one lost stage.");
     expect(createBlockReason(blueprint[1], [...company(), stage("A", "open"), stage("B", "open")])).toBe(
-      "Perusahaan ini sudah punya 8 tahapan (maksimal 8).",
+      "This company already has 8 stages (at most 8).",
     );
     expect(createBlockReason(blueprint[1], company())).toBeNull();
+  });
+
+  it("says it in the language it is given", () => {
+    const text = id.quickSetup.mapping.rules;
+    expect(createBlockReason(blueprint[0], company(), text)).toBe("Pipeline hanya punya satu tahapan awal.");
+    const plan = [chooseAction(0, "assign", "Prospect")];
+    expect(describePlan(plan, [{ name: "prospect" }], company(), {}, text)[0].text).toBe("Prospect (tetap, sudah sama)");
+    const gone = checkPlan([chooseAction(0, "assign", "Gone")], blueprint, company(), {}, text);
+    expect(gone.rowErrors[0]).toBe("Tahapan tujuan sudah tidak ada. Pilih lagi.");
   });
 });
 
@@ -188,7 +198,7 @@ describe("checkPlan", () => {
     plan[3] = chooseAction(3, "create");
     const check = checkPlan(plan, blueprint, seven, {});
     expect(check.total).toBe(9);
-    expect(check.blocking).toBe("Maksimal 8 tahapan, termasuk yang non-aktif. Ubah beberapa jadi ganti nama atau jangan dipasang.");
+    expect(check.blocking).toBe("At most 8 stages, inactive ones included. Change some to Rename or Skip.");
   });
 
   it("a company already above 8 may still rename and skip", () => {
@@ -203,7 +213,7 @@ describe("checkPlan", () => {
     const plan = initialPlan(blueprint, company(), {});
     plan[1] = chooseAction(1, "assign", "Qualified");
     plan[3] = chooseAction(3, "assign", "Qualified");
-    expect(checkPlan(plan, blueprint, company(), {}).rowErrors[3]).toBe("“Qualified” sudah dipilih di baris lain.");
+    expect(checkPlan(plan, blueprint, company(), {}).rowErrors[3]).toBe("“Qualified” is already chosen in another row.");
   });
 
   it("an open stage can't take Prospect or Proposal; entry/quotation can't be added", () => {
@@ -212,9 +222,9 @@ describe("checkPlan", () => {
     plan[0] = chooseAction(0, "create");
     plan[2] = chooseAction(2, "create");
     const check = checkPlan(plan, blueprint, company(), {});
-    expect(check.rowErrors[1]).toBe("Tahapan ini tidak bisa diganti dengan tahapan dari template ini.");
-    expect(check.rowErrors[0]).toBe("Pipeline hanya punya satu tahapan awal.");
-    expect(check.rowErrors[2]).toBe("Pipeline hanya punya satu tahapan quotation.");
+    expect(check.rowErrors[1]).toBe("This stage can't be renamed to this template stage.");
+    expect(check.rowErrors[0]).toBe("A pipeline has only one entry stage.");
+    expect(check.rowErrors[2]).toBe("A pipeline has only one quotation stage.");
   });
 
   it("won/lost can't go elsewhere or be added", () => {
@@ -222,21 +232,21 @@ describe("checkPlan", () => {
     plan[4] = chooseAction(4, "assign", "Qualified");
     plan[5] = chooseAction(5, "create");
     const check = checkPlan(plan, blueprint, company(), {});
-    expect(check.rowErrors[4]).toBe("Tahapan ini tidak bisa diganti dengan tahapan dari template ini.");
-    expect(check.rowErrors[5]).toBe("Pipeline hanya punya satu tahapan kalah.");
+    expect(check.rowErrors[4]).toBe("This stage can't be renamed to this template stage.");
+    expect(check.rowErrors[5]).toBe("A pipeline has only one lost stage.");
   });
 
   it("a stage that is gone (changed after the preview) is flagged", () => {
     const plan = initialPlan(blueprint, company(), {});
     const without = company().filter((s) => s.id !== "Prospect");
-    expect(checkPlan(plan, blueprint, without, {}).rowErrors[0]).toBe("Tahapan tujuan sudah tidak ada. Pilih lagi.");
+    expect(checkPlan(plan, blueprint, without, {}).rowErrors[0]).toBe("The chosen stage no longer exists. Choose again.");
   });
 
   it("two stages ending up with the same name", () => {
     const plan = initialPlan(blueprint, company(), {});
     plan[1] = chooseAction(1, "assign", "Qualified");
     const clash = blueprint.map((s, i) => (i === 1 ? { ...s, name: "Negotiation" } : s));
-    expect(checkPlan(plan, clash, company(), {}).rowErrors[1]).toBe("Nama “Negotiation” sudah dipakai tahapan lain.");
+    expect(checkPlan(plan, clash, company(), {}).rowErrors[1]).toBe("Another stage already has the name “Negotiation”.");
   });
 
   it("a renamed stage frees its old name for a new one", () => {
@@ -248,7 +258,7 @@ describe("checkPlan", () => {
   it("an empty name after the variables", () => {
     const plan = [chooseAction(0, "create")];
     expect(checkPlan(plan, [{ name: "{{X}}" }].map((s) => ({ name: s.name.replace("{{X}}", " ") })), company(), {}).rowErrors[0]).toBe(
-      "Nama tahapan kosong. Isi datanya di atas.",
+      "The stage name is empty. Fill in its data above.",
     );
   });
 });

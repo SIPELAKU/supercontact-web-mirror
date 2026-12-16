@@ -8,6 +8,7 @@ import Typography from "@mui/material/Typography";
 import { Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { CompanyKeyPeopleCardSkeleton } from "../..";
+import { useT } from "@/lib/hooks/useT";
 import { EmptyState } from "@/components/ui/empty-state";
 
 interface KeyPeopleCardProps {
@@ -23,6 +24,7 @@ interface KeyPeopleCardProps {
 
 export default function KeyPeopleCard({ isLoading, people, viewAllHref }: KeyPeopleCardProps) {
   const router = useRouter();
+  const text = useT().t.companyProfile.keyPeople;
   const peopleList = Array.isArray(people) ? people : [];
 
   if (isLoading) {
@@ -34,7 +36,7 @@ export default function KeyPeopleCard({ isLoading, people, viewAllHref }: KeyPeo
       <CardContent className="p-0!">
         {/* Header */}
         <div className="p-5">
-          <Typography className="text-base! font-semibold!">Key People</Typography>
+          <Typography className="text-base! font-semibold!">{text.title}</Typography>
         </div>
 
         <Divider />
@@ -44,8 +46,8 @@ export default function KeyPeopleCard({ isLoading, people, viewAllHref }: KeyPeo
           {peopleList.length === 0 && (
             <EmptyState
               icon={Users}
-              title="No key people yet"
-              description="Key people show up here once they're found or added."
+              title={text.emptyTitle}
+              description={text.emptyDescription}
               className="rounded-none border-none bg-transparent py-6"
             />
           )}
@@ -73,7 +75,7 @@ export default function KeyPeopleCard({ isLoading, people, viewAllHref }: KeyPeo
               onClick={() => router.push(viewAllHref)}
               className="cursor-pointer text-xs font-medium text-[#5479EE] hover:underline"
             >
-              View All Employees
+              {text.viewAll}
             </button>
           </div>
         )}

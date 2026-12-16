@@ -1,3 +1,5 @@
+"use client";
+
 import Card from "@mui/material/Card";
 import CardContent from "@mui/material/CardContent";
 import Typography from "@mui/material/Typography";
@@ -5,6 +7,8 @@ import { Plus } from "lucide-react";
 import RecentSignalsSkeleton from "./RecentSignalsSkeleton";
 import { CompanySignal } from "@/lib/types/company-profile";
 import { formatDistanceToNow } from "date-fns";
+import { useT } from "@/lib/hooks/useT";
+import { dateFnsLocale } from "@/lib/utils/dateFnsLocale";
 
 interface RecentSignalsProps {
   isLoading: boolean;
@@ -20,6 +24,8 @@ const DOT_COLOR_MAP: Record<string, string> = {
 };
 
 export default function RecentSignals({ isLoading, RECENT_SIGNALS, onAdd, onViewAll }: RecentSignalsProps) {
+  const { t, language } = useT();
+  const text = t.companyProfile.signals;
   if (isLoading) return <RecentSignalsSkeleton />;
 
   return (
@@ -27,13 +33,13 @@ export default function RecentSignals({ isLoading, RECENT_SIGNALS, onAdd, onView
       <CardContent className="p-6!">
         {/* Header */}
         <div className="flex items-center justify-between">
-          <Typography className="text-base! font-semibold!">Recent Signals</Typography>
+          <Typography className="text-base! font-semibold!">{text.title}</Typography>
 
           <div className="flex items-center gap-4">
             <button
               onClick={onAdd}
               className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#5479EE15] text-[#5479EE] hover:bg-[#5479EE25] transition-colors cursor-pointer"
-              title="Add Signal"
+              title={text.add}
             >
               <Plus size={18} />
             </button>
@@ -41,7 +47,7 @@ export default function RecentSignals({ isLoading, RECENT_SIGNALS, onAdd, onView
               onClick={onViewAll}
               className="text-xs font-medium text-[#5479EE] hover:underline cursor-pointer"
             >
-              View All
+              {text.viewAll}
             </button>
           </div>
         </div>
@@ -65,7 +71,7 @@ export default function RecentSignals({ isLoading, RECENT_SIGNALS, onAdd, onView
               <Typography className="whitespace-nowrap text-[10px]! text-slate-400!">
                 {(() => {
                   try {
-                    return formatDistanceToNow(new Date(item.time_posted), { addSuffix: true });
+                    return formatDistanceToNow(new Date(item.time_posted), { addSuffix: true, locale: dateFnsLocale(language) });
                   } catch (e) {
                     return item.time_posted;
                   }

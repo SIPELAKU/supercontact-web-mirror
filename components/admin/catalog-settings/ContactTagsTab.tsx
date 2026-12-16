@@ -18,7 +18,7 @@
 // extra request - which is why EVERY list request from this screen sets
 // `include_counts: true`. The API defaults it to FALSE and leaves
 // `contact_count` null, and `describeRenameImpact(..., undefined)` reads a
-// null count as "Belum ada kontak yang memakai tag ini", i.e. it would
+// null count as "No contact uses this tag yet", i.e. it would
 // confidently promise a no-op rename while 800 contacts change underneath.
 //
 // Archiving does NOT unlink anything (spec A26 - nothing is physically
@@ -33,6 +33,8 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { useConfirmationPopup } from "@/components/ui/confirmation-popup";
 import { SuperTable, type MRT_ColumnDef, type SuperTableState } from "@/components/ui/super-table";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
+import { dateLocale, formatText, pluralText, valueLabel } from "@/lib/utils/language";
 import { extractFieldErrors } from "@/lib/api/catalog-http";
 import {
     useArchiveContactTag,
@@ -92,6 +94,10 @@ function sameParams(a: ContactTagListParams, b: ContactTagListParams): boolean {
 }
 
 export default function ContactTagsTab() {
+    const { t, language } = useT();
+    const text = t.catalogSettings.tags;
+    const common = t.catalogSettings.common;
+    const locale = dateLocale(language);
     const [params, setParams] = useState<ContactTagListParams>(INITIAL_PARAMS);
     const { data, isLoading, isFetching, isError, refetch } = useContactTags(params);
     const rows: ContactTag[] = useMemo(() => data?.items ?? [], [data]);
@@ -105,6 +111,9 @@ export default function ContactTagsTab() {
     const [adding, setAdding] = useState(false);
     const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
     const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+    /** Local problems are kept as marks (keys of `text.errors`); an API
+     *  message shows as it came. */
+    const errorText = (field: string) => valueLabel(text.errors, fieldErrors[field]) || undefined;
     // Bumped after every mutation so the lazy list restarts from batch 1.
     const [mutationSeq, setMutationSeq] = useState(0);
     const bump = () => setMutationSeq((s) => s + 1);
@@ -134,16 +143,16 @@ export default function ContactTagsTab() {
     const commitUpdate = async (target: ContactTag, patch: ContactTagUpdate) => {
         try {
             await updateMutation.mutateAsync({ id: target.id, data: patch });
-            notify.success("Tag diubah", {
+            notify.success(text.updated, {
                 description:
                     patch.name !== undefined
-                        ? `Nama baru berlaku untuk ${target.contact_count ?? 0} kontak.`
+                        ? pluralText(text.renamedDescription, target.contact_count ?? 0, locale)
                         : undefined,
             });
             resetForm();
             bump();
         } catch (error: any) {
-            handleServerError(error, "Gagal menyimpan");
+            handleServerError(error, common.saveFailed);
         }
     };
 
@@ -168,7 +177,7 @@ export default function ContactTagsTab() {
             if (name !== editing.name) patch.name = name;
             if (color !== (editing.color ?? null)) patch.color = color;
             if (Object.keys(patch).length === 0) {
-                notify.info("Tidak ada perubahan");
+                notify.info(common.noChanges);
                 resetForm();
                 return;
             }
@@ -176,10 +185,10 @@ export default function ContactTagsTab() {
                 // The blast radius, stated before it commits.
                 confirm({
                     variant: "warning",
-                    title: "Ubah nama tag",
-                    description: describeRenameImpact(editing.name, name, editing.contact_count),
-                    confirmText: "Ubah nama",
-                    cancelText: "Batal",
+                    title: text.renameTitle,
+                    description: describeRenameImpact(editing.name, name, editing.contact_count, text.impact, locale),
+                    confirmText: text.renameConfirm,
+                    cancelText: common.cancel,
                     onConfirm: () => commitUpdate(editing, patch),
                 });
                 return;
@@ -190,30 +199,30 @@ export default function ContactTagsTab() {
 
         try {
             await createMutation.mutateAsync({ name, color });
-            notify.success("Tag dibuat", {
-                description: "Tag baru langsung bisa dipasang dari halaman kontak.",
+            notify.success(text.created, {
+                description: text.createdDescription,
             });
             resetForm();
             bump();
         } catch (error: any) {
-            handleServerError(error, "Gagal menyimpan");
+            handleServerError(error, common.saveFailed);
         }
     };
 
     const handleArchive = (row: ContactTag) => {
         confirm({
             variant: "warning",
-            title: "Arsipkan tag",
-            description: describeArchiveImpact(row.name, row.contact_count),
-            confirmText: "Arsipkan",
-            cancelText: "Batal",
+            title: text.archiveTitle,
+            description: describeArchiveImpact(row.name, row.contact_count, text.impact, locale),
+            confirmText: common.archive,
+            cancelText: common.cancel,
             onConfirm: async () => {
                 try {
                     await archiveMutation.mutateAsync(row.id);
-                    notify.success("Tag diarsipkan");
+                    notify.success(text.archivedToast);
                     bump();
                 } catch (error: any) {
-                    notify.error("Gagal mengarsipkan", { description: error?.message });
+                    notify.error(common.archiveFailed, { description: error?.message });
                 }
             },
         });
@@ -222,10 +231,10 @@ export default function ContactTagsTab() {
     const handleRestore = async (row: ContactTag) => {
         try {
             await updateMutation.mutateAsync({ id: row.id, data: { is_active: true } });
-            notify.success("Tag diaktifkan kembali");
+            notify.success(text.restoredToast);
             bump();
         } catch (error: any) {
-            notify.error("Gagal mengaktifkan", { description: error?.message });
+            notify.error(text.restoreFailed, { description: error?.message });
         }
     };
 
@@ -251,7 +260,7 @@ export default function ContactTagsTab() {
         () => [
             {
                 accessorKey: "name",
-                header: "Tag",
+                header: text.columns.tag,
                 size: 260,
                 Cell: ({ row }) => (
                     <span
@@ -265,19 +274,19 @@ export default function ContactTagsTab() {
             {
                 id: "color",
                 accessorFn: (row) => row.color ?? "",
-                header: "Warna",
+                header: text.columns.color,
                 size: 130,
                 enableSorting: false,
                 Cell: ({ row }) => (
                     <span className="font-mono text-xs text-gray-500">
-                        {row.original.color ?? "tanpa warna"}
+                        {row.original.color ?? text.noColor}
                     </span>
                 ),
             },
             {
                 id: "contact_count",
                 accessorFn: (row) => row.contact_count ?? 0,
-                header: "Kontak",
+                header: text.columns.contacts,
                 size: 110,
                 // The API sorts on `name` / `created_at` only and silently
                 // falls back to `name` for anything else, so offering this
@@ -286,19 +295,19 @@ export default function ContactTagsTab() {
             },
             {
                 id: "is_active",
-                accessorFn: (row) => (row.is_active ? "Aktif" : "Diarsipkan"),
-                header: "Status",
+                accessorFn: (row) => (row.is_active ? common.active : common.archived),
+                header: common.status,
                 size: 120,
                 Cell: ({ row }) => (
                     <Chip
-                        label={row.original.is_active ? "Aktif" : "Diarsipkan"}
+                        label={row.original.is_active ? common.active : common.archived}
                         color={row.original.is_active ? "success" : "default"}
                         size="small"
                     />
                 ),
             },
         ],
-        []
+        [text, common]
     );
 
     const saving = createMutation.isPending || updateMutation.isPending;
@@ -307,28 +316,28 @@ export default function ContactTagsTab() {
         <div className="flex flex-col gap-3 rounded-lg border bg-muted/40 p-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
                 <div className="flex-1">
-                    <label className="mb-1 block text-xs font-medium">Nama tag</label>
+                    <label className="mb-1 block text-xs font-medium">{text.nameLabel}</label>
                     <AppInput
                         isBgWhite
                         value={draft.name}
                         onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-                        placeholder="mis. VIP"
+                        placeholder={text.namePlaceholder}
                         inputProps={{ maxLength: CONTACT_TAG_NAME_MAX_LENGTH }}
                         error={!!fieldErrors.name}
                         helperText={
-                            fieldErrors.name ??
+                            errorText("name") ??
                             (editing
-                                ? `Mengubah nama berlaku untuk ${editing.contact_count ?? 0} kontak sekaligus`
-                                : "Huruf besar/kecil dianggap sama: \"VIP\" dan \"vip\" satu tag")
+                                ? pluralText(text.renameHint, editing.contact_count ?? 0, locale)
+                                : text.nameHint)
                         }
                     />
                 </div>
                 <div className="sm:w-80">
-                    <label className="mb-1 block text-xs font-medium">Warna</label>
+                    <label className="mb-1 block text-xs font-medium">{text.colorLabel}</label>
                     <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-gray-200 bg-white p-2">
                         <button
                             type="button"
-                            aria-label="Tanpa warna"
+                            aria-label={text.noColorOption}
                             onClick={() => setDraft({ ...draft, color: "" })}
                             className="flex h-6 w-6 items-center justify-center rounded-full border border-black/10"
                             style={{ backgroundColor: "#e7ebf3" }}
@@ -339,7 +348,7 @@ export default function ContactTagsTab() {
                             <button
                                 key={option}
                                 type="button"
-                                aria-label={`Warna ${option}`}
+                                aria-label={formatText(text.colorOption, { color: option })}
                                 onClick={() => setDraft({ ...draft, color: option })}
                                 className="flex h-6 w-6 items-center justify-center rounded-full border border-black/10"
                                 style={{ backgroundColor: option }}
@@ -348,24 +357,24 @@ export default function ContactTagsTab() {
                             </button>
                         ))}
                     </div>
-                    {fieldErrors.color && <p className="mt-1 text-xs text-red-600">{fieldErrors.color}</p>}
+                    {fieldErrors.color && <p className="mt-1 text-xs text-red-600">{errorText("color")}</p>}
                 </div>
                 <div className="flex items-center gap-2 sm:pt-6">
-                    <span className="text-xs text-gray-500">Pratinjau</span>
+                    <span className="text-xs text-gray-500">{text.preview}</span>
                     <span
                         className="rounded-[8px] px-3 py-1 text-xs font-medium"
                         style={tagChipStyle(draft.color || null)}
                     >
-                        {cleanTagName(draft.name) || "Tag"}
+                        {cleanTagName(draft.name) || text.previewName}
                     </span>
                 </div>
             </div>
             <div className="flex gap-2">
                 <AppButton onClick={handleSave} disabled={saving}>
                     <Save className="mr-1.5 h-4 w-4" />
-                    Simpan
+                    {common.save}
                 </AppButton>
-                <AppButton variantStyle="outline" onClick={resetForm} aria-label="Batal">
+                <AppButton variantStyle="outline" onClick={resetForm} aria-label={common.cancel}>
                     <X className="h-4 w-4" />
                 </AppButton>
             </div>
@@ -377,13 +386,13 @@ export default function ContactTagsTab() {
             {confirmationPopup}
             <div className="rounded-lg border-l-4 border-l-sky-500 bg-sky-50 p-4 text-sm dark:bg-sky-950/30">
                 <p className="font-medium">
-                    Tag adalah kosakata milik workspace: satu tag dipakai bersama oleh semua kontak.
+                    {text.infoTitle}
                 </p>
                 <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-muted-foreground">
-                    <li>Mengubah nama tag berlaku untuk semua kontak yang memakainya - jumlahnya ditampilkan sebelum disimpan.</li>
-                    <li>Huruf besar dan kecil dianggap sama, jadi &quot;VIP&quot; dan &quot;vip&quot; adalah satu tag.</li>
-                    <li>Mengarsipkan tidak melepas tag dari kontak mana pun; tag hanya berhenti ditawarkan.</li>
-                    <li>Tag bisa dipakai sebagai syarat segmen pelanggan, dan sebagai filter di daftar kontak.</li>
+                    <li>{text.infoRename}</li>
+                    <li>{text.infoCase}</li>
+                    <li>{text.infoArchive}</li>
+                    <li>{text.infoUse}</li>
                 </ul>
             </div>
 
@@ -397,7 +406,7 @@ export default function ContactTagsTab() {
                         }}
                     >
                         <Plus className="mr-1.5 h-4 w-4" />
-                        Tambah tag
+                        {text.add}
                     </AppButton>
                 )}
             </div>
@@ -407,15 +416,15 @@ export default function ContactTagsTab() {
             <SuperTable<ContactTag>
                 tableId="contact-tags-table"
                 urlKey=""
-                entityLabel="tag kontak"
-                searchPlaceholder="Cari nama tag"
+                entityLabel={text.entity}
+                searchPlaceholder={text.searchPlaceholder}
                 columns={columns}
                 data={rows}
                 getRowId={(row) => row.id}
                 isLoading={isLoading}
                 isFetching={isFetching}
                 isError={isError}
-                errorMessage="Failed to load contact tags. Please try again."
+                errorMessage={text.loadFailed}
                 onRetry={() => refetch()}
                 rowCount={typeof data?.total === "number" ? data.total : undefined}
                 manualPagination
@@ -423,17 +432,17 @@ export default function ContactTagsTab() {
                 manualSorting
                 onStateChange={handleStateChange}
                 resetPageKey={mutationSeq}
-                filters={[{ id: "include_inactive", label: "Tampilkan yang diarsipkan", type: "boolean" }]}
+                filters={[{ id: "include_inactive", label: common.showArchived, type: "boolean" }]}
                 rowActions={[
                     {
                         id: "edit",
-                        label: "Ubah",
+                        label: common.edit,
                         icon: <Pencil size={16} />,
                         onClick: (row) => beginEdit(row),
                     },
                     {
                         id: "archive",
-                        label: "Arsipkan",
+                        label: common.archive,
                         icon: <Archive size={16} />,
                         destructive: true,
                         hidden: (row) => !row.is_active,
@@ -441,7 +450,7 @@ export default function ContactTagsTab() {
                     },
                     {
                         id: "restore",
-                        label: "Aktifkan kembali",
+                        label: text.restore,
                         icon: <RotateCcw size={16} />,
                         hidden: (row) => row.is_active,
                         onClick: (row) => handleRestore(row),
@@ -450,8 +459,8 @@ export default function ContactTagsTab() {
                 renderEmptyState={({ hasActiveFilters, hasSearch }) => (
                     <EmptyState
                         icon={Tags}
-                        title={hasActiveFilters || hasSearch ? "No tags match" : "No contact tags yet"}
-                        description="Tags are the workspace's own vocabulary for contacts - a blueprint never invents them. Create one here, or straight from a contact."
+                        title={hasActiveFilters || hasSearch ? text.noMatch : text.empty}
+                        description={text.emptyDescription}
                     />
                 )}
                 features={{

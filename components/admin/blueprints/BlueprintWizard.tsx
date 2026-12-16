@@ -41,6 +41,9 @@ import { usePermission } from "@/lib/hooks/usePermission";
 import { useAuth } from "@/lib/context/AuthContext";
 import { canManageStages } from "@/components/pipeline/stage-editor/stageRules";
 import type { PipelineStagePlanItem } from "@/lib/types/IndustryBlueprint";
+import { useT } from "@/lib/hooks/useT";
+import { dateLocale, formatText, pluralText } from "@/lib/utils/language";
+import { richText } from "@/lib/utils/richText";
 
 type Step = "industry" | "details" | "preview" | "done";
 
@@ -66,25 +69,23 @@ function moduleNames(modules: unknown): string[] {
  *  the same way. */
 const PRODUCT_COUPLED_MODULES = ["product_categories", "units", "price_lists"];
 
-const STEPS: Array<{ id: Step; label: string }> = [
-    { id: "industry", label: "Pilih industri" },
-    { id: "details", label: "Isi data & modul" },
-    { id: "preview", label: "Pratinjau" },
-    { id: "done", label: "Selesai" },
-];
+const STEPS: Step[] = ["industry", "details", "preview", "done"];
 
 export default function BlueprintWizard({
     onInstalled,
 }: {
     onInstalled?: () => void;
 }) {
+    const { t, language } = useT();
+    const text = t.quickSetup.wizard;
+    const locale = dateLocale(language);
     const [step, setStep] = useState<Step>("industry");
     const [selectedId, setSelectedId] = useState<string | null>(null);
     const [variables, setVariables] = useState<Record<string, string>>({});
     const [modules, setModules] = useState<Set<string>>(new Set());
     const [preview, setPreview] = useState<BlueprintInstallReport | null>(null);
     const [result, setResult] = useState<BlueprintInstallReport | null>(null);
-    // What "Tahapan penjualan" does with each blueprint stage. Kept HERE, not
+    // What the "Pipeline stages" module does with each blueprint stage. Kept HERE, not
     // in the section: the details step unmounts on the way to the preview,
     // and the preview and the install must send this same plan.
     const [stagePlan, setStagePlan] = useState<PipelineStagePlanItem[] | null>(null);
@@ -126,7 +127,7 @@ export default function BlueprintWizard({
 
     const declaredModules = useMemo(() => moduleNames(detail?.modules), [detail]);
 
-    // ---- Tahapan penjualan: map the blueprint's stages onto the company's.
+    // ---- Pipeline stages: map the blueprint's stages onto the company's.
     const { can } = usePermission();
     const { userProfile, userRole } = useAuth();
     const offersStages = declaredModules.includes("pipeline_stages");
@@ -186,9 +187,9 @@ export default function BlueprintWizard({
     const planCheck = useMemo(
         () =>
             stagePlan && blueprintStages
-                ? checkPlan(stagePlan, blueprintStages, existingStages, variables)
+                ? checkPlan(stagePlan, blueprintStages, existingStages, variables, t.quickSetup.mapping.rules)
                 : null,
-        [stagePlan, blueprintStages, existingStages, variables]
+        [stagePlan, blueprintStages, existingStages, variables, t]
     );
     // The plan to send: only when the module is on and the API knows the stages.
     const planToSend = stageModuleOn && mappingStatus === "ready" && stagePlan ? stagePlan : undefined;
@@ -206,9 +207,9 @@ export default function BlueprintWizard({
             await setupStages.mutateAsync({ mode: "default" });
             await stagesQuery.refetch();
             setModules((prev) => new Set(prev).add("pipeline_stages"));
-            notify.success("6 tahapan bawaan dibuat");
+            notify.success(text.stagesCreated);
         } catch (error: any) {
-            notify.error("Gagal membuat tahapan", { description: error?.message });
+            notify.error(text.stagesFailed, { description: error?.message });
         }
     };
     // Errors the API found in the plan on the preview (it then writes nothing).
@@ -245,7 +246,7 @@ export default function BlueprintWizard({
             setPreview(res.data);
             setStep("preview");
         } catch (error: any) {
-            notify.error("Pratinjau gagal", { description: error.message });
+            notify.error(text.previewFailed, { description: error.message });
         }
     };
 
@@ -257,8 +258,8 @@ export default function BlueprintWizard({
             const fresh = await stagesQuery.refetch();
             const latest = toExistingStages(fresh.data?.data?.data ?? []);
             if (fresh.isError || !planIsValid(checkPlan(planToSend, blueprintStages, latest, variables))) {
-                notify.warning("Tahapan pipeline berubah sejak pratinjau", {
-                    description: "Periksa lagi pilihan tahapan penjualan, lalu lihat pratinjau ulang.",
+                notify.warning(text.stagesChanged, {
+                    description: text.stagesChangedDescription,
                 });
                 setStep("details");
                 return;
@@ -276,7 +277,7 @@ export default function BlueprintWizard({
             setStep("done");
             onInstalled?.();
         } catch (error: any) {
-            notify.error("Pemasangan gagal", { description: error.message });
+            notify.error(text.installFailed, { description: error.message });
         }
     };
 
@@ -291,26 +292,26 @@ export default function BlueprintWizard({
     };
 
     if (isLoading) {
-        return <div className="py-10 text-center text-sm text-muted-foreground">Memuat daftar industri…</div>;
+        return <div className="py-10 text-center text-sm text-muted-foreground">{text.loading}</div>;
     }
     if (isError) {
         return (
             <EmptyState
-                title="Gagal memuat blueprint"
-                description="Coba muat ulang."
-                action={{ label: "Coba lagi", onClick: () => refetch() }}
+                title={text.loadFailed}
+                description={t.quickSetup.reloadHint}
+                action={{ label: t.quickSetup.tryAgain, onClick: () => refetch() }}
             />
         );
     }
 
-    const stepIndex = STEPS.findIndex((s) => s.id === step);
+    const stepIndex = STEPS.indexOf(step);
 
     return (
         <div className="flex flex-col gap-5">
             <ol className="flex flex-wrap gap-2 text-sm">
-                {STEPS.map((s, i) => (
+                {STEPS.map((id, i) => (
                     <li
-                        key={s.id}
+                        key={id}
                         className={`flex items-center gap-1.5 rounded-full px-3 py-1 ${
                             i === stepIndex
                                 ? "bg-primary text-primary-foreground"
@@ -320,7 +321,7 @@ export default function BlueprintWizard({
                         }`}
                     >
                         {i < stepIndex ? <Check className="h-3.5 w-3.5" /> : <span>{i + 1}</span>}
-                        {s.label}
+                        {text.steps[id]}
                     </li>
                 ))}
             </ol>
@@ -348,7 +349,7 @@ export default function BlueprintWizard({
                                 </p>
                             )}
                             <p className="mt-2 text-xs text-muted-foreground">
-                                {moduleNames(bp.modules).length} modul
+                                {pluralText(text.moduleCount, moduleNames(bp.modules).length, locale)}
                             </p>
                         </button>
                     ))}
@@ -358,14 +359,11 @@ export default function BlueprintWizard({
             {step === "details" && detail && (
                 <div className="flex flex-col gap-5">
                     <section>
-                        <h3 className="mb-1 font-medium">Isi data perusahaan</h3>
+                        <h3 className="mb-1 font-medium">{text.dataTitle}</h3>
                         <p className="mb-3 text-sm text-muted-foreground">
-                            Dipakai untuk mengisi teks di artikel, macro, dan balasan.
-                            Yang dikosongkan akan tetap terlihat sebagai{" "}
-                            <code className="rounded bg-muted px-1">{"{{TANDA}}"}</code> di teksnya,
-                            bukan hilang diam-diam. Data khusus artikel Knowledge Base (alamat,
-                            link Maps, promo, dan lainnya) diisi setelah pemasangan, di tab
-                            Checklist Aktivasi.
+                            {richText(text.dataIntro, {
+                                mark: <code className="rounded bg-muted px-1">{`{{${text.dataMark}}}`}</code>,
+                            })}
                         </p>
                         <div className="grid gap-3 sm:grid-cols-2">
                             {(detail.variables || []).map((v) => (
@@ -380,10 +378,9 @@ export default function BlueprintWizard({
                     </section>
 
                     <section>
-                        <h3 className="mb-1 font-medium">Pilih modul</h3>
+                        <h3 className="mb-1 font-medium">{text.modulesTitle}</h3>
                         <p className="mb-3 text-sm text-muted-foreground">
-                            Modul bertanda <strong>mati</strong> dipasang dalam keadaan non-aktif
-                            dan harus Anda nyalakan sendiri setelah ditinjau.
+                            {richText(text.modulesIntro, { off: <strong>{text.off}</strong> })}
                         </p>
                         <div className="grid gap-2 sm:grid-cols-2">
                             {moduleNames(detail.modules).map((key) => (
@@ -398,7 +395,7 @@ export default function BlueprintWizard({
                                         onChange={() => toggleModule(key)}
                                     />
                                     <span className="flex-1">
-                                        {moduleLabel(key)}
+                                        {moduleLabel(key, t.quickSetup.modules)}
                                         {typeof detail.counts?.[key] === "number" && (
                                             <span className="ml-1.5 text-xs text-muted-foreground">
                                                 ({detail.counts[key]})
@@ -406,13 +403,13 @@ export default function BlueprintWizard({
                                         )}
                                         {lockedByProducts(key) && (
                                             <span className="block text-xs text-muted-foreground">
-                                                Dipasang bersama Produk contoh
+                                                {text.withProducts}
                                             </span>
                                         )}
                                     </span>
                                     {BEHAVIOUR_MODULES.has(key) && (
                                         <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-900">
-                                            mati
+                                            {text.off}
                                         </span>
                                     )}
                                 </label>
@@ -422,7 +419,7 @@ export default function BlueprintWizard({
 
                     {offersStages && (stageModuleOn || stageModuleBlocked) && (
                         <section>
-                            <h3 className="mb-1 font-medium">Tahapan penjualan</h3>
+                            <h3 className="mb-1 font-medium">{text.stagesTitle}</h3>
                             <StageMappingSection
                                 status={mappingStatus}
                                 stages={blueprintStages ?? []}
@@ -442,8 +439,7 @@ export default function BlueprintWizard({
                         <div className="flex gap-2 rounded-lg border-l-4 border-l-amber-500 bg-amber-50 p-3 text-sm dark:bg-amber-950/30">
                             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
                             <span>
-                                {missingVariables.length} data belum diisi. Boleh dilanjutkan —
-                                pratinjau akan menunjukkan persis di mana tandanya masih tersisa.
+                                {pluralText(text.missing, missingVariables.length, locale)}
                             </span>
                         </div>
                     )}
@@ -451,12 +447,12 @@ export default function BlueprintWizard({
                     <div className="flex justify-between">
                         <AppButton variantStyle="outline" onClick={() => setStep("industry")}>
                             <ChevronLeft className="mr-1 h-4 w-4" />
-                            Kembali
+                            {text.back}
                         </AppButton>
                         <div className="flex items-center gap-3">
                             {requiredMissing.length > 0 && (
                                 <span className="text-xs text-red-600">
-                                    Isi {requiredMissing.map((v) => v.label || v.key).join(", ")} dulu
+                                    {formatText(text.fillFirst, { fields: requiredMissing.map((v) => v.label || v.key).join(", ") })}
                                 </span>
                             )}
                             <AppButton
@@ -469,7 +465,7 @@ export default function BlueprintWizard({
                                     stagesInvalid
                                 }
                             >
-                                Lihat pratinjau
+                                {text.showPreview}
                                 <ChevronRight className="ml-1 h-4 w-4" />
                             </AppButton>
                         </div>
@@ -482,9 +478,10 @@ export default function BlueprintWizard({
                     <div className="flex gap-2 rounded-lg border-l-4 border-l-sky-500 bg-sky-50 p-3 text-sm dark:bg-sky-950/30">
                         <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-600" />
                         <span>
-                            Ini pratinjau — <strong>belum ada apa pun yang tersimpan</strong>. Yang
-                            sudah Anda miliki akan <strong>dilewati</strong>, tidak pernah ditimpa
-                            atau dihapus.
+                            {richText(text.previewIntro, {
+                                nothing: <strong>{text.previewNothing}</strong>,
+                                skipped: <strong>{text.previewSkipped}</strong>,
+                            })}
                         </span>
                     </div>
 
@@ -502,7 +499,7 @@ export default function BlueprintWizard({
 
                     {(preview.unsubstituted_variables?.length ?? 0) > 0 && (
                         <div className="rounded-lg border-l-4 border-l-amber-500 bg-amber-50 p-3 text-sm dark:bg-amber-950/30">
-                            Tanda yang masih kosong dan akan terlihat apa adanya di teks:{" "}
+                            {text.unfilledMarks}{" "}
                             <code className="rounded bg-muted px-1">
                                 {preview.unsubstituted_variables?.join(", ")}
                             </code>
@@ -519,21 +516,21 @@ export default function BlueprintWizard({
                             }}
                         >
                             <ChevronLeft className="mr-1 h-4 w-4" />
-                            Ubah pilihan
+                            {text.changeChoices}
                         </AppButton>
                         <AppButton
                             onClick={runInstall}
                             disabled={install.isPending || stagePreviewErrors > 0 || !previewCanInstall(preview, stageRenames)}
                         >
                             <Sparkles className="mr-1.5 h-4 w-4" />
-                            {installButtonLabel(preview, stageRenames)}
+                            {installButtonLabel(preview, stageRenames, t.quickSetup.install)}
                         </AppButton>
                     </div>
                     {/* The API checks the whole plan first and writes nothing
                         when any part is wrong, so installing it would do nothing. */}
                     {stagePreviewErrors > 0 && (
                         <p className="text-right text-xs text-red-600">
-                            Perbaiki pilihan tahapan penjualan dulu (lihat rincian di atas), lalu lihat pratinjau ulang.
+                            {text.fixStages}
                         </p>
                     )}
                 </div>
@@ -543,18 +540,18 @@ export default function BlueprintWizard({
                 <div className="flex flex-col gap-4">
                     <div className="rounded-lg border-l-4 border-l-emerald-500 bg-emerald-50 p-4 dark:bg-emerald-950/30">
                         <p className="font-medium">
-                            Terpasang: {result.totals.created} item dibuat,{" "}
-                            {result.totals.skipped} dilewati.
+                            {pluralText(text.installedSummary, result.totals.created, locale, {
+                                skipped: result.totals.skipped,
+                            })}
                         </p>
                         <p className="mt-1 text-sm text-muted-foreground">
-                            Modul yang mengubah perilaku dipasang <strong>non-aktif</strong>. Buka
-                            Checklist Aktivasi untuk meninjau lalu menyalakannya.
+                            {richText(text.installedNote, { off: <strong>{text.installedOff}</strong> })}
                         </p>
                     </div>
                     <ReportTable report={result} />
                     <div className="flex justify-end">
                         <AppButton variantStyle="outline" onClick={reset}>
-                            Pasang blueprint lain
+                            {text.installAnother}
                         </AppButton>
                     </div>
                 </div>
@@ -564,6 +561,8 @@ export default function BlueprintWizard({
 }
 
 function ReportTable({ report }: { report: BlueprintInstallReport }) {
+    const { t } = useT();
+    const text = t.quickSetup.wizard;
     const rows = Object.entries(report.modules || {});
     if (rows.length === 0) return null;
     return (
@@ -571,25 +570,25 @@ function ReportTable({ report }: { report: BlueprintInstallReport }) {
             <table className="w-full min-w-[520px] text-sm">
                 <thead className="bg-muted/50 text-left">
                     <tr>
-                        <th className="px-3 py-2 font-medium">Modul</th>
-                        <th className="w-24 px-3 py-2 font-medium">Dibuat</th>
-                        <th className="w-24 px-3 py-2 font-medium">Dilewati</th>
-                        <th className="px-3 py-2 font-medium">Catatan</th>
+                        <th className="px-3 py-2 font-medium">{text.columns.module}</th>
+                        <th className="w-24 px-3 py-2 font-medium">{text.columns.created}</th>
+                        <th className="w-24 px-3 py-2 font-medium">{text.columns.skipped}</th>
+                        <th className="px-3 py-2 font-medium">{text.columns.notes}</th>
                     </tr>
                 </thead>
                 <tbody>
                     {rows.map(([key, r]) => (
                         <tr key={key} className="border-t align-top">
                             <td className="px-3 py-2">
-                                {moduleLabel(key)}
+                                {moduleLabel(key, t.quickSetup.modules)}
                                 {(r.installed_disabled || r.installed_as_draft) && (
                                     <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-900">
-                                        {r.installed_as_draft ? "draft" : "mati"}
+                                        {r.installed_as_draft ? text.draft : text.off}
                                     </span>
                                 )}
                                 {r.sample_data && (
                                     <span className="ml-2 rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-700">
-                                        contoh
+                                        {text.sample}
                                     </span>
                                 )}
                             </td>
@@ -603,7 +602,7 @@ function ReportTable({ report }: { report: BlueprintInstallReport }) {
                                     </p>
                                 ))}
                                 {(r.errors?.length ?? 0) > 3 && (
-                                    <p>+{(r.errors?.length ?? 0) - 3} lainnya</p>
+                                    <p>{formatText(text.moreErrors, { count: (r.errors?.length ?? 0) - 3 })}</p>
                                 )}
                             </td>
                         </tr>

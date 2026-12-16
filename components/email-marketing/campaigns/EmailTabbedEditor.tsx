@@ -32,6 +32,7 @@ import EmailEditor, { EditorRef } from "react-email-editor";
 import RichTextToolbar from "./RichTextToolbar";
 import EmailTemplateGuideDialog from "./EmailTemplateGuideDialog";
 import { themed } from "@/lib/constants/theme";
+import { useT } from "@/lib/hooks/useT";
 
 interface EmailTabbedEditorProps {
     value: string;
@@ -93,6 +94,7 @@ const EmailTabbedEditor = forwardRef<EmailTabbedEditorRef, EmailTabbedEditorProp
     { value, onChange, isLoading = false, defaultEditorType = 'simple_editor', height },
     ref
 ) => {
+    const text = useT().t.emailComposer.editor;
     const [activeTab, setActiveTab] = useState(0);
     const [isGuideOpen, setGuideOpen] = useState(false);
     const editorRef = useRef<any>(null);
@@ -344,21 +346,21 @@ const EmailTabbedEditor = forwardRef<EmailTabbedEditorRef, EmailTabbedEditorProp
             overflow: "hidden" 
         }}>
             <Box sx={{ borderBottom: 1, borderColor: "divider", bgcolor: themed("raised", "#f9fafb"), display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                <Tabs value={activeTab} onChange={handleTabChange} aria-label="email editor tabs">
+                <Tabs value={activeTab} onChange={handleTabChange} aria-label={text.tabs}>
                     <Tab
                         icon={<Edit3 size={18} />}
                         iconPosition="start"
-                        label="Editor Sederhana"
+                        label={text.simple}
                         sx={{ textTransform: "none", minHeight: 48 }}
                     />
                     <Tab
                         icon={<Layout size={18} />}
                         iconPosition="start"
-                        label="Visual Builder (Dengan AI)"
+                        label={text.visualBuilder}
                         sx={{ textTransform: "none", minHeight: 48 }}
                     />
                 </Tabs>
-                <Tooltip title="Panduan Template Email Aman">
+                <Tooltip title={text.guide}>
                     <IconButton size="small" onClick={() => setGuideOpen(true)} sx={{ mr: 1.5 }}>
                         <BookOpen size={18} />
                     </IconButton>
@@ -385,11 +387,11 @@ const EmailTabbedEditor = forwardRef<EmailTabbedEditorRef, EmailTabbedEditorProp
                             bgcolor: themed("surface", "white")
                         }}>
                             <Typography variant="caption" color="text.secondary" sx={{ mb: 1, display: "block" }}>
-                                Isi Email
+                                {text.content}
                             </Typography>
                             <iframe
                                 ref={frameRef}
-                                title="Isi email"
+                                title={text.content}
                                 onLoad={() => setFrameEpoch((n) => n + 1)}
                                 style={{
                                     flex: 1,

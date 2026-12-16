@@ -1,6 +1,7 @@
 "use client";
 
 import { Menu } from "lucide-react";
+import { useT } from "@/lib/hooks/useT";
 import { useSettingsSidebar } from "@/lib/context/SettingsSidebarContext";
 import SettingsBreadcrumb from "./SettingsBreadcrumb";
 import { BackButton } from "@/components/ui/back-button";
@@ -22,13 +23,14 @@ interface SettingsPageHeaderProps {
 // to remove for Settings. Compact, no border/shadow, 8px-grid spacing.
 export default function SettingsPageHeader({ title, description, breadcrumbs, actions, backHref, backLabel }: SettingsPageHeaderProps) {
   const { toggleMobile } = useSettingsSidebar();
+  const text = useT().t.settingsShell;
 
   return (
     <div className="mb-6">
       <button
         type="button"
         onClick={toggleMobile}
-        aria-label="Toggle settings menu"
+        aria-label={text.toggleMenu}
         className="lg:hidden mb-2 -ml-1.5 p-1.5 rounded-md text-gray-500 hover:bg-gray-100"
       >
         <Menu className="w-5 h-5" />

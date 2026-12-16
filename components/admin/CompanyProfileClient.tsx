@@ -7,6 +7,7 @@ import CompanyIdentityCard from "@/components/admin/CompanyIdentityCard";
 import { useMyCompany } from "@/lib/hooks/useMyCompany";
 import SettingsPageHeader from "@/components/settings/SettingsPageHeader";
 import { usePermission } from "@/lib/hooks/usePermission";
+import { useT } from "@/lib/hooks/useT";
 
 import { Dialog, DialogTitle, DialogContent, DialogActions, Stack, Typography, Box, IconButton } from "@mui/material";
 import { AppButton } from "@/components/ui/app-button";
@@ -27,9 +28,9 @@ import {
 } from "@/lib/api/company-profile";
 import type { CompanyProfileData, CompanyProfileKeyPerson, CompanyDocument, CompanySignal } from "@/lib/types/company-profile";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";
-import { LocalizationProvider } from "@mui/x-date-pickers/LocalizationProvider";
-import { AdapterDateFns } from "@mui/x-date-pickers/AdapterDateFnsV3";
 import { formatDistanceToNow } from "date-fns";
+import { formatText } from "@/lib/utils/language";
+import { dateFnsLocale } from "@/lib/utils/dateFnsLocale";
 
 const DOT_COLOR_MAP: Record<string, string> = {
   green: "bg-green-500",
@@ -40,6 +41,8 @@ const DOT_COLOR_MAP: Record<string, string> = {
 export default function CompanyProfileClient() {
   const { getToken } = useAuth();
   const { can } = usePermission();
+  const { t, language, nav } = useT();
+  const text = t.companyProfile;
   // GET /companies (logo, contact details) needs only a login, so every role
   // sees the identity card. Changing the logo and the quotation defaults
   // stays Admin only (`companies`).
@@ -48,7 +51,9 @@ export default function CompanyProfileClient() {
   // True from the first render: the profile is fetched on mount, so nothing
   // shows placeholder content before it arrives.
   const [isLoading, setIsloading] = useState<boolean>(true);
+  // The API's own message; `failed` without one shows ours.
   const [error, setError] = useState<string>("");
+  const [failed, setFailed] = useState(false);
   const [profile, setProfile] = useState<CompanyProfileData | null>(null);
   const [keyPeople, setKeyPeople] = useState<CompanyProfileKeyPerson[]>([]);
   const [departmentsCount, setDepartmentsCount] = useState<number>(0);
@@ -90,6 +95,7 @@ export default function CompanyProfileClient() {
     const loadCompanyProfile = async () => {
       setIsloading(true);
       setError("");
+      setFailed(false);
       try {
         const token = await getToken();
         const [profileData, keyPeopleData, organizationData, signalsData] = await Promise.all([
@@ -107,7 +113,8 @@ export default function CompanyProfileClient() {
         setIsSignalsLoading(false);
       } catch (err: any) {
         if (!isMounted) return;
-        setError(err?.message || "Failed to load company profile");
+        setError(err?.message || "");
+        setFailed(true);
       } finally {
         if (isMounted) setIsloading(false);
       }
@@ -127,7 +134,7 @@ export default function CompanyProfileClient() {
       setDocuments(docs);
     } catch (error: any) {
       console.error('Failed to load documents:', error);
-      notify.error(error.message || 'Failed to load documents');
+      notify.error(error.message || text.documents.loadFailed);
     } finally {
       setIsLoadingDocuments(false);
     }
@@ -138,22 +145,29 @@ export default function CompanyProfileClient() {
   }, [getToken]);
 
   const company = useMemo(() => {
-    if (profile) return profile;
+    if (profile) {
+      return {
+        ...profile,
+        name: profile.name || text.title,
+        description: profile.description || text.noDescription,
+        stats: profile.stats.map((stat) => ({
+          ...stat,
+          title: stat.titleKey ? text.stats[stat.titleKey] : stat.title,
+          subtitle: stat.subtitleKey ? text.stats[stat.subtitleKey] : stat.subtitle,
+        })),
+      };
+    }
     return {
-      name: "Company Profile",
-      description: "Company profile information is not available.",
+      name: text.title,
+      description: text.noDescription,
       tags: [] as string[],
       founded: "-",
       headquarters: "-",
       employees: "-",
       status: "-",
-      aiSummary: {
-        description: "AI summary is not available.",
-        tags: [] as string[],
-      },
       stats: [],
     };
-  }, [profile]);
+  }, [profile, text]);
 
   const keyPeopleList = useMemo(
     () =>
@@ -182,7 +196,7 @@ export default function CompanyProfileClient() {
         time_posted: newSignal.timePosted ? newSignal.timePosted.toISOString() : new Date().toISOString(),
       });
 
-      notify.success("Signal added successfully");
+      notify.success(text.signals.added);
       setNewSignal({ title: "", description: "", timePosted: new Date() });
       setAddSignalOpen(false);
 
@@ -190,7 +204,7 @@ export default function CompanyProfileClient() {
       const updatedSignals = await fetchRecentSignals(token);
       setSignals(updatedSignals);
     } catch (err: any) {
-      notify.error(err.message || "Failed to add signal");
+      notify.error(err.message || text.signals.addFailed);
     }
   };
 
@@ -206,14 +220,14 @@ export default function CompanyProfileClient() {
   const validateAndSetFile = (file: File) => {
     // Validate file type
     if (file.type !== 'application/pdf') {
-      notify.error('Only PDF files are allowed');
+      notify.error(text.documents.onlyPdf);
       return;
     }
 
     // Validate file size (10MB max)
     const maxSize = 10 * 1024 * 1024; // 10MB in bytes
     if (file.size > maxSize) {
-      notify.error('File size must be less than 10MB');
+      notify.error(text.documents.tooLarge);
       return;
     }
 
@@ -241,7 +255,7 @@ export default function CompanyProfileClient() {
 
   const handleUploadDocument = async () => {
     if (!selectedFile) {
-      notify.error('Please select a file to upload');
+      notify.error(text.documents.selectFile);
       return;
     }
 
@@ -249,13 +263,13 @@ export default function CompanyProfileClient() {
     try {
       const token = await getToken();
       await uploadCompanyDocument(token, selectedFile);
-      notify.success('Document uploaded successfully');
+      notify.success(text.documents.uploaded);
       setSelectedFile(null);
       setEditDocsOpen(false);
       // Refresh document list
       await loadDocuments();
     } catch (error: any) {
-      notify.error(error.message || 'Failed to upload document');
+      notify.error(error.message || text.documents.uploadFailed);
     } finally {
       setIsUploading(false);
     }
@@ -266,12 +280,12 @@ export default function CompanyProfileClient() {
     try {
       const token = await getToken();
       await deleteCompanyDocument(token, documentId);
-      notify.success('Document deleted successfully');
+      notify.success(text.documents.deleted);
       setDocumentToDelete(null);
       // Refresh document list
       await loadDocuments();
     } catch (error: any) {
-      notify.error(error.message || 'Failed to delete document');
+      notify.error(error.message || text.documents.deleteFailed);
     } finally {
       setIsDeleting(false);
     }
@@ -282,10 +296,10 @@ export default function CompanyProfileClient() {
       <SettingsPageHeader
         // The page's name, like every Settings page; the company's own name is
         // on the identity card below.
-        title="Company Profile"
+        title={text.title}
         breadcrumbs={[
-          { label: "Settings", href: "/settings" },
-          { label: "Company Profile" }
+          { label: nav("Settings"), href: "/settings" },
+          { label: text.title }
         ]}
       />
 
@@ -345,69 +359,67 @@ export default function CompanyProfileClient() {
         </div>
       </div>
 
-      {error && (
-        <Typography className="text-sm! text-red-500!">{error}</Typography>
+      {failed && (
+        <Typography className="text-sm! text-red-500!">{error || text.loadFailed}</Typography>
       )}
 
 
       {/* --- ADD SIGNAL MODAL --- */}
       <Dialog open={isAddSignalOpen} onClose={() => setAddSignalOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle sx={{ fontWeight: 600 }}>Add Recent Signal</DialogTitle>
+        <DialogTitle sx={{ fontWeight: 600 }}>{text.signals.addTitle}</DialogTitle>
         <DialogContent>
           <Stack spacing={3} sx={{ mt: 1 }}>
             <Box>
-              <Typography variant="caption" sx={{ fontWeight: 700, color: '#64748B', display: 'block', mb: 1, textTransform: 'uppercase', letterSpacing: '0.05em' }}>SIGNAL TITLE</Typography>
+              <Typography variant="caption" sx={{ fontWeight: 700, color: '#64748B', display: 'block', mb: 1, textTransform: 'uppercase', letterSpacing: '0.05em' }}>{text.signals.name}</Typography>
               <AppInput
                 fullWidth
-                placeholder="e.g. New Office Opened"
+                placeholder={text.signals.namePlaceholder}
                 isBgWhite
                 value={newSignal.title}
                 onChange={(e) => setNewSignal({ ...newSignal, title: e.target.value })}
               />
             </Box>
             <Box>
-              <Typography variant="caption" sx={{ fontWeight: 700, color: '#64748B', display: 'block', mb: 1, textTransform: 'uppercase', letterSpacing: '0.05em' }}>DESCRIPTION</Typography>
+              <Typography variant="caption" sx={{ fontWeight: 700, color: '#64748B', display: 'block', mb: 1, textTransform: 'uppercase', letterSpacing: '0.05em' }}>{text.signals.description}</Typography>
               <AppInput
                 fullWidth
                 multiline
                 rows={3}
                 height="auto"
-                placeholder="Provide details about the signal..."
+                placeholder={text.signals.descriptionPlaceholder}
                 isBgWhite
                 value={newSignal.description}
                 onChange={(e) => setNewSignal({ ...newSignal, description: e.target.value })}
               />
             </Box>
             <Box>
-              <Typography variant="caption" sx={{ fontWeight: 700, color: '#64748B', display: 'block', mb: 1, textTransform: 'uppercase', letterSpacing: '0.05em' }}>TIME POSTED</Typography>
-              <LocalizationProvider dateAdapter={AdapterDateFns}>
-                <DatePicker
-                  value={newSignal.timePosted}
-                  onChange={(newValue: Date | null) => setNewSignal({ ...newSignal, timePosted: newValue })}
-                  slotProps={{
-                    textField: {
-                      fullWidth: true,
-                      sx: {
-                        backgroundColor: 'white',
-                        '& .MuiOutlinedInput-root': {
-                          borderRadius: '8px',
-                        }
+              <Typography variant="caption" sx={{ fontWeight: 700, color: '#64748B', display: 'block', mb: 1, textTransform: 'uppercase', letterSpacing: '0.05em' }}>{text.signals.timePosted}</Typography>
+              <DatePicker
+                value={newSignal.timePosted}
+                onChange={(newValue: Date | null) => setNewSignal({ ...newSignal, timePosted: newValue })}
+                slotProps={{
+                  textField: {
+                    fullWidth: true,
+                    sx: {
+                      backgroundColor: 'white',
+                      '& .MuiOutlinedInput-root': {
+                        borderRadius: '8px',
                       }
                     }
-                  }}
-                />
-              </LocalizationProvider>
+                  }
+                }}
+              />
             </Box>
           </Stack>
         </DialogContent>
         <DialogActions sx={{ p: 3, gap: 1 }}>
-          <AppButton variantStyle="outline" color="gray" onClick={() => setAddSignalOpen(false)}>Cancel</AppButton>
-          <AppButton onClick={handleAddSignal}>Add Signal</AppButton>
+          <AppButton variantStyle="outline" color="gray" onClick={() => setAddSignalOpen(false)}>{text.signals.cancel}</AppButton>
+          <AppButton onClick={handleAddSignal}>{text.signals.add}</AppButton>
         </DialogActions>
       </Dialog>
       {/* --- EDIT DOCUMENTS MODAL --- */}
       <Dialog open={isEditDocsOpen} onClose={() => setEditDocsOpen(false)} maxWidth="sm" fullWidth>
-        <DialogTitle>Edit Company Documents</DialogTitle>
+        <DialogTitle>{text.documents.editTitle}</DialogTitle>
         <DialogContent>
           <Stack spacing={3} sx={{ mt: 1 }}>
             <Box
@@ -425,7 +437,7 @@ export default function CompanyProfileClient() {
             >
               <Upload className="mx-auto mb-2 text-slate-400" size={32} />
               <Typography variant="body2" color="text.secondary" mb={2}>
-                Drag and drop new documents here or click to upload
+                {text.documents.dropHint}
               </Typography>
               <input
                 ref={fileInputRef}
@@ -439,22 +451,25 @@ export default function CompanyProfileClient() {
                 size="small"
                 onClick={() => fileInputRef.current?.click()}
               >
-                Upload File
+                {text.documents.uploadFile}
               </AppButton>
               {selectedFile && (
                 <Box mt={2} p={1.5} bgcolor="white" borderRadius={1} border="1px solid #e2e8f0">
                   <Typography variant="caption" fontWeight={500} color="primary">
-                    Selected: {selectedFile.name} ({(selectedFile.size / 1024 / 1024).toFixed(2)} MB)
+                    {formatText(text.documents.selected, {
+                      name: selectedFile.name,
+                      size: (selectedFile.size / 1024 / 1024).toFixed(2),
+                    })}
                   </Typography>
                 </Box>
               )}
             </Box>
             <Box>
-              <Typography variant="body2" fontWeight={600} mb={1.5}>Current Documents</Typography>
+              <Typography variant="body2" fontWeight={600} mb={1.5}>{text.documents.current}</Typography>
               {isLoadingDocuments ? (
-                <Typography variant="caption" color="text.secondary">Loading documents...</Typography>
+                <Typography variant="caption" color="text.secondary">{text.documents.loading}</Typography>
               ) : documents.length === 0 ? (
-                <Typography variant="caption" color="text.secondary">No documents uploaded yet</Typography>
+                <Typography variant="caption" color="text.secondary">{text.documents.empty}</Typography>
               ) : (
                 <Stack spacing={1}>
                   {documents.map((doc) => (
@@ -484,13 +499,13 @@ export default function CompanyProfileClient() {
           </Stack>
         </DialogContent>
         <DialogActions sx={{ p: 3, gap: 1 }}>
-          <AppButton variantStyle="outline" color="gray" onClick={() => setEditDocsOpen(false)}>Cancel</AppButton>
+          <AppButton variantStyle="outline" color="gray" onClick={() => setEditDocsOpen(false)}>{text.documents.cancel}</AppButton>
           <AppButton
             onClick={handleUploadDocument}
             isLoading={isUploading}
             disabled={!selectedFile || isUploading}
           >
-            {isUploading ? 'Uploading...' : 'Upload Document'}
+            {isUploading ? text.documents.uploading : text.documents.upload}
           </AppButton>
         </DialogActions>
       </Dialog>
@@ -520,9 +535,9 @@ export default function CompanyProfileClient() {
           ) : (
             <Box sx={{ minHeight: 400, bgcolor: '#f1f5f9', borderRadius: 2, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2, p: 4 }}>
               <FileText size={64} className="text-slate-400" />
-              <Typography variant="h6" color="text.secondary">No preview available</Typography>
+              <Typography variant="h6" color="text.secondary">{text.documents.noPreview}</Typography>
               <Typography variant="body2" color="text.secondary" textAlign="center">
-                The document URL is not available for preview.
+                {text.documents.noPreviewDescription}
               </Typography>
             </Box>
           )}
@@ -533,10 +548,10 @@ export default function CompanyProfileClient() {
               variantStyle="outline"
               onClick={() => window.open(selectedDoc.fileUrl, '_blank')}
             >
-              Open in New Tab
+              {text.documents.openInNewTab}
             </AppButton>
           )}
-          <AppButton onClick={() => setViewPdfOpen(false)}>Close Preview</AppButton>
+          <AppButton onClick={() => setViewPdfOpen(false)}>{text.documents.closePreview}</AppButton>
         </DialogActions>
       </Dialog>
 
@@ -545,16 +560,16 @@ export default function CompanyProfileClient() {
         isOpen={!!documentToDelete}
         onClose={() => setDocumentToDelete(null)}
         onConfirm={() => documentToDelete && handleDeleteDocument(documentToDelete)}
-        title="Delete Document"
-        description="Are you sure you want to delete this document? This action cannot be undone."
-        confirmText="Delete"
+        title={text.documents.deleteTitle}
+        description={text.documents.deleteDescription}
+        confirmText={text.documents.delete}
         variant="danger"
         isLoading={isDeleting}
       />
       {/* --- VIEW ALL SIGNALS MODAL --- */}
       <Dialog open={isViewAllSignalsOpen} onClose={() => setViewAllSignalsOpen(false)} maxWidth="md" fullWidth>
         <DialogTitle sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <Typography variant="h6" fontWeight={600}>All Recent Signals</Typography>
+          <Typography variant="h6" fontWeight={600}>{text.signals.allTitle}</Typography>
           <IconButton onClick={() => setViewAllSignalsOpen(false)}>
             <X size={20} />
           </IconButton>
@@ -577,7 +592,7 @@ export default function CompanyProfileClient() {
                 <Typography className="whitespace-nowrap text-[12px]! text-slate-500!">
                   {(() => {
                     try {
-                      return formatDistanceToNow(new Date(item.time_posted), { addSuffix: true });
+                      return formatDistanceToNow(new Date(item.time_posted), { addSuffix: true, locale: dateFnsLocale(language) });
                     } catch (e) {
                       return item.time_posted;
                     }
@@ -586,12 +601,12 @@ export default function CompanyProfileClient() {
               </div>
             ))}
             {signals.length === 0 && (
-              <Typography className="text-center text-slate-500 py-8">No signals found.</Typography>
+              <Typography className="text-center text-slate-500 py-8">{text.signals.empty}</Typography>
             )}
           </div>
         </DialogContent>
         <DialogActions sx={{ p: 2 }}>
-          <AppButton onClick={() => setViewAllSignalsOpen(false)}>Close</AppButton>
+          <AppButton onClick={() => setViewAllSignalsOpen(false)}>{text.signals.close}</AppButton>
         </DialogActions>
       </Dialog>
     </div>

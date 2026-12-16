@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   BUILTIN_CONDITION_FIELDS_BY_ENTITY,
-  CUSTOM_FIELD_ENTITY_OPTIONS,
+  CUSTOM_FIELD_ENTITY_TYPES,
   FIELD_KEY_PATTERN,
-  FIELD_TYPE_OPTIONS,
+  FIELD_TYPES,
   MAX_ACTIVE_DEFINITIONS_PER_ENTITY,
   builtinNamesFor,
   usesOptions,
@@ -11,7 +11,7 @@ import {
 
 describe('custom-field entity catalogue', () => {
   it('offers exactly the four API entity types', () => {
-    expect(CUSTOM_FIELD_ENTITY_OPTIONS.map((o) => o.value)).toEqual([
+    expect(CUSTOM_FIELD_ENTITY_TYPES).toEqual([
       'product',
       'contact',
       'crm_company',
@@ -20,7 +20,7 @@ describe('custom-field entity catalogue', () => {
   });
 
   it('includes multi_select among the field types', () => {
-    expect(FIELD_TYPE_OPTIONS.map((o) => o.value)).toEqual([
+    expect(FIELD_TYPES).toEqual([
       'text',
       'number',
       'date',

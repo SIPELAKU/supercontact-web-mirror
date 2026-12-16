@@ -5,40 +5,39 @@ import SettingsPageHeader from "@/components/settings/SettingsPageHeader";
 import BlueprintWizard from "@/components/admin/blueprints/BlueprintWizard";
 import ActivationChecklist from "@/components/admin/blueprints/ActivationChecklist";
 import InstalledBlueprints from "@/components/admin/blueprints/InstalledBlueprints";
+import { useT } from "@/lib/hooks/useT";
 
 type Tab = "wizard" | "checklist" | "history";
 
-const TABS: Array<{ id: Tab; label: string }> = [
-    { id: "wizard", label: "Pasang Paket Industri" },
-    { id: "checklist", label: "Checklist Aktivasi" },
-    { id: "history", label: "Riwayat" },
-];
+const TABS: Tab[] = ["wizard", "checklist", "history"];
 
 export default function SettingsOnboardingPage() {
     const [tab, setTab] = useState<Tab>("wizard");
+    const { t, nav } = useT();
+    const text = t.quickSetup;
 
     return (
         <div className="flex w-full flex-col gap-4">
             <SettingsPageHeader
-                title="Setup Cepat"
+                title={nav("Quick Setup")}
                 breadcrumbs={[
-                    { label: "Settings", href: "/settings" },
-                    { label: "Setup Cepat" },
+                    { label: nav("Settings"), href: "/settings" },
+                    { label: nav("Quick Setup") },
                 ]}
             />
 
             <div className="flex flex-wrap gap-1 border-b">
-                {TABS.map((t) => (
+                {TABS.map((id) => (
                     <button
-                        key={t.id}
-                        onClick={() => setTab(t.id)}
+                        key={id}
+                        onClick={() => setTab(id)}
                         className={`-mb-px border-b-2 px-4 py-2 text-sm transition ${
-                            tab === t.id
+                            tab === id
                                 ? "border-primary font-medium text-primary"
                                 : "border-transparent text-muted-foreground hover:text-foreground"
                         }`}
                     >
-                        {t.label}
+                        {text.tabs[id]}
                     </button>
                 ))}
             </div>

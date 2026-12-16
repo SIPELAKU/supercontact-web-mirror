@@ -9,6 +9,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.194.0] - 2026-12-15
+
+### Detail Versi 1.194.0
+
+#### ✨ Settings › Setup Cepat dalam Bahasa Indonesia dan Inggris (M7b)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M7b. Halaman Setup Cepat (`/settings/onboarding`) berbahasa Indonesia di kedua mode.
+  - **Perubahan:**
+    - Wizard Pasang Paket Industri: langkah, data perusahaan, nama modul, pratinjau, hasil pemasangan, dan notifikasi
+    - Pemetaan tahapan penjualan: pilihan, alasan pilihan terkunci, error, hasil pipeline, dan rincian di pratinjau
+    - Checklist Aktivasi, termasuk panel data artikel Basis Pengetahuan, dan Riwayat
+  - **Tidak diterjemahkan:** nilai dari API, yaitu nama dan deskripsi blueprint, label dan satuan isian data, nama tahapan, catatan dan error per modul, serta nama dan aksi item checklist
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):**
+    - Seluruh halaman Setup Cepat berubah dari bahasa Indonesia ke bahasa Inggris, judulnya menjadi "Quick Setup" seperti di menu
+    - Tanggal di Riwayat memakai format Inggris: "12/1/2026, 10:04:05 AM", sebelumnya "1/12/2026, 10.04.05"
+    - Halaman Pipeline yang belum diatur: "…industry template in Setup Cepat" → "…industry template in Quick Setup"
+  - **Mode Indonesia:** beberapa istilah disamakan dengan menu dan halaman lain: "Knowledge Base" → "Basis Pengetahuan", "Balasan siap pakai" → "Balasan cepat", "Jam operasional" → "Jam kerja", "Field khusus tiket" → "Field kustom tiket", "tahapan quotation" → "tahapan penawaran", "non-aktif" → "nonaktif", "board" → "papan"
+  - **Technical Notes:**
+    - Grup kamus baru: `quickSetup`
+    - Aturan di `stageMappingRules.ts` dan `previewInstall.ts` menerima teks dari kamus, bawaannya bahasa Inggris. Cara memilih, memeriksa, dan mengirim tahapan tidak berubah
+    - `MODULE_LABELS` pindah ke `quickSetup.modules`. Modul baru dari API tetap tampil dengan kuncinya
+  - **Rilis:** aman, tidak butuh perubahan API.
+
+- **🧪 Testing:** 1366 dari 1368 tes lulus (1 tes baru), 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint bersih. Teks mode Indonesia dibandingkan dengan versi lama lewat render di luar repo: pemetaan tahapan, pratinjau tahapan, Checklist Aktivasi, Riwayat, dan langkah pertama wizard, yang berbeda hanya istilah di atas. Tes manual belum.
+
+---
+
 ## [1.193.0] - 2026-12-15
 
 ### Detail Versi 1.193.0

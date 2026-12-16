@@ -31,15 +31,15 @@ describe('previewCanInstall', () => {
 
 describe('installButtonLabel', () => {
   it('counts the items when there are some', () => {
-    expect(installButtonLabel(preview(3, true))).toBe('Pasang 3 item');
+    expect(installButtonLabel(preview(3, true))).toBe('Install 3 items');
   });
 
   it('only the knowledge base left: names it instead of "0 item"', () => {
-    expect(installButtonLabel(preview(0, true))).toBe('Pasang Knowledge Base');
+    expect(installButtonLabel(preview(0, true))).toBe('Install Knowledge Base');
   });
 
   it('nothing at all: the old label', () => {
-    expect(installButtonLabel(preview(0, false))).toBe('Pasang 0 item');
+    expect(installButtonLabel(preview(0, false))).toBe('Install 0 items');
   });
 });
 
@@ -50,7 +50,7 @@ describe('stage renames from the Tahapan penjualan plan', () => {
   });
 
   it('the label says what will happen', () => {
-    expect(installButtonLabel(preview(0, false), 2)).toBe('Pasang perubahan tahapan');
-    expect(installButtonLabel(preview(4, false), 2)).toBe('Pasang 4 item');
+    expect(installButtonLabel(preview(0, false), 2)).toBe('Install stage changes');
+    expect(installButtonLabel(preview(4, false), 2)).toBe('Install 4 items');
   });
 });

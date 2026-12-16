@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { AppInput } from "@/components/ui/app-input";
+import { useT } from "@/lib/hooks/useT";
 import type { BlueprintVariable } from "@/lib/types/IndustryBlueprint";
 
 /** One Setup Cepat data field, the same in the company data and the KB
@@ -17,6 +18,7 @@ export default function BlueprintVariableField({
     value: string;
     onChange: (value: string) => void;
 }) {
+    const { t } = useT();
     const [touched, setTouched] = useState(false);
     const missing = !!variable.required && touched && !value.trim();
 
@@ -38,7 +40,7 @@ export default function BlueprintVariableField({
                     ) : undefined
                 }
                 error={missing}
-                helperText={missing ? "Wajib diisi" : undefined}
+                helperText={missing ? t.quickSetup.requiredField : undefined}
             />
         </div>
     );

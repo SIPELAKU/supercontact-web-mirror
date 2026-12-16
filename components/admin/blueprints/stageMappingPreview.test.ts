@@ -15,7 +15,7 @@ const report = {
 describe('errorForIndex', () => {
   it('finds the API error of one blueprint stage by index', () => {
     expect(errorForIndex(report, 2)).toBe('Stage not found');
-    expect(errorForIndex(report, 4)).toBe('Gagal');
+    expect(errorForIndex(report, 4)).toBe('Failed');
     expect(errorForIndex(report, 1)).toBeNull();
     expect(errorForIndex(undefined, 0)).toBeNull();
   });
@@ -23,7 +23,7 @@ describe('errorForIndex', () => {
 
 describe('planErrors', () => {
   it('errors about the whole plan (no index)', () => {
-    expect(planErrors(report)).toEqual(['Gagal', 'A pipeline can have at most 8 stages, inactive ones included']);
+    expect(planErrors(report)).toEqual(['Failed', 'A pipeline can have at most 8 stages, inactive ones included']);
     expect(planErrors(undefined)).toEqual([]);
   });
 });

@@ -1,6 +1,6 @@
 // components/admin/blueprints/stageMappingRules.ts
 //
-// Setup Cepat, module "Tahapan penjualan": what happens to each stage of the
+// Setup Cepat, module "Pipeline stages": what happens to each stage of the
 // blueprint on install - rename one of the company's stages to it (its deals
 // stay, they just carry the new name), add it as a new stage, or leave it out.
 // No UI here: the starting plan, the limits and the checks, so the wizard
@@ -12,6 +12,11 @@
 import type { BlueprintStage, PipelineStagePlanItem } from "@/lib/types/IndustryBlueprint";
 import type { PipelineStage } from "@/lib/types/PipelineStage";
 import { FALLBACK_STAGE_COLOR } from "@/components/pipeline/stage-editor/stageRules";
+import { en, type Dictionary } from "@/lib/constants/i18n/en";
+import { formatText } from "@/lib/utils/language";
+
+/** The sentences of the rules, in the user's language (English by default). */
+type RulesText = Dictionary["quickSetup"]["mapping"]["rules"];
 
 /** The colour the API gives a stage created from a template (BE
  *  DEFAULT_STAGE_COLOR): templates carry no colours. A renamed stage keeps its own. */
@@ -104,14 +109,18 @@ export function allowedTargets(stage: BlueprintStage, existing: ExistingStage[])
   });
 }
 
-/** Why "Tambah sebagai tahapan baru" is not offered, or null when it is. */
-export function createBlockReason(stage: BlueprintStage, existing: ExistingStage[]): string | null {
+/** Why "Add new" is not offered, or null when it is. */
+export function createBlockReason(
+  stage: BlueprintStage,
+  existing: ExistingStage[],
+  text: RulesText = en.quickSetup.mapping.rules,
+): string | null {
   const outcome = blueprintOutcome(stage);
-  if (outcome === "entry") return "Pipeline hanya punya satu tahapan awal.";
-  if (outcome === "quotation") return "Pipeline hanya punya satu tahapan quotation.";
-  if (outcome === "won") return "Pipeline hanya punya satu tahapan menang.";
-  if (outcome === "lost") return "Pipeline hanya punya satu tahapan kalah.";
-  if (existing.length >= MAX_STAGES) return `Perusahaan ini sudah punya ${existing.length} tahapan (maksimal ${MAX_STAGES}).`;
+  if (outcome === "entry") return text.oneEntry;
+  if (outcome === "quotation") return text.oneQuotation;
+  if (outcome === "won") return text.oneWon;
+  if (outcome === "lost") return text.oneLost;
+  if (existing.length >= MAX_STAGES) return formatText(text.full, { count: existing.length, max: MAX_STAGES });
   return null;
 }
 
@@ -180,6 +189,7 @@ export function checkPlan(
   stages: BlueprintStage[],
   existing: ExistingStage[],
   variables: Record<string, string>,
+  text: RulesText = en.quickSetup.mapping.rules,
 ): PlanCheck {
   const rowErrors: Record<number, string> = {};
   const byId = new Map(existing.map((stage) => [stage.id, stage]));
@@ -190,13 +200,13 @@ export function checkPlan(
     if (!stage) continue;
     if (row.action === "assign") {
       const target = row.stage_id ? byId.get(row.stage_id) : undefined;
-      if (!target) rowErrors[row.index] = "Tahapan tujuan sudah tidak ada. Pilih lagi.";
+      if (!target) rowErrors[row.index] = text.targetGone;
       else if (!allowedTargets(stage, existing).some((t) => t.id === target.id))
-        rowErrors[row.index] = "Tahapan ini tidak bisa diganti dengan tahapan dari template ini.";
-      else if (used.has(target.id)) rowErrors[row.index] = `“${target.name}” sudah dipilih di baris lain.`;
+        rowErrors[row.index] = text.targetNotAllowed;
+      else if (used.has(target.id)) rowErrors[row.index] = formatText(text.targetTaken, { name: target.name });
       else used.set(target.id, row.index);
     } else if (row.action === "create") {
-      const reason = createBlockReason(stage, existing);
+      const reason = createBlockReason(stage, existing, text);
       if (reason && blueprintOutcome(stage) !== "open") rowErrors[row.index] = reason;
     }
   }
@@ -217,13 +227,13 @@ export function checkPlan(
   for (const entry of finalNames) {
     const key = entry.name.toLowerCase();
     if (!key) {
-      if (entry.index !== null) rowErrors[entry.index] = "Nama tahapan kosong. Isi datanya di atas.";
+      if (entry.index !== null) rowErrors[entry.index] = text.nameEmpty;
       continue;
     }
     if (seen.has(key)) {
-      if (entry.index !== null) rowErrors[entry.index] = `Nama “${entry.name}” sudah dipakai tahapan lain.`;
+      if (entry.index !== null) rowErrors[entry.index] = formatText(text.nameTaken, { name: entry.name });
       const other = seen.get(key);
-      if (other !== null && other !== undefined && !rowErrors[other]) rowErrors[other] = `Nama “${entry.name}” sudah dipakai tahapan lain.`;
+      if (other !== null && other !== undefined && !rowErrors[other]) rowErrors[other] = formatText(text.nameTaken, { name: entry.name });
     } else seen.set(key, entry.index);
   }
 
@@ -231,7 +241,7 @@ export function checkPlan(
   const creates = plan.filter((row) => row.action === "create").length;
   const blocking =
     creates > 0 && total > MAX_STAGES
-      ? `Maksimal ${MAX_STAGES} tahapan, termasuk yang non-aktif. Ubah beberapa jadi ganti nama atau jangan dipasang.`
+      ? formatText(text.limit, { max: MAX_STAGES })
       : null;
   return { rowErrors, blocking, total };
 }
@@ -244,6 +254,7 @@ export function describePlan(
   stages: BlueprintStage[],
   existing: ExistingStage[],
   variables: Record<string, string>,
+  text: RulesText = en.quickSetup.mapping.rules,
 ): { index: number; kind: "rename" | "keep" | "create" | "skip"; text: string }[] {
   const byId = new Map(existing.map((stage) => [stage.id, stage]));
   return plan.map((row) => {
@@ -251,7 +262,7 @@ export function describePlan(
     if (row.action === "assign") {
       const from = byId.get(row.stage_id ?? "")?.name ?? "?";
       return sameName(from, name)
-        ? { index: row.index, kind: "keep", text: `${from} (tetap, sudah sama)` }
+        ? { index: row.index, kind: "keep", text: formatText(text.same, { name: from }) }
         : { index: row.index, kind: "rename", text: `${from} → ${name}` };
     }
     if (row.action === "create") return { index: row.index, kind: "create", text: name };
@@ -349,7 +360,7 @@ export function resultPipeline(
   return { stages: result, inactive, total: result.length + inactive };
 }
 
-/** Renames that actually change a name: they count as work for "Pasang". */
+/** Renames that actually change a name: they count as work for "Install". */
 export function renameCount(
   plan: PipelineStagePlanItem[],
   stages: BlueprintStage[],

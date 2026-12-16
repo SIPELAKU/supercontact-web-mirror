@@ -9,6 +9,8 @@ import { AppSelect } from "@/components/ui/app-select";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ConfirmationPopup } from "@/components/ui/confirmation-popup";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
+import { formatText, pluralText } from "@/lib/utils/language";
 import {
     useCreateTicketForm,
     useDeleteTicketForm,
@@ -22,16 +24,14 @@ import type {
 } from "@/lib/api/ticket-forms";
 
 // Built-in ticket fields a form's layout can reference (kept in sync with the
-// pickers in TicketForm.tsx / lib/types/Ticket.ts).
-const BUILTIN_FORM_FIELDS: { value: string; label: string }[] = [
-    { value: "subject", label: "Subject" },
-    { value: "description", label: "Description" },
-    { value: "type", label: "Type" },
-    { value: "priority", label: "Priority" },
-    { value: "status", label: "Status" },
-];
+// pickers in TicketForm.tsx / lib/types/Ticket.ts). Their labels are in
+// `tickets.form`.
+const BUILTIN_FORM_FIELDS = ["subject", "description", "type", "priority", "status"] as const;
 
 export default function TicketFormsSettingsTab() {
+    const { t } = useT();
+    const text = t.ticketSettings.ticketForms;
+    const common = t.ticketSettings.common;
     const { data: forms = [], isLoading } = useTicketForms();
     const { data: customFieldData } = useTicketCustomFields();
     const customFieldDefs = customFieldData?.data?.data || [];
@@ -49,12 +49,16 @@ export default function TicketFormsSettingsTab() {
 
     // All fields the layout can reference: built-ins + every tenant custom field.
     const fieldOptions = useMemo(() => {
+        const builtins = BUILTIN_FORM_FIELDS.map((value) => ({
+            value: value as string,
+            label: t.tickets.form[value],
+        }));
         const custom = customFieldDefs.map((d: any) => ({
             value: d.field_key as string,
-            label: `${d.label} (custom)`,
+            label: formatText(common.customField, { label: d.label }),
         }));
-        return [...BUILTIN_FORM_FIELDS, ...custom];
-    }, [customFieldDefs]);
+        return [...builtins, ...custom];
+    }, [customFieldDefs, t, common]);
 
     const labelForField = (field: string) =>
         fieldOptions.find((o) => o.value === field)?.label || field;
@@ -99,11 +103,11 @@ export default function TicketFormsSettingsTab() {
 
     const handleSave = async () => {
         if (!name.trim()) {
-            notify.warning("Validation Error", { description: "Please enter a form name." });
+            notify.warning(common.validationTitle, { description: text.nameRequired });
             return;
         }
         if (layout.length === 0) {
-            notify.warning("Validation Error", { description: "Add at least one field to the form." });
+            notify.warning(common.validationTitle, { description: text.fieldRequired });
             return;
         }
         const parsedOrder = Number.parseInt(displayOrder, 10);
@@ -116,15 +120,15 @@ export default function TicketFormsSettingsTab() {
         try {
             if (editingId) {
                 await updateMutation.mutateAsync({ id: editingId, data: payload });
-                notify.success("Ticket form updated");
+                notify.success(text.updated);
             } else {
                 await createMutation.mutateAsync(payload);
-                notify.success("Ticket form created");
+                notify.success(text.created);
             }
             resetForm();
         } catch (error: any) {
             // Surfaces the friendly 409 dup-name message from the API layer.
-            notify.error("Error", { description: error?.message || "Failed to save ticket form" });
+            notify.error(common.errorTitle, { description: error?.message || text.saveFailed });
         }
     };
 
@@ -132,37 +136,33 @@ export default function TicketFormsSettingsTab() {
         if (!deleteTarget) return;
         try {
             await deleteMutation.mutateAsync(deleteTarget.id);
-            notify.success("Ticket form deleted");
+            notify.success(text.deleted);
             if (editingId === deleteTarget.id) resetForm();
             setDeleteTarget(null);
         } catch (error: any) {
-            notify.error("Error", { description: error?.message || "Failed to delete ticket form" });
+            notify.error(common.errorTitle, { description: error?.message || text.deleteFailed });
         }
     };
 
     return (
         <div className="space-y-6 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
-            <p className="text-sm text-gray-500">
-                Ticket forms let you define named intake layouts - an ordered set of built-in and
-                custom fields (each optionally required). Active forms can be selected when creating
-                a ticket.
-            </p>
+            <p className="text-sm text-gray-500">{text.description}</p>
 
             {/* Editor */}
             <div className="space-y-4 rounded-xl border border-gray-200 bg-gray-50/60 p-4">
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     <div className="space-y-1">
-                        <label className="text-xs font-medium text-gray-500">Form name</label>
+                        <label className="text-xs font-medium text-gray-500">{text.formName}</label>
                         <AppInput
                             isBgWhite
                             fullWidth
-                            placeholder="e.g. Billing Issue"
+                            placeholder={text.namePlaceholder}
                             value={name}
                             onChange={(e) => setName(e.target.value)}
                         />
                     </div>
                     <div className="space-y-1">
-                        <label className="text-xs font-medium text-gray-500">Display order</label>
+                        <label className="text-xs font-medium text-gray-500">{text.displayOrder}</label>
                         <AppInput
                             isBgWhite
                             fullWidth
@@ -178,9 +178,9 @@ export default function TicketFormsSettingsTab() {
                                 size="small"
                                 checked={isActive}
                                 onChange={(e) => setIsActive(e.target.checked)}
-                                inputProps={{ "aria-label": "Form active" }}
+                                inputProps={{ "aria-label": text.activeSwitch }}
                             />
-                            Active
+                            {common.active}
                         </label>
                     </div>
                 </div>
@@ -188,15 +188,15 @@ export default function TicketFormsSettingsTab() {
                 {/* Field-layout editor */}
                 <div className="space-y-2">
                     <div className="flex items-center justify-between">
-                        <p className="text-sm font-medium text-gray-700">Fields</p>
+                        <p className="text-sm font-medium text-gray-700">{text.fields}</p>
                         <AppButton variantStyle="outline" onClick={addRow} startIcon={<Plus size={14} />}>
-                            Add field
+                            {text.addField}
                         </AppButton>
                     </div>
 
                     {layout.length === 0 ? (
                         <p className="rounded-lg border border-dashed border-gray-200 bg-white px-3 py-4 text-center text-xs text-gray-400">
-                            No fields yet. Add fields to build the form layout.
+                            {text.noFields}
                         </p>
                     ) : (
                         <div className="space-y-2">
@@ -228,7 +228,7 @@ export default function TicketFormsSettingsTab() {
                                                 updateRow(index, { required: e.target.checked })
                                             }
                                         />
-                                        Required
+                                        {common.required}
                                     </label>
                                     <div className="flex items-center gap-1">
                                         <button
@@ -236,7 +236,7 @@ export default function TicketFormsSettingsTab() {
                                             onClick={() => moveRow(index, -1)}
                                             disabled={index === 0}
                                             className="text-gray-300 hover:text-gray-700 disabled:opacity-30"
-                                            aria-label="Move up"
+                                            aria-label={text.moveUp}
                                         >
                                             <ArrowUp size={16} />
                                         </button>
@@ -245,7 +245,7 @@ export default function TicketFormsSettingsTab() {
                                             onClick={() => moveRow(index, 1)}
                                             disabled={index === layout.length - 1}
                                             className="text-gray-300 hover:text-gray-700 disabled:opacity-30"
-                                            aria-label="Move down"
+                                            aria-label={text.moveDown}
                                         >
                                             <ArrowDown size={16} />
                                         </button>
@@ -253,7 +253,7 @@ export default function TicketFormsSettingsTab() {
                                             type="button"
                                             onClick={() => removeRow(index)}
                                             className="text-gray-300 hover:text-red-500"
-                                            aria-label="Remove field"
+                                            aria-label={text.removeField}
                                         >
                                             <Trash2 size={16} />
                                         </button>
@@ -267,7 +267,7 @@ export default function TicketFormsSettingsTab() {
                 <div className="flex items-center justify-end gap-3">
                     {editingId && (
                         <AppButton variantStyle="outline" onClick={resetForm}>
-                            Cancel
+                            {common.cancel}
                         </AppButton>
                     )}
                     <AppButton
@@ -275,19 +275,19 @@ export default function TicketFormsSettingsTab() {
                         disabled={createMutation.isPending || updateMutation.isPending}
                         startIcon={editingId ? undefined : <Plus size={16} />}
                     >
-                        {editingId ? "Save form" : "Add form"}
+                        {editingId ? text.saveForm : text.addForm}
                     </AppButton>
                 </div>
             </div>
 
             {/* List */}
             {isLoading ? (
-                <p className="text-sm text-gray-400">Loading ticket forms...</p>
+                <p className="text-sm text-gray-400">{text.loading}</p>
             ) : forms.length === 0 ? (
                 <EmptyState
                     icon={LayoutList}
-                    title="No ticket forms yet"
-                    description="Create a form above to offer a named intake layout when agents create tickets."
+                    title={text.empty}
+                    description={text.emptyDescription}
                 />
             ) : (
                 <ul className="divide-y divide-gray-100 rounded-xl border border-gray-200">
@@ -311,13 +311,13 @@ export default function TicketFormsSettingsTab() {
                                                     : "bg-gray-100 text-gray-500"
                                             }`}
                                         >
-                                            {form.is_active ? "Active" : "Inactive"}
+                                            {form.is_active ? common.active : common.inactive}
                                         </span>
                                     </div>
                                     <p className="mt-0.5 truncate text-xs text-gray-400">
-                                        Order {form.display_order ?? 0} ·{" "}
-                                        {(form.field_layout || []).length} field
-                                        {(form.field_layout || []).length === 1 ? "" : "s"}
+                                        {pluralText(text.summary, (form.field_layout || []).length, undefined, {
+                                            order: form.display_order ?? 0,
+                                        })}
                                         {form.field_layout?.length
                                             ? ` · ${form.field_layout
                                                   .map((f) => labelForField(f.field))
@@ -329,7 +329,7 @@ export default function TicketFormsSettingsTab() {
                                     <button
                                         onClick={() => handleEdit(form)}
                                         className="text-gray-300 hover:text-gray-700"
-                                        aria-label="Edit form"
+                                        aria-label={text.editForm}
                                     >
                                         <Pencil size={16} />
                                     </button>
@@ -338,7 +338,7 @@ export default function TicketFormsSettingsTab() {
                                             setDeleteTarget({ id: form.id, name: form.name })
                                         }
                                         className="text-gray-300 hover:text-red-500"
-                                        aria-label="Delete form"
+                                        aria-label={text.deleteForm}
                                     >
                                         <Trash2 size={16} />
                                     </button>
@@ -352,10 +352,10 @@ export default function TicketFormsSettingsTab() {
                 isOpen={!!deleteTarget}
                 onClose={() => setDeleteTarget(null)}
                 onConfirm={handleConfirmDelete}
-                title="Delete Ticket Form"
-                description={`Are you sure you want to delete "${deleteTarget?.name ?? ""}"? Tickets already created with it are not affected.`}
-                confirmText="Delete"
-                cancelText="Cancel"
+                title={text.deleteTitle}
+                description={formatText(text.deleteDescription, { name: deleteTarget?.name ?? "" })}
+                confirmText={common.delete}
+                cancelText={common.cancel}
                 variant="danger"
                 isLoading={deleteMutation.isPending}
             />

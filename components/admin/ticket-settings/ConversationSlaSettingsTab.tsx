@@ -11,6 +11,9 @@ import { SuperTable, MRT_ColumnDef } from "@/components/ui/super-table";
 import { ConfirmationPopup } from "@/components/ui/confirmation-popup";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
+import { richText } from "@/lib/utils/richText";
 import { handleError } from "@/lib/utils/errorHandler";
 import { usePermission } from "@/lib/hooks/usePermission";
 import { useBusinessHours } from "@/lib/hooks/useBusinessHours";
@@ -25,26 +28,10 @@ import {
   ConversationSlaPolicy,
   ConversationPriority,
 } from "@/lib/types/omnichannel";
+import { slaTargetTime } from "./slaTargetTime";
 
-// "Any" is the empty-string option that maps back to a null column on save.
-const CHANNEL_OPTIONS: { value: ConversationSlaChannelType | ""; label: string }[] = [
-  { value: "", label: "Any" },
-  { value: "whatsapp", label: "WhatsApp" },
-  { value: "sms", label: "SMS" },
-  { value: "email", label: "Email" },
-  { value: "web_widget", label: "Web widget" },
-  { value: "messenger", label: "Messenger" },
-  { value: "instagram", label: "Instagram" },
-];
-
-const PRIORITY_OPTIONS: { value: ConversationPriority | ""; label: string }[] = [
-  { value: "", label: "Any" },
-  { value: "low", label: "Low" },
-  { value: "normal", label: "Normal" },
-  { value: "high", label: "High" },
-  { value: "urgent", label: "Urgent" },
-];
-
+/** In the order the channel select shows them. Channel names are the same in
+ *  both languages. */
 const CHANNEL_LABEL: Record<ConversationSlaChannelType, string> = {
   whatsapp: "WhatsApp",
   sms: "SMS",
@@ -54,20 +41,14 @@ const CHANNEL_LABEL: Record<ConversationSlaChannelType, string> = {
   instagram: "Instagram",
 };
 
-const PRIORITY_LABEL: Record<ConversationPriority, string> = {
-  low: "Low",
-  normal: "Normal",
-  high: "High",
-  urgent: "Urgent",
-};
-
-function formatMinutes(minutes: number): string {
-  if (minutes % 60 === 0) return `${minutes / 60}h`;
-  if (minutes < 60) return `${minutes}m`;
-  return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
-}
+/** In the order the priority select shows them. */
+const PRIORITIES: ConversationPriority[] = ["low", "normal", "high", "urgent"];
 
 export default function ConversationSlaSettingsTab() {
+  const { t } = useT();
+  const text = t.ticketSettings.conversationSla;
+  const common = t.ticketSettings.common;
+  const slaText = t.ticketSettings.sla;
   const { can } = usePermission();
   const canManage = can("omnichannel:setup");
 
@@ -89,6 +70,16 @@ export default function ConversationSlaSettingsTab() {
   const [resolutionMinutes, setResolutionMinutes] = useState("480");
   const [calendarId, setCalendarId] = useState("");
   const [deleteTarget, setDeleteTarget] = useState<ConversationSlaPolicy | null>(null);
+
+  // "Any" is the empty-string option that maps back to a null column on save.
+  const channelOptions = [
+    { value: "", label: common.any },
+    ...Object.entries(CHANNEL_LABEL).map(([value, label]) => ({ value, label })),
+  ];
+  const priorityOptions = [
+    { value: "", label: common.any },
+    ...PRIORITIES.map((value) => ({ value, label: t.workspace.priorities[value] })),
+  ];
 
   const isSaving = createMutation.isPending || updateMutation.isPending;
 
@@ -121,14 +112,14 @@ export default function ConversationSlaSettingsTab() {
 
   const handleSave = async () => {
     if (!name.trim()) {
-      notify.warning("Validation Error", { description: "Please enter a policy name." });
+      notify.warning(common.validationTitle, { description: slaText.nameRequired });
       return;
     }
     const firstResponse = Number(firstResponseMinutes);
     const resolution = Number(resolutionMinutes);
     if (!firstResponse || firstResponse <= 0 || !resolution || resolution <= 0) {
-      notify.warning("Validation Error", {
-        description: "Targets must be positive numbers of minutes.",
+      notify.warning(common.validationTitle, {
+        description: slaText.targetsInvalid,
       });
       return;
     }
@@ -143,14 +134,14 @@ export default function ConversationSlaSettingsTab() {
     try {
       if (editing) {
         await updateMutation.mutateAsync({ id: editing.id, data: payload });
-        notify.success("SLA policy updated");
+        notify.success(slaText.updated);
       } else {
         await createMutation.mutateAsync(payload);
-        notify.success("SLA policy added");
+        notify.success(slaText.added);
       }
       setModalOpen(false);
     } catch (error) {
-      notify.error("Error", {
+      notify.error(common.errorTitle, {
         description: handleError(error, editing ? "Update SLA Policy" : "Create SLA Policy"),
       });
     }
@@ -161,8 +152,8 @@ export default function ConversationSlaSettingsTab() {
       { id: policy.id, data: { is_active: !policy.is_active } },
       {
         onSuccess: () =>
-          notify.success(policy.is_active ? "SLA policy deactivated" : "SLA policy activated"),
-        onError: (error) => notify.error("Error", { description: handleError(error, "Update SLA Policy") }),
+          notify.success(policy.is_active ? text.deactivated : text.activated),
+        onError: (error) => notify.error(common.errorTitle, { description: handleError(error, "Update SLA Policy") }),
       }
     );
   };
@@ -171,10 +162,10 @@ export default function ConversationSlaSettingsTab() {
     if (!deleteTarget) return;
     try {
       await deleteMutation.mutateAsync(deleteTarget.id);
-      notify.success("SLA policy removed");
+      notify.success(slaText.removed);
       setDeleteTarget(null);
     } catch (error) {
-      notify.error("Error", { description: handleError(error, "Delete SLA Policy") });
+      notify.error(common.errorTitle, { description: handleError(error, "Delete SLA Policy") });
     }
   };
 
@@ -182,7 +173,7 @@ export default function ConversationSlaSettingsTab() {
     () => [
       {
         accessorKey: "name",
-        header: "Name",
+        header: common.name,
         Cell: ({ row }) => (
           <span className={row.original.is_active ? "font-semibold text-gray-800" : "font-semibold text-gray-400"}>
             {row.original.name}
@@ -191,35 +182,35 @@ export default function ConversationSlaSettingsTab() {
       },
       {
         id: "channel",
-        accessorFn: (row) => (row.channel_type ? CHANNEL_LABEL[row.channel_type] : "Any"),
-        header: "Channel",
+        accessorFn: (row) => (row.channel_type ? CHANNEL_LABEL[row.channel_type] : common.any),
+        header: text.channel,
       },
       {
         id: "priority",
-        accessorFn: (row) => (row.priority ? PRIORITY_LABEL[row.priority] : "Any"),
-        header: "Priority",
+        accessorFn: (row) => (row.priority ? t.workspace.priorities[row.priority] : common.any),
+        header: common.priority,
       },
       {
         id: "first_response",
         accessorFn: (row) => row.first_response_target_minutes,
-        header: "First response",
-        Cell: ({ row }) => <>{formatMinutes(row.original.first_response_target_minutes)}</>,
+        header: text.firstResponse,
+        Cell: ({ row }) => <>{slaTargetTime(row.original.first_response_target_minutes, slaText)}</>,
       },
       {
         id: "resolution",
         accessorFn: (row) => row.resolution_target_minutes,
-        header: "Resolution",
-        Cell: ({ row }) => <>{formatMinutes(row.original.resolution_target_minutes)}</>,
+        header: text.resolution,
+        Cell: ({ row }) => <>{slaTargetTime(row.original.resolution_target_minutes, slaText)}</>,
       },
       {
         id: "business_hours",
         accessorFn: (row) =>
           calendars.find((c) => c.id === row.business_hours_calendar_id)?.name || "24/7",
-        header: "Business hours",
+        header: text.businessHours,
       },
       {
         accessorKey: "is_active",
-        header: "Active",
+        header: common.active,
         enableColumnFilter: false,
         Cell: ({ row }) => (
           <span data-st-no-row-click>
@@ -228,24 +219,21 @@ export default function ConversationSlaSettingsTab() {
               checked={row.original.is_active}
               onChange={() => handleToggleActive(row.original)}
               disabled={!canManage || updateMutation.isPending}
-              inputProps={{ "aria-label": `Toggle ${row.original.name} active` }}
+              inputProps={{ "aria-label": formatText(text.toggle, { name: row.original.name }) }}
             />
           </span>
         ),
       },
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [calendars, canManage, updateMutation.isPending]
+    [calendars, canManage, updateMutation.isPending, t]
   );
 
   return (
     <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <p className="text-sm text-gray-500 max-w-2xl">
-          First-response and resolution targets for omnichannel conversations. The most specific
-          matching policy (channel + priority, then priority-only, then channel-only, then a
-          catch-all) applies to each conversation. Leave channel or priority as{" "}
-          <span className="font-medium">Any</span> to match everything.
+          {richText(text.description, { any: <span className="font-medium">{common.any}</span> })}
         </p>
         <div className="flex shrink-0 items-center gap-3">
           <label className="flex items-center gap-1.5 text-sm text-gray-600">
@@ -253,41 +241,41 @@ export default function ConversationSlaSettingsTab() {
               size="small"
               checked={showInactive}
               onChange={(e) => setShowInactive(e.target.checked)}
-              inputProps={{ "aria-label": "Show inactive policies" }}
+              inputProps={{ "aria-label": text.showInactiveSwitch }}
             />
-            Show inactive
+            {text.showInactive}
           </label>
           {canManage && (
             <AppButton onClick={openCreate} startIcon={<Plus size={16} />}>
-              Add policy
+              {text.add}
             </AppButton>
           )}
         </div>
       </div>
 
       <SuperTable<ConversationSlaPolicy>
-        entityLabel="SLA"
-        searchPlaceholder="Cari nama SLA"
+        entityLabel={text.entity}
+        searchPlaceholder={text.searchPlaceholder}
         tableId="conversation-sla-policies-table"
         urlKey="convsla"
         columns={columns}
         data={policies}
         isLoading={isLoading}
         isError={isError}
-        errorMessage="Failed to load conversation SLA policies. Please try again."
+        errorMessage={text.loadFailed}
         onRetry={() => refetch()}
         onRowClick={canManage ? (row) => openEdit(row) : undefined}
         rowActions={[
           {
             id: "edit",
-            label: "Edit",
+            label: common.edit,
             icon: <Pencil size={16} />,
             hidden: () => !canManage,
             onClick: (row) => openEdit(row),
           },
           {
             id: "delete",
-            label: "Delete",
+            label: common.delete,
             icon: <Trash2 size={16} />,
             hidden: () => !canManage,
             destructive: true,
@@ -297,8 +285,8 @@ export default function ConversationSlaSettingsTab() {
         renderEmptyState={() => (
           <EmptyState
             icon={Timer}
-            title="No conversation SLA policies yet"
-            description="Add first-response and resolution targets to track SLA compliance across your conversations."
+            title={text.empty}
+            description={text.emptyDescription}
           />
         )}
         features={{          urlSync: true,
@@ -308,16 +296,16 @@ export default function ConversationSlaSettingsTab() {
       <Dialog open={modalOpen} onOpenChange={(next) => (next ? undefined : closeModal())} maxWidth="sm">
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>{editing ? "Edit SLA policy" : "Add SLA policy"}</DialogTitle>
+            <DialogTitle>{editing ? text.editTitle : text.addTitle}</DialogTitle>
           </DialogHeader>
 
           <div className="space-y-4">
             <AppInput
               isBgWhite
               fullWidth
-              label="Name"
+              label={common.name}
               required
-              placeholder="e.g. Urgent WhatsApp"
+              placeholder={text.namePlaceholder}
               value={name}
               onChange={(e) => setName(e.target.value)}
             />
@@ -325,17 +313,17 @@ export default function ConversationSlaSettingsTab() {
               <AppSelect
                 isBgWhite
                 fullWidth
-                label="Channel"
+                label={text.channel}
                 value={channel}
-                options={CHANNEL_OPTIONS}
+                options={channelOptions}
                 onChange={(e) => setChannel(e.target.value as ConversationSlaChannelType | "")}
               />
               <AppSelect
                 isBgWhite
                 fullWidth
-                label="Priority"
+                label={common.priority}
                 value={priority}
-                options={PRIORITY_OPTIONS}
+                options={priorityOptions}
                 onChange={(e) => setPriority(e.target.value as ConversationPriority | "")}
               />
             </div>
@@ -343,7 +331,7 @@ export default function ConversationSlaSettingsTab() {
               <AppInput
                 isBgWhite
                 fullWidth
-                label="First response (minutes)"
+                label={text.firstResponseMinutes}
                 required
                 type="number"
                 inputProps={{ min: 1 }}
@@ -353,7 +341,7 @@ export default function ConversationSlaSettingsTab() {
               <AppInput
                 isBgWhite
                 fullWidth
-                label="Resolution (minutes)"
+                label={text.resolutionMinutes}
                 required
                 type="number"
                 inputProps={{ min: 1 }}
@@ -364,10 +352,10 @@ export default function ConversationSlaSettingsTab() {
             <AppSelect
               isBgWhite
               fullWidth
-              label="Business hours calendar"
+              label={text.calendar}
               value={calendarId}
               options={[
-                { value: "", label: "None (24/7)" },
+                { value: "", label: text.noCalendar },
                 ...calendars.map((c) => ({ value: c.id, label: c.name })),
               ]}
               onChange={(e) => setCalendarId(e.target.value as string)}
@@ -376,10 +364,10 @@ export default function ConversationSlaSettingsTab() {
 
           <DialogFooter>
             <AppButton variantStyle="outline" color="gray" onClick={closeModal} disabled={isSaving}>
-              Cancel
+              {common.cancel}
             </AppButton>
             <AppButton onClick={handleSave} disabled={isSaving} isLoading={isSaving}>
-              {editing ? "Save changes" : "Add policy"}
+              {editing ? common.saveChanges : text.add}
             </AppButton>
           </DialogFooter>
         </DialogContent>
@@ -389,10 +377,10 @@ export default function ConversationSlaSettingsTab() {
         isOpen={!!deleteTarget}
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleConfirmDelete}
-        title="Delete SLA policy"
-        description={`Are you sure you want to delete "${deleteTarget?.name ?? ""}"? This action cannot be undone.`}
-        confirmText="Delete"
-        cancelText="Cancel"
+        title={text.deleteTitle}
+        description={formatText(common.deleteDescription, { name: deleteTarget?.name ?? "" })}
+        confirmText={common.delete}
+        cancelText={common.cancel}
         variant="danger"
         isLoading={deleteMutation.isPending}
       />

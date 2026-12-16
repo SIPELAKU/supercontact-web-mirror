@@ -11,8 +11,11 @@ import SalesComparison from './SalesComparison';
 import SalesFAQ from './SalesFAQ';
 import SalesImpactCTA from './SalesImpactCTA';
 import RelatedReading from '@/components/layout/RelatedReading';
+import { useLanguage } from '@/lib/context/LanguageContext';
+import { strings } from '@/lib/utils/strings';
 
 export default function SalesClient() {
+    useLanguage();
     return (
         <Box sx={{ bgcolor: 'white' }}>
             <Navbar />
@@ -23,11 +26,11 @@ export default function SalesClient() {
             <SalesFAQ />
             <SalesImpactCTA />
             <RelatedReading
-                heading="Panduan sales & lead management"
+                heading={strings.related_sales_heading}
                 items={[
-                    { href: '/blog/lead-management', title: 'Panduan Lead Management', desc: 'Kelola & kualifikasi leads dari masuk sampai closing.' },
-                    { href: '/blog/sla-follow-up-leads', title: 'SLA follow-up leads', desc: 'Standar kecepatan follow-up yang bisa ditagih.' },
-                    { href: '/blog/checklist-audit-kebocoran-leads', title: 'Audit kebocoran leads', desc: 'Checklist agar tak ada lead yang jatuh.' },
+                    { href: '/blog/lead-management', title: strings.related_lead_title, desc: strings.related_lead_desc },
+                    { href: '/blog/sla-follow-up-leads', title: strings.related_sla_title, desc: strings.related_sla_desc },
+                    { href: '/blog/checklist-audit-kebocoran-leads', title: strings.related_audit_title, desc: strings.related_audit_desc },
                 ]}
             />
             <Footer />

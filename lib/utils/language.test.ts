@@ -63,6 +63,8 @@ describe("the dictionaries stay out of the public pages", () => {
     "app/error.tsx",
     "app/not-found.tsx",
     "components/ui/app-alert.tsx",
+    "components/layout/ThemeSwitch.tsx",
+    "components/bandingkan/ComparisonClient.tsx",
     "lib/constants/i18n/shared.ts",
   ])("%s", (file) => {
     const source = readFileSync(file, "utf8");

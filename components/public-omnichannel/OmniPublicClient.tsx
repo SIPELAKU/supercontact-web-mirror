@@ -9,8 +9,11 @@ import OmniComparison from "./OmniComparison";
 import OmniFAQ from "./OmniFAQ";
 import OmniCta from "./OmniCta";
 import RelatedReading from "@/components/layout/RelatedReading";
+import { useLanguage } from "@/lib/context/LanguageContext";
+import { strings } from "@/lib/utils/strings";
 
 export default function OmniPublicClient() {
+    useLanguage();
     return (
         <div className="flex flex-col min-h-screen">
             <Navbar />
@@ -22,11 +25,11 @@ export default function OmniPublicClient() {
                 <OmniFAQ />
                 <OmniCta />
                 <RelatedReading
-                    heading="Panduan omnichannel & lead management"
+                    heading={strings.related_omni_heading}
                     items={[
-                        { href: "/blog/integrasi-whatsapp-business-crm", title: "Integrasi WhatsApp Business & CRM", desc: "Satukan percakapan WhatsApp ke dalam CRM." },
-                        { href: "/blog/lead-management", title: "Panduan Lead Management", desc: "Proses lengkap mengelola leads lintas kanal." },
-                        { href: "/blog/mql-vs-sql", title: "MQL vs SQL", desc: "Bedakan lead marketing vs sales sebelum di-follow-up." },
+                        { href: "/blog/integrasi-whatsapp-business-crm", title: strings.related_wa_title, desc: strings.related_wa_desc },
+                        { href: "/blog/lead-management", title: strings.related_lead_title, desc: strings.related_lead_omni_desc },
+                        { href: "/blog/mql-vs-sql", title: strings.related_mql_title, desc: strings.related_mql_desc },
                     ]}
                 />
             </main>

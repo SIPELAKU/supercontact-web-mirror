@@ -237,6 +237,9 @@ Pages under `app/(marketing)` (home, pricing, login, register) use
 `lib/utils/strings.ts`, not `useT()`. The HTML Google reads must stay
 Indonesian (`lang="id"`). Don't move these pages to `useT()` without asking.
 
+Add every text to both the `en` and `id` block (a test checks this), and call
+`useLanguage()` in the component so it re-renders when the language changes.
+
 The dictionaries are big (about 95 KB compressed per language), so a public
 page must not load them. Code that the root layout or a public page imports
 (`LanguageContext`, `lib/utils/language.ts`, `lib/api`, the toasts, the 404 and

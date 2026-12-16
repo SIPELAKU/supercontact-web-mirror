@@ -48,7 +48,7 @@ export default function TicketFeatures() {
                             textTransform: 'uppercase'
                         }}
                     >
-                        MENGAPA FITUR INI PENTING?
+                        {strings.ticket_feat_badge}
                     </Typography>
                     <Typography
                         variant="h3"

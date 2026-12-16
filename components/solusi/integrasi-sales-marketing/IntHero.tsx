@@ -87,21 +87,21 @@ export function IntHeroVisual() {
                     <WhatsAppIcon sx={{ color: '#22C55E' }} />
                     <Box sx={{ flexGrow: 1 }}>
                         <Typography variant="caption" sx={{ fontWeight: 800, display: 'block' }}>WhatsApp</Typography>
-                        <Typography variant="caption" sx={{ color: 'var(--dk-muted, #64748B)' }}>Lead masuk → profil dibuat otomatis</Typography>
+                        <Typography variant="caption" sx={{ color: 'var(--dk-muted, #64748B)' }}>{strings.int_flow_wa_desc}</Typography>
                     </Box>
                 </Stack>
                 <Stack direction="row" spacing={1.5} alignItems="center" sx={{ p: 1.5, borderRadius: '12px', bgcolor: '#F0F7FF' }}>
                     <EmailIcon sx={{ color: 'var(--brand-deep)' }} />
                     <Box sx={{ flexGrow: 1 }}>
                         <Typography variant="caption" sx={{ fontWeight: 800, display: 'block' }}>Email Campaign</Typography>
-                        <Typography variant="caption" sx={{ color: 'var(--dk-muted, #64748B)' }}>Balasan → masuk ke pipeline sales</Typography>
+                        <Typography variant="caption" sx={{ color: 'var(--dk-muted, #64748B)' }}>{strings.int_flow_email_desc}</Typography>
                     </Box>
                 </Stack>
                 <Stack direction="row" spacing={1.5} alignItems="center" sx={{ p: 1.5, borderRadius: '12px', bgcolor: '#FFF7ED' }}>
                     <SyncAltIcon sx={{ color: '#F97316' }} />
                     <Box sx={{ flexGrow: 1 }}>
                         <Typography variant="caption" sx={{ fontWeight: 800, display: 'block' }}>Auto-Routing</Typography>
-                        <Typography variant="caption" sx={{ color: 'var(--dk-muted, #64748B)' }}>Diteruskan ke sales yang bertugas</Typography>
+                        <Typography variant="caption" sx={{ color: 'var(--dk-muted, #64748B)' }}>{strings.int_flow_routing_desc}</Typography>
                     </Box>
                 </Stack>
             </Stack>

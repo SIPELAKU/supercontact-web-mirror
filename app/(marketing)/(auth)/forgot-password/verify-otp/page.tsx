@@ -2,7 +2,9 @@
 
 import { AppButton } from "@/components/ui/app-button";
 import { resendOTP, verifyOTP } from "@/lib/api";
+import { useLanguage } from "@/lib/context/LanguageContext";
 import { logger } from "@/lib/utils/logger";
+import { strings } from "@/lib/utils/strings";
 import { Poppins } from "next/font/google";
 import Image from "next/image";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -15,6 +17,7 @@ const poppins = Poppins({
 });
 
 export default function ForgotPasswordVerifyOTPPage() {
+  useLanguage();
   const [otp, setOtp] = useState(["", "", "", "", "", ""]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
@@ -77,7 +80,7 @@ export default function ForgotPasswordVerifyOTPPage() {
   const handleVerifyOtp = async () => {
     const otpCode = otp.join("");
     if (otpCode.length !== 6) {
-      setError("Please enter all 6 digits");
+      setError(strings.auth_otp_incomplete);
       return;
     }
 
@@ -102,12 +105,12 @@ export default function ForgotPasswordVerifyOTPPage() {
         // Redirect to new password page
         router.push(`/new-password`);
       } else {
-        setError(response.message || "Invalid OTP code");
+        setError(response.message || strings.auth_otp_invalid);
         logger.error("OTP verification failed", { message: response.message });
       }
     } catch (error: any) {
       const errorMessage =
-        error.message || "Something went wrong. Please try again.";
+        error.message || strings.auth_something_wrong;
       setError(errorMessage);
       logger.error("OTP verification error", { error: error.message });
     } finally {
@@ -131,7 +134,7 @@ export default function ForgotPasswordVerifyOTPPage() {
       setError("");
       logger.info("OTP resend successful");
     } catch (error: any) {
-      const errorMessage = "Failed to resend code. Please try again.";
+      const errorMessage = strings.auth_otp_resend_failed;
       setError(errorMessage);
       logger.error("OTP resend error", { error: error.message });
     }
@@ -159,10 +162,10 @@ export default function ForgotPasswordVerifyOTPPage() {
           {/* Header */}
           <div className="text-center space-y-2">
             <h1 className="text-[32px] font-bold text-gray-900 leading-tight">
-              Verification your email
+              {strings.auth_otp_title}
             </h1>
             <p className="text-[#6B7280] text-sm leading-relaxed px-0">
-              We have sent a 6 digit OTP code to:
+              {strings.auth_otp_sent}
             </p>
             <p className="text-gray-900 font-medium">
               {email.replace(/(.{2})(.*)(@.*)/, "$1***$3")}
@@ -173,7 +176,7 @@ export default function ForgotPasswordVerifyOTPPage() {
           <div className="space-y-6">
             <div className="space-y-2">
               <label className="block text-sm font-medium text-gray-700 text-center">
-                Input OTP Code
+                {strings.auth_otp_label}
               </label>
               <div className="flex justify-center gap-3">
                 {otp.map((digit, index) => (
@@ -207,13 +210,13 @@ export default function ForgotPasswordVerifyOTPPage() {
               fullWidth
               onClick={handleVerifyOtp}
             >
-              {isLoading ? "Verifying..." : "Continue Reset Password"}
+              {isLoading ? strings.auth_verifying : strings.auth_otp_continue}
             </AppButton>
           </div>
 
           {/* Resend Code */}
           <div className="text-center text-sm">
-            <span className="text-gray-500">Didn't receive the code? </span>
+            <span className="text-gray-500">{strings.auth_otp_not_received} </span>
             {canResend ? (
               <AppButton
                 variantStyle="primary"
@@ -222,11 +225,11 @@ export default function ForgotPasswordVerifyOTPPage() {
                 fullWidth
                 onClick={handleResendCode}
               >
-                Resend Code
+                {strings.auth_otp_resend}
               </AppButton>
             ) : (
               <span className="text-gray-400">
-                Resend Code ({countdown.toString().padStart(2, "0")})
+                {strings.auth_otp_resend} ({countdown.toString().padStart(2, "0")})
               </span>
             )}
           </div>

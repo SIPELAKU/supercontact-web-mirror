@@ -1,13 +1,16 @@
 "use client";
 
 import { resendOTP, verifyOTP } from "@/lib/api";
+import { useLanguage } from "@/lib/context/LanguageContext";
 import { handleError } from "@/lib/utils/errorHandler";
+import { strings } from "@/lib/utils/strings";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
 export default function EmailVerification() {
+  useLanguage();
   const [otp, setOtp] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
@@ -41,7 +44,7 @@ export default function EmailVerification() {
     setSuccessMessage('');
 
     if (!otp || otp.length !== 6) {
-      setError('Please enter a valid 6-digit OTP code');
+      setError(strings.auth_otp_incomplete);
       setIsLoading(false);
       return;
     }
@@ -58,12 +61,12 @@ export default function EmailVerification() {
         router.push('/login?verified=true');
       } else {
         // Handle API error response structure: { success: false, error: { message: "..." } }
-        const errorMessage = response.error?.message || response.message || 'Invalid OTP code. Please try again.';
+        const errorMessage = response.error?.message || response.message || strings.auth_otp_invalid;
         setError(errorMessage);
       }
 
     } catch (err: any) {
-      const errorMessage = handleError(err, 'OTP verification error', 'Invalid OTP code. Please try again.');
+      const errorMessage = handleError(err, 'OTP verification error', strings.auth_otp_invalid);
       setError(errorMessage);
     } finally {
       setIsLoading(false);
@@ -85,15 +88,15 @@ export default function EmailVerification() {
 
       if (response.success) {
         setResendCooldown(60); // 60 second cooldown
-        setSuccessMessage('OTP code has been resent to your email');
+        setSuccessMessage(strings.auth_otp_resent);
       } else {
         // Handle API error response structure: { success: false, error: { message: "..." } }
-        const errorMessage = response.error?.message || response.message || 'Failed to resend OTP. Please try again.';
+        const errorMessage = response.error?.message || response.message || strings.auth_otp_resend_failed;
         setError(errorMessage);
       }
 
     } catch (err: any) {
-      const errorMessage = handleError(err, 'Resend OTP error', 'Failed to resend OTP. Please try again.');
+      const errorMessage = handleError(err, 'Resend OTP error', strings.auth_otp_resend_failed);
       setError(errorMessage);
     } finally {
       setIsResending(false);
@@ -101,7 +104,7 @@ export default function EmailVerification() {
   };
 
   const maskEmail = (email: string) => {
-    if (!email) return 'your email';
+    if (!email) return strings.auth_your_email;
     const [username, domain] = email.split('@');
     if (!domain) return email;
     const maskedUsername = username.charAt(0) + '*'.repeat(Math.max(0, username.length - 2)) + username.charAt(username.length - 1);
@@ -123,11 +126,11 @@ export default function EmailVerification() {
 
         <div className="bg-white rounded-lg shadow-md p-8">
           <h1 className="text-2xl font-bold text-gray-900 text-center mb-2">
-            Verify Your Email
+            {strings.auth_otp_title}
           </h1>
 
           <p className="text-sm text-gray-600 text-center mb-6">
-            We've sent a 6-digit OTP code to: <br />
+            {strings.auth_otp_sent} <br />
             <span className="font-medium">{maskEmail(email)}</span>
           </p>
 
@@ -146,7 +149,7 @@ export default function EmailVerification() {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Enter OTP Code
+                {strings.auth_otp_label}
               </label>
               <input
                 type="text"
@@ -160,7 +163,7 @@ export default function EmailVerification() {
                 maxLength={6}
                 required
               />
-              <p className="text-xs text-gray-500 mt-1">Enter the 6-digit code sent to your email</p>
+              <p className="text-xs text-gray-500 mt-1">{strings.auth_otp_helper}</p>
             </div>
 
             <button
@@ -168,26 +171,26 @@ export default function EmailVerification() {
               disabled={isLoading || otp.length !== 6}
               className="w-full bg-blue-600 text-white py-3 rounded-md font-medium hover:bg-blue-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {isLoading ? "Verifying..." : "Verify & Complete Registration"}
+              {isLoading ? strings.auth_verifying : strings.auth_otp_submit}
             </button>
           </form>
 
           <div className="mt-6 text-center">
             <p className="text-sm text-gray-600">
-              Didn't receive the code?{" "}
+              {strings.auth_otp_not_received}{" "}
               <button
                 onClick={handleResendOTP}
                 disabled={isResending || resendCooldown > 0}
                 className="text-blue-600 font-medium hover:underline disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {isResending ? "Sending..." : resendCooldown > 0 ? `Resend in ${resendCooldown}s` : "Resend Code"}
+                {isResending ? strings.auth_sending : resendCooldown > 0 ? strings.formatString(strings.auth_otp_resend_in, resendCooldown) : strings.auth_otp_resend}
               </button>
             </p>
           </div>
 
           <div className="mt-4 text-center">
             <Link href="/register" className="text-sm text-gray-500 hover:text-gray-700">
-              ← Back to Registration
+              ← {strings.auth_back_to_register}
             </Link>
           </div>
         </div>

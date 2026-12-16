@@ -143,7 +143,7 @@ export default function OmniCollaboration() {
                                     SmartSales Inbox
                                 </Typography>
                                 <Typography variant="caption" sx={{ color: 'var(--dk-muted, #64748B)' }}>
-                                    Semua chat terkumpul disini
+                                    {strings.omni_collab_inbox_desc}
                                 </Typography>
                             </Paper>
 

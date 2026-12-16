@@ -5,6 +5,9 @@ import { Box, Container, Typography, Paper, Stack, Button, Chip } from "@mui/mat
 import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
+import type { Language } from "@/lib/constants/i18n/settings";
+import { useLanguage } from "@/lib/context/LanguageContext";
+import { strings } from "@/lib/utils/strings";
 
 export interface CompareRow {
     dim: string;
@@ -21,7 +24,9 @@ export interface CompareData {
     chooseCompetitor: string[];
 }
 
-export default function ComparisonClient({ data }: { data: CompareData }) {
+/** The page's own text in both languages; the server HTML is the Indonesian one. */
+export default function ComparisonClient({ data: byLanguage }: { data: Record<Language, CompareData> }) {
+    const data = byLanguage[useLanguage().language];
     return (
         <Box sx={{ bgcolor: "white" }}>
             <Navbar />
@@ -29,7 +34,7 @@ export default function ComparisonClient({ data }: { data: CompareData }) {
             {/* Hero */}
             <Box sx={{ pt: { xs: 12, md: 16 }, pb: { xs: 6, md: 8 }, background: "var(--gradient-brand)", color: "white", textAlign: "center" }}>
                 <Container maxWidth="md">
-                    <Chip label="PERBANDINGAN" size="small" sx={{ bgcolor: "rgba(255,255,255,.18)", color: "white", fontWeight: 700, letterSpacing: 1, mb: 2 }} />
+                    <Chip label={strings.cmp_badge} size="small" sx={{ bgcolor: "rgba(255,255,255,.18)", color: "white", fontWeight: 700, letterSpacing: 1, mb: 2 }} />
                     <Typography variant="h1" sx={{ fontWeight: 800, fontSize: { xs: "2rem", md: "2.9rem" }, lineHeight: 1.1, mb: 2 }}>
                         {data.heroTitle}
                     </Typography>
@@ -69,7 +74,7 @@ export default function ComparisonClient({ data }: { data: CompareData }) {
                 {/* Kapan pilih mana */}
                 <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" }, gap: 3, mb: 5 }}>
                     <Paper elevation={0} sx={{ p: 3.5, borderRadius: "16px", border: "1px solid #E2E8F0", borderTop: "4px solid #597CFF" }}>
-                        <Typography sx={{ fontWeight: 800, color: "#0F172A", mb: 2 }}>Pilih SmartSales jika…</Typography>
+                        <Typography sx={{ fontWeight: 800, color: "#0F172A", mb: 2 }}>{strings.cmp_choose_smartsales}</Typography>
                         <Stack component="ul" spacing={1.2} sx={{ pl: 2.5, m: 0 }}>
                             {data.chooseSmartSales.map((t, i) => (
                                 <Typography component="li" key={i} sx={{ color: "#334155", lineHeight: 1.6 }}>{t}</Typography>
@@ -77,7 +82,7 @@ export default function ComparisonClient({ data }: { data: CompareData }) {
                         </Stack>
                     </Paper>
                     <Paper elevation={0} sx={{ p: 3.5, borderRadius: "16px", border: "1px solid #E2E8F0" }}>
-                        <Typography sx={{ fontWeight: 800, color: "#0F172A", mb: 2 }}>{data.competitor} mungkin lebih cocok jika…</Typography>
+                        <Typography sx={{ fontWeight: 800, color: "#0F172A", mb: 2 }}>{strings.formatString(strings.cmp_choose_other, data.competitor)}</Typography>
                         <Stack component="ul" spacing={1.2} sx={{ pl: 2.5, m: 0 }}>
                             {data.chooseCompetitor.map((t, i) => (
                                 <Typography component="li" key={i} sx={{ color: "#334155", lineHeight: 1.6 }}>{t}</Typography>
@@ -89,16 +94,16 @@ export default function ComparisonClient({ data }: { data: CompareData }) {
                 {/* Disclaimer integritas */}
                 <Paper elevation={0} sx={{ p: 2.5, borderRadius: "12px", bgcolor: "var(--surface-alt)", border: "1px solid #E2E8F0", mb: 5 }}>
                     <Typography variant="body2" sx={{ color: "#64748B", lineHeight: 1.6 }}>
-                        Perbandingan ini disusun berdasarkan positioning publik masing-masing produk dan bersifat umum. Fitur dan harga dapat berubah — sebaiknya verifikasi detail terbaru langsung ke masing-masing penyedia sebelum memutuskan.
+                        {strings.cmp_disclaimer}
                     </Typography>
                 </Paper>
 
                 {/* CTA */}
                 <Box sx={{ p: { xs: 4, md: 5 }, borderRadius: "24px", background: "var(--gradient-brand)", textAlign: "center" }}>
-                    <Typography variant="h5" sx={{ fontWeight: 800, color: "white", mb: 1.5 }}>Coba SmartSales sendiri</Typography>
-                    <Typography sx={{ color: "rgba(255,255,255,.9)", mb: 3 }}>Cara terbaik membandingkan adalah mencobanya langsung.</Typography>
+                    <Typography variant="h5" sx={{ fontWeight: 800, color: "white", mb: 1.5 }}>{strings.cmp_cta_title}</Typography>
+                    <Typography sx={{ color: "rgba(255,255,255,.9)", mb: 3 }}>{strings.cmp_cta_desc}</Typography>
                     <Button component={Link} href="/register" variant="contained" endIcon={<ArrowForwardIcon />} sx={{ bgcolor: "white", color: "var(--brand-deep)", fontWeight: 700, px: 4, py: 1.5, borderRadius: "8px", textTransform: "none", fontSize: "1rem", "&:hover": { bgcolor: "rgba(255,255,255,.9)" } }}>
-                        Coba Gratis
+                        {strings.try_now}
                     </Button>
                 </Box>
             </Container>

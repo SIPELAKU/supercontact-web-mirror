@@ -1,7 +1,9 @@
 "use client";
 
 import { resetPassword } from "@/lib/api";
+import { useLanguage } from "@/lib/context/LanguageContext";
 import { logger } from "@/lib/utils/logger";
+import { strings } from "@/lib/utils/strings";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -16,12 +18,15 @@ const poppins = Poppins({
 });
 
 export default function NewPassword() {
+  useLanguage();
   const [formData, setFormData] = useState({
     password: "",
     confirm_password: "",
   });
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+  // A flag, not a text: the page finds out before the saved language is read.
+  const [tokenMissing, setTokenMissing] = useState(false);
   const [success, setSuccess] = useState("");
   const [resetToken, setResetToken] = useState<string | null>(null);
   const router = useRouter();
@@ -34,9 +39,7 @@ export default function NewPassword() {
       setResetToken(tokenFromStorage);
       logger.info("Reset token found in localStorage");
     } else {
-      setError(
-        "Token reset tidak ditemukan. Silakan ulangi proses reset password.",
-      );
+      setTokenMissing(true);
       logger.error("No reset token found");
     }
   }, []);
@@ -49,29 +52,28 @@ export default function NewPassword() {
     }));
     // Clear error when user starts typing
     if (error) setError("");
+    setTokenMissing(false);
   };
 
   const validateForm = () => {
     if (!formData.password) {
-      setError("Password baru harus diisi");
+      setError(strings.auth_new_password_required);
       return false;
     }
     if (formData.password.length < 6) {
-      setError("Password minimal 6 karakter");
+      setError(strings.auth_new_password_min);
       return false;
     }
     if (!formData.confirm_password) {
-      setError("Konfirmasi password harus diisi");
+      setError(strings.auth_confirm_new_password_required);
       return false;
     }
     if (formData.password !== formData.confirm_password) {
-      setError("Password dan konfirmasi password tidak sama");
+      setError(strings.auth_new_password_mismatch);
       return false;
     }
     if (!resetToken) {
-      setError(
-        "Token reset tidak valid. Silakan ulangi proses reset password.",
-      );
+      setError(strings.auth_reset_token_invalid);
       return false;
     }
     return true;
@@ -98,9 +100,7 @@ export default function NewPassword() {
       );
 
       if (result.success) {
-        setSuccess(
-          "Success change password, you will be redirected to login page...",
-        );
+        setSuccess(strings.auth_reset_success);
         logger.info("Password reset successful");
 
         // Clear the reset token from localStorage
@@ -111,17 +111,19 @@ export default function NewPassword() {
           router.push("/login");
         }, 2000);
       } else {
-        setError(result.message || "Failed to change password");
+        setError(result.message || strings.auth_reset_failed);
         logger.error("Password reset failed", { message: result.message });
       }
     } catch (error: any) {
-      const errorMessage = error.message || "Failed to change password";
+      const errorMessage = error.message || strings.auth_reset_failed;
       setError(errorMessage);
       logger.error("Password reset error", { error: error.message });
     } finally {
       setIsLoading(false);
     }
   };
+
+  const shownError = error || (tokenMissing ? strings.auth_reset_token_missing : "");
 
   return (
     <main className={`min-h-screen flex items-center justify-center bg-[#F5F6FA] px-4 ${poppins.className}`}>
@@ -139,17 +141,17 @@ export default function NewPassword() {
         <section className="space-y-8">
           <div className="text-center space-y-2">
             <h1 className="text-2xl md:text-[32px] font-bold text-gray-900 leading-tight">
-              Reset Your Password
+              {strings.auth_reset_title}
             </h1>
             <p className="text-[#6B7280] text-sm leading-relaxed mt-2">
-              Create a new strong password for your account.
+              {strings.auth_reset_desc}
             </p>
           </div>
 
           <div className="space-y-6">
-            {error && (
+            {shownError && (
               <div className="p-3 bg-red-100 border border-red-400 text-red-700 rounded-md text-sm text-center">
-                {error}
+                {shownError}
               </div>
             )}
 
@@ -166,28 +168,28 @@ export default function NewPassword() {
           >
             <div>
               <label className="block text-sm font-medium text-gray-700">
-                New Password <span className="text-red-500">*</span>
+                {strings.auth_new_password_label} <span className="text-red-500">*</span>
               </label>
               <AppInput
                 type="password"
                 name="password"
                 value={formData.password}
                 onChange={handleInputChange}
-                placeholder="Enter new password"
+                placeholder={strings.auth_new_password_placeholder}
                 disabled={isLoading || !resetToken}
                 required
               />
             </div>
             <div>
               <label className="block text-sm font-medium text-gray-700">
-                Confirm New Password <span className="text-red-500">*</span>
+                {strings.auth_confirm_new_password_label} <span className="text-red-500">*</span>
               </label>
               <AppInput
                 type="password"
                 name="confirm_password"
                 value={formData.confirm_password}
                 onChange={handleInputChange}
-                placeholder="Confirm new password"
+                placeholder={strings.auth_confirm_new_password_placeholder}
                 disabled={isLoading || !resetToken}
                 required
               />
@@ -199,7 +201,7 @@ export default function NewPassword() {
               fullWidth
               disabled={isLoading || !resetToken}
             >
-              {isLoading ? "Saving..." : "Save new password & login"}
+              {isLoading ? strings.auth_saving : strings.auth_reset_btn}
             </AppButton>
             <div className="pt-4 border-t border-gray-100"></div>
           </form>

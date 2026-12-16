@@ -10,8 +10,11 @@ import CrmSalesComparison from "./CrmSalesComparison";
 import CrmSalesFAQ from "./CrmSalesFAQ";
 import CrmSalesCta from "./CrmSalesCta";
 import RelatedReading from "@/components/layout/RelatedReading";
+import { useLanguage } from "@/lib/context/LanguageContext";
+import { strings } from "@/lib/utils/strings";
 
 export default function CrmSalesClient() {
+    useLanguage();
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
             <Navbar />
@@ -23,11 +26,11 @@ export default function CrmSalesClient() {
                 <CrmSalesFAQ />
                 <CrmSalesCta />
                 <RelatedReading
-                    heading="Panduan sales & lead management"
+                    heading={strings.related_sales_heading}
                     items={[
-                        { href: "/blog/lead-management", title: "Panduan Lead Management", desc: "Kelola & kualifikasi leads dari masuk sampai closing." },
-                        { href: "/blog/lead-routing-adalah", title: "Apa itu lead routing", desc: "Arahkan lead ke sales yang tepat secara otomatis." },
-                        { href: "/blog/sla-follow-up-leads", title: "SLA follow-up leads", desc: "Standar kecepatan follow-up yang bisa ditagih." },
+                        { href: "/blog/lead-management", title: strings.related_lead_title, desc: strings.related_lead_desc },
+                        { href: "/blog/lead-routing-adalah", title: strings.related_routing_title, desc: strings.related_routing_desc },
+                        { href: "/blog/sla-follow-up-leads", title: strings.related_sla_title, desc: strings.related_sla_desc },
                     ]}
                 />
             </main>

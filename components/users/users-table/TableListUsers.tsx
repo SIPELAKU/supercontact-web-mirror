@@ -6,6 +6,8 @@ import { SuperTable, MRT_ColumnDef, SuperTableState } from "@/components/ui/supe
 import { ManageUser } from "@/lib/types/manage-users";
 import { AppButton } from "@/components/ui/app-button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 import { UserRound, Pencil, Plus, Send, Trash2 } from "lucide-react";
 
 interface TableListUsersProps {
@@ -46,11 +48,13 @@ export default function TableListUsers({
   isBulkDeleting,
   renderTopLeftToolbar,
 }: TableListUsersProps) {
+  const { t } = useT();
+  const text = t.users;
   const columns = useMemo<MRT_ColumnDef<ManageUser>[]>(() => [
     {
       id: "fullname",
       accessorFn: (row) => row.fullname,
-      header: "User",
+      header: text.columns.user,
       enableColumnFilter: false,
       Cell: ({ row }) => {
         const user = row.original;
@@ -69,19 +73,19 @@ export default function TableListUsers({
     },
     {
       accessorKey: "position",
-      header: "Position",
+      header: text.columns.position,
       Cell: ({ cell }) => (
         <span className="capitalize">{cell.getValue<string>()}</span>
       )
     },
     {
       accessorKey: "employee_code",
-      header: "Employee ID",
+      header: text.columns.employeeId,
       enableColumnFilter: false,
     },
     {
       accessorKey: "status",
-      header: "Status",
+      header: text.columns.status,
       Cell: ({ cell }) => {
         const val = cell.getValue<string>();
         return (
@@ -99,7 +103,7 @@ export default function TableListUsers({
         );
       },
     },
-  ], [positionOptions]);
+  ], [positionOptions, text]);
 
   return (
     <Box sx={{ width: "100%", overflowX: "auto" }} className="super-table-container">
@@ -118,11 +122,11 @@ export default function TableListUsers({
         renderEmptyState={() => (
           <EmptyState
             icon={UserRound}
-            title="No users found"
-            description="Invite teammates to collaborate in this workspace."
+            title={text.empty}
+            description={text.emptyDescription}
             action={
               onAdd
-                ? { label: "Add User", onClick: onAdd, icon: <Plus size={16} /> }
+                ? { label: text.add, onClick: onAdd, icon: <Plus size={16} /> }
                 : undefined
             }
           />
@@ -134,7 +138,7 @@ export default function TableListUsers({
         rowActions={[
           {
             id: "edit",
-            label: "Edit",
+            label: text.edit,
             icon: <Pencil size={16} />,
             onClick: (row) => onEdit(row),
           },
@@ -142,7 +146,7 @@ export default function TableListUsers({
             ? [
                 {
                   id: "resend-invitation",
-                  label: "Resend invitation",
+                  label: text.resend,
                   icon: <Send size={16} />,
                   hidden: (row: ManageUser) => row.status !== "Pending",
                   onClick: (row: ManageUser) => onResendInvitation(row),
@@ -151,7 +155,7 @@ export default function TableListUsers({
             : []),
           {
             id: "delete",
-            label: "Delete",
+            label: text.delete,
             icon: <Trash2 size={16} />,
             destructive: true,
             onClick: (row) => onDelete(row),
@@ -168,30 +172,31 @@ export default function TableListUsers({
             }}
           >
             {isBulkDeleting 
-              ? "Deleting..."
-              : `Delete (${selectedRows.length})`}
+              ? text.deleting
+              : formatText(text.deleteSelected, { count: selectedRows.length })}
           </AppButton>
         )}
-        entityLabel="pengguna"
-        searchPlaceholder="Cari nama, email, atau kode pegawai"
+        entityLabel={text.entity}
+        searchPlaceholder={text.searchPlaceholder}
         // Same two ids UsersClient already reads out of `columnFilters`
         // (`position`, `status`), so no page wiring changed - only where the
         // control lives. `positionOptions` is still derived from the live data.
         filters={[
           {
             id: "position",
-            label: "Posisi",
+            label: text.columns.position,
             type: "select",
-            options: positionOptions.map((v: string) => ({ value: v, label: v })),
-            anyLabel: "Semua posisi",
+            // "All" is UsersClient's own entry; the rest are the positions of the users.
+            options: positionOptions.map((v: string) => ({ value: v, label: v === "All" ? text.filters.all : v })),
+            anyLabel: text.filters.anyPosition,
           },
           {
             id: "status",
-            label: "Status",
+            label: text.columns.status,
             type: "select",
             options: [
-              { value: "Active", label: "Active" },
-              { value: "Pending", label: "Pending" },
+              { value: "Active", label: text.filters.statuses.Active },
+              { value: "Pending", label: text.filters.statuses.Pending },
             ],
           },
         ]}

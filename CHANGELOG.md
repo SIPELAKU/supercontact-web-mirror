@@ -9,6 +9,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.201.0] - 2026-12-16
+
+### Detail Versi 1.201.0
+
+#### ✨ Settings › Agen dan Pengguna dalam Bahasa Indonesia dan Inggris (M7i)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M7i. Kedua halaman berbahasa Inggris di kedua mode, sedangkan nama data dan teks pencarian di tabelnya (serta filter jabatan di Pengguna) berbahasa Indonesia di kedua mode.
+  - **Perubahan:**
+    - Agen: tab Daftar Agen, Grup, dan Keahlian, beserta dialog kelola agen, anggota grup, dan form tambah/ubah
+    - Pengguna: kartu statistik, tabel, filter, form Tambah dan Ubah Pengguna, pemilih cabang, hapus satuan dan massal, kirim ulang undangan, serta cetak PDF
+    - Angka di kartu statistik Pengguna mengikuti bahasa yang dipilih, bukan bahasa browser
+  - **Tidak diterjemahkan:** nilai yang dari dulu tampil apa adanya dari API, yaitu status di tabel Pengguna ("Active"), peran anggota grup untuk yang hanya bisa melihat ("lead"), nama departemen, level, jabatan, cabang, dan nama peran, serta pesan error
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):**
+    - Nama data dan teks pencarian di tabel, dari Indonesia ke Inggris. Contoh: "Cari nama grup" → "Search group name", "5 pengguna" → "5 users"
+    - Filter di Pengguna: "Posisi" → "Position", "Semua posisi" → "All positions"
+    - Angka di kartu statistik memakai format Inggris. Contoh di browser berbahasa Indonesia: "12.345" → "12,345"
+  - **Technical Notes:**
+    - Grup baru `ticketSettings.agents` dan `users` di kamus. Teks kapasitas di dialog kelola agen memakai `ticketSettings.routing.profile`
+    - `DEPARTMENT_OPTIONS` di `userFormOptions.ts` menjadi `departmentOptions(placeholder)`, karena pilihan pertamanya berisi teks "Select department"
+    - Lima file di `components/users` tidak dipakai halaman mana pun dan tidak diubah: `AddUserButton`, `ExportButton`, `TabelFilterUsers`, `UsersTableError`, `UsersTableNotFound`
+  - **Rilis:** aman, tidak butuh perubahan API.
+
+- **🧪 Testing:** 1375 dari 1377 tes lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa error. Versi lama dan baru dijalankan berdampingan di luar repo dalam mode Inggris (306 kondisi: tambah, ubah, hapus, error, loading, data kosong, dengan dan tanpa hak akses): data yang dikirim ke API identik, dan teksnya hanya berbeda di hal yang disebut di atas. Belum dites manual di browser.
+
+---
 ## [1.200.0] - 2026-12-16
 
 ### Detail Versi 1.200.0

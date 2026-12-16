@@ -6,7 +6,9 @@ import { AppInput } from "@/components/ui/app-input";
 import { AppButton } from "@/components/ui/app-button";
 import useDepartments from "@/lib/hooks/useDepartments";
 import { usePermission } from "@/lib/hooks/usePermission";
+import { useT } from "@/lib/hooks/useT";
 import { branchOptions, findBranch, hasBranches } from "@/lib/utils/branchOptions";
+import { formatText } from "@/lib/utils/language";
 
 interface BranchPickerProps {
   /** One of the fixed department names; empty until chosen. */
@@ -22,6 +24,8 @@ interface BranchPickerProps {
 // as soon as the field is clicked, typing narrows them, and "+ Add branch"
 // creates a new one (a department record with this department and branch).
 export function BranchPicker({ department, value, selectedId, onChange }: BranchPickerProps) {
+  const { t } = useT();
+  const text = t.users.branch;
   const { can } = usePermission();
   const canAdd = can("departments:manage");
   const { departments, addDepartment, isAdding } = useDepartments(0, 100, "", { department });
@@ -77,7 +81,7 @@ export function BranchPicker({ department, value, selectedId, onChange }: Branch
     const name = newName.trim();
     if (!name || isAdding) return;
     if (findBranch(departments, department, name)) {
-      setAddError(`${name} already exists in ${department}.`);
+      setAddError(formatText(text.exists, { name, department }));
       return;
     }
     try {
@@ -85,7 +89,7 @@ export function BranchPicker({ department, value, selectedId, onChange }: Branch
       const id = (res?.data as { id?: string } | undefined)?.id ?? "";
       choose(name, id);
     } catch (error) {
-      setAddError(error instanceof Error ? error.message : "Failed to add the branch");
+      setAddError(error instanceof Error ? error.message : text.addFailed);
     }
   };
 
@@ -93,11 +97,11 @@ export function BranchPicker({ department, value, selectedId, onChange }: Branch
 
   return (
     <div className="relative" ref={wrapperRef}>
-      <label className="text-sm font-medium">Branch</label>
+      <label className="text-sm font-medium">{t.users.form.fields.branch}</label>
       <div className="relative mt-2">
         <AppInput
           startIcon={<Search size={18} />}
-          placeholder={disabled ? "Select department first" : "Search for a branch"}
+          placeholder={disabled ? t.users.form.departmentFirst : text.searchPlaceholder}
           value={query ?? value}
           disabled={disabled}
           onFocus={() => setOpen(true)}
@@ -131,31 +135,31 @@ export function BranchPicker({ department, value, selectedId, onChange }: Branch
               {items.length === 0 && (
                 <p className="px-4 py-3 text-sm text-gray-500">
                   {hasBranches(departments, department)
-                    ? `No branch matches "${(query ?? "").trim()}"`
-                    : `No branches in ${department} yet`}
+                    ? formatText(text.noMatch, { query: (query ?? "").trim() })
+                    : formatText(text.none, { department })}
                 </p>
               )}
               {more > 0 && (
-                <p className="px-4 py-2 text-xs text-gray-400">Type to find {more} more</p>
+                <p className="px-4 py-2 text-xs text-gray-400">{formatText(text.more, { count: more })}</p>
               )}
             </div>
 
             <div className="border-t border-gray-200 p-3">
               {!canAdd ? (
-                <p className="text-xs text-gray-500">Ask an admin to add a branch in Settings › Organization.</p>
+                <p className="text-xs text-gray-500">{text.askAdmin}</p>
               ) : !adding ? (
                 <button
                   type="button"
                   onClick={startAdding}
                   className="flex items-center gap-1.5 text-sm font-medium text-[#5479EE] hover:underline"
                 >
-                  <Plus size={16} /> Add branch
+                  <Plus size={16} /> {text.add}
                 </button>
               ) : (
                 <div className="space-y-2">
                   <AppInput
                     autoFocus
-                    placeholder="Branch name"
+                    placeholder={text.namePlaceholder}
                     value={newName}
                     onChange={(e) => {
                       setNewName(e.target.value);
@@ -177,7 +181,7 @@ export function BranchPicker({ department, value, selectedId, onChange }: Branch
                   {addError && <p className="text-xs text-red-500">{addError}</p>}
                   <div className="flex justify-end gap-2">
                     <AppButton variantStyle="outline" size="small" onClick={() => setAdding(false)}>
-                      Cancel
+                      {t.users.cancel}
                     </AppButton>
                     <AppButton
                       variantStyle="primary"
@@ -185,7 +189,7 @@ export function BranchPicker({ department, value, selectedId, onChange }: Branch
                       onClick={() => void submitNew()}
                       disabled={!newName.trim() || isAdding}
                     >
-                      {isAdding ? "Adding..." : "Add"}
+                      {isAdding ? text.saving : text.save}
                     </AppButton>
                   </div>
                 </div>

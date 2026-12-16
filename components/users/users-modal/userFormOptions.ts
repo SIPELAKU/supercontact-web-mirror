@@ -1,13 +1,15 @@
 // Shared by Add User and Edit User. The department names are a fixed list in
 // the API (DepartmentName); each department + branch pair is its own record.
 
-export const DEPARTMENT_OPTIONS = [
-  { value: "", label: "Select department" },
-  { value: "Marketing", label: "Marketing" },
-  { value: "Sales", label: "Sales" },
-  { value: "Human Resources", label: "Human Resources" },
-  { value: "Customer Support", label: "Customer Support" },
-];
+const DEPARTMENTS = ["Marketing", "Sales", "Human Resources", "Customer Support"];
+
+/** The department names after an empty first entry, which shows `placeholder`. */
+export function departmentOptions(placeholder: string) {
+  return [
+    { value: "", label: placeholder },
+    ...DEPARTMENTS.map((department) => ({ value: department, label: department })),
+  ];
+}
 
 export const DEPARTMENT_POSITIONS: Record<string, string[]> = {
   Marketing: ["Brand Manager", "Content writer", "Performance Marketing", "Marketing Coordinator", "SEO specialist"],

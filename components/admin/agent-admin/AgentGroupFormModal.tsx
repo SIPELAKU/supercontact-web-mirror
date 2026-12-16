@@ -12,6 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
 import { handleError } from "@/lib/utils/errorHandler";
 import type { AgentGroup } from "@/lib/types/agents";
 import { useCreateAgentGroup, useUpdateAgentGroup } from "@/lib/hooks/useAgents";
@@ -26,6 +27,9 @@ interface AgentGroupFormModalProps {
 // Create / edit form for an agent group (name + description). Reused for both
 // flows: `group === null` -> create, otherwise -> edit.
 export default function AgentGroupFormModal({ open, onClose, group }: AgentGroupFormModalProps) {
+  const { t } = useT();
+  const text = t.ticketSettings.agents.groups;
+  const common = t.ticketSettings.common;
   const createMutation = useCreateAgentGroup();
   const updateMutation = useUpdateAgentGroup();
 
@@ -50,7 +54,7 @@ export default function AgentGroupFormModal({ open, onClose, group }: AgentGroup
 
   const handleSave = async () => {
     if (!name.trim()) {
-      notify.warning("Validation Error", { description: "Please enter a group name." });
+      notify.warning(common.validationTitle, { description: text.nameRequired });
       return;
     }
     const descriptionValue = description.trim() || null;
@@ -60,14 +64,14 @@ export default function AgentGroupFormModal({ open, onClose, group }: AgentGroup
           id: group.id,
           data: { name: name.trim(), description: descriptionValue },
         });
-        notify.success("Group updated");
+        notify.success(text.updated);
       } else {
         await createMutation.mutateAsync({ name: name.trim(), description: descriptionValue ?? undefined });
-        notify.success("Group created");
+        notify.success(text.created);
       }
       onClose();
     } catch (error) {
-      notify.error("Error", {
+      notify.error(common.errorTitle, {
         description: handleError(error, isEditing ? "Update Agent Group" : "Create Agent Group"),
       });
     }
@@ -77,24 +81,24 @@ export default function AgentGroupFormModal({ open, onClose, group }: AgentGroup
     <Dialog open={open} onOpenChange={(next) => (next ? undefined : closeModal())} maxWidth="sm">
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{isEditing ? "Edit group" : "Add group"}</DialogTitle>
+          <DialogTitle>{isEditing ? text.editTitle : text.add}</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4">
           <AppInput
             isBgWhite
             fullWidth
-            label="Name"
+            label={common.name}
             required
-            placeholder="e.g. Tier 1 Support"
+            placeholder={text.namePlaceholder}
             value={name}
             onChange={(e) => setName(e.target.value)}
           />
           <AppTextarea
             isBgWhite
-            label="Description"
+            label={text.description}
             rows={4}
-            placeholder="What is this team responsible for? (optional)"
+            placeholder={text.descriptionPlaceholder}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
           />
@@ -102,10 +106,10 @@ export default function AgentGroupFormModal({ open, onClose, group }: AgentGroup
 
         <DialogFooter>
           <AppButton variantStyle="outline" color="gray" onClick={closeModal} disabled={isSaving}>
-            Cancel
+            {common.cancel}
           </AppButton>
           <AppButton onClick={handleSave} disabled={isSaving} isLoading={isSaving}>
-            {isEditing ? "Save changes" : "Add group"}
+            {isEditing ? common.saveChanges : text.add}
           </AppButton>
         </DialogFooter>
       </DialogContent>

@@ -9,6 +9,9 @@ import { AppSelect } from "@/components/ui/app-select";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
+import { richText } from "@/lib/utils/richText";
 import { handleError } from "@/lib/utils/errorHandler";
 import type { AgentRosterItem, AgentSeatType } from "@/lib/types/agents";
 import {
@@ -26,15 +29,18 @@ interface AgentManageModalProps {
   onClose: () => void;
 }
 
-const SEAT_OPTIONS: { value: AgentSeatType; label: string }[] = [
-  { value: "full", label: "Full" },
-  { value: "light", label: "Light" },
-];
+/** In the order the seat select shows them. */
+const SEATS: AgentSeatType[] = ["full", "light"];
 
 // Manager-only editor for a single agent: licensed seat (full / light), routing
 // capacity + transfer opt-in, and skill assignment. Skill changes apply
 // immediately (per-chip); the seat/capacity block is saved with its own button.
 export default function AgentManageModal({ agent, open, onClose }: AgentManageModalProps) {
+  const { t } = useT();
+  const agentText = t.ticketSettings.agents;
+  const text = agentText.manage;
+  const profileText = t.ticketSettings.routing.profile;
+  const common = t.ticketSettings.common;
   const { data: skills = [] } = useAgentSkills();
   const assignMutation = useAssignAgentSkill();
   const removeMutation = useRemoveAgentSkill();
@@ -66,12 +72,12 @@ export default function AgentManageModal({ agent, open, onClose }: AgentManageMo
   // Active skills not yet assigned to this agent.
   const availableSkillOptions = useMemo(
     () => [
-      { value: "", label: "Select a skill to add…" },
+      { value: "", label: text.chooseSkill },
       ...skills
         .filter((s) => s.is_active && !assignedIds.has(s.id))
         .map((s) => ({ value: s.id, label: s.name })),
     ],
-    [skills, assignedIds]
+    [skills, assignedIds, text]
   );
 
   const closeModal = () => {
@@ -86,8 +92,8 @@ export default function AgentManageModal({ agent, open, onClose }: AgentManageMo
     if (trimmed !== "") {
       const parsed = Number(trimmed);
       if (!Number.isInteger(parsed) || parsed <= 0) {
-        notify.warning("Validation Error", {
-          description: "Max concurrent open must be a positive whole number, or blank for unlimited.",
+        notify.warning(common.validationTitle, {
+          description: profileText.maxConcurrentInvalid,
         });
         return;
       }
@@ -102,9 +108,9 @@ export default function AgentManageModal({ agent, open, onClose }: AgentManageMo
           accepts_transfers: acceptsTransfers,
         },
       });
-      notify.success("Agent updated");
+      notify.success(text.updated);
     } catch (error) {
-      notify.error("Error", { description: handleError(error, "Update Agent Profile") });
+      notify.error(common.errorTitle, { description: handleError(error, "Update Agent Profile") });
     }
   };
 
@@ -112,10 +118,10 @@ export default function AgentManageModal({ agent, open, onClose }: AgentManageMo
     if (!agent || !skillToAdd) return;
     try {
       await assignMutation.mutateAsync({ userId: agent.id, skillId: skillToAdd });
-      notify.success("Skill assigned");
+      notify.success(text.skillAssigned);
       setSkillToAdd("");
     } catch (error) {
-      notify.error("Error", { description: handleError(error, "Assign Skill") });
+      notify.error(common.errorTitle, { description: handleError(error, "Assign Skill") });
     }
   };
 
@@ -123,9 +129,9 @@ export default function AgentManageModal({ agent, open, onClose }: AgentManageMo
     if (!agent) return;
     try {
       await removeMutation.mutateAsync({ userId: agent.id, skillId });
-      notify.success("Skill removed");
+      notify.success(text.skillRemoved);
     } catch (error) {
-      notify.error("Error", { description: handleError(error, "Remove Skill") });
+      notify.error(common.errorTitle, { description: handleError(error, "Remove Skill") });
     }
   };
 
@@ -133,43 +139,43 @@ export default function AgentManageModal({ agent, open, onClose }: AgentManageMo
     <Dialog open={open} onOpenChange={(next) => (next ? undefined : closeModal())} maxWidth="md">
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{agent ? `Manage ${agent.fullname}` : "Manage agent"}</DialogTitle>
+          <DialogTitle>{agent ? formatText(text.title, { name: agent.fullname }) : text.titleFallback}</DialogTitle>
           {agent && <p className="text-sm text-gray-500">{agent.email}</p>}
         </DialogHeader>
 
         <div className="space-y-6">
           {/* Seat + capacity + transfers */}
           <div className="space-y-4 rounded-xl border border-gray-200 bg-gray-50/60 p-4">
-            <p className="text-sm font-semibold text-gray-700">Seat &amp; capacity</p>
+            <p className="text-sm font-semibold text-gray-700">{text.seatAndCapacity}</p>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <AppSelect
                 isBgWhite
                 fullWidth
-                label="Seat type"
+                label={text.seatType}
                 value={seatType}
-                options={SEAT_OPTIONS}
+                options={SEATS.map((value) => ({ value, label: agentText.seats[value] }))}
                 onChange={(e) => setSeatType(e.target.value as AgentSeatType)}
               />
               <AppInput
                 isBgWhite
                 fullWidth
-                label="Max concurrent open"
+                label={profileText.maxConcurrent}
                 type="number"
                 inputProps={{ min: 1 }}
-                placeholder="Unlimited"
+                placeholder={profileText.maxConcurrentPlaceholder}
                 value={maxConcurrent}
                 onChange={(e) => setMaxConcurrent(e.target.value)}
-                helperText="Leave blank for unlimited."
+                helperText={profileText.maxConcurrentHint}
               />
             </div>
 
             <div className="flex items-start gap-2 rounded-lg bg-blue-50 p-3 text-xs text-blue-700">
               <Info size={15} className="mt-0.5 shrink-0" />
               <span>
-                <span className="font-semibold">Light</span> agents are read + internal-note only:
-                they can view conversations and post internal notes, but can&apos;t be assigned work,
-                claim from queues, or send public replies.
+                {richText(text.lightNote, {
+                  light: <span className="font-semibold">{agentText.seats.light}</span>,
+                })}
               </span>
             </div>
 
@@ -178,9 +184,9 @@ export default function AgentManageModal({ agent, open, onClose }: AgentManageMo
                 size="small"
                 checked={acceptsTransfers}
                 onChange={(e) => setAcceptsTransfers(e.target.checked)}
-                inputProps={{ "aria-label": "Accept transfers" }}
+                inputProps={{ "aria-label": profileText.acceptTransfers }}
               />
-              Accept transfers from other agents
+              {text.acceptTransfers}
             </label>
 
             <div className="flex justify-end">
@@ -189,20 +195,20 @@ export default function AgentManageModal({ agent, open, onClose }: AgentManageMo
                 disabled={profileMutation.isPending}
                 isLoading={profileMutation.isPending}
               >
-                Save changes
+                {common.saveChanges}
               </AppButton>
             </div>
           </div>
 
           {/* Skills */}
           <div className="space-y-3">
-            <p className="text-sm font-semibold text-gray-700">Skills</p>
+            <p className="text-sm font-semibold text-gray-700">{agentText.tabs.skills}</p>
 
             {assignedSkills.length === 0 ? (
               <EmptyState
                 icon={Tags}
-                title="No skills assigned"
-                description="Assign skills below so this agent can be routed skill-scoped work."
+                title={text.noSkills}
+                description={text.noSkillsDescription}
               />
             ) : (
               <div className="flex flex-wrap gap-1.5">
@@ -212,7 +218,7 @@ export default function AgentManageModal({ agent, open, onClose }: AgentManageMo
                     size="small"
                     label={s.name}
                     onDelete={() => handleRemoveSkill(s.id)}
-                    deleteIcon={<X size={14} aria-label={`Remove ${s.name}`} />}
+                    deleteIcon={<X size={14} aria-label={formatText(text.removeSkill, { name: s.name })} />}
                     disabled={removeMutation.isPending}
                     sx={{
                       backgroundColor: "#5479EE1A",
@@ -230,7 +236,7 @@ export default function AgentManageModal({ agent, open, onClose }: AgentManageMo
                 <AppSelect
                   isBgWhite
                   fullWidth
-                  label="Add a skill"
+                  label={text.addSkill}
                   value={skillToAdd}
                   options={availableSkillOptions}
                   onChange={(e) => setSkillToAdd(e.target.value as string)}
@@ -243,12 +249,12 @@ export default function AgentManageModal({ agent, open, onClose }: AgentManageMo
                 startIcon={<Plus size={16} />}
                 className="shrink-0"
               >
-                Add
+                {common.add}
               </AppButton>
             </div>
             {skills.filter((s) => s.is_active).length === 0 && (
               <p className="text-xs text-gray-400">
-                No active skills yet. Create skills from the Skills tab first.
+                {text.noActiveSkills}
               </p>
             )}
           </div>

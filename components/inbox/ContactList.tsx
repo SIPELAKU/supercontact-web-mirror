@@ -2,6 +2,7 @@
 
 import { ArrowLeft } from "lucide-react";
 import { NewChatUser } from "@/lib/api/chat";
+import { useT } from "@/lib/hooks/useT";
 
 interface ContactListProps {
     userList: NewChatUser[];
@@ -14,6 +15,7 @@ export default function ContactList({
     setViewMode,
     onSelectContact,
 }: ContactListProps) {
+    const { t } = useT();
     const groupedContacts = userList.reduce((acc, user) => {
         const letter = user.fullname.charAt(0).toUpperCase();
         if (!acc[letter]) acc[letter] = [];
@@ -31,7 +33,7 @@ export default function ContactList({
                     <ArrowLeft className="w-6 h-6 text-gray-700" />
                 </button>
                 <h2 className="text-lg font-bold text-[#5479EE]">
-                    Start Conversation
+                    {t.inbox.startConversation}
                 </h2>
             </div>
 

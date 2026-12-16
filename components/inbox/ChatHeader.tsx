@@ -3,6 +3,7 @@
 import { ArrowLeft, MoreVertical } from "lucide-react";
 import { ChatUser } from "@/lib/api/chat";
 import { RefObject } from "react";
+import { useT } from "@/lib/hooks/useT";
 
 interface ChatHeaderProps {
     activeChatUser: ChatUser;
@@ -27,6 +28,7 @@ export default function ChatHeader({
     setDeleteType,
     setShowDeleteModal,
 }: ChatHeaderProps) {
+    const text = useT().t.inbox.menu;
     return (
         <div className="bg-white/80 backdrop-blur-md p-4 px-6 border-b border-gray-200/60 sticky top-0 z-10 flex flex-col">
             <div className="flex items-center justify-between">
@@ -82,13 +84,13 @@ export default function ChatHeader({
                                 }}
                                 className="w-full text-left px-4 py-2.5 text-sm text-gray-600 hover:bg-indigo-50 hover:text-[#5479EE] transition-colors"
                             >
-                                Contact Info
+                                {text.contactInfo}
                             </button>
                             <button
                                 onClick={toggleSelectionMode}
                                 className="w-full text-left px-4 py-2.5 text-sm text-gray-600 hover:bg-indigo-50 hover:text-[#5479EE] transition-colors"
                             >
-                                Select Messages
+                                {text.selectMessages}
                             </button>
                             <button
                                 onClick={() => {
@@ -98,7 +100,7 @@ export default function ChatHeader({
                                 }}
                                 className="w-full text-left px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 hover:text-red-600 transition-colors"
                             >
-                                Clear Chat
+                                {text.clear}
                             </button>
                         </div>
                     )}

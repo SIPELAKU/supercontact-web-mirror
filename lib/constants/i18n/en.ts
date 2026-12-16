@@ -9181,6 +9181,81 @@ export const en = {
       needsHuman: "Needs a human - the score passed the escalation threshold.",
     },
   },
+  // Inbox (/inbox): chat between people of the same company. Opened from the
+  // profile menu, which also has the page's name (`profileMenu.myInbox`).
+  inbox: {
+    empty: "Select a conversation or start a new one.",
+    startConversation: "Start Conversation",
+    micFailed: "Could not access microphone.",
+    list: {
+      // Letters in the round picture of the signed-in user.
+      me: "ME",
+      search: "Search...",
+      title: "Chats",
+      sentFile: "Sent a file",
+    },
+    menu: {
+      contactInfo: "Contact Info",
+      selectMessages: "Select Messages",
+      clear: "Clear Chat",
+      // On one message.
+      pin: "Pin Chat",
+      delete: "Delete Chat",
+    },
+    pinned: {
+      alt: "Pinned",
+      photo: "Photo",
+      voice: "Voice Message",
+      file: "File Attachment",
+    },
+    messages: {
+      empty: "No messages yet. Start the conversation!",
+      you: "You",
+      youInitial: "Y",
+      unknown: "Unknown",
+      imageAlt: "attachment",
+      downloadFile: "Download File",
+      attachment: "Attachment",
+    },
+    input: {
+      placeholder: "Type your message here...",
+      send: "Send",
+      selected: "{count} Selected",
+      delete: "Delete",
+      cancel: "Cancel",
+    },
+    upload: {
+      title: "Upload Files",
+      hint: "Choose a file or drag & drop it here",
+      formats: "JPEG, PNG and PDF formats",
+    },
+    contact: {
+      about: "ABOUT",
+      noAbout: "No information provided.",
+      personal: "PERSONAL INFORMATION",
+    },
+    // Keyed by the value the API takes.
+    pin: {
+      title: "Choose how long your pin lasts",
+      durations: {
+        "24h": "24h",
+        "7d": "7d",
+        "30d": "30d",
+      },
+      cancel: "Cancel",
+      confirm: "Pin",
+    },
+    deleteDialog: {
+      conversationTitle: "Delete Conversation?",
+      messageTitle: "Delete Message?",
+      conversation: "Are you sure you want to delete this conversation? This action cannot be undone.",
+      message: "Are you sure you want to delete this message? This action cannot be undone.",
+      messages: "Are you sure you want to delete {count} messages? This action cannot be undone.",
+      cancel: "Cancel",
+      confirm: "Delete",
+    },
+    previewAlt: "preview",
+  },
   // The Dashboard page (/dashboard) and its Product Performance Detail modal.
   dashboard: {
     title: "Dashboard",

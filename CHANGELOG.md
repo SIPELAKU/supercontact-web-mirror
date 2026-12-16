@@ -9,6 +9,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.209.0] - 2026-12-16
+
+### Detail Versi 1.209.0
+
+#### ✨ Inbox dalam Bahasa Indonesia dan Inggris (M8e)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M8e. Inbox (`/inbox`, chat antar pengguna satu perusahaan) berbahasa Inggris di kedua mode.
+  - **Perubahan:**
+    - Daftar chat, pencarian, dan halaman Mulai Percakapan
+    - Percakapan: menu chat dan menu pesan, pesan yang disematkan, kotak tulis, dan pilih beberapa pesan
+    - Dialog unggah berkas, info kontak, lama sematan, hapus, dan pratinjau gambar
+    - Notifikasi saat mikrofon tidak bisa diakses
+  - **Tidak diterjemahkan:** isi pesan, nama, dan jabatan orang (data dari API).
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):**
+    - Jam dan tanggal memakai format Inggris. Contoh di browser berbahasa Indonesia: "14.05" → "02:05 PM", "15/12/2026, 14.05.00" → "12/15/2026, 2:05:00 PM"
+  - **Technical Notes:**
+    - Grup baru `inbox` di kamus; nama halamannya memakai `profileMenu.myInbox` yang sudah ada
+    - Nilai lama sematan yang dikirim ke API tetap `24h`, `7d`, `30d`
+    - Ganti bahasa tidak memutus koneksi WebSocket dan tidak memuat ulang chat. Pratinjau "Mengirim berkas" yang sudah tampil di daftar baru ikut bahasa saat ada pesan berikutnya
+  - **Rilis:** aman, tidak butuh perubahan API.
+
+- **🧪 Testing:** 1384 dari 1386 tes lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa error. Versi lama dan baru dijalankan berdampingan di luar repo dalam mode Inggris (118 kondisi: cari, buka chat, kirim lewat WebSocket dan API, pesan masuk, unggah, rekam suara, sematkan, hapus, pilih pesan, pratinjau gambar, error, loading, ganti bahasa): data yang dikirim ke API identik, dan teksnya hanya berbeda di format jam dan tanggal. Belum dites manual di browser.
+
+---
 ## [1.208.0] - 2026-12-16
 
 ### Detail Versi 1.208.0

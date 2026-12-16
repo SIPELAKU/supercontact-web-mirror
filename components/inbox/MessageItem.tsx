@@ -4,6 +4,8 @@ import { CheckCircle2, Download, Loader2 } from "lucide-react";
 import VoiceMessageBubble from "./VoiceMessageBubble";
 import { ChatUser, ChatMessage } from "@/lib/api/chat";
 import { UIMessage } from "@/lib/hooks/useChat";
+import { useT } from "@/lib/hooks/useT";
+import { dateLocale } from "@/lib/utils/language";
 
 interface MessageItemProps {
     msg: UIMessage;
@@ -24,6 +26,8 @@ export default function MessageItem({
     handleMessageClick,
     setPreviewImage,
 }: MessageItemProps) {
+    const { t, language } = useT();
+    const text = t.inbox.messages;
     return (
         <div className="group flex items-start gap-3 w-full hover:bg-gray-300 transition-colors cursor-pointer p-2 rounded-xl">
             {selectionMode && (
@@ -74,19 +78,19 @@ export default function MessageItem({
                         >
                             <img
                                 src={msg.localPreviewUrl || msg.media_url || ""}
-                                alt="attachment"
+                                alt={text.imageAlt}
                                 loading="lazy"
                                 onClick={() =>
                                     setPreviewImage({
                                         url: msg.media_url || msg.localPreviewUrl || "",
                                         id: msg.id,
                                         sender: sentByMe
-                                            ? "You"
-                                            : activeChatUser?.user_fullname || "Unknown",
+                                            ? text.you
+                                            : activeChatUser?.user_fullname || text.unknown,
                                         time: msg.created_at,
                                         avatar: sentByMe ? null : activeChatUser?.user_avatar || null,
                                         initial: sentByMe
-                                            ? "Y"
+                                            ? text.youInitial
                                             : activeChatUser?.user_avatar_initial || "?",
                                     })
                                 }
@@ -123,9 +127,9 @@ export default function MessageItem({
                                     target="_blank"
                                     className="font-semibold underline"
                                 >
-                                    Download File
+                                    {text.downloadFile}
                                 </a>
-                                <span className="text-[10px] opacity-80">Attachment</span>
+                                <span className="text-[10px] opacity-80">{text.attachment}</span>
                             </div>
                         </div>
                     ) : msg.type === "Voice" ? (
@@ -150,7 +154,7 @@ export default function MessageItem({
                                 {msg.is_read ? "✓✓" : "✓"}
                             </span>
                         )}
-                        {new Date(msg.created_at).toLocaleTimeString([], {
+                        {new Date(msg.created_at).toLocaleTimeString(dateLocale(language), {
                             hour: "2-digit",
                             minute: "2-digit",
                         })}

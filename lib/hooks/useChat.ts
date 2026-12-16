@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useAuth } from "@/lib/context/AuthContext";
+import { useT } from "@/lib/hooks/useT";
 import {
     fetchInbox,
     fetchMessages,
@@ -25,6 +26,10 @@ export const PIN_DURATIONS = ["24h", "7d", "30d"] as const;
 
 export function useChat() {
     const { getToken } = useAuth();
+    const text = useT().t.inbox;
+    // Read by the WebSocket handler, so a language change does not reconnect it.
+    const textRef = useRef(text);
+    textRef.current = text;
     const [token, setToken] = useState<string | null>(null);
 
     // Data States
@@ -193,7 +198,7 @@ export function useChat() {
                             const conv = updated[existingIdx];
                             updated[existingIdx] = {
                                 ...conv,
-                                last_message_preview: newMsg.message || (newMsg.media_url ? "Sent a file" : ""),
+                                last_message_preview: newMsg.message || (newMsg.media_url ? textRef.current.list.sentFile : ""),
                                 last_message_time: newMsg.created_at,
                                 unread_count: (newMsg.sender_id !== userId && newMsg.sender_id !== currentActiveId) ? conv.unread_count + 1 : conv.unread_count
                             };
@@ -341,7 +346,7 @@ export function useChat() {
             recordingTimerRef.current = setInterval(() => setRecordingDuration(prev => prev + 1), 1000);
         } catch (err) {
             console.error("Failed to start recording", err);
-            notify.error("Could not access microphone.");
+            notify.error(text.micFailed);
         }
     };
 

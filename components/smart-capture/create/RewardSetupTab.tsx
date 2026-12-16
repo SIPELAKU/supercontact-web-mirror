@@ -8,6 +8,7 @@ import { SmartCaptureCreateReq, SmartCaptureFile } from '@/lib/models/types';
 import { uploadSmartCaptureFiles, deleteSmartCaptureFiles } from '@/lib/api';
 import { useMailServers } from '@/lib/hooks/useMailServers';
 import { notify } from '@/lib/notifications';
+import { useT } from '@/lib/hooks/useT';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 interface RewardSetupTabProps {
@@ -21,6 +22,8 @@ export default function RewardSetupTab({
   updateFormData,
   initialFiles = []
 }: RewardSetupTabProps) {
+  const { t } = useT();
+  const text = t.smartCapture.reward;
   const [isUploading, setIsUploading] = useState(false);
   const [uploadedFiles, setUploadedFiles] = useState<SmartCaptureFile[]>(initialFiles);
   const [previewFile, setPreviewFile] = useState<SmartCaptureFile | null>(null);
@@ -47,10 +50,10 @@ export default function RewardSetupTab({
           file_ids: [...(formData.file_ids || []), ...newFileIds] 
         });
         
-        notify.success("File uploaded successfully");
+        notify.success(text.uploaded);
       }
     } catch (error: any) {
-      notify.error(error.message || "Failed to upload file");
+      notify.error(error.message || text.uploadFailed);
     } finally {
       setIsUploading(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
@@ -66,22 +69,22 @@ export default function RewardSetupTab({
       updateFormData({ 
         file_ids: (formData.file_ids || []).filter(fid => fid !== id) 
       });
-      notify.success("File removed");
+      notify.success(text.removed);
     } catch (error: any) {
-      notify.error("Failed to remove file");
+      notify.error(text.removeFailed);
     }
   };
 
   return (
     <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm w-full animate-in fade-in slide-in-from-bottom-2 duration-300">
-      <h2 className="text-lg font-bold text-gray-900 mb-6">Reward (Lead Magnet) Setup</h2>
+      <h2 className="text-lg font-bold text-gray-900 mb-6">{text.title}</h2>
 
       <div className="space-y-6">
         {/* SMTP Selection */}
         <div className="space-y-1.5">
-          <label className="text-sm font-medium text-gray-700">SMTP Server</label>
+          <label className="text-sm font-medium text-gray-700">{text.server}</label>
           <AppSelect
-            placeholder={isLoadingMailServers ? "Loading mail servers..." : "Select SMTP Server"}
+            placeholder={isLoadingMailServers ? text.loadingServers : text.serverPlaceholder}
             value={formData.mail_server_id || ''}
             onChange={(e) => updateFormData({ mail_server_id: e.target.value as string })}
             options={mailServers.map(server => ({
@@ -94,19 +97,19 @@ export default function RewardSetupTab({
 
         {/* Campaign Name */}
         <div className="space-y-2">
-          <label className="text-sm font-medium text-gray-700">Campaign / Form Name *</label>
+          <label className="text-sm font-medium text-gray-700">{text.name}</label>
           <input
             type="text"
             value={formData.name}
             onChange={(e) => updateFormData({ name: e.target.value })}
             className="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-[#5479EE] focus:border-[#5479EE] placeholder-gray-400"
-            placeholder="e.g., Sales Strategy Ebook"
+            placeholder={text.namePlaceholder}
           />
         </div>
 
         {/* File Asset Upload */}
         <div className="space-y-2">
-          <label className="text-sm font-medium text-gray-700">Asset File (Sent automatically via Email)</label>
+          <label className="text-sm font-medium text-gray-700">{text.asset}</label>
           
           <input 
             type="file" 
@@ -124,11 +127,11 @@ export default function RewardSetupTab({
               {isUploading ? <Loader2 className="text-[#5479EE] w-5 h-5 animate-spin" /> : <Upload className="text-gray-500 w-5 h-5" />}
             </div>
             <h4 className="text-sm font-semibold text-gray-900 mb-1">
-              {isUploading ? "Uploading files..." : "Choose a file or drag & drop it here"}
+              {isUploading ? text.uploading : text.chooseFile}
             </h4>
-            <p className="text-xs text-gray-500 mb-4">PDF, DOCX, or ZIP (Max 10MB)</p>
+            <p className="text-xs text-gray-500 mb-4">{text.fileHint}</p>
             <AppButton variantStyle="outline" color="primary" className="rounded-lg px-6 shadow-sm bg-white" disabled={isUploading}>
-              Browse File
+              {text.browse}
             </AppButton>
           </div>
 
@@ -148,7 +151,7 @@ export default function RewardSetupTab({
                     <button 
                       onClick={() => setPreviewFile(file)}
                       className="text-gray-400 hover:text-[#5479EE] transition-colors p-1.5 hover:bg-blue-50 rounded-lg"
-                      title="View media"
+                      title={text.view}
                     >
                       <Eye size={18} />
                     </button>
@@ -167,19 +170,19 @@ export default function RewardSetupTab({
 
         {/* Auto Responder Email */}
         <div className="space-y-4">
-          <label className="text-sm font-medium text-gray-700">Delivery Email (Auto-Responder)</label>
+          <label className="text-sm font-medium text-gray-700">{text.email}</label>
           <input
             type="text"
             value={formData.email_subject}
             onChange={(e) => updateFormData({ email_subject: e.target.value })}
             className="w-full px-4 py-2.5 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-[#5479EE] focus:border-[#5479EE] placeholder-gray-400"
-            placeholder="Subject: Here is what you requested..."
+            placeholder={text.subjectPlaceholder}
           />
           <textarea
             value={formData.email_body}
             onChange={(e) => updateFormData({ email_body: e.target.value })}
             className="w-full px-4 py-3 border border-gray-300 rounded-lg text-sm focus:outline-none focus:ring-1 focus:ring-[#5479EE] focus:border-[#5479EE] placeholder-gray-400 min-h-[120px]"
-            placeholder="Hello {{name}}, here is the file you requested..."
+            placeholder={text.bodyPlaceholder}
           ></textarea>
         </div>
       </div>
@@ -215,14 +218,14 @@ export default function RewardSetupTab({
                       <FileIcon size={40} className="text-gray-400" />
                     </div>
                     <div>
-                      <h4 className="font-bold text-gray-900 mb-1">Preview not available</h4>
-                      <p className="text-sm text-gray-500 mb-6">This file type cannot be previewed directly in the browser.</p>
+                      <h4 className="font-bold text-gray-900 mb-1">{text.noPreview}</h4>
+                      <p className="text-sm text-gray-500 mb-6">{text.noPreviewHint}</p>
                       <AppButton 
                         variantStyle="primary" 
                         onClick={() => window.open(previewFile.file_url, '_blank')}
                         className="rounded-xl px-8"
                       >
-                        Download / View in New Tab
+                        {text.openInNewTab}
                       </AppButton>
                     </div>
                   </div>

@@ -9,6 +9,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.207.0] - 2026-12-16
+
+### Detail Versi 1.207.0
+
+#### ✨ Form buat dan ubah Smart Capture dalam Bahasa Indonesia dan Inggris (M8c)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M8c, bagian terakhir dari Smart Capture. Form buat dan ubah berbahasa Inggris di kedua mode.
+  - **Perubahan:**
+    - Langkah 1: server SMTP, nama kampanye, unggah dan pratinjau file, email pengiriman
+    - Langkah 2: penyusun formulir, tipe kolom, opsi, dan pratinjau langsung
+    - Langkah 3: template pesan dan variabel
+    - Dialog setelah terbit: tautan langsung dan kode sematan
+    - Semua pesan validasi dan notifikasi
+  - **Tidak diterjemahkan:** isi awal yang ikut tersimpan dan dilihat pengunjung, supaya data yang disimpan tidak bergantung pada bahasa aplikasi: label pertanyaan bawaan ("Full Name", "New Question"), opsi bawaan ("Option 1"), dan template pesan bawaan ("Hello {{target_name}}, ..."). Pengguna tetap bisa mengubahnya di form.
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):** tidak ada.
+  - **Technical Notes:**
+    - Grup `smartCapture` bertambah `editor`, `reward`, `formBuilder`, `messageTemplate`, dan `share`
+    - Ganti bahasa tidak memuat ulang data kampanye dan tidak menghapus isian form
+  - **Rilis:** aman, tidak butuh perubahan API.
+
+- **🧪 Testing:** 1375 dari 1377 tes lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa error. Versi lama dan baru dijalankan berdampingan di luar repo dalam mode Inggris (171 kondisi: validasi, unggah, pratinjau, hapus file, semua tipe kolom, opsi, urutan, variabel, simpan draf, terbitkan, error, loading, ganti bahasa): teks dan data yang dikirim ke API identik. Belum dites manual di browser.
+
+---
 ## [1.206.0] - 2026-12-16
 
 ### Detail Versi 1.206.0

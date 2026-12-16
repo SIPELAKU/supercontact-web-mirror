@@ -5,7 +5,9 @@ import { AppButton } from "@/components/ui/app-button";
 import { AlertCircle, CheckCircle2, HelpCircle, Loader2, XCircle } from "lucide-react";
 import { useMailServerConnectionLog } from "@/lib/hooks/useMailServers";
 import { format } from "date-fns";
-import { id as idLocale } from "date-fns/locale";
+import { useT } from "@/lib/hooks/useT";
+import { dateFnsLocale } from "@/lib/utils/dateFnsLocale";
+import { formatText } from "@/lib/utils/language";
 import { formatDateTime } from "@/lib/helper/date";
 
 interface ConnectionStatusModalProps {
@@ -21,6 +23,9 @@ const ConnectionStatusModal: React.FC<ConnectionStatusModalProps> = ({
     serverName,
     mailServerId,
 }) => {
+    const { t, language } = useT();
+    const text = t.connectionTest;
+
     if (!open) return null;
 
     const { data: logResponse, isLoading, error, refetch } = useMailServerConnectionLog(mailServerId, open);
@@ -52,7 +57,7 @@ const ConnectionStatusModal: React.FC<ConnectionStatusModalProps> = ({
                         <HelpCircle className="text-gray-500" size={28} />
                     )}
                     <h2 className="text-xl font-semibold text-gray-900">
-                        Connection Status: {serverName}
+                        {formatText(text.title, { name: serverName })}
                     </h2>
                 </div>
 
@@ -64,24 +69,26 @@ const ConnectionStatusModal: React.FC<ConnectionStatusModalProps> = ({
                     ) : error ? (
                         <div className="flex flex-col items-center justify-center py-8 text-red-500 gap-2">
                             <XCircle size={32} />
-                            <p>Failed to load connection log.</p>
+                            <p>{text.loadFailed}</p>
                             <p className="text-sm">{error.message}</p>
                         </div>
                     ) : !log ? (
                         <div className="text-center py-8 text-gray-500">
-                            This server has never been tested for connection.
+                            {text.serverNeverTested}
                         </div>
                     ) : (
                         <>
                             <p className="text-gray-500 text-sm">
-                                Tested at: {format(new Date(log.created_at), "dd MMMM yyyy HH:mm:ss", { locale: idLocale })}
+                                {formatText(text.testedAt, {
+                                    date: format(new Date(log.created_at), "dd MMMM yyyy HH:mm:ss", { locale: dateFnsLocale(language) }),
+                                })}
                             </p>
 
                             <div className={`p-4 rounded-lg font-mono text-xs md:text-sm whitespace-pre-wrap break-words overflow-auto border ${log.is_success ? "bg-green-50 border-green-200 text-green-800" : "bg-red-50 border-red-200 text-red-800"
                                 }`}>
-                                {log.message || (log.is_success ? "Connection successful." : "Connection failed.")}
+                                {log.message || (log.is_success ? text.successMessage : text.failedMessage)}
                                 {log.error_code && (
-                                    <div className="mt-2 font-bold">Error Code: {log.error_code}</div>
+                                    <div className="mt-2 font-bold">{formatText(text.errorCode, { code: log.error_code })}</div>
                                 )}
                             </div>
                         </>
@@ -90,7 +97,7 @@ const ConnectionStatusModal: React.FC<ConnectionStatusModalProps> = ({
 
                 <div className="p-6 border-t border-gray-100 flex justify-end gap-3">
                     <AppButton onClick={onClose} variantStyle="outline" color="gray">
-                        Close
+                        {text.close}
                     </AppButton>
                 </div>
             </div>

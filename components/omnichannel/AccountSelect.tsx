@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { ChevronDown } from "lucide-react";
+import { useT } from "@/lib/hooks/useT";
 
 export interface AccountSelectOption {
   id: string;
@@ -15,7 +16,7 @@ interface AccountSelectProps {
   accounts: AccountSelectOption[];
   value: string;
   onChange: (accountId: string) => void;
-  placeholder?: string;
+  placeholder: string;
   disabled?: boolean;
   className?: string;
 }
@@ -28,10 +29,11 @@ export default function AccountSelect({
   accounts,
   value,
   onChange,
-  placeholder = "Select an account",
+  placeholder,
   disabled = false,
   className,
 }: AccountSelectProps) {
+  const text = useT().t.channelSettings.accounts;
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
 
@@ -79,7 +81,7 @@ export default function AccountSelect({
       {open && !disabled && (
         <div className="absolute z-50 mt-2 w-full bg-white border rounded-xl shadow-lg p-2 max-h-72 overflow-auto">
           {accounts.length === 0 && (
-            <div className="px-2 py-2 text-sm text-gray-500">No accounts available</div>
+            <div className="px-2 py-2 text-sm text-gray-500">{text.noneToChoose}</div>
           )}
           {accounts.map((account) => (
             <div

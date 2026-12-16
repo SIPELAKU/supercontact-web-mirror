@@ -12,6 +12,9 @@ import { fetchMailServers } from '@/lib/api/mail-servers';
 import { useAuth } from '@/lib/context/AuthContext';
 import { MailServer } from '@/lib/models/types';
 import { notify } from '@/lib/notifications';
+import { useT } from '@/lib/hooks/useT';
+import { formatText } from '@/lib/utils/language';
+import { richText } from '@/lib/utils/richText';
 import { CircularProgress } from '@mui/material';
 import { AlertCircle, CheckCircle2, HelpCircle, Pencil, Play, Plus, Server, Trash2 } from 'lucide-react';
 import React, { useState, useEffect, useMemo, useCallback } from 'react'
@@ -20,7 +23,7 @@ import AddMailServerModal from './AddMailServerModal';
 import EditMailServerModal from './EditMailServerModal';
 import ConnectionStatusModal from './ConnectionStatusModal';
 
-const STATUS_FILTER_OPTIONS = ["Active", "Inactive", "Error"];
+const STATUS_FILTER_OPTIONS = ["Active", "Inactive", "Error"] as const;
 
 // Client-side column filters (SuperTable's per-column filters replace the old
 // operator FilterPopover). The API only supports a global `search` param, so
@@ -44,6 +47,9 @@ function applyColumnFilters(
 }
 
 export const MailServerClient = () => {
+    const { t, nav } = useT();
+    const { mailServers: text, connectionTest: connection } = t;
+    const common = t.ticketSettings.common;
     const { token } = useAuth();
 
     // Table state driven by SuperTable (search debounced 500ms internally)
@@ -73,8 +79,10 @@ export const MailServerClient = () => {
     useEffect(() => {
         if (isError && error) {
             const message = handleError(error, "Fetch Mail Servers");
-            notify.error("Failed to load mail servers", { description: message });
+            notify.error(text.loadFailedTitle, { description: message });
         }
+        // Only a new error shows the toast; a language change does not repeat it.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isError, error]);
 
     // Modals state
@@ -121,17 +129,17 @@ export const MailServerClient = () => {
     const deleteMailServerMutation = useDeleteMailServer();
 
     const handleTestConnection = useCallback(async (item: MailServer) => {
-        notify.info("Testing Connection...", { description: `Testing connection to ${item.smtp_host}` });
+        notify.info(connection.testing, { description: formatText(connection.testingDescription, { name: item.smtp_host }) });
         try {
             const res = await testConnectionMutation.mutateAsync(item.id);
             if (res.success) {
-                notify.success("Connection Successful", { description: res.data.message });
+                notify.success(connection.succeeded, { description: res.data.message });
             }
         } catch (error: any) {
             const message = handleError(error, "Test Connection");
-            notify.error("Connection Failed", { description: message, duration: 10000 });
+            notify.error(connection.failed, { description: message, duration: 10000 });
         }
-    }, [testConnectionMutation]);
+    }, [testConnectionMutation, connection]);
 
     const handleViewLog = useCallback((item: MailServer) => {
         setSelectedServer(item);
@@ -143,12 +151,12 @@ export const MailServerClient = () => {
         if (!serverToDelete) return;
         try {
             await deleteMailServerMutation.mutateAsync(serverToDelete.id);
-            notify.success("Mail Server Deleted", { description: "The mail server has been successfully deleted." });
+            notify.success(text.deleted, { description: text.deletedDescription });
             refetch();
             setOpenDelete(false);
         } catch (err: any) {
             const message = handleError(err, "Delete Mail Server");
-            notify.error("Error", { description: message });
+            notify.error(common.errorTitle, { description: message });
         }
     };
 
@@ -169,10 +177,10 @@ export const MailServerClient = () => {
         bulkDeleteTarget.clearSelection();
         setBulkDeleteTarget(null);
         if (succeeded > 0) {
-            notify.success("Mail Servers Deleted", { description: `${succeeded} mail server(s) deleted successfully.` });
+            notify.success(text.bulkDeleted, { description: formatText(text.bulkDeletedDescription, { count: succeeded }) });
         }
         if (failed > 0) {
-            notify.error("Error", { description: `${failed} mail server(s) failed to delete.` });
+            notify.error(common.errorTitle, { description: formatText(text.bulkDeleteFailed, { count: failed }) });
         }
         refetch();
     };
@@ -194,7 +202,7 @@ export const MailServerClient = () => {
         () => [
             {
                 accessorKey: "name",
-                header: "Name",
+                header: common.name,
                 Cell: ({ row }) => {
                     const item = row.original;
                     return (
@@ -207,7 +215,7 @@ export const MailServerClient = () => {
                                     title={item.last_error}
                                 >
                                     <AlertCircle size={12} className="text-red-500" />
-                                    Check log connection
+                                    {connection.checkLog}
                                 </button>
                             ) : item.status === "Active" ? (
                                 <button
@@ -215,16 +223,16 @@ export const MailServerClient = () => {
                                     className="flex items-center gap-1 text-xs text-emerald-500 hover:underline cursor-pointer"
                                 >
                                     <CheckCircle2 size={12} className="text-emerald-500" />
-                                    Check log connection
+                                    {connection.checkLog}
                                 </button>
                             ) : (
                                 <button
                                     onClick={() => handleViewLog(item)}
                                     className="flex items-center gap-1 text-xs text-gray-400 hover:underline cursor-pointer"
-                                    title="Inactive"
+                                    title={common.inactive}
                                 >
                                     <HelpCircle size={12} className="text-gray-400" />
-                                    Check log connection
+                                    {connection.checkLog}
                                 </button>
                             )}
                         </div>
@@ -233,34 +241,34 @@ export const MailServerClient = () => {
             },
             {
                 accessorKey: "smtp_host",
-                header: "Server SMTP",
+                header: text.columns.host,
                 Cell: ({ cell }) => <span className="text-gray-600">{cell.getValue<string>()}</span>,
             },
             {
                 accessorKey: "smtp_username",
-                header: "Username",
+                header: text.columns.username,
                 Cell: ({ cell }) => <span className="text-gray-600">{cell.getValue<string>()}</span>,
             },
             {
                 accessorKey: "smtp_region",
-                header: "Region",
+                header: text.columns.region,
                 Cell: ({ cell }) => <span className="text-gray-600">{cell.getValue<string>() || "-"}</span>,
             },
             {
                 accessorKey: "status",
-                header: "Status",
+                header: text.columns.status,
                 Cell: ({ row }) => (
                     <span className={`px-3 py-1 rounded-full text-xs font-medium ${row.original.status === 'Active'
                         ? 'bg-emerald-100 text-emerald-600'
                         : 'bg-gray-100 text-gray-600'
                         }`}>
-                        {row.original.status === 'Active' ? 'Active' : 'Inactive'}
+                        {row.original.status === 'Active' ? common.active : common.inactive}
                     </span>
                 ),
             },
             {
                 id: "active",
-                header: "Active",
+                header: common.active,
                 enableColumnFilter: false,
                 size: 90,
                 Cell: ({ row }) => {
@@ -277,10 +285,10 @@ export const MailServerClient = () => {
                                         id: item.id,
                                         data: { status: checked ? 'Active' : 'Inactive' }
                                     });
-                                    notify.success("Status Updated");
+                                    notify.success(text.statusUpdated);
                                 } catch (error: any) {
                                     const message = handleError(error, "Update Status");
-                                    notify.error("Update Failed", { description: message });
+                                    notify.error(text.statusUpdateFailed, { description: message });
                                 }
                             }}
                         />
@@ -288,17 +296,17 @@ export const MailServerClient = () => {
                 },
             },
         ],
-        [handleViewLog, updateMailServerStatusMutation]
+        [handleViewLog, updateMailServerStatusMutation, text, common, connection]
     );
 
     return (
         <div className="w-full flex flex-col gap-4 p-4 md:p-8">
             <SettingsPageHeader
-                title="Mail Servers"
+                title={text.title}
                 breadcrumbs={[
-                    { label: "Settings", href: "/settings" },
-                    { label: "Email" },
-                    { label: "Servers" }
+                    { label: nav("Settings"), href: "/settings" },
+                    { label: nav("Email") },
+                    { label: nav("Servers") }
                 ]}
             />
 
@@ -311,7 +319,7 @@ export const MailServerClient = () => {
                 data={visibleData}
                 isLoading={isLoading}
                 isError={isError}
-                errorMessage="Failed to load mail servers. Please try again."
+                errorMessage={text.loadFailed}
                 onRetry={() => refetch()}
                 manualPagination={true}
                 manualFiltering={true}
@@ -331,20 +339,20 @@ export const MailServerClient = () => {
                         variantStyle="primary"
                         startIcon={<Plus size={16} />}
                     >
-                        Add Server
+                        {text.add}
                     </AppButton>
                 )}
                 rowActions={[
                     {
                         id: "test",
-                        label: "Test Connection",
+                        label: connection.test,
                         icon: <Play size={16} />,
                         // The old button disabled every row while any test was in
                         // flight; the reason now says so out loud instead of
                         // hiding in a title attribute.
                         disabled: () =>
                             testConnectionMutation.isPending
-                                ? "A connection test is already running"
+                                ? connection.running
                                 : false,
                         isLoading: (row) =>
                             testConnectionMutation.isPending &&
@@ -353,17 +361,17 @@ export const MailServerClient = () => {
                     },
                     {
                         id: "edit",
-                        label: "Edit",
+                        label: common.edit,
                         icon: <Pencil size={16} />,
-                        disabled: (row) => (row.is_system_mail_server ? "System Mail Server" : false),
+                        disabled: (row) => (row.is_system_mail_server ? text.isSystem : false),
                         onClick: (row) => handleEdit(row),
                     },
                     {
                         id: "delete",
-                        label: "Delete",
+                        label: common.delete,
                         icon: <Trash2 size={16} />,
                         destructive: true,
-                        disabled: (row) => (row.is_system_mail_server ? "System Mail Server" : false),
+                        disabled: (row) => (row.is_system_mail_server ? text.isSystem : false),
                         onClick: (row) => handleDelete(row),
                     },
                 ]}
@@ -373,25 +381,25 @@ export const MailServerClient = () => {
                         disabled={isBulkDeleting}
                         onClick={() => setBulkDeleteTarget({ servers: selectedRows as MailServer[], clearSelection })}
                     >
-                        {isBulkDeleting ? "Deleting..." : `Delete (${selectedRows.length})`}
+                        {isBulkDeleting ? t.users.deleting : formatText(t.users.deleteSelected, { count: selectedRows.length })}
                     </AppButton>
                 )}
                 renderEmptyState={() => (
                     <EmptyState
                         icon={Server}
-                        title="No mail servers found"
-                        description="Add an SMTP server to send email through your own infrastructure."
-                        action={{ label: "Add Server", onClick: () => setOpenAdd(true), icon: <Plus size={16} /> }}
+                        title={text.empty}
+                        description={text.emptyDescription}
+                        action={{ label: text.add, onClick: () => setOpenAdd(true), icon: <Plus size={16} /> }}
                     />
                 )}
-                entityLabel="mail server"
-                searchPlaceholder="Cari nama, host, atau region"
+                entityLabel={text.entity}
+                searchPlaceholder={text.searchPlaceholder}
                 filters={[
                     {
                         id: "status",
-                        label: "Status",
+                        label: text.columns.status,
                         type: "select",
-                        options: STATUS_FILTER_OPTIONS.map((v) => ({ value: v, label: v })),
+                        options: STATUS_FILTER_OPTIONS.map((v) => ({ value: v, label: text.statuses[v] })),
                     },
                 ]}
                 features={{
@@ -438,10 +446,12 @@ export const MailServerClient = () => {
                 isOpen={openDelete}
                 onClose={() => setOpenDelete(false)}
                 onConfirm={handleConfirmDelete}
-                title="Delete Mail Server"
-                description={<>Are you sure you want to delete mail server <span className="font-semibold text-gray-900">{serverToDelete?.name}</span>? This action cannot be undone.</>}
-                confirmText="Delete Server"
-                cancelText="Cancel"
+                title={text.deleteTitle}
+                description={richText(text.deleteDescription, {
+                    name: <span className="font-semibold text-gray-900">{serverToDelete?.name}</span>,
+                })}
+                confirmText={text.deleteServer}
+                cancelText={common.cancel}
                 variant="danger"
                 isLoading={deleteMailServerMutation.isPending}
             />
@@ -450,10 +460,10 @@ export const MailServerClient = () => {
                 isOpen={!!bulkDeleteTarget}
                 onClose={() => setBulkDeleteTarget(null)}
                 onConfirm={handleConfirmBulkDelete}
-                title="Delete Mail Servers"
-                description={`Are you sure you want to delete ${bulkDeleteTarget?.servers.length ?? 0} selected mail server(s)? This action cannot be undone.`}
-                confirmText="Delete"
-                cancelText="Cancel"
+                title={text.bulkDeleteTitle}
+                description={formatText(text.bulkDeleteDescription, { count: bulkDeleteTarget?.servers.length ?? 0 })}
+                confirmText={common.delete}
+                cancelText={common.cancel}
                 variant="danger"
                 isLoading={isBulkDeleting}
             />

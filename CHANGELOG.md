@@ -9,6 +9,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.203.0] - 2026-12-16
+
+### Detail Versi 1.203.0
+
+#### ✨ Settings › WhatsApp, SMS, Messenger, Instagram, Email, dan Integrasi dalam Bahasa Indonesia dan Inggris (M7k)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M7k. Halaman kanal dan integrasi berbahasa Inggris di kedua mode, sedangkan kartu "Pengirim platform", teks pencarian tabel, dan nama bulan di log koneksi berbahasa Indonesia di kedua mode.
+  - **Perubahan:**
+    - WhatsApp, SMS, Messenger, Instagram, dan Email › Accounts: form hubungkan akun, petunjuk isian, daftar akun terhubung, ubah nama, hapus, aktifkan lagi, sakelar otomatisasi alur, dan notifikasi
+    - Email › Servers: tabel, filter status, form Tambah dan Ubah, tes koneksi, log koneksi, hapus satuan dan massal, serta kartu "Pengirim platform"
+    - Integrasi: tabel, form Tambah dan Ubah, tes koneksi, log koneksi, hapus, dan kartu "Segera Hadir"
+    - Pilihan akun di WA Marketing: teks "No accounts available" yang terlewat di langkah M5
+  - **Tidak diterjemahkan:** nilai yang dari dulu tampil apa adanya dari API, yaitu status integrasi ("Active", "Inactive", "Error"), nama akun, nomor, cabang, pesan hasil tes koneksi, dan pesan error. Istilah teknis (Page Access Token, SMTP, SSL/TLS, Region) juga tetap
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):**
+    - Kartu pengirim platform di Email › Servers, dari Indonesia ke Inggris, termasuk notifikasinya. Contoh: "Pengirim platform" → "Platform sender", "Jadikan default" → "Make default", "Berhenti memakai" → "Stop using"
+    - Teks pencarian di tabel: "Cari nama, host, atau region" → "Search name, host, or region", "Cari nama integrasi" → "Search integration name"
+    - Nama bulan di log koneksi: "16 Desember 2026" → "16 December 2026"
+    - Tanggal akun ditambahkan memakai format Inggris. Contoh di browser berbahasa Indonesia: "16/12/2026" → "12/16/2026"
+  - **Technical Notes:**
+    - Grup baru `channelSettings`, `connectionTest`, `mailServers`, dan `integrations` di kamus. Kata umum memakai `ticketSettings.common`
+    - `AccountList` dipakai bersama oleh semua kanal, jadi daftar akun di halaman Web Widget ikut diterjemahkan. Form Web Widget sendiri dikerjakan di langkah M7l
+    - `PROVIDER_LABELS` diganti fungsi `providerLabel(provider, names)`, dan `placeholder` di `AccountSelect` sekarang wajib diisi (semua pemakainya sudah mengisi)
+  - **Rilis:** aman, tidak butuh perubahan API.
+
+- **🧪 Testing:** 1375 dari 1377 tes lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih. Lint menunjukkan 4 error lama di dua file `ConnectionStatusModal.tsx` (hook dipanggil setelah `return`), sudah ada sebelum perubahan ini dan tidak diubah. Versi lama dan baru dijalankan berdampingan di luar repo dalam mode Inggris (495 kondisi: hubungkan, ubah, hapus, aktifkan lagi, filter, ekspor, tes koneksi, log, error, loading, data kosong): data yang dikirim ke API identik, dan teksnya hanya berbeda di hal yang disebut di atas. Belum dites manual di browser.
+
+---
 ## [1.202.0] - 2026-12-16
 
 ### Detail Versi 1.202.0

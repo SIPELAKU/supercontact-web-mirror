@@ -6,6 +6,7 @@ import { Loader2, ExternalLink } from "lucide-react";
 import { AppInput } from "@/components/ui/app-input";
 import { AppButton } from "@/components/ui/app-button";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
 import { handleError } from "@/lib/utils/errorHandler";
 
 interface ConnectEmailFormProps {
@@ -13,6 +14,9 @@ interface ConnectEmailFormProps {
 }
 
 const ConnectEmailForm: React.FC<ConnectEmailFormProps> = ({ onSuccess }) => {
+  const { t } = useT();
+  const { form, email: text } = t.channelSettings;
+  const common = t.ticketSettings.common;
   const [formData, setFormData] = useState({
     email: "",
     app_password: "",
@@ -30,14 +34,14 @@ const ConnectEmailForm: React.FC<ConnectEmailFormProps> = ({ onSuccess }) => {
 
     // Validation
     if (!formData.email || !formData.app_password || !formData.display_name) {
-      notify.warning("Validation Error", { description: "Please fill in all required fields." });
+      notify.warning(common.validationTitle, { description: form.requiredFields });
       return;
     }
 
     // Email validation
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!emailRegex.test(formData.email)) {
-      notify.warning("Validation Error", { description: "Please enter a valid email address." });
+      notify.warning(common.validationTitle, { description: text.addressInvalid });
       return;
     }
 
@@ -52,7 +56,7 @@ const ConnectEmailForm: React.FC<ConnectEmailFormProps> = ({ onSuccess }) => {
         smtp_port: 587,
       });
       
-      notify.success("Email Connected", { description: "Gmail account has been connected successfully." });
+      notify.success(text.connected, { description: text.connectedDescription });
       
       // Reset form
       setFormData({
@@ -64,7 +68,7 @@ const ConnectEmailForm: React.FC<ConnectEmailFormProps> = ({ onSuccess }) => {
       if (onSuccess) onSuccess();
     } catch (error: any) {
       const message = handleError(error, "Connect Email");
-      notify.error("Error", { description: message });
+      notify.error(common.errorTitle, { description: message });
     }
   };
 
@@ -73,7 +77,7 @@ const ConnectEmailForm: React.FC<ConnectEmailFormProps> = ({ onSuccess }) => {
       <div className="space-y-4">
         <div className="space-y-2">
           <label className="text-sm font-medium text-gray-700">
-            Email Address <span className="text-red-500">*</span>
+            {text.address} <span className="text-red-500">*</span>
           </label>
           <AppInput
             fullWidth
@@ -81,15 +85,15 @@ const ConnectEmailForm: React.FC<ConnectEmailFormProps> = ({ onSuccess }) => {
             type="email"
             value={formData.email}
             onChange={(e) => handleChange("email", e.target.value)}
-            placeholder="your.email@gmail.com"
+            placeholder={text.addressPlaceholder}
             disabled={connectEmailMutation.isPending}
           />
-          <p className="text-xs text-gray-500">Your Gmail address</p>
+          <p className="text-xs text-gray-500">{text.addressHint}</p>
         </div>
 
         <div className="space-y-2">
           <label className="text-sm font-medium text-gray-700">
-            App Password <span className="text-red-500">*</span>
+            {text.appPassword} <span className="text-red-500">*</span>
           </label>
           <AppInput
             fullWidth
@@ -101,7 +105,7 @@ const ConnectEmailForm: React.FC<ConnectEmailFormProps> = ({ onSuccess }) => {
             disabled={connectEmailMutation.isPending}
           />
           <div className="flex items-center gap-2 text-xs text-gray-500">
-            <span>Generate an App Password from your Google Account</span>
+            <span>{text.appPasswordHint}</span>
             <a
               href="https://myaccount.google.com/apppasswords"
               target="_blank"
@@ -109,32 +113,32 @@ const ConnectEmailForm: React.FC<ConnectEmailFormProps> = ({ onSuccess }) => {
               className="text-blue-600 hover:text-blue-700 flex items-center gap-1"
             >
               <ExternalLink size={12} />
-              Get App Password
+              {text.appPasswordLink}
             </a>
           </div>
         </div>
 
         <div className="space-y-2">
           <label className="text-sm font-medium text-gray-700">
-            Display Name <span className="text-red-500">*</span>
+            {form.displayName} <span className="text-red-500">*</span>
           </label>
           <AppInput
             fullWidth
             isBgWhite
             value={formData.display_name}
             onChange={(e) => handleChange("display_name", e.target.value)}
-            placeholder="My Gmail Account"
+            placeholder={text.displayNamePlaceholder}
             disabled={connectEmailMutation.isPending}
           />
-          <p className="text-xs text-gray-500">A friendly name to identify this email account</p>
+          <p className="text-xs text-gray-500">{text.displayNameHint}</p>
         </div>
 
         <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-          <p className="text-sm text-blue-800 font-medium mb-2">Gmail Configuration</p>
+          <p className="text-sm text-blue-800 font-medium mb-2">{text.configTitle}</p>
           <div className="text-xs text-blue-700 space-y-1">
             <p>• IMAP Host: imap.gmail.com (Port: 993)</p>
             <p>• SMTP Host: smtp.gmail.com (Port: 587)</p>
-            <p>• These settings are automatically configured</p>
+            <p>• {text.configNote}</p>
           </div>
         </div>
       </div>
@@ -148,10 +152,10 @@ const ConnectEmailForm: React.FC<ConnectEmailFormProps> = ({ onSuccess }) => {
           {connectEmailMutation.isPending ? (
             <>
               <Loader2 className="animate-spin mr-2" size={16} />
-              Connecting...
+              {form.connecting}
             </>
           ) : (
-            "Connect Gmail"
+            text.connect
           )}
         </AppButton>
       </div>

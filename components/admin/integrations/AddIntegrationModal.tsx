@@ -7,9 +7,11 @@ import { AppSelect } from "@/components/ui/app-select";
 import { useCreateIntegration } from "@/lib/hooks/useIntegrations";
 import { IntegrationProvider } from "@/lib/models/types";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 import { handleError } from "@/lib/utils/errorHandler";
 import { Loader2 } from "lucide-react";
-import { AVAILABLE_PROVIDERS, PROVIDER_LABELS } from "./IntegrationsClient";
+import { AVAILABLE_PROVIDERS, providerLabel } from "./IntegrationsClient";
 
 interface AddIntegrationModalProps {
     open: boolean;
@@ -24,6 +26,9 @@ const AddIntegrationModal: React.FC<AddIntegrationModalProps> = ({
     onSuccess,
     configuredProviders,
 }) => {
+    const { t } = useT();
+    const { form: text, providers } = t.integrations;
+    const common = t.ticketSettings.common;
     const [isLoading, setIsLoading] = useState(false);
     const [provider, setProvider] = useState<IntegrationProvider | "">("");
     const [apiKey, setApiKey] = useState("");
@@ -46,7 +51,7 @@ const AddIntegrationModal: React.FC<AddIntegrationModalProps> = ({
 
     const handleSubmit = async () => {
         if (!provider || !apiKey) {
-            notify.warning("Validation Error", { description: "Please select a provider and enter an API key." });
+            notify.warning(common.validationTitle, { description: text.required });
             return;
         }
 
@@ -58,14 +63,14 @@ const AddIntegrationModal: React.FC<AddIntegrationModalProps> = ({
                 config: provider === "llm_groq" && model ? { model } : undefined,
             });
 
-            notify.success("Integration Added", {
-                description: `${PROVIDER_LABELS[provider]} has been connected. Test the connection to activate it.`,
+            notify.success(text.added, {
+                description: formatText(text.addedDescription, { name: providerLabel(provider, providers) }),
             });
             onSuccess();
             onClose();
         } catch (error: any) {
             const message = handleError(error, "Add Integration");
-            notify.error("Error", { description: message });
+            notify.error(common.errorTitle, { description: message });
         } finally {
             setIsLoading(false);
         }
@@ -83,13 +88,13 @@ const AddIntegrationModal: React.FC<AddIntegrationModalProps> = ({
                 onClick={(e) => e.stopPropagation()}
             >
                 <div className="p-6 border-b border-gray-100">
-                    <h2 className="text-xl font-bold text-gray-900">Add Integration</h2>
+                    <h2 className="text-xl font-bold text-gray-900">{t.integrations.add}</h2>
                 </div>
 
                 <div className="p-6 space-y-4">
                     <div className="space-y-2">
                         <label className="text-sm font-medium text-gray-700">
-                            Provider <span className="text-red-500">*</span>
+                            {t.integrations.provider} <span className="text-red-500">*</span>
                         </label>
                         <AppSelect
                             isBgWhite
@@ -100,12 +105,12 @@ const AddIntegrationModal: React.FC<AddIntegrationModalProps> = ({
                             displayEmpty
                             options={selectableProviders.map((p) => ({
                                 value: p,
-                                label: PROVIDER_LABELS[p],
+                                label: providerLabel(p, providers),
                             }))}
                         />
                         {selectableProviders.length === 0 && (
                             <p className="text-xs text-gray-500">
-                                Every available provider already has an integration configured.
+                                {text.allConfigured}
                             </p>
                         )}
                     </div>
@@ -120,24 +125,24 @@ const AddIntegrationModal: React.FC<AddIntegrationModalProps> = ({
                             type="password"
                             value={apiKey}
                             onChange={(e) => setApiKey(e.target.value)}
-                            placeholder="Paste your API key"
+                            placeholder={text.keyPlaceholder}
                         />
                         {provider === "meta_graph" && (
                             <p className="text-xs text-gray-500">
-                                Paste a long-lived Facebook/Instagram Page Access Token.
+                                {text.metaKeyHint}
                             </p>
                         )}
                     </div>
 
                     {provider === "llm_groq" && (
                         <div className="space-y-2">
-                            <label className="text-sm font-medium text-gray-700">Model (optional)</label>
+                            <label className="text-sm font-medium text-gray-700">{text.model}</label>
                             <AppInput
                                 isBgWhite
                                 fullWidth
                                 value={model}
                                 onChange={(e) => setModel(e.target.value)}
-                                placeholder="Default: llama-3.3-70b-versatile"
+                                placeholder={text.modelPlaceholder}
                             />
                         </div>
                     )}
@@ -145,14 +150,14 @@ const AddIntegrationModal: React.FC<AddIntegrationModalProps> = ({
 
                 <div className="p-6 border-t border-gray-100 flex justify-end gap-3">
                     <AppButton onClick={onClose} variantStyle="outline" color="gray">
-                        Cancel
+                        {common.cancel}
                     </AppButton>
                     <AppButton
                         onClick={handleSubmit}
                         disabled={isLoading || selectableProviders.length === 0}
                         variantStyle="primary"
                     >
-                        {isLoading ? <Loader2 className="animate-spin" /> : "Save"}
+                        {isLoading ? <Loader2 className="animate-spin" /> : common.save}
                     </AppButton>
                 </div>
             </div>

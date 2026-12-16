@@ -7,6 +7,7 @@ import { Loader2, Eye, EyeOff } from "lucide-react";
 import { AppInput } from "@/components/ui/app-input";
 import { AppButton } from "@/components/ui/app-button";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
 import { RadioGroup, Radio, FormControlLabel } from "@mui/material";
 import { AppSelect } from "@/components/ui/app-select";
 import { Switch } from "@/components/ui/switch";
@@ -25,6 +26,9 @@ const EditMailServerModal: React.FC<EditMailServerModalProps> = ({
     onSuccess,
     mailServer,
 }) => {
+    const { t } = useT();
+    const { columns, form: text } = t.mailServers;
+    const common = t.ticketSettings.common;
     const [isLoading, setIsLoading] = useState(false);
     const [showPassword, setShowPassword] = useState(false);
 
@@ -83,13 +87,13 @@ const EditMailServerModal: React.FC<EditMailServerModalProps> = ({
 
         // Validation logic
         if (!formData.name || !formData.smtp_host || !formData.smtp_port || !formData.smtp_username || !formData.smtp_encryption || !formData.from_email) {
-            notify.warning("Validation Error", { description: "Please fill in all required fields." });
+            notify.warning(common.validationTitle, { description: t.channelSettings.form.requiredFields });
             setIsLoading(false);
             return;
         }
 
         if (!formData.from_email.includes("@")) {
-            notify.warning("Validation Error", { description: "Please enter a valid sender email address." });
+            notify.warning(common.validationTitle, { description: text.senderEmailInvalid });
             setIsLoading(false);
             return;
         }
@@ -125,12 +129,12 @@ const EditMailServerModal: React.FC<EditMailServerModalProps> = ({
                 data: payload,
             });
 
-            notify.success("Mail Server Updated", { description: "Mail server has been updated successfully." });
+            notify.success(text.updated, { description: text.updatedDescription });
             onSuccess();
             onClose();
         } catch (error: any) {
             const message = handleError(error, "Update Mail Server");
-            notify.error("Error", { description: message });
+            notify.error(common.errorTitle, { description: message });
         } finally {
             setIsLoading(false);
         }
@@ -148,33 +152,33 @@ const EditMailServerModal: React.FC<EditMailServerModalProps> = ({
                 onClick={(e) => e.stopPropagation()}
             >
                 <div className="p-6 border-b border-gray-100">
-                    <h2 className="text-xl font-bold text-gray-900">Edit Mail Server</h2>
+                    <h2 className="text-xl font-bold text-gray-900">{text.editTitle}</h2>
                 </div>
 
                 <div className="p-6 space-y-6">
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div className="md:col-span-2 space-y-2">
-                            <label className="text-sm font-medium text-gray-700">Servers Name <span className="text-red-500">*</span></label>
+                            <label className="text-sm font-medium text-gray-700">{text.name} <span className="text-red-500">*</span></label>
                             <AppInput
                                 fullWidth
                                 isBgWhite
                                 value={formData.name}
                                 onChange={(e) => handleChange("name", e.target.value)}
-                                placeholder="Name that is easy to recognize, e.g: 'Email Office'"
+                                placeholder={text.namePlaceholder}
                             />
                         </div>
                     </div>
 
                     <div className="space-y-2">
-                        <label className="text-sm font-medium text-gray-700">Authenticate with</label>
+                        <label className="text-sm font-medium text-gray-700">{text.authenticateWith}</label>
                         <RadioGroup
                             row
                             value={authMethod}
                             onChange={(e) => setAuthMethod(e.target.value)}
                         >
-                            <FormControlLabel value="username" control={<Radio />} label="Username" />
+                            <FormControlLabel value="username" control={<Radio />} label={columns.username} />
                         </RadioGroup>
-                        <p className="text-xs text-gray-500">Select the method to connect to your SMTP server.</p>
+                        <p className="text-xs text-gray-500">{text.authenticateHint}</p>
                     </div>
 
                     <div className="space-y-2">
@@ -184,21 +188,21 @@ const EditMailServerModal: React.FC<EditMailServerModalProps> = ({
                                 checked={!!formData.is_default}
                                 onCheckedChange={(checked) => handleChange("is_default", checked)}
                             />
-                            <label htmlFor="edit_is_default" className="ms-2 text-sm font-medium text-gray-700 cursor-pointer select-none">Set as primary mail server</label>
+                            <label htmlFor="edit_is_default" className="ms-2 text-sm font-medium text-gray-700 cursor-pointer select-none">{text.primary}</label>
                         </div>
-                        <p className="text-xs text-gray-500 ml-12">If enabled, existing default mail server will be deactivated.</p>
+                        <p className="text-xs text-gray-500 ml-12">{text.primaryHint}</p>
                     </div>
 
                     <div>
-                        <h3 className="text-lg font-semibold text-gray-800 mb-4">Connection Details</h3>
+                        <h3 className="text-lg font-semibold text-gray-800 mb-4">{text.connectionDetails}</h3>
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
                             <div className="md:col-span-2 space-y-2">
-                                <label className="text-sm font-medium text-gray-700">Server SMTP <span className="text-red-500">*</span></label>
+                                <label className="text-sm font-medium text-gray-700">{columns.host} <span className="text-red-500">*</span></label>
                                 <AppInput
                                     isBgWhite
                                     value={formData.smtp_host}
                                     onChange={(e) => handleChange("smtp_host", e.target.value)}
-                                    placeholder="Example: smtp.gmail.com"
+                                    placeholder={text.hostPlaceholder}
                                 />
                             </div>
                             <div className="space-y-2">
@@ -210,13 +214,13 @@ const EditMailServerModal: React.FC<EditMailServerModalProps> = ({
                                     onChange={(e) => handleChange("smtp_port", parseInt(e.target.value))}
                                     placeholder="587"
                                 />
-                                <p className="text-xs text-gray-500">Example: 587 or 465</p>
+                                <p className="text-xs text-gray-500">{text.portHint}</p>
                             </div>
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                             <div className="space-y-2">
-                                <label className="text-sm font-medium text-gray-700">Connection Encryption <span className="text-red-500">*</span></label>
+                                <label className="text-sm font-medium text-gray-700">{text.encryption} <span className="text-red-500">*</span></label>
                                 <AppSelect
                                     isBgWhite
                                     fullWidth
@@ -227,26 +231,26 @@ const EditMailServerModal: React.FC<EditMailServerModalProps> = ({
                                     options={[
                                         { value: "TLS(STARTTLS)", label: "TLS (STARTTLS)" },
                                         { value: "SSL/TLS", label: "SSL/TLS" },
-                                        { value: "None", label: "None" },
+                                        { value: "None", label: text.encryptionNone },
                                     ]}
                                 />
-                                <p className="text-xs text-gray-500">Recommended. Encryption is requested at the start of the SMTP session.</p>
+                                <p className="text-xs text-gray-500">{text.encryptionHint}</p>
                             </div>
                             <div className="space-y-2">
-                                <label className="text-sm font-medium text-gray-700">Region</label>
+                                <label className="text-sm font-medium text-gray-700">{columns.region}</label>
                                 <AppInput
                                     isBgWhite
                                     value={formData.smtp_region}
                                     onChange={(e) => handleChange("smtp_region", e.target.value)}
-                                    placeholder="Example: ap-southeast-1"
+                                    placeholder={text.regionPlaceholder}
                                 />
-                                <p className="text-xs text-gray-500">Region code for the SMTP server if applicable.</p>
+                                <p className="text-xs text-gray-500">{text.regionHint}</p>
                             </div>
                         </div>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <div className="space-y-2">
-                                <label className="text-sm font-medium text-gray-700">Username <span className="text-red-500">*</span></label>
+                                <label className="text-sm font-medium text-gray-700">{columns.username} <span className="text-red-500">*</span></label>
                                 <AppInput
                                     isBgWhite
                                     value={formData.smtp_username}
@@ -254,14 +258,14 @@ const EditMailServerModal: React.FC<EditMailServerModalProps> = ({
                                 />
                             </div>
                             <div className="space-y-2">
-                                <label className="text-sm font-medium text-gray-700">Password / App Password</label>
+                                <label className="text-sm font-medium text-gray-700">{text.password}</label>
                                 <div className="relative">
                                     <AppInput
                                         isBgWhite
                                         type={showPassword ? "text" : "password"}
                                         value={formData.smtp_password}
                                         onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleChange("smtp_password", e.target.value)}
-                                        placeholder="Leave blank to keep current password"
+                                        placeholder={text.passwordPlaceholder}
                                     />
                                     <button
                                         type="button"
@@ -271,28 +275,28 @@ const EditMailServerModal: React.FC<EditMailServerModalProps> = ({
                                         {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                                     </button>
                                 </div>
-                                <p className="text-xs text-gray-500">Only fill this if you want to change the password.</p>
+                                <p className="text-xs text-gray-500">{text.passwordHint}</p>
                             </div>
                         </div>
 
                         <div className="mt-4 space-y-2">
-                            <label className="text-sm font-medium text-gray-700">Sender Email <span className="text-red-500">*</span></label>
+                            <label className="text-sm font-medium text-gray-700">{text.senderEmail} <span className="text-red-500">*</span></label>
                             <AppInput
                                 fullWidth
                                 isBgWhite
                                 value={formData.from_email}
                                 onChange={(e) => handleChange("from_email", e.target.value)}
-                                placeholder="Example: noreply@yourdomain.com"
+                                placeholder={text.senderEmailPlaceholder}
                             />
-                            <p className="text-xs text-gray-500">The email address that will appear in the 'From' field of sent messages.</p>
+                            <p className="text-xs text-gray-500">{text.senderEmailHint}</p>
                         </div>
                     </div>
 
                     <div className="border-t border-gray-100 pt-6">
-                        <h3 className="text-lg font-semibold text-gray-800 mb-4">Sending Limits</h3>
+                        <h3 className="text-lg font-semibold text-gray-800 mb-4">{text.limits}</h3>
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                             <div className="space-y-2">
-                                <label className="text-sm font-medium text-gray-700">Per Minute</label>
+                                <label className="text-sm font-medium text-gray-700">{text.perMinute}</label>
                                 <AppInput
                                     isBgWhite
                                     type="number"
@@ -302,7 +306,7 @@ const EditMailServerModal: React.FC<EditMailServerModalProps> = ({
                                 />
                             </div>
                             <div className="space-y-2">
-                                <label className="text-sm font-medium text-gray-700">Per Hour</label>
+                                <label className="text-sm font-medium text-gray-700">{text.perHour}</label>
                                 <AppInput
                                     isBgWhite
                                     type="number"
@@ -312,7 +316,7 @@ const EditMailServerModal: React.FC<EditMailServerModalProps> = ({
                                 />
                             </div>
                             <div className="space-y-2">
-                                <label className="text-sm font-medium text-gray-700">Per Day</label>
+                                <label className="text-sm font-medium text-gray-700">{text.perDay}</label>
                                 <AppInput
                                     isBgWhite
                                     type="number"
@@ -322,7 +326,7 @@ const EditMailServerModal: React.FC<EditMailServerModalProps> = ({
                                 />
                             </div>
                             <div className="space-y-2">
-                                <label className="text-sm font-medium text-gray-700">Per Month</label>
+                                <label className="text-sm font-medium text-gray-700">{text.perMonth}</label>
                                 <AppInput
                                     isBgWhite
                                     type="number"
@@ -333,17 +337,17 @@ const EditMailServerModal: React.FC<EditMailServerModalProps> = ({
                             </div>
                         </div>
                         <p className="mt-3 text-xs text-gray-500 italic">
-                            Tip: Set these limits based on your SMTP provider's recommendations to avoid being flagged as spam. Use 0 for unlimited.
+                            {text.limitsTip}
                         </p>
                     </div>
                 </div>
 
                 <div className="p-6 border-t border-gray-100 flex justify-end gap-3">
                     <AppButton onClick={onClose} variantStyle="outline" color="gray">
-                        Cancel
+                        {common.cancel}
                     </AppButton>
                     <AppButton onClick={handleSubmit} disabled={isLoading} variantStyle="primary">
-                        {isLoading ? <Loader2 className="animate-spin" /> : "Save Changes"}
+                        {isLoading ? <Loader2 className="animate-spin" /> : text.saveChanges}
                     </AppButton>
                 </div>
             </div>

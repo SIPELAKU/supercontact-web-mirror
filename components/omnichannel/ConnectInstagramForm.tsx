@@ -6,6 +6,8 @@ import { Loader2 } from "lucide-react";
 import { AppInput } from "@/components/ui/app-input";
 import { AppButton } from "@/components/ui/app-button";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
+import { richText } from "@/lib/utils/richText";
 import { handleError } from "@/lib/utils/errorHandler";
 
 interface ConnectInstagramFormProps {
@@ -22,6 +24,9 @@ interface ConnectInstagramFormProps {
 // (inbound webhook routing is purely by the IG business account id), so a
 // duplicate here 409s even if it is connected under another company.
 const ConnectInstagramForm: React.FC<ConnectInstagramFormProps> = ({ onSuccess }) => {
+  const { t } = useT();
+  const { form, instagram: text } = t.channelSettings;
+  const common = t.ticketSettings.common;
   const [formData, setFormData] = useState({
     page_id: "",
     ig_business_account_id: "",
@@ -41,12 +46,12 @@ const ConnectInstagramForm: React.FC<ConnectInstagramFormProps> = ({ onSuccess }
     // Validation: the token is always required; page id and IG business id
     // are one-of (the backend resolves the IG id from the page when absent).
     if (!formData.page_access_token) {
-      notify.warning("Validation Error", { description: "Please provide the Page Access Token." });
+      notify.warning(common.validationTitle, { description: text.tokenRequired });
       return;
     }
     if (!formData.page_id && !formData.ig_business_account_id) {
-      notify.warning("Validation Error", {
-        description: "Provide the linked Facebook Page ID or the Instagram business account ID.",
+      notify.warning(common.validationTitle, {
+        description: text.idRequired,
       });
       return;
     }
@@ -58,7 +63,7 @@ const ConnectInstagramForm: React.FC<ConnectInstagramFormProps> = ({ onSuccess }
         ig_business_account_id: formData.ig_business_account_id.trim() || undefined,
         page_access_token: formData.page_access_token.trim(),
       });
-      notify.success("Instagram Connected", { description: "Instagram account has been connected successfully." });
+      notify.success(text.connected, { description: text.connectedDescription });
 
       // Reset form
       setFormData({
@@ -71,19 +76,19 @@ const ConnectInstagramForm: React.FC<ConnectInstagramFormProps> = ({ onSuccess }
       if (onSuccess) onSuccess();
     } catch (error: any) {
       if (error?.error?.code === "CHANNEL_ALREADY_EXISTS") {
-        notify.error("Instagram Account Already Connected", {
-          description: "That Instagram account is already actively connected on this platform. An account can only be connected to one company at a time.",
+        notify.error(text.existsTitle, {
+          description: text.exists,
         });
         return;
       }
       if (error?.error?.code === "CHANNEL_CONNECTION_FAILED") {
-        notify.error("Instagram Verification Failed", {
-          description: "Meta rejected the account / access token combination. Check that the token belongs to the linked page, has the instagram_manage_messages permission, and that the page has an Instagram professional account linked.",
+        notify.error(text.rejectedTitle, {
+          description: text.rejected,
         });
         return;
       }
       const message = handleError(error, "Connect Instagram");
-      notify.error("Error", { description: message });
+      notify.error(common.errorTitle, { description: message });
     }
   };
 
@@ -91,7 +96,7 @@ const ConnectInstagramForm: React.FC<ConnectInstagramFormProps> = ({ onSuccess }
     <form onSubmit={handleSubmit} className="space-y-6">
       <div className="space-y-4">
         <div className="space-y-2">
-          <label className="text-sm font-medium text-gray-700">Facebook Page ID</label>
+          <label className="text-sm font-medium text-gray-700">{form.pageId}</label>
           <AppInput
             fullWidth
             isBgWhite
@@ -101,13 +106,12 @@ const ConnectInstagramForm: React.FC<ConnectInstagramFormProps> = ({ onSuccess }
             disabled={connectInstagramMutation.isPending}
           />
           <p className="text-xs text-gray-500">
-            The numeric ID of the Facebook Page your Instagram professional account is linked to.
-            The linked Instagram account is resolved from it automatically.
+            {text.pageIdHint}
           </p>
         </div>
 
         <div className="space-y-2">
-          <label className="text-sm font-medium text-gray-700">Instagram Business Account ID</label>
+          <label className="text-sm font-medium text-gray-700">{text.businessId}</label>
           <AppInput
             fullWidth
             isBgWhite
@@ -117,21 +121,21 @@ const ConnectInstagramForm: React.FC<ConnectInstagramFormProps> = ({ onSuccess }
             disabled={connectInstagramMutation.isPending}
           />
           <p className="text-xs text-gray-500">
-            Optional if the Page ID is filled in. Provide it directly to skip the page lookup.
+            {text.businessIdHint}
           </p>
         </div>
 
         <div className="space-y-2">
-          <label className="text-sm font-medium text-gray-700">Display Name</label>
+          <label className="text-sm font-medium text-gray-700">{form.displayName}</label>
           <AppInput
             fullWidth
             isBgWhite
             value={formData.display_name}
             onChange={(e) => handleChange("display_name", e.target.value)}
-            placeholder="e.g. Support Instagram - Jakarta"
+            placeholder={text.displayNamePlaceholder}
             disabled={connectInstagramMutation.isPending}
           />
-          <p className="text-xs text-gray-500">Optional. Defaults to your name if left blank.</p>
+          <p className="text-xs text-gray-500">{form.displayNameHint}</p>
         </div>
 
         <div className="space-y-2">
@@ -148,17 +152,18 @@ const ConnectInstagramForm: React.FC<ConnectInstagramFormProps> = ({ onSuccess }
             disabled={connectInstagramMutation.isPending}
           />
           <p className="text-xs text-gray-500">
-            A Page Access Token (for the linked Facebook Page) with the instagram_manage_messages
-            permission, generated in the{" "}
-            <a
-              href="https://developers.facebook.com/tools/explorer/"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-blue-600 hover:underline"
-            >
-              Meta developer tools
-            </a>
-            . It is verified with Meta and stored encrypted.
+            {richText(text.tokenHint, {
+              link: (
+                <a
+                  href="https://developers.facebook.com/tools/explorer/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-blue-600 hover:underline"
+                >
+                  {form.metaTools}
+                </a>
+              ),
+            })}
           </p>
         </div>
       </div>
@@ -172,10 +177,10 @@ const ConnectInstagramForm: React.FC<ConnectInstagramFormProps> = ({ onSuccess }
           {connectInstagramMutation.isPending ? (
             <>
               <Loader2 className="animate-spin mr-2" size={16} />
-              Connecting...
+              {form.connecting}
             </>
           ) : (
-            "Connect Instagram"
+            text.connect
           )}
         </AppButton>
       </div>

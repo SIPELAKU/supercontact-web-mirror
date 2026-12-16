@@ -1,18 +1,20 @@
 "use client";
 
 import SettingsPageHeader from "@/components/settings/SettingsPageHeader";
+import { useT } from "@/lib/hooks/useT";
 import ContactTagsTab from "@/components/admin/catalog-settings/ContactTagsTab";
 
 export default function SettingsContactTagsPage() {
+    const { t, nav } = useT();
     return (
         <div className="flex w-full flex-col gap-4">
             <SettingsPageHeader
-                title="Tag Kontak"
-                description="Kosakata tag milik workspace. Satu tag dipakai bersama semua kontak, jadi mengubah namanya berlaku untuk semuanya sekaligus."
+                title={nav("Tag Kontak")}
+                description={t.catalogSettings.tags.description}
                 breadcrumbs={[
-                    { label: "Settings", href: "/settings" },
-                    { label: "Sales", href: "/settings" },
-                    { label: "Tag Kontak" },
+                    { label: nav("Settings"), href: "/settings" },
+                    { label: nav("Sales"), href: "/settings" },
+                    { label: nav("Tag Kontak") },
                 ]}
             />
             <ContactTagsTab />

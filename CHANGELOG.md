@@ -9,6 +9,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.195.0] - 2026-12-16
+
+### Detail Versi 1.195.0
+
+#### ✨ Settings › Satuan, Kategori Produk, Tag Kontak, Field Kustom, dan Asisten Penjualan dalam Bahasa Indonesia dan Inggris (M7c)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M7c. Kelima halaman berbahasa Indonesia di kedua mode, sedangkan pesan gagal memuat dan teks tabel kosong berbahasa Inggris di kedua mode.
+  - **Perubahan:**
+    - Satuan, Kategori Produk, dan Tag Kontak: penjelasan, tabel, filter, form, validasi, konfirmasi, dan notifikasi
+    - Field Kustom: sama seperti di atas, ditambah jenis data, tipe field, dan kondisi tampil
+    - Asisten Penjualan: penjelasan, sakelar, status berjalan, dan catatan
+  - **Tidak diterjemahkan:** nilai dari API, yaitu nama, kode, dan jalur, label dan key field, kode warna tag, nilai pilihan di kondisi tampil ("goods", "active"), dan pesan error
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):**
+    - Kelima halaman berubah dari bahasa Indonesia ke bahasa Inggris, judulnya sama dengan menu: "Units", "Product Categories", "Contact Tags", "Custom Fields", "Sales Assistant"
+    - Tanggal "berjalan sejak" di Asisten Penjualan memakai format Inggris
+  - **Mode Indonesia:** "quotation" → "penawaran" dan "custom field" → "field kustom", disamakan dengan halaman lain
+  - **Technical Notes:**
+    - Grup kamus baru: `catalogSettings` dan `salesAssistant`. `catalogSettings.common` berisi kata yang sama di semua tab (Simpan, Batal, Arsipkan, dan lain-lain) supaya bisa dipakai lagi di M7d–M7f
+    - Error validasi disimpan sebagai kunci kamus, jadi pesannya ikut berganti saat bahasa diganti. Pesan dari API tampil apa adanya
+    - `custom-field-entities.ts`: label pindah ke kamus, yang tersisa `CUSTOM_FIELD_ENTITY_TYPES` dan `FIELD_TYPES`
+    - `validateTagDraft` mengembalikan kunci error, bukan kalimat
+  - **Rilis:** aman, tidak butuh perubahan API.
+
+- **🧪 Testing:** 1367 dari 1369 tes lulus (1 tes baru), 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint bersih. Versi lama dan baru dijalankan berdampingan di luar repo (tambah, ubah, validasi, arsip, pulihkan, error API): data yang dikirim ke API sama, dan teks mode Indonesia hanya berbeda pada istilah di atas serta teks Inggris yang kini diterjemahkan. Tes manual belum.
+
+---
+
 ## [1.194.0] - 2026-12-15
 
 ### Detail Versi 1.194.0

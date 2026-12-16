@@ -10,21 +10,14 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { useConfirmationPopup } from "@/components/ui/confirmation-popup";
 import { SuperTable, type MRT_ColumnDef, type SuperTableState } from "@/components/ui/super-table";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
+import { dateLocale, pluralText, valueLabel } from "@/lib/utils/language";
 import { extractFieldErrors } from "@/lib/api/catalog-http";
 import { useArchiveUnit, useCreateUnit, useUnits, useUpdateUnit } from "@/lib/hooks/useUnits";
 import type { Unit, UnitListParams, UnitPrecision, UnitSortBy, UnitUpdate } from "@/lib/types/Unit";
 
-const PRECISION_OPTIONS: { value: string; label: string }[] = [
-    { value: "0", label: "Bilangan bulat (pcs, unit)" },
-    { value: "1", label: "1 desimal" },
-    { value: "2", label: "2 desimal (kg, m3)" },
-];
-
-const PRECISION_LABELS: Record<number, string> = {
-    0: "Bilangan bulat",
-    1: "1 desimal",
-    2: "2 desimal",
-};
+/** Decimals a quantity may use; the names are in the dictionary. */
+const PRECISIONS: UnitPrecision[] = [0, 1, 2];
 
 const UNIT_CODE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,15}$/;
 
@@ -57,6 +50,9 @@ function sameParams(a: UnitListParams, b: UnitListParams): boolean {
 }
 
 export default function UnitsTab() {
+    const { t, language } = useT();
+    const text = t.catalogSettings.units;
+    const common = t.catalogSettings.common;
     const [params, setParams] = useState<UnitListParams>(INITIAL_PARAMS);
     const { data, isLoading, isFetching, isError, refetch } = useUnits(params);
     const rows: Unit[] = data?.units ?? [];
@@ -70,6 +66,9 @@ export default function UnitsTab() {
     const [adding, setAdding] = useState(false);
     const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
     const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+    /** Local problems are kept as marks (keys of `text.errors`); an API
+     *  message shows as it came. */
+    const errorText = (field: string) => valueLabel(text.errors, fieldErrors[field]) || undefined;
     // Bumped after every mutation so the lazy list restarts from batch 1.
     const [mutationSeq, setMutationSeq] = useState(0);
     const bump = () => setMutationSeq((s) => s + 1);
@@ -101,11 +100,11 @@ export default function UnitsTab() {
         const precision = Number(draft.precision) as UnitPrecision;
         const problems: Record<string, string> = {};
         if (!editing) {
-            if (!code) problems.code = "Kode wajib diisi";
-            else if (!UNIT_CODE_PATTERN.test(code)) problems.code = "Huruf, angka, _ . - ; maksimal 16 karakter";
+            if (!code) problems.code = "codeRequired";
+            else if (!UNIT_CODE_PATTERN.test(code)) problems.code = "codeFormat";
         }
-        if (!name) problems.name = "Nama wajib diisi";
-        else if (name.length > 32) problems.name = "Maksimal 32 karakter";
+        if (!name) problems.name = "nameRequired";
+        else if (name.length > 32) problems.name = "nameTooLong";
         if (Object.keys(problems).length > 0) {
             setFieldErrors(problems);
             return;
@@ -116,42 +115,42 @@ export default function UnitsTab() {
                 if (name !== editing.name) patch.name = name;
                 if (precision !== editing.precision) patch.precision = precision;
                 if (Object.keys(patch).length === 0) {
-                    notify.info("Tidak ada perubahan");
+                    notify.info(common.noChanges);
                     resetForm();
                     return;
                 }
                 await updateMutation.mutateAsync({ id: editing.id, data: patch });
-                notify.success("Satuan diubah", {
+                notify.success(text.updated, {
                     description:
                         patch.precision !== undefined && patch.precision < editing.precision
-                            ? "Presisi yang lebih rendah hanya berlaku untuk baris quotation baru."
+                            ? text.lowerPrecision
                             : undefined,
                 });
             } else {
                 await createMutation.mutateAsync({ code, name, precision });
-                notify.success("Satuan ditambahkan");
+                notify.success(text.added);
             }
             resetForm();
             bump();
         } catch (error: any) {
-            handleServerError(error, "Gagal menyimpan");
+            handleServerError(error, common.saveFailed);
         }
     };
 
     const handleArchive = (unit: Unit) => {
         confirm({
             variant: "warning",
-            title: "Arsipkan satuan",
-            description: `${unit.product_count ?? 0} produk memakai satuan ini; mengarsipkan hanya menyembunyikannya dari pilihan baru. Baris quotation yang ada tidak berubah.`,
-            confirmText: "Arsipkan",
-            cancelText: "Batal",
+            title: text.archiveTitle,
+            description: pluralText(text.archiveDescription, unit.product_count ?? 0, dateLocale(language)),
+            confirmText: common.archive,
+            cancelText: common.cancel,
             onConfirm: async () => {
                 try {
                     await archiveMutation.mutateAsync(unit.id);
-                    notify.success("Satuan diarsipkan");
+                    notify.success(text.archivedToast);
                     bump();
                 } catch (error: any) {
-                    notify.error("Gagal mengarsipkan", { description: error?.message });
+                    notify.error(common.archiveFailed, { description: error?.message });
                 }
             },
         });
@@ -160,10 +159,10 @@ export default function UnitsTab() {
     const handleRestore = async (unit: Unit) => {
         try {
             await updateMutation.mutateAsync({ id: unit.id, data: { is_active: true } });
-            notify.success("Satuan dipulihkan");
+            notify.success(text.restoredToast);
             bump();
         } catch (error: any) {
-            notify.error("Gagal memulihkan", { description: error?.message });
+            notify.error(common.restoreFailed, { description: error?.message });
         }
     };
 
@@ -188,86 +187,86 @@ export default function UnitsTab() {
         () => [
             {
                 accessorKey: "code",
-                header: "Kode",
+                header: common.code,
                 size: 140,
                 Cell: ({ cell }) => <span className="font-mono text-xs">{cell.getValue<string>()}</span>,
             },
-            { accessorKey: "name", header: "Nama", size: 220 },
+            { accessorKey: "name", header: common.name, size: 220 },
             {
                 accessorKey: "precision",
-                header: "Presisi",
+                header: text.columns.precision,
                 size: 150,
-                Cell: ({ cell }) => PRECISION_LABELS[cell.getValue<number>()] ?? String(cell.getValue<number>()),
+                Cell: ({ cell }) => valueLabel(text.precisions, String(cell.getValue<number>())),
             },
             {
                 id: "product_count",
                 accessorFn: (row) => row.product_count ?? 0,
-                header: "Produk",
+                header: text.columns.products,
                 size: 100,
                 enableSorting: false,
             },
             {
                 id: "is_active",
-                accessorFn: (row) => (row.is_active ? "Aktif" : "Diarsipkan"),
-                header: "Status",
+                accessorFn: (row) => (row.is_active ? common.active : common.archived),
+                header: common.status,
                 size: 110,
                 Cell: ({ row }) => (
                     <Chip
-                        label={row.original.is_active ? "Aktif" : "Diarsipkan"}
+                        label={row.original.is_active ? common.active : common.archived}
                         color={row.original.is_active ? "success" : "default"}
                         size="small"
                     />
                 ),
             },
         ],
-        []
+        [text, common]
     );
 
     const editorRow = (
         <div className="flex flex-col gap-3 rounded-lg border bg-muted/40 p-4 sm:flex-row sm:items-start">
             <div className="sm:w-40">
-                <label className="mb-1 block text-xs font-medium">Kode</label>
+                <label className="mb-1 block text-xs font-medium">{common.code}</label>
                 <AppInput
                     isBgWhite
                     value={draft.code}
                     disabled={!!editing}
                     onChange={(e) => setDraft({ ...draft, code: e.target.value })}
-                    placeholder="mis. kg"
+                    placeholder={text.codePlaceholder}
                     inputProps={{ maxLength: 16 }}
                     error={!!fieldErrors.code}
-                    helperText={fieldErrors.code}
+                    helperText={errorText("code")}
                 />
             </div>
             <div className="flex-1">
-                <label className="mb-1 block text-xs font-medium">Nama</label>
+                <label className="mb-1 block text-xs font-medium">{common.name}</label>
                 <AppInput
                     isBgWhite
                     value={draft.name}
                     onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-                    placeholder="mis. kilogram"
+                    placeholder={text.namePlaceholder}
                     inputProps={{ maxLength: 32 }}
                     error={!!fieldErrors.name}
-                    helperText={fieldErrors.name ?? "Nama ini tercetak di baris quotation"}
+                    helperText={errorText("name") ?? text.nameHint}
                 />
             </div>
             <div className="sm:w-64">
-                <label className="mb-1 block text-xs font-medium">Presisi jumlah</label>
+                <label className="mb-1 block text-xs font-medium">{text.precisionLabel}</label>
                 <AppSelect
                     isBgWhite
                     fullWidth
                     value={draft.precision}
-                    options={PRECISION_OPTIONS}
+                    options={PRECISIONS.map((value) => ({ value: String(value), label: text.precisionOptions[value] }))}
                     onChange={(e) => setDraft({ ...draft, precision: String(e.target.value) })}
                     error={!!fieldErrors.precision}
-                    helperText={fieldErrors.precision}
+                    helperText={errorText("precision")}
                 />
             </div>
             <div className="flex gap-2 sm:pt-5">
                 <AppButton onClick={handleSave} disabled={createMutation.isPending || updateMutation.isPending}>
                     <Save className="mr-1.5 h-4 w-4" />
-                    Simpan
+                    {common.save}
                 </AppButton>
-                <AppButton variantStyle="outline" onClick={resetForm} aria-label="Batal">
+                <AppButton variantStyle="outline" onClick={resetForm} aria-label={common.cancel}>
                     <X className="h-4 w-4" />
                 </AppButton>
             </div>
@@ -278,11 +277,11 @@ export default function UnitsTab() {
         <div className="flex flex-col gap-4">
             {confirmationPopup}
             <div className="rounded-lg border-l-4 border-l-sky-500 bg-sky-50 p-4 text-sm dark:bg-sky-950/30">
-                <p className="font-medium">Presisi menentukan berapa desimal yang boleh dipakai jumlah di quotation.</p>
+                <p className="font-medium">{text.infoTitle}</p>
                 <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-muted-foreground">
-                    <li>Satuan bilangan bulat (pcs, unit) menolak 1,5; satuan 2 desimal (kg, m3) menerimanya.</li>
-                    <li>Menurunkan presisi hanya berlaku untuk baris quotation baru; baris yang tersimpan tidak berubah.</li>
-                    <li>Mengarsipkan menyembunyikan satuan dari pilihan baru; produk dan baris quotation yang ada tetap utuh.</li>
+                    <li>{text.infoWhole}</li>
+                    <li>{text.infoLower}</li>
+                    <li>{text.infoArchive}</li>
                 </ul>
             </div>
 
@@ -296,7 +295,7 @@ export default function UnitsTab() {
                         }}
                     >
                         <Plus className="mr-1.5 h-4 w-4" />
-                        Tambah satuan
+                        {text.add}
                     </AppButton>
                 )}
             </div>
@@ -306,15 +305,15 @@ export default function UnitsTab() {
             <SuperTable<Unit>
                 tableId="units-table"
                 urlKey=""
-                entityLabel="satuan"
-                searchPlaceholder="Cari nama atau kode satuan"
+                entityLabel={text.entity}
+                searchPlaceholder={text.searchPlaceholder}
                 columns={columns}
                 data={rows}
                 getRowId={(row) => row.id}
                 isLoading={isLoading}
                 isFetching={isFetching}
                 isError={isError}
-                errorMessage="Failed to load units. Please try again."
+                errorMessage={text.loadFailed}
                 onRetry={() => refetch()}
                 rowCount={typeof data?.total === "number" ? data.total : undefined}
                 manualPagination
@@ -322,17 +321,17 @@ export default function UnitsTab() {
                 manualSorting
                 onStateChange={handleStateChange}
                 resetPageKey={mutationSeq}
-                filters={[{ id: "include_inactive", label: "Tampilkan yang diarsipkan", type: "boolean" }]}
+                filters={[{ id: "include_inactive", label: common.showArchived, type: "boolean" }]}
                 rowActions={[
                     {
                         id: "edit",
-                        label: "Ubah",
+                        label: common.edit,
                         icon: <Pencil size={16} />,
                         onClick: (row) => beginEdit(row),
                     },
                     {
                         id: "archive",
-                        label: "Arsipkan",
+                        label: common.archive,
                         icon: <Archive size={16} />,
                         destructive: true,
                         hidden: (row) => !row.is_active,
@@ -340,7 +339,7 @@ export default function UnitsTab() {
                     },
                     {
                         id: "restore",
-                        label: "Pulihkan",
+                        label: common.restore,
                         icon: <RotateCcw size={16} />,
                         hidden: (row) => row.is_active,
                         onClick: (row) => handleRestore(row),
@@ -349,8 +348,8 @@ export default function UnitsTab() {
                 renderEmptyState={({ hasActiveFilters, hasSearch }) => (
                     <EmptyState
                         icon={Ruler}
-                        title={hasActiveFilters || hasSearch ? "No units match" : "No units yet"}
-                        description="Units set how many decimals a quotation quantity may carry for the products sold in them."
+                        title={hasActiveFilters || hasSearch ? text.noMatch : text.empty}
+                        description={text.emptyDescription}
                     />
                 )}
                 features={{

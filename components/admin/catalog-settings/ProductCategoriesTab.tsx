@@ -10,6 +10,8 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { useConfirmationPopup } from "@/components/ui/confirmation-popup";
 import { SuperTable, type MRT_ColumnDef, type SuperTableState } from "@/components/ui/super-table";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
+import { formatText, valueLabel } from "@/lib/utils/language";
 import { extractFieldErrors } from "@/lib/api/catalog-http";
 import {
     useArchiveProductCategory,
@@ -64,6 +66,9 @@ function sameParams(a: ProductCategoryListParams, b: ProductCategoryListParams):
 }
 
 export default function ProductCategoriesTab() {
+    const { t } = useT();
+    const text = t.catalogSettings.categories;
+    const common = t.catalogSettings.common;
     const [params, setParams] = useState<ProductCategoryListParams>(INITIAL_PARAMS);
     const { data, isLoading, isFetching, isError, refetch } = useProductCategories(params);
     const { data: tree } = useProductCategoryTree();
@@ -79,6 +84,9 @@ export default function ProductCategoriesTab() {
     const [adding, setAdding] = useState(false);
     const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
     const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+    /** Local problems are kept as marks (keys of `text.errors`); an API
+     *  message shows as it came. */
+    const errorText = (field: string) => valueLabel(text.errors, fieldErrors[field]) || undefined;
     // Bumped after every mutation so the lazy list restarts from batch 1.
     const [mutationSeq, setMutationSeq] = useState(0);
     const bump = () => setMutationSeq((s) => s + 1);
@@ -110,23 +118,23 @@ export default function ProductCategoriesTab() {
         const excluded = new Set(editing ? [editing.id, ...descendantIds(tree ?? [], editing.id)] : []);
         const height = editing ? subtreeHeight(tree ?? [], editing.id) : 0;
         const options: { value: string; label: string; disabled?: boolean }[] = [
-            { value: "", label: "Tanpa induk (tingkat teratas)" },
+            { value: "", label: text.noParent },
         ];
         for (const node of flat) {
             if (excluded.has(node.id)) continue;
             const tooDeep = node.depth + 1 + height > MAX_DEPTH_INDEX;
             options.push({
                 value: node.id,
-                label: tooDeep ? `${node.label} — Maksimal 3 tingkat` : node.label,
+                label: tooDeep ? formatText(text.tooDeep, { name: node.label }) : node.label,
                 disabled: tooDeep,
             });
         }
         // An archived parent still assigned on edit stays visible-as-is.
         if (editing?.parent_id && !flat.some((node) => node.id === editing.parent_id)) {
-            options.push({ value: editing.parent_id, label: "Induk tidak aktif", disabled: true });
+            options.push({ value: editing.parent_id, label: text.inactiveParent, disabled: true });
         }
         return options;
-    }, [flat, tree, editing]);
+    }, [flat, tree, editing, text]);
 
     const parentFilterOptions = useMemo(() => flat.map((node) => ({ value: node.id, label: node.label })), [flat]);
 
@@ -143,12 +151,12 @@ export default function ProductCategoriesTab() {
         const sortOrder = draft.sortOrder.trim() === "" ? 0 : Number(draft.sortOrder);
         const problems: Record<string, string> = {};
         if (!editing) {
-            if (!code) problems.code = "Kode wajib diisi";
-            else if (!CATEGORY_CODE_PATTERN.test(code)) problems.code = "Huruf, angka, _ . - ; maksimal 32 karakter";
+            if (!code) problems.code = "codeRequired";
+            else if (!CATEGORY_CODE_PATTERN.test(code)) problems.code = "codeFormat";
         }
-        if (!name) problems.name = "Nama wajib diisi";
-        else if (name.length > 100) problems.name = "Maksimal 100 karakter";
-        if (!Number.isInteger(sortOrder)) problems.sort_order = "Harus bilangan bulat";
+        if (!name) problems.name = "nameRequired";
+        else if (name.length > 100) problems.name = "nameTooLong";
+        if (!Number.isInteger(sortOrder)) problems.sort_order = "wholeNumber";
         if (Object.keys(problems).length > 0) {
             setFieldErrors(problems);
             return;
@@ -164,37 +172,37 @@ export default function ProductCategoriesTab() {
                 if (parentId !== (editing.parent_id ?? null)) patch.parent_id = parentId;
                 if (sortOrder !== editing.sort_order) patch.sort_order = sortOrder;
                 if (Object.keys(patch).length === 0) {
-                    notify.info("Tidak ada perubahan");
+                    notify.info(common.noChanges);
                     resetForm();
                     return;
                 }
                 await updateMutation.mutateAsync({ id: editing.id, data: patch });
-                notify.success("Kategori diubah");
+                notify.success(text.updated);
             } else {
                 await createMutation.mutateAsync({ code, name, description, parent_id: parentId, sort_order: sortOrder });
-                notify.success("Kategori ditambahkan");
+                notify.success(text.added);
             }
             resetForm();
             bump();
         } catch (error: any) {
-            handleServerError(error, "Gagal menyimpan");
+            handleServerError(error, common.saveFailed);
         }
     };
 
     const handleArchive = (category: ProductCategory) => {
         confirm({
             variant: "warning",
-            title: "Arsipkan kategori",
-            description: `Arsipkan "${category.name}"? Produk yang memakai kategori ini tetap menyimpannya; kategori hanya disembunyikan dari pilihan baru.`,
-            confirmText: "Arsipkan",
-            cancelText: "Batal",
+            title: text.archiveTitle,
+            description: formatText(text.archiveDescription, { name: category.name }),
+            confirmText: common.archive,
+            cancelText: common.cancel,
             onConfirm: async () => {
                 try {
                     await archiveMutation.mutateAsync(category.id);
-                    notify.success("Kategori diarsipkan");
+                    notify.success(text.archivedToast);
                     bump();
                 } catch (error: any) {
-                    notify.error("Gagal mengarsipkan", { description: error?.message });
+                    notify.error(common.archiveFailed, { description: error?.message });
                 }
             },
         });
@@ -203,10 +211,10 @@ export default function ProductCategoriesTab() {
     const handleRestore = async (category: ProductCategory) => {
         try {
             await updateMutation.mutateAsync({ id: category.id, data: { is_active: true } });
-            notify.success("Kategori dipulihkan");
+            notify.success(text.restoredToast);
             bump();
         } catch (error: any) {
-            notify.error("Gagal memulihkan", { description: error?.message });
+            notify.error(common.restoreFailed, { description: error?.message });
         }
     };
 
@@ -231,77 +239,77 @@ export default function ProductCategoriesTab() {
 
     const columns = useMemo<MRT_ColumnDef<ProductCategory>[]>(
         () => [
-            { accessorKey: "name", header: "Nama", size: 260 },
+            { accessorKey: "name", header: common.name, size: 260 },
             {
                 // The flat list does not indent (branches interleave under
                 // OFFSET/LIMIT); the path says where a row sits.
                 accessorKey: "path",
-                header: "Jalur",
+                header: text.columns.path,
                 size: 260,
                 enableSorting: false,
                 Cell: ({ cell }) => <span className="text-gray-600">{cell.getValue<string>()}</span>,
             },
             {
                 accessorKey: "code",
-                header: "Kode",
+                header: common.code,
                 size: 140,
                 Cell: ({ cell }) => <span className="font-mono text-xs">{cell.getValue<string>()}</span>,
             },
-            { accessorKey: "sort_order", header: "Urutan", size: 90 },
+            { accessorKey: "sort_order", header: text.columns.order, size: 90 },
             {
                 id: "product_count",
                 accessorFn: (row) => row.product_count ?? 0,
-                header: "Produk",
+                header: text.columns.products,
                 size: 100,
                 enableSorting: false,
             },
             {
                 id: "is_active",
-                accessorFn: (row) => (row.is_active ? "Aktif" : "Diarsipkan"),
-                header: "Status",
+                accessorFn: (row) => (row.is_active ? common.active : common.archived),
+                header: common.status,
                 size: 110,
                 Cell: ({ row }) => (
                     <Chip
-                        label={row.original.is_active ? "Aktif" : "Diarsipkan"}
+                        label={row.original.is_active ? common.active : common.archived}
                         color={row.original.is_active ? "success" : "default"}
                         size="small"
                     />
                 ),
             },
         ],
-        []
+        [text, common]
     );
 
     const editorRow = (
         <div className="flex flex-col gap-3 rounded-lg border bg-muted/40 p-4">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <div>
-                    <label className="mb-1 block text-xs font-medium">Kode</label>
+                    <label className="mb-1 block text-xs font-medium">{common.code}</label>
                     <AppInput
                         isBgWhite
                         value={draft.code}
                         disabled={!!editing}
                         onChange={(e) => setDraft({ ...draft, code: e.target.value })}
-                        placeholder="mis. MINUMAN"
+                        placeholder={text.codePlaceholder}
                         inputProps={{ maxLength: 32 }}
                         error={!!fieldErrors.code}
-                        helperText={fieldErrors.code ?? (editing ? "Kode tidak bisa diubah" : undefined)}
+                        helperText={errorText("code") ?? (editing ? text.codeLocked : undefined)}
                     />
                 </div>
                 <div>
-                    <label className="mb-1 block text-xs font-medium">Nama</label>
+                    <label className="mb-1 block text-xs font-medium">{common.name}</label>
                     <AppInput
                         isBgWhite
                         value={draft.name}
                         onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-                        placeholder="mis. Minuman panas"
+                        placeholder={text.namePlaceholder}
                         inputProps={{ maxLength: 100 }}
                         error={!!fieldErrors.name}
-                        helperText={fieldErrors.name}
+                        helperText={errorText("name")}
                     />
                 </div>
                 <div>
-                    <label className="mb-1 block text-xs font-medium">Induk</label>
+                    <label className="mb-1 block text-xs font-medium">{text.parent}</label>
                     <AppSelect
                         isBgWhite
                         fullWidth
@@ -309,11 +317,11 @@ export default function ProductCategoriesTab() {
                         options={parentOptions}
                         onChange={(e) => setDraft({ ...draft, parentId: e.target.value as string })}
                         error={!!fieldErrors.parent_id}
-                        helperText={fieldErrors.parent_id}
+                        helperText={errorText("parent_id")}
                     />
                 </div>
                 <div>
-                    <label className="mb-1 block text-xs font-medium">Urutan</label>
+                    <label className="mb-1 block text-xs font-medium">{text.order}</label>
                     <AppInput
                         isBgWhite
                         type="number"
@@ -321,28 +329,28 @@ export default function ProductCategoriesTab() {
                         onChange={(e) => setDraft({ ...draft, sortOrder: e.target.value })}
                         inputProps={{ step: 1 }}
                         error={!!fieldErrors.sort_order}
-                        helperText={fieldErrors.sort_order}
+                        helperText={errorText("sort_order")}
                     />
                 </div>
             </div>
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
                 <div className="flex-1">
-                    <label className="mb-1 block text-xs font-medium">Deskripsi</label>
+                    <label className="mb-1 block text-xs font-medium">{text.descriptionLabel}</label>
                     <AppInput
                         isBgWhite
                         value={draft.description}
                         onChange={(e) => setDraft({ ...draft, description: e.target.value })}
-                        placeholder="opsional"
+                        placeholder={text.optional}
                         error={!!fieldErrors.description}
-                        helperText={fieldErrors.description}
+                        helperText={errorText("description")}
                     />
                 </div>
                 <div className="flex gap-2">
                     <AppButton onClick={handleSave} disabled={createMutation.isPending || updateMutation.isPending}>
                         <Save className="mr-1.5 h-4 w-4" />
-                        Simpan
+                        {common.save}
                     </AppButton>
-                    <AppButton variantStyle="outline" onClick={resetForm} aria-label="Batal">
+                    <AppButton variantStyle="outline" onClick={resetForm} aria-label={common.cancel}>
                         <X className="h-4 w-4" />
                     </AppButton>
                 </div>
@@ -354,11 +362,11 @@ export default function ProductCategoriesTab() {
         <div className="flex flex-col gap-4">
             {confirmationPopup}
             <div className="rounded-lg border-l-4 border-l-sky-500 bg-sky-50 p-4 text-sm dark:bg-sky-950/30">
-                <p className="font-medium">Kategori disusun sebagai pohon sampai tiga tingkat.</p>
+                <p className="font-medium">{text.infoTitle}</p>
                 <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-muted-foreground">
-                    <li>Filter produk pada satu kategori ikut menampilkan produk di sub-kategorinya.</li>
-                    <li>Mengarsipkan menyembunyikan kategori (dan sub-kategorinya) dari pilihan baru; produk yang memakainya tetap menyimpannya.</li>
-                    <li>Kode tidak bisa diubah setelah dibuat.</li>
+                    <li>{text.infoFilter}</li>
+                    <li>{text.infoArchive}</li>
+                    <li>{text.infoCode}</li>
                 </ul>
             </div>
 
@@ -372,7 +380,7 @@ export default function ProductCategoriesTab() {
                         }}
                     >
                         <Plus className="mr-1.5 h-4 w-4" />
-                        Tambah kategori
+                        {text.add}
                     </AppButton>
                 )}
             </div>
@@ -382,15 +390,15 @@ export default function ProductCategoriesTab() {
             <SuperTable<ProductCategory>
                 tableId="product-categories-table"
                 urlKey=""
-                entityLabel="kategori"
-                searchPlaceholder="Cari nama atau kode kategori"
+                entityLabel={text.entity}
+                searchPlaceholder={text.searchPlaceholder}
                 columns={columns}
                 data={rows}
                 getRowId={(row) => row.id}
                 isLoading={isLoading}
                 isFetching={isFetching}
                 isError={isError}
-                errorMessage="Failed to load categories. Please try again."
+                errorMessage={text.loadFailed}
                 onRetry={() => refetch()}
                 rowCount={typeof data?.total === "number" ? data.total : undefined}
                 manualPagination
@@ -399,8 +407,8 @@ export default function ProductCategoriesTab() {
                 onStateChange={handleStateChange}
                 resetPageKey={mutationSeq}
                 filters={[
-                    { id: "include_inactive", label: "Tampilkan yang diarsipkan", type: "boolean" },
-                    { id: "parent_id", label: "Induk", type: "select", options: parentFilterOptions, anyLabel: "Semua induk" },
+                    { id: "include_inactive", label: common.showArchived, type: "boolean" },
+                    { id: "parent_id", label: text.parent, type: "select", options: parentFilterOptions, anyLabel: text.anyParent },
                 ]}
                 // One statement: edit always; archive on active rows, always
                 // enabled (products keep the category - the confirmation says
@@ -409,13 +417,13 @@ export default function ProductCategoriesTab() {
                 rowActions={[
                     {
                         id: "edit",
-                        label: "Ubah",
+                        label: common.edit,
                         icon: <Pencil size={16} />,
                         onClick: (row) => beginEdit(row),
                     },
                     {
                         id: "archive",
-                        label: "Arsipkan",
+                        label: common.archive,
                         icon: <Archive size={16} />,
                         destructive: true,
                         hidden: (row) => !row.is_active,
@@ -423,14 +431,14 @@ export default function ProductCategoriesTab() {
                     },
                     {
                         id: "restore",
-                        label: "Pulihkan",
+                        label: common.restore,
                         icon: <RotateCcw size={16} />,
                         hidden: (row) => row.is_active,
                         // The tree holds every ACTIVE node, so a parent missing
                         // from it is archived.
                         disabled: (row) =>
                             row.parent_id && !findNode(tree ?? [], row.parent_id)
-                                ? "Induk kategori ini masih diarsipkan"
+                                ? text.parentArchived
                                 : false,
                         onClick: (row) => handleRestore(row),
                     },
@@ -438,8 +446,8 @@ export default function ProductCategoriesTab() {
                 renderEmptyState={({ hasActiveFilters, hasSearch }) => (
                     <EmptyState
                         icon={FolderTree}
-                        title={hasActiveFilters || hasSearch ? "No categories match" : "No categories yet"}
-                        description="Categories group the catalogue; a product page filter on a parent includes its children."
+                        title={hasActiveFilters || hasSearch ? text.noMatch : text.empty}
+                        description={text.emptyDescription}
                     />
                 )}
                 features={{

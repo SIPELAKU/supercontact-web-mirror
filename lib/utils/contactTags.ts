@@ -11,6 +11,11 @@
 // and it matches the server's `lower(trim(name))`.
 
 import type { ContactTag, ContactTagBrief } from "@/lib/types/ContactTag";
+import { en, type Dictionary } from "@/lib/constants/i18n/en";
+import { formatText, pluralText } from "@/lib/utils/language";
+
+/** The impact sentences, in the user's language (English by default). */
+type ImpactText = Dictionary["catalogSettings"]["tags"]["impact"];
 
 /** `contact_tags.name` is String(50). */
 export const CONTACT_TAG_NAME_MAX_LENGTH = 50;
@@ -181,29 +186,34 @@ export function removeTag(
 export function describeRenameImpact(
   from: string,
   to: string,
-  contactCount: number | null | undefined
+  contactCount: number | null | undefined,
+  text: ImpactText = en.catalogSettings.tags.impact,
+  locale = "en-US"
 ): string {
   const count = typeof contactCount === "number" && contactCount > 0 ? contactCount : 0;
-  const where =
-    count === 0
-      ? "Belum ada kontak yang memakai tag ini."
-      : `${count} kontak memakai tag ini dan semuanya ikut berubah.`;
-  return `"${cleanTagName(from)}" akan berubah menjadi "${cleanTagName(to)}". ${where}`;
+  const contacts = count === 0 ? text.renameNone : pluralText(text.renameContacts, count, locale);
+  return formatText(text.rename, { from: cleanTagName(from), to: cleanTagName(to), contacts });
 }
 
 /** The same count, phrased for the archive dialog. */
-export function describeArchiveImpact(name: string, contactCount: number | null | undefined): string {
+export function describeArchiveImpact(
+  name: string,
+  contactCount: number | null | undefined,
+  text: ImpactText = en.catalogSettings.tags.impact,
+  locale = "en-US"
+): string {
   const count = typeof contactCount === "number" && contactCount > 0 ? contactCount : 0;
   return count === 0
-    ? `"${cleanTagName(name)}" belum dipakai kontak mana pun. Mengarsipkan hanya menyembunyikannya dari pilihan baru.`
-    : `"${cleanTagName(name)}" masih menempel di ${count} kontak. Mengarsipkan tidak melepasnya dari kontak itu - tag hanya berhenti ditawarkan untuk kontak baru.`;
+    ? formatText(text.archiveNone, { name: cleanTagName(name) })
+    : pluralText(text.archiveContacts, count, locale, { name: cleanTagName(name) });
 }
 
 /**
  * Local validation before the POST/PATCH, so the common refusals are answered
- * without a round trip. Returns a field -> message map, empty when valid; the
- * keys match the API's `details.field` names so `extractFieldErrors` output
- * can be merged straight into the same state.
+ * without a round trip. Returns a field -> problem map, empty when valid; the
+ * problem is a key of `catalogSettings.tags.errors`, so its text follows the
+ * language. The fields match the API's `details.field` names so
+ * `extractFieldErrors` output can be merged straight into the same state.
  */
 export function validateTagDraft(
   draft: { name: string; color: string | null },
@@ -212,11 +222,11 @@ export function validateTagDraft(
 ): Record<string, string> {
   const problems: Record<string, string> = {};
   const name = cleanTagName(draft.name);
-  if (!name) problems.name = "Nama tag wajib diisi";
+  if (!name) problems.name = "nameRequired";
   else if (name.length > CONTACT_TAG_NAME_MAX_LENGTH)
-    problems.name = `Maksimal ${CONTACT_TAG_NAME_MAX_LENGTH} karakter`;
+    problems.name = "nameTooLong";
   else if (!isTagNameAvailable(existing, name, ignoreId))
-    problems.name = "Sudah ada tag dengan nama ini (huruf besar/kecil dianggap sama)";
-  if (!isValidTagColor(draft.color)) problems.color = "Warna harus dalam format #rrggbb";
+    problems.name = "nameTaken";
+  if (!isValidTagColor(draft.color)) problems.color = "colorFormat";
   return problems;
 }

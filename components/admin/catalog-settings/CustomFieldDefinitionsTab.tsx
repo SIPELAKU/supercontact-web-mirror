@@ -14,6 +14,8 @@ import VisibilityConditionBuilder, {
     type ConditionFieldOption,
 } from "@/components/custom-fields/VisibilityConditionBuilder";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
+import { formatText, valueLabel } from "@/lib/utils/language";
 import { extractFieldErrors } from "@/lib/api/catalog-http";
 import {
     useCreateCustomFieldDefinition,
@@ -24,11 +26,9 @@ import {
 } from "@/lib/hooks/useCustomFieldDefinitions";
 import {
     BUILTIN_CONDITION_FIELDS_BY_ENTITY,
-    CUSTOM_FIELD_ENTITY_LABELS,
-    CUSTOM_FIELD_ENTITY_OPTIONS,
+    CUSTOM_FIELD_ENTITY_TYPES,
     FIELD_KEY_PATTERN,
-    FIELD_TYPE_LABELS,
-    FIELD_TYPE_OPTIONS,
+    FIELD_TYPES,
     builtinNamesFor,
     usesOptions,
 } from "@/lib/constants/custom-field-entities";
@@ -43,20 +43,9 @@ import type {
     VisibilityClause,
 } from "@/lib/types/CustomFieldDefinition";
 
-const ENTITY_VALUES = CUSTOM_FIELD_ENTITY_OPTIONS.map((o) => o.value);
-
 function readEntity(value: string | null): CustomFieldEntityType {
-    return value && (ENTITY_VALUES as string[]).includes(value) ? (value as CustomFieldEntityType) : "product";
+    return value && (CUSTOM_FIELD_ENTITY_TYPES as string[]).includes(value) ? (value as CustomFieldEntityType) : "product";
 }
-
-/** What a definition does, per entity - the strict/permissive split in one sentence. */
-const ENTITY_HELP: Record<CustomFieldEntityType, string> = {
-    product: "Field ini muncul di form produk dan divalidasi saat disimpan.",
-    quotation: "Field ini muncul di form quotation dan divalidasi saat disimpan.",
-    crm_company: "Field ini muncul di halaman perusahaan (CRM) dan divalidasi saat disimpan.",
-    contact:
-        "Field ini muncul di form kontak dan divalidasi saat disimpan. Untuk kontak, field lama yang tidak terdefinisi tetap tersimpan dan nilai lama yang tidak diubah tidak divalidasi.",
-};
 
 interface Draft {
     fieldKey: string;
@@ -105,6 +94,10 @@ export default function CustomFieldDefinitionsTab() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const entity = readEntity(searchParams.get("entity"));
+    const { t } = useT();
+    const text = t.catalogSettings.customFields;
+    const common = t.catalogSettings.common;
+    const entityNoun = text.entityNouns[entity];
 
     const [params, setParams] = useState<CustomFieldDefinitionListParams>(() => initialParams(entity));
     // The entity selector is URL state; the list follows it.
@@ -127,6 +120,12 @@ export default function CustomFieldDefinitionsTab() {
     const [adding, setAdding] = useState(false);
     const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
     const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+    /** Local problems are kept as marks (keys of `text.errors`); an API
+     *  message shows as it came. Only `keyReserved` names the typed key. */
+    const errorText = (field: string) =>
+        fieldErrors[field] === "keyReserved"
+            ? formatText(text.errors.keyReserved, { key: draft.fieldKey.trim(), entity: entityNoun })
+            : valueLabel(text.errors, fieldErrors[field]) || undefined;
     const [mutationSeq, setMutationSeq] = useState(0);
     const bump = () => setMutationSeq((s) => s + 1);
 
@@ -168,23 +167,23 @@ export default function CustomFieldDefinitionsTab() {
     const conditionFieldOptions = useMemo<ConditionFieldOption[]>(() => {
         const builtins = BUILTIN_CONDITION_FIELDS_BY_ENTITY[entity].map((f) => ({
             value: f.value,
-            label: f.label,
+            label: text.conditions.builtins[f.value],
             options: f.options,
         }));
         const custom = siblings
             .filter((d) => d.id !== editing?.id)
             .map((d) => ({
                 value: d.field_key,
-                label: `${d.label} (custom)`,
+                label: formatText(text.conditions.customField, { label: d.label }),
                 options: usesOptions(d.field_type) ? d.select_options ?? [] : [],
             }));
         return [...builtins, ...custom];
-    }, [entity, siblings, editing]);
+    }, [entity, siblings, editing, text]);
 
     const keyProblem = (key: string): string | undefined => {
-        if (!key) return "Key wajib diisi";
-        if (!FIELD_KEY_PATTERN.test(key)) return "huruf kecil, angka, garis bawah";
-        if (builtinNamesFor(entity).includes(key)) return `"${key}" adalah nama bawaan ${CUSTOM_FIELD_ENTITY_LABELS[entity]}`;
+        if (!key) return "keyRequired";
+        if (!FIELD_KEY_PATTERN.test(key)) return "keyFormat";
+        if (builtinNamesFor(entity).includes(key)) return "keyReserved";
         return undefined;
     };
 
@@ -207,12 +206,12 @@ export default function CustomFieldDefinitionsTab() {
             const problem = keyProblem(fieldKey);
             if (problem) problems.field_key = problem;
         }
-        if (!label) problems.label = "Label wajib diisi";
-        else if (label.length > 120) problems.label = "Maksimal 120 karakter";
+        if (!label) problems.label = "labelRequired";
+        else if (label.length > 120) problems.label = "labelTooLong";
         if (usesOptions(draft.fieldType) && (!parsedOptions || parsedOptions.length === 0)) {
-            problems.select_options = "Isi minimal satu pilihan, pisahkan dengan koma";
+            problems.select_options = "optionsRequired";
         }
-        if (!Number.isInteger(displayOrder)) problems.display_order = "Harus bilangan bulat";
+        if (!Number.isInteger(displayOrder)) problems.display_order = "wholeNumber";
         if (Object.keys(problems).length > 0) {
             setFieldErrors(problems);
             return;
@@ -229,7 +228,7 @@ export default function CustomFieldDefinitionsTab() {
                 };
                 if (usesOptions(editing.field_type)) patch.select_options = parsedOptions ?? [];
                 await updateMutation.mutateAsync({ id: editing.id, data: patch });
-                notify.success("Custom field diubah");
+                notify.success(text.updated);
             } else {
                 await createMutation.mutateAsync({
                     entity_type: entity,
@@ -241,29 +240,29 @@ export default function CustomFieldDefinitionsTab() {
                     display_order: displayOrder,
                     visibility_condition: visibilityCondition,
                 });
-                notify.success("Custom field ditambahkan");
+                notify.success(text.added);
             }
             resetForm();
             bump();
         } catch (error: any) {
-            handleServerError(error, "Gagal menyimpan");
+            handleServerError(error, common.saveFailed);
         }
     };
 
     const handleDeactivate = (definition: CustomFieldDefinition) => {
         confirm({
             variant: "warning",
-            title: "Nonaktifkan custom field",
-            description: `Nonaktifkan "${definition.label}"? Field ini tidak lagi muncul di form ${CUSTOM_FIELD_ENTITY_LABELS[entity]} dan nilainya tidak divalidasi lagi; nilai yang sudah tersimpan tidak dihapus.`,
-            confirmText: "Nonaktifkan",
-            cancelText: "Batal",
+            title: text.deactivateTitle,
+            description: formatText(text.deactivateDescription, { label: definition.label, entity: entityNoun }),
+            confirmText: text.deactivate,
+            cancelText: common.cancel,
             onConfirm: async () => {
                 try {
                     await deleteMutation.mutateAsync(definition.id);
-                    notify.success("Custom field dinonaktifkan");
+                    notify.success(text.deactivated);
                     bump();
                 } catch (error: any) {
-                    notify.error("Gagal menonaktifkan", { description: error?.message });
+                    notify.error(text.deactivateFailed, { description: error?.message });
                 }
             },
         });
@@ -272,10 +271,10 @@ export default function CustomFieldDefinitionsTab() {
     const handleActivate = async (definition: CustomFieldDefinition) => {
         try {
             await updateMutation.mutateAsync({ id: definition.id, data: { is_active: true } });
-            notify.success("Custom field diaktifkan");
+            notify.success(text.activated);
             bump();
         } catch (error: any) {
-            notify.error("Gagal mengaktifkan", { description: error?.message });
+            notify.error(text.activateFailed, { description: error?.message });
         }
     };
 
@@ -302,44 +301,44 @@ export default function CustomFieldDefinitionsTab() {
 
     const columns = useMemo<MRT_ColumnDef<CustomFieldDefinition>[]>(
         () => [
-            { accessorKey: "label", header: "Label", size: 220 },
+            { accessorKey: "label", header: text.columns.label, size: 220 },
             {
                 accessorKey: "field_key",
-                header: "Key",
+                header: text.columns.key,
                 size: 180,
                 Cell: ({ cell }) => <span className="font-mono text-xs">{cell.getValue<string>()}</span>,
             },
             {
                 id: "field_type",
-                accessorFn: (row) => FIELD_TYPE_LABELS[row.field_type] ?? row.field_type,
-                header: "Tipe",
+                accessorFn: (row) => valueLabel(text.types, row.field_type),
+                header: text.columns.type,
                 size: 130,
                 enableSorting: false,
             },
             {
                 id: "is_required",
-                accessorFn: (row) => (row.is_required ? "Ya" : "Tidak"),
-                header: "Wajib",
+                accessorFn: (row) => (row.is_required ? text.yes : text.no),
+                header: text.columns.required,
                 size: 90,
                 enableSorting: false,
             },
-            { accessorKey: "display_order", header: "Urutan", size: 90 },
+            { accessorKey: "display_order", header: text.columns.order, size: 90 },
             {
                 id: "is_active",
-                accessorFn: (row) => (row.is_active ? "Aktif" : "Nonaktif"),
-                header: "Status",
+                accessorFn: (row) => (row.is_active ? common.active : text.inactive),
+                header: common.status,
                 size: 110,
                 enableSorting: false,
                 Cell: ({ row }) => (
                     <Chip
-                        label={row.original.is_active ? "Aktif" : "Nonaktif"}
+                        label={row.original.is_active ? common.active : text.inactive}
                         color={row.original.is_active ? "success" : "default"}
                         size="small"
                     />
                 ),
             },
         ],
-        []
+        [text, common]
     );
 
     const showConditionBuilder = conditionFieldOptions.length > 0;
@@ -348,7 +347,7 @@ export default function CustomFieldDefinitionsTab() {
         <div className="flex flex-col gap-4 rounded-lg border bg-muted/40 p-4">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <div>
-                    <label className="mb-1 block text-xs font-medium">Key</label>
+                    <label className="mb-1 block text-xs font-medium">{text.columns.key}</label>
                     <AppInput
                         isBgWhite
                         value={draft.fieldKey}
@@ -358,37 +357,37 @@ export default function CustomFieldDefinitionsTab() {
                             setDraft({ ...draft, fieldKey: next });
                             setFieldErrors((prev) => ({ ...prev, field_key: next && !editing ? keyProblem(next.trim()) ?? "" : "" }));
                         }}
-                        placeholder="mis. brand"
+                        placeholder={text.keyPlaceholder}
                         inputProps={{ maxLength: 60 }}
                         error={!!fieldErrors.field_key}
-                        helperText={fieldErrors.field_key || "huruf kecil, angka, garis bawah"}
+                        helperText={errorText("field_key") ?? text.keyHint}
                     />
                 </div>
                 <div>
-                    <label className="mb-1 block text-xs font-medium">Label</label>
+                    <label className="mb-1 block text-xs font-medium">{text.columns.label}</label>
                     <AppInput
                         isBgWhite
                         value={draft.label}
                         onChange={(e) => setDraft({ ...draft, label: e.target.value })}
-                        placeholder="mis. Merek"
+                        placeholder={text.labelPlaceholder}
                         inputProps={{ maxLength: 120 }}
                         error={!!fieldErrors.label}
-                        helperText={fieldErrors.label}
+                        helperText={errorText("label")}
                     />
                 </div>
                 <div>
-                    <label className="mb-1 block text-xs font-medium">Tipe</label>
+                    <label className="mb-1 block text-xs font-medium">{text.columns.type}</label>
                     <AppSelect
                         isBgWhite
                         fullWidth
                         value={draft.fieldType}
-                        options={FIELD_TYPE_OPTIONS}
+                        options={FIELD_TYPES.map((value) => ({ value, label: text.types[value] }))}
                         disabled={!!editing}
                         onChange={(e) => setDraft({ ...draft, fieldType: e.target.value as CustomFieldType })}
                     />
                 </div>
                 <div>
-                    <label className="mb-1 block text-xs font-medium">Urutan tampil</label>
+                    <label className="mb-1 block text-xs font-medium">{text.orderLabel}</label>
                     <AppInput
                         isBgWhite
                         type="number"
@@ -396,21 +395,21 @@ export default function CustomFieldDefinitionsTab() {
                         onChange={(e) => setDraft({ ...draft, displayOrder: e.target.value })}
                         inputProps={{ step: 1 }}
                         error={!!fieldErrors.display_order}
-                        helperText={fieldErrors.display_order}
+                        helperText={errorText("display_order")}
                     />
                 </div>
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 {usesOptions(draft.fieldType) && (
                     <div className="sm:col-span-2 lg:col-span-3">
-                        <label className="mb-1 block text-xs font-medium">Pilihan (pisahkan dengan koma)</label>
+                        <label className="mb-1 block text-xs font-medium">{text.optionsLabel}</label>
                         <AppInput
                             isBgWhite
                             value={draft.options}
                             onChange={(e) => setDraft({ ...draft, options: e.target.value })}
-                            placeholder="Kecil, Sedang, Besar"
+                            placeholder={text.optionsPlaceholder}
                             error={!!fieldErrors.select_options}
-                            helperText={fieldErrors.select_options}
+                            helperText={errorText("select_options")}
                         />
                     </div>
                 )}
@@ -422,7 +421,7 @@ export default function CustomFieldDefinitionsTab() {
                             onChange={(e) => setDraft({ ...draft, isRequired: e.target.checked })}
                             className="h-4 w-4"
                         />
-                        Wajib diisi
+                        {text.requiredLabel}
                     </label>
                 </div>
             </div>
@@ -432,21 +431,21 @@ export default function CustomFieldDefinitionsTab() {
                     clauses={draft.clauses}
                     onChange={(clauses) => setDraft({ ...draft, clauses })}
                     fieldOptions={conditionFieldOptions}
-                    entityNoun={CUSTOM_FIELD_ENTITY_LABELS[entity].toLowerCase()}
+                    entityNoun={entityNoun}
                 />
             )}
             {fieldErrors.visibility_condition && (
-                <p className="text-xs text-red-600">{fieldErrors.visibility_condition}</p>
+                <p className="text-xs text-red-600">{errorText("visibility_condition")}</p>
             )}
 
             <div className="flex justify-end gap-2">
                 <AppButton variantStyle="outline" onClick={resetForm}>
                     <X className="mr-1.5 h-4 w-4" />
-                    Batal
+                    {common.cancel}
                 </AppButton>
                 <AppButton onClick={handleSave} disabled={createMutation.isPending || updateMutation.isPending}>
                     <Save className="mr-1.5 h-4 w-4" />
-                    {editing ? "Simpan" : "Tambah"}
+                    {editing ? common.save : text.create}
                 </AppButton>
             </div>
         </div>
@@ -463,11 +462,11 @@ export default function CustomFieldDefinitionsTab() {
                     onChange={(_, value) => {
                         if (value) setEntity(value as CustomFieldEntityType);
                     }}
-                    aria-label="Entitas"
+                    aria-label={text.entitySelector}
                 >
-                    {CUSTOM_FIELD_ENTITY_OPTIONS.map((opt) => (
-                        <ToggleButton key={opt.value} value={opt.value} sx={{ textTransform: "none", px: 2 }}>
-                            {opt.label}
+                    {CUSTOM_FIELD_ENTITY_TYPES.map((value) => (
+                        <ToggleButton key={value} value={value} sx={{ textTransform: "none", px: 2 }}>
+                            {text.entities[value]}
                         </ToggleButton>
                     ))}
                 </ToggleButtonGroup>
@@ -480,27 +479,27 @@ export default function CustomFieldDefinitionsTab() {
                         }}
                     >
                         <Plus className="mr-1.5 h-4 w-4" />
-                        Tambah field
+                        {text.add}
                     </AppButton>
                 )}
             </div>
 
-            <p className="text-sm text-gray-500">{ENTITY_HELP[entity]}</p>
+            <p className="text-sm text-gray-500">{text.help[entity]}</p>
 
             {(adding || editing) && editor}
 
             <SuperTable<CustomFieldDefinition>
                 tableId="custom-field-definitions-table"
                 urlKey=""
-                entityLabel="field"
-                searchPlaceholder="Cari label atau key"
+                entityLabel={text.entity}
+                searchPlaceholder={text.searchPlaceholder}
                 columns={columns}
                 data={rows}
                 getRowId={(row) => row.id}
                 isLoading={isLoading}
                 isFetching={isFetching}
                 isError={isError}
-                errorMessage="Failed to load custom fields. Please try again."
+                errorMessage={text.loadFailed}
                 onRetry={() => refetch()}
                 rowCount={typeof data?.total === "number" ? data.total : undefined}
                 manualPagination
@@ -512,13 +511,13 @@ export default function CustomFieldDefinitionsTab() {
                 rowActions={[
                     {
                         id: "edit",
-                        label: "Ubah",
+                        label: common.edit,
                         icon: <Pencil size={16} />,
                         onClick: (row) => beginEdit(row),
                     },
                     {
                         id: "deactivate",
-                        label: "Nonaktifkan",
+                        label: text.deactivate,
                         icon: <EyeOff size={16} />,
                         destructive: true,
                         hidden: (row) => !row.is_active,
@@ -526,7 +525,7 @@ export default function CustomFieldDefinitionsTab() {
                     },
                     {
                         id: "activate",
-                        label: "Aktifkan",
+                        label: text.activate,
                         icon: <RotateCcw size={16} />,
                         hidden: (row) => row.is_active,
                         onClick: (row) => handleActivate(row),
@@ -535,8 +534,8 @@ export default function CustomFieldDefinitionsTab() {
                 renderEmptyState={({ hasSearch }) => (
                     <EmptyState
                         icon={ListChecks}
-                        title={hasSearch ? "No fields match" : "No custom fields configured yet"}
-                        description={`Fields you define here appear on every ${CUSTOM_FIELD_ENTITY_LABELS[entity].toLowerCase()} form and are validated on save.`}
+                        title={hasSearch ? text.noMatch : text.empty}
+                        description={formatText(text.emptyDescription, { entity: entityNoun })}
                     />
                 )}
                 features={{

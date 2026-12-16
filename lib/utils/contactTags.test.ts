@@ -18,6 +18,8 @@ import {
   tagTextColor,
   validateTagDraft,
 } from './contactTags';
+import { en } from '@/lib/constants/i18n/en';
+import { id } from '@/lib/constants/i18n/id';
 import type { ContactTag, ContactTagBrief } from '@/lib/types/ContactTag';
 
 function tag(partial: Partial<ContactTag> & { id: string; name: string }): ContactTag {
@@ -185,11 +187,18 @@ describe('validateTagDraft', () => {
   });
 
   it('refuses a blank name, an over-long name and a duplicate', () => {
-    expect(validateTagDraft({ name: '  ', color: null }, existing).name).toBeTruthy();
+    expect(validateTagDraft({ name: '  ', color: null }, existing).name).toBe('nameRequired');
     expect(
       validateTagDraft({ name: 'x'.repeat(CONTACT_TAG_NAME_MAX_LENGTH + 1), color: null }, existing).name
-    ).toContain(String(CONTACT_TAG_NAME_MAX_LENGTH));
-    expect(validateTagDraft({ name: 'vip', color: null }, existing).name).toBeTruthy();
+    ).toBe('nameTooLong');
+    expect(validateTagDraft({ name: 'vip', color: null }, existing).name).toBe('nameTaken');
+  });
+
+  it('every problem has a text, and the length in it is the real limit', () => {
+    for (const { errors } of [en.catalogSettings.tags, id.catalogSettings.tags]) {
+      expect(Object.keys(errors).sort()).toEqual(['colorFormat', 'nameRequired', 'nameTaken', 'nameTooLong']);
+      expect(errors.nameTooLong).toContain(String(CONTACT_TAG_NAME_MAX_LENGTH));
+    }
   });
 
   it('lets the tag being renamed keep its own name', () => {
@@ -197,26 +206,31 @@ describe('validateTagDraft', () => {
   });
 
   it('refuses a malformed colour under the `color` key the API uses', () => {
-    expect(validateTagDraft({ name: 'Baru', color: '#zzz' }, existing).color).toBeTruthy();
+    expect(validateTagDraft({ name: 'Baru', color: '#zzz' }, existing).color).toBe('colorFormat');
   });
 });
 
 describe('rename and archive impact copy', () => {
+  const text = id.catalogSettings.tags.impact;
+
   it('states the affected count BEFORE the rename commits', () => {
-    expect(describeRenameImpact('VIP', 'Prioritas', 12)).toBe(
+    expect(describeRenameImpact('VIP', 'Prioritas', 12, text, 'id-ID')).toBe(
       '"VIP" akan berubah menjadi "Prioritas". 12 kontak memakai tag ini dan semuanya ikut berubah.'
+    );
+    expect(describeRenameImpact('VIP', 'Prioritas', 1)).toBe(
+      '"VIP" will become "Prioritas". 1 contact uses this tag and changes with it.'
     );
   });
 
   it('says "nobody yet" out loud rather than hiding a zero', () => {
-    expect(describeRenameImpact('VIP', 'Prioritas', 0)).toContain('Belum ada kontak');
-    expect(describeRenameImpact('VIP', 'Prioritas', null)).toContain('Belum ada kontak');
-    expect(describeRenameImpact('VIP', 'Prioritas', undefined)).toContain('Belum ada kontak');
+    expect(describeRenameImpact('VIP', 'Prioritas', 0, text)).toContain('Belum ada kontak');
+    expect(describeRenameImpact('VIP', 'Prioritas', null, text)).toContain('Belum ada kontak');
+    expect(describeRenameImpact('VIP', 'Prioritas', undefined, text)).toContain('Belum ada kontak');
   });
 
   it('says archiving does not unlink the contacts that carry the tag', () => {
-    expect(describeArchiveImpact('VIP', 3)).toContain('3 kontak');
-    expect(describeArchiveImpact('VIP', 3)).toContain('tidak melepasnya');
-    expect(describeArchiveImpact('VIP', 0)).toContain('belum dipakai');
+    expect(describeArchiveImpact('VIP', 3, text)).toContain('3 kontak');
+    expect(describeArchiveImpact('VIP', 3, text)).toContain('tidak melepasnya');
+    expect(describeArchiveImpact('VIP', 0, text)).toContain('belum dipakai');
   });
 });

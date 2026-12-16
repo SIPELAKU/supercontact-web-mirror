@@ -25,13 +25,12 @@ import { PRICE_LISTS_KEY, useActivePriceLists } from "@/lib/hooks/usePriceLists"
 import { formatRupiah } from "@/lib/helper/currency";
 import {
     formatValidityRange,
-    priceWindowLabel,
     priceWindowState,
     tierLabel,
 } from "@/lib/utils/priceGrid";
 import type { PriceList, ProductPrice } from "@/lib/types/PriceList";
 import { useT } from "@/lib/hooks/useT";
-import { formatText } from "@/lib/utils/language";
+import { dateLocale, formatText } from "@/lib/utils/language";
 
 const MAX_LISTS = 12;
 
@@ -50,8 +49,9 @@ export default function ProductPriceListsPanel({
     /** The catalogue price, shown as the fall-through every list is read against. */
     basePrice: string | number | null;
 }) {
-    const { t } = useT();
+    const { t, language } = useT();
     const text = t.productDetail.prices;
+    const locale = dateLocale(language);
     const { getToken } = useAuth();
     const [open, setOpen] = useState(false);
 
@@ -155,11 +155,11 @@ export default function ProductPriceListsPanel({
                                                     {formatRupiah(price.price, { decimals: 2 })}
                                                 </td>
                                                 <td className="py-1.5 pr-3 text-xs text-gray-500">
-                                                    {formatValidityRange(price, undefined, text)}
+                                                    {formatValidityRange(price, text, locale)}
                                                 </td>
                                                 <td className="py-1.5">
                                                     <Chip
-                                                        label={priceWindowLabel(state, text.windows)}
+                                                        label={text.windows[state]}
                                                         color={WINDOW_CHIP_COLOR[state]}
                                                         size="small"
                                                     />

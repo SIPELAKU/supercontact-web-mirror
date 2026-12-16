@@ -16,10 +16,7 @@
 // Dates are the API's `YYYY-MM-DD` strings and are compared as strings, which
 // is exact for that format and avoids a timezone round-trip through `Date`.
 
-const MONTHS_ID = [
-  "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
-  "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
-];
+import { formatText } from "@/lib/utils/language";
 
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
@@ -30,8 +27,6 @@ const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
  * browser in another timezone must not colour rows by its own midnight.
  * `en-CA` is the locale whose short date IS the ISO form.
  */
-import { formatText } from "@/lib/utils/language";
-
 export function todayInJakarta(now: Date = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", {
     timeZone: "Asia/Jakarta",
@@ -41,14 +36,23 @@ export function todayInJakarta(now: Date = new Date()): string {
   }).format(now);
 }
 
-/** "4 Sep 2026" - or "" when the value is not an ISO date. */
-export function formatDateShort(value: string | null | undefined): string {
+/**
+ * "4 Sep 2026" (id-ID) / "Sep 4, 2026" (en-US); `locale` is `dateLocale(language)`.
+ * "" without a value, and a value that is not an ISO date shows as it is.
+ */
+export function formatDateShort(value: string | null | undefined, locale: string): string {
   if (!value) return "";
   const match = ISO_DATE.exec(value.slice(0, 10));
   if (!match) return String(value);
   const month = Number(match[2]);
   if (month < 1 || month > 12) return String(value);
-  return `${Number(match[3])} ${MONTHS_ID[month - 1]} ${match[1]}`;
+  // UTC on both sides, so no timezone can move the day.
+  return new Date(Date.UTC(Number(match[1]), month - 1, Number(match[3]))).toLocaleDateString(locale, {
+    timeZone: "UTC",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
 }
 
 /**
@@ -81,46 +85,26 @@ export function priceWindowState(
   return "open";
 }
 
-export const PRICE_WINDOW_LABELS: Record<PriceWindowState, string> = {
-  open: "Aktif",
-  scheduled: "Terjadwal",
-  closed: "Ditutup",
-  empty: "Digantikan",
-};
-
-/** `labels`: t.productDetail.prices.windows; Indonesian without it (the Settings pages, not translated yet). */
-export function priceWindowLabel(
-  state: PriceWindowState,
-  labels: Record<PriceWindowState, string> = PRICE_WINDOW_LABELS,
-): string {
-  return labels[state];
-}
-
-/** The validity texts; Indonesian by default (the Settings pages). */
+/** The validity texts: `t.productDetail.prices`, which also has the label of each window state. */
 export interface ValidityText {
   since: string;
   replacedOn: string;
   replaced: string;
 }
 
-const VALIDITY_TEXT_ID: ValidityText = {
-  since: "Sejak {date}",
-  replacedOn: "Digantikan {date}",
-  replaced: "Digantikan",
-};
-
 /** "Sejak 4 Sep 2026", "4 Sep 2026 - 30 Sep 2026", "Digantikan 4 Sep 2026". */
 export function formatValidityRange(
   row: PriceWindow,
+  text: ValidityText,
+  locale: string,
   today: string = todayInJakarta(),
-  text: ValidityText = VALIDITY_TEXT_ID,
 ): string {
-  const from = formatDateShort(row.valid_from);
+  const from = formatDateShort(row.valid_from, locale);
   if (!row.valid_until) return from ? formatText(text.since, { date: from }) : "";
   if (priceWindowState(row, today) === "empty") {
     return from ? formatText(text.replacedOn, { date: from }) : text.replaced;
   }
-  const until = formatDateShort(row.valid_until);
+  const until = formatDateShort(row.valid_until, locale);
   return from && until ? `${from} - ${until}` : from || until;
 }
 
@@ -173,10 +157,3 @@ export function compareToBasePrice(
   if (listed > base) return "above";
   return "same";
 }
-
-export const BASE_COMPARISON_LABELS: Record<BaseComparison, string> = {
-  below: "Di bawah harga dasar",
-  above: "Di atas harga dasar",
-  same: "Sama dengan harga dasar",
-  unknown: "",
-};

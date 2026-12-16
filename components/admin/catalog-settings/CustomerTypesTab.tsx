@@ -18,6 +18,8 @@ import { Switch } from "@/components/ui/switch";
 import { useConfirmationPopup } from "@/components/ui/confirmation-popup";
 import { SuperTable, type MRT_ColumnDef, type SuperTableState } from "@/components/ui/super-table";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
+import { formatText, valueLabel } from "@/lib/utils/language";
 import { extractFieldErrors } from "@/lib/api/catalog-http";
 import {
     useArchiveCustomerType,
@@ -71,6 +73,9 @@ function sameParams(a: CustomerTypeListParams, b: CustomerTypeListParams): boole
 }
 
 export default function CustomerTypesTab() {
+    const { t } = useT();
+    const text = t.catalogSettings.customerTypes;
+    const common = t.catalogSettings.common;
     const [params, setParams] = useState<CustomerTypeListParams>(INITIAL_PARAMS);
     const { data, isLoading, isFetching, isError, refetch } = useCustomerTypes(params);
     const rows: CustomerType[] = data?.items ?? [];
@@ -84,6 +89,9 @@ export default function CustomerTypesTab() {
     const [adding, setAdding] = useState(false);
     const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
     const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+    /** Local problems are kept as marks (keys of `catalogSettings.errors`); an
+     *  API message shows as it came. */
+    const errorText = (field: string) => valueLabel(t.catalogSettings.errors, fieldErrors[field]) || undefined;
     // Bumped after every mutation so the lazy list restarts from batch 1.
     const [mutationSeq, setMutationSeq] = useState(0);
     const bump = () => setMutationSeq((s) => s + 1);
@@ -120,14 +128,14 @@ export default function CustomerTypesTab() {
         const sortOrder = draft.sortOrder.trim() === "" ? 0 : Number(draft.sortOrder);
         const problems: Record<string, string> = {};
         if (!editing) {
-            if (!code) problems.code = "Kode wajib diisi";
+            if (!code) problems.code = "codeRequired";
             else if (!COMMERCIAL_CODE_PATTERN.test(code))
-                problems.code = `Huruf, angka, _ . - ; maksimal ${CUSTOMER_TYPE_CODE_MAX_LENGTH} karakter`;
+                problems.code = "codeFormat";
         }
-        if (!name) problems.name = "Nama wajib diisi";
+        if (!name) problems.name = "nameRequired";
         else if (name.length > COMMERCIAL_NAME_MAX_LENGTH)
-            problems.name = `Maksimal ${COMMERCIAL_NAME_MAX_LENGTH} karakter`;
-        if (!Number.isInteger(sortOrder)) problems.sort_order = "Harus bilangan bulat";
+            problems.name = "nameTooLong";
+        if (!Number.isInteger(sortOrder)) problems.sort_order = "wholeNumber";
         if (Object.keys(problems).length > 0) {
             setFieldErrors(problems);
             return;
@@ -139,12 +147,12 @@ export default function CustomerTypesTab() {
                 if (sortOrder !== editing.sort_order) patch.sort_order = sortOrder;
                 if (draft.isDefault !== editing.is_default) patch.is_default = draft.isDefault;
                 if (Object.keys(patch).length === 0) {
-                    notify.info("Tidak ada perubahan");
+                    notify.info(common.noChanges);
                     resetForm();
                     return;
                 }
                 await updateMutation.mutateAsync({ id: editing.id, data: patch });
-                notify.success("Tipe pelanggan diubah");
+                notify.success(text.updated);
             } else {
                 await createMutation.mutateAsync({
                     code,
@@ -152,15 +160,14 @@ export default function CustomerTypesTab() {
                     sort_order: sortOrder,
                     is_default: draft.isDefault,
                 });
-                notify.success("Tipe pelanggan ditambahkan", {
-                    description:
-                        "Belum ada kontak yang memakainya - setel di form kontak atau di kartu perusahaan.",
+                notify.success(text.added, {
+                    description: text.addedDescription,
                 });
             }
             resetForm();
             bump();
         } catch (error: any) {
-            handleServerError(error, "Gagal menyimpan");
+            handleServerError(error, common.saveFailed);
         }
     };
 
@@ -169,29 +176,29 @@ export default function CustomerTypesTab() {
             // Exactly one default per tenant: the server demotes the incumbent
             // in the same transaction.
             await updateMutation.mutateAsync({ id: row.id, data: { is_default: true } });
-            notify.success("Tipe pelanggan bawaan diubah", {
-                description: `"${row.name}" kini dipakai untuk kontak yang belum diberi tipe.`,
+            notify.success(text.defaultChanged, {
+                description: formatText(text.defaultChangedDescription, { name: row.name }),
             });
             bump();
         } catch (error: any) {
-            notify.error("Gagal menjadikan bawaan", { description: error?.message });
+            notify.error(common.defaultFailed, { description: error?.message });
         }
     };
 
     const handleArchive = (row: CustomerType) => {
         confirm({
             variant: "warning",
-            title: "Arsipkan tipe pelanggan",
-            description: `"${row.name}" tidak akan dipakai lagi saat harga quotation dihitung, dan hilang dari pilihan baru. Kontak dan perusahaan yang sudah memakainya tetap menyimpannya, dan quotation yang sudah ada tidak berubah.`,
-            confirmText: "Arsipkan",
-            cancelText: "Batal",
+            title: text.archiveTitle,
+            description: formatText(text.archiveDescription, { name: row.name }),
+            confirmText: common.archive,
+            cancelText: common.cancel,
             onConfirm: async () => {
                 try {
                     await archiveMutation.mutateAsync(row.id);
-                    notify.success("Tipe pelanggan diarsipkan");
+                    notify.success(text.archivedToast);
                     bump();
                 } catch (error: any) {
-                    notify.error("Gagal mengarsipkan", { description: error?.message });
+                    notify.error(common.archiveFailed, { description: error?.message });
                 }
             },
         });
@@ -200,10 +207,10 @@ export default function CustomerTypesTab() {
     const handleRestore = async (row: CustomerType) => {
         try {
             await updateMutation.mutateAsync({ id: row.id, data: { status: "active" } });
-            notify.success("Tipe pelanggan diaktifkan kembali");
+            notify.success(text.restoredToast);
             bump();
         } catch (error: any) {
-            notify.error("Gagal mengaktifkan", { description: error?.message });
+            notify.error(common.activateFailed, { description: error?.message });
         }
     };
 
@@ -226,39 +233,39 @@ export default function CustomerTypesTab() {
 
     const columns = useMemo<MRT_ColumnDef<CustomerType>[]>(
         () => [
-            { accessorKey: "name", header: "Nama", size: 240 },
+            { accessorKey: "name", header: common.name, size: 240 },
             {
                 accessorKey: "code",
-                header: "Kode",
+                header: common.code,
                 size: 160,
                 Cell: ({ cell }) => <span className="font-mono text-xs">{cell.getValue<string>()}</span>,
             },
             {
                 id: "is_default",
-                accessorFn: (row) => (row.is_default ? "Bawaan" : ""),
-                header: "Bawaan",
+                accessorFn: (row) => (row.is_default ? common.default : ""),
+                header: common.default,
                 size: 110,
                 enableSorting: false,
                 Cell: ({ row }) =>
-                    row.original.is_default ? <Chip label="Bawaan" color="primary" size="small" /> : null,
+                    row.original.is_default ? <Chip label={common.default} color="primary" size="small" /> : null,
             },
-            { accessorKey: "sort_order", header: "Urutan", size: 100 },
+            { accessorKey: "sort_order", header: common.order, size: 100 },
             {
                 id: "status",
-                accessorFn: (row) => (row.status === "active" ? "Aktif" : "Diarsipkan"),
-                header: "Status",
+                accessorFn: (row) => (row.status === "active" ? common.active : common.archived),
+                header: common.status,
                 size: 120,
                 enableSorting: false,
                 Cell: ({ row }) => (
                     <Chip
-                        label={row.original.status === "active" ? "Aktif" : "Diarsipkan"}
+                        label={row.original.status === "active" ? common.active : common.archived}
                         color={row.original.status === "active" ? "success" : "default"}
                         size="small"
                     />
                 ),
             },
         ],
-        []
+        [common]
     );
 
     const saving = createMutation.isPending || updateMutation.isPending;
@@ -270,32 +277,32 @@ export default function CustomerTypesTab() {
         <div className="flex flex-col gap-4 rounded-lg border bg-muted/40 p-4">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <div>
-                    <label className="mb-1 block text-xs font-medium">Kode</label>
+                    <label className="mb-1 block text-xs font-medium">{common.code}</label>
                     <AppInput
                         isBgWhite
                         value={draft.code}
                         disabled={!!editing}
                         onChange={(e) => setDraft({ ...draft, code: e.target.value })}
-                        placeholder="mis. RESELLER"
+                        placeholder={text.codePlaceholder}
                         inputProps={{ maxLength: CUSTOMER_TYPE_CODE_MAX_LENGTH }}
                         error={!!fieldErrors.code}
-                        helperText={fieldErrors.code ?? (editing ? "Kode tidak bisa diubah" : undefined)}
+                        helperText={errorText("code") ?? (editing ? common.codeLocked : undefined)}
                     />
                 </div>
                 <div>
-                    <label className="mb-1 block text-xs font-medium">Nama</label>
+                    <label className="mb-1 block text-xs font-medium">{common.name}</label>
                     <AppInput
                         isBgWhite
                         value={draft.name}
                         onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-                        placeholder="mis. Reseller"
+                        placeholder={text.namePlaceholder}
                         inputProps={{ maxLength: COMMERCIAL_NAME_MAX_LENGTH }}
                         error={!!fieldErrors.name}
-                        helperText={fieldErrors.name ?? "Nama ini yang dibaca sales di form kontak"}
+                        helperText={errorText("name") ?? text.nameHint}
                     />
                 </div>
                 <div>
-                    <label className="mb-1 block text-xs font-medium">Urutan</label>
+                    <label className="mb-1 block text-xs font-medium">{common.order}</label>
                     <AppInput
                         isBgWhite
                         type="number"
@@ -303,7 +310,7 @@ export default function CustomerTypesTab() {
                         onChange={(e) => setDraft({ ...draft, sortOrder: e.target.value })}
                         inputProps={{ step: 1 }}
                         error={!!fieldErrors.sort_order}
-                        helperText={fieldErrors.sort_order ?? "Urutan tampil di pilihan"}
+                        helperText={errorText("sort_order") ?? text.orderHint}
                     />
                 </div>
                 <div className="flex flex-col justify-center gap-2">
@@ -313,24 +320,22 @@ export default function CustomerTypesTab() {
                             disabled={defaultLocked}
                             onCheckedChange={(checked) => setDraft({ ...draft, isDefault: checked })}
                         />
-                        Jadikan tipe bawaan
+                        {text.defaultSwitch}
                     </label>
                     {defaultLocked && (
-                        <p className="text-[11px] text-gray-500">
-                            Tipe yang diarsipkan tidak bisa dijadikan bawaan. Aktifkan kembali dulu.
-                        </p>
+                        <p className="text-[11px] text-gray-500">{text.defaultLocked}</p>
                     )}
                     {!!fieldErrors.is_default && (
-                        <p className="text-[11px] text-red-600">{fieldErrors.is_default}</p>
+                        <p className="text-[11px] text-red-600">{errorText("is_default")}</p>
                     )}
                 </div>
             </div>
             <div className="flex gap-2">
                 <AppButton onClick={handleSave} disabled={saving}>
                     <Save className="mr-1.5 h-4 w-4" />
-                    Simpan
+                    {common.save}
                 </AppButton>
-                <AppButton variantStyle="outline" onClick={resetForm} aria-label="Batal">
+                <AppButton variantStyle="outline" onClick={resetForm} aria-label={common.cancel}>
                     <X className="h-4 w-4" />
                 </AppButton>
             </div>
@@ -341,23 +346,12 @@ export default function CustomerTypesTab() {
         <div className="flex flex-col gap-4">
             {confirmationPopup}
             <div className="rounded-lg border-l-4 border-l-sky-500 bg-sky-50 p-4 text-sm dark:bg-sky-950/30">
-                <p className="font-medium">
-                    Tipe pelanggan adalah salah satu tingkat penentuan harga: satu daftar harga yang
-                    ditetapkan ke tipe berlaku untuk SEMUA kontak bertipe itu.
-                </p>
+                <p className="font-medium">{text.infoTitle}</p>
                 <ul className="mt-1.5 list-disc space-y-0.5 pl-5 text-muted-foreground">
-                    <li>Setel tipe di form kontak, atau di kartu Konteks Komersial pada perusahaan CRM.</li>
-                    <li>
-                        Urutan pemakaian: tipe milik kontak dulu, baru tipe milik perusahaannya - keduanya
-                        dipakai, yang lebih spesifik lebih dulu.
-                    </li>
-                    <li>
-                        Tipe bawaan hanya satu per workspace, dan dipakai untuk kontak yang belum diberi tipe.
-                    </li>
-                    <li>
-                        Mengarsipkan tidak menghapus apa pun: kontak yang memakainya tetap menyimpannya, dan
-                        quotation yang sudah ada tidak berubah.
-                    </li>
+                    <li>{text.infoSet}</li>
+                    <li>{text.infoOrder}</li>
+                    <li>{text.infoDefault}</li>
+                    <li>{text.infoArchive}</li>
                 </ul>
             </div>
 
@@ -371,7 +365,7 @@ export default function CustomerTypesTab() {
                         }}
                     >
                         <Plus className="mr-1.5 h-4 w-4" />
-                        Tambah tipe pelanggan
+                        {text.add}
                     </AppButton>
                 )}
             </div>
@@ -381,15 +375,15 @@ export default function CustomerTypesTab() {
             <SuperTable<CustomerType>
                 tableId="customer-types-table"
                 urlKey=""
-                entityLabel="tipe pelanggan"
-                searchPlaceholder="Cari nama atau kode tipe pelanggan"
+                entityLabel={text.entity}
+                searchPlaceholder={text.searchPlaceholder}
                 columns={columns}
                 data={rows}
                 getRowId={(row) => row.id}
                 isLoading={isLoading}
                 isFetching={isFetching}
                 isError={isError}
-                errorMessage="Failed to load customer types. Please try again."
+                errorMessage={text.loadFailed}
                 onRetry={() => refetch()}
                 rowCount={typeof data?.total === "number" ? data.total : undefined}
                 manualPagination
@@ -397,48 +391,46 @@ export default function CustomerTypesTab() {
                 manualSorting
                 onStateChange={handleStateChange}
                 resetPageKey={mutationSeq}
-                filters={[{ id: "include_inactive", label: "Tampilkan yang diarsipkan", type: "boolean" }]}
+                filters={[{ id: "include_inactive", label: common.showArchived, type: "boolean" }]}
                 rowActions={[
                     {
                         id: "edit",
-                        label: "Ubah",
+                        label: common.edit,
                         icon: <Pencil size={16} />,
                         onClick: (row) => beginEdit(row),
                     },
                     {
                         id: "make-default",
-                        label: "Jadikan bawaan",
+                        label: common.makeDefault,
                         icon: <Star size={16} />,
                         hidden: (row) => row.is_default || row.status !== "active",
                         onClick: (row) => handleMakeDefault(row),
                     },
                     {
                         id: "restore",
-                        label: "Aktifkan kembali",
+                        label: common.activateAgain,
                         icon: <RotateCcw size={16} />,
                         hidden: (row) => row.status === "active",
                         onClick: (row) => handleRestore(row),
                     },
                     {
                         id: "archive",
-                        label: "Arsipkan",
+                        label: common.archive,
                         icon: <Archive size={16} />,
                         destructive: true,
                         hidden: (row) => row.status !== "active",
                         // Disabled WITH the reason: archiving the default would
                         // leave untyped contacts with no type at all.
                         disabled: (row) =>
-                            row.is_default ? "Tipe pelanggan bawaan tidak bisa diarsipkan" : false,
+                            row.is_default ? text.archiveBlocked : false,
                         onClick: (row) => handleArchive(row),
                     },
                 ]}
                 renderEmptyState={({ hasActiveFilters, hasSearch }) => (
                     <EmptyState
                         icon={Tags}
-                        title={
-                            hasActiveFilters || hasSearch ? "No customer types match" : "No customer types yet"
-                        }
-                        description="A customer type groups contacts and companies so one price list can serve all of them - resellers, corporates, walk-ins."
+                        title={hasActiveFilters || hasSearch ? text.noMatch : text.empty}
+                        description={text.emptyDescription}
                     />
                 )}
                 features={{

@@ -13,6 +13,7 @@ import CatalogProductPicker, {
     type ProductPickerOption,
 } from "@/components/admin/catalog-settings/CatalogProductPicker";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
 import { extractFieldErrors } from "@/lib/api/catalog-http";
 import { formatRupiah } from "@/lib/helper/currency";
 import { useActiveUnits } from "@/lib/hooks/useUnits";
@@ -22,14 +23,13 @@ import {
     usePriceListPrices,
 } from "@/lib/hooks/usePriceLists";
 import {
-    BASE_COMPARISON_LABELS,
     compareToBasePrice,
     formatDateShort,
     formatValidityRange,
-    priceWindowLabel,
     priceWindowState,
     tierLabel,
 } from "@/lib/utils/priceGrid";
+import { dateLocale, formatText, valueLabel } from "@/lib/utils/language";
 import type { PriceList, ProductPrice, ProductPriceListParams } from "@/lib/types/PriceList";
 
 interface Draft {
@@ -90,6 +90,11 @@ export default function PriceListPricesTab({
     priceList: PriceList;
     refreshKey?: number;
 }) {
+    const { t, language } = useT();
+    const text = t.catalogSettings.priceLists.prices;
+    const common = t.catalogSettings.common;
+    const windowText = t.productDetail.prices;
+    const locale = dateLocale(language);
     const [params, setParams] = useState<ProductPriceListParams>(INITIAL_PARAMS);
     const [productFilter, setProductFilter] = useState<ProductPickerOption | null>(null);
     const { data, isLoading, isFetching, isError, refetch } = usePriceListPrices(priceList.id, params);
@@ -98,10 +103,10 @@ export default function PriceListPricesTab({
     const { data: unitsData } = useActiveUnits();
     const unitOptions = useMemo(
         () => [
-            { value: "", label: "Satuan produk (bawaan)" },
+            { value: "", label: text.unitOfProductOption },
             ...(unitsData?.units ?? []).map((unit) => ({ value: unit.id, label: unit.name })),
         ],
-        [unitsData]
+        [unitsData, text]
     );
 
     const addMutation = useAddPriceListPrice();
@@ -112,6 +117,10 @@ export default function PriceListPricesTab({
     const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
     const [draftProduct, setDraftProduct] = useState<ProductPickerOption | null>(null);
     const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+    /** Local problems are kept as marks (keys of the two `errors` groups); an
+     *  API message shows as it came. */
+    const errorText = (field: string) =>
+        valueLabel({ ...t.catalogSettings.errors, ...text.errors }, fieldErrors[field]) || undefined;
     const [mutationSeq, setMutationSeq] = useState(0);
 
     const resetForm = () => {
@@ -130,15 +139,15 @@ export default function PriceListPricesTab({
 
     const handleSave = async () => {
         const problems: Record<string, string> = {};
-        if (!draft.productId) problems.product_id = "Pilih produk";
+        if (!draft.productId) problems.product_id = "productRequired";
         const minQuantity = Number(draft.minQuantity);
         if (!Number.isFinite(minQuantity) || minQuantity <= 0)
-            problems.min_quantity = "Jumlah minimum harus lebih dari 0";
+            problems.min_quantity = "minQuantityPositive";
         const price = Number(draft.price);
         if (draft.price.trim() === "" || !Number.isFinite(price) || price < 0)
-            problems.price = "Harga wajib diisi dan tidak boleh negatif";
+            problems.price = "priceRequired";
         if (draft.validFrom && draft.validUntil && draft.validUntil < draft.validFrom)
-            problems.valid_until = "Tanggal berakhir harus setelah tanggal mulai";
+            problems.valid_until = "endBeforeStart";
         if (Object.keys(problems).length > 0) {
             setFieldErrors(problems);
             return;
@@ -156,31 +165,33 @@ export default function PriceListPricesTab({
                     valid_until: draft.validUntil || null,
                 },
             });
-            notify.success("Harga disimpan", {
-                description:
-                    "Baris harga lama untuk tier ini ditutup, baris baru dibuat. Riwayat harga tetap ada.",
+            notify.success(text.saved, {
+                description: text.savedDescription,
             });
             resetForm();
             setMutationSeq((s) => s + 1);
         } catch (error: any) {
-            handleServerError(error, "Gagal menyimpan harga");
+            handleServerError(error, text.saveFailed);
         }
     };
 
     const handleClose = (row: ProductPrice) => {
         confirm({
             variant: "warning",
-            title: "Tutup harga",
-            description: `Harga ${formatRupiah(row.price, { decimals: 2 })} untuk "${row.product.product_name}" berhenti berlaku hari ini. Barisnya tidak dihapus - tetap terbaca sebagai riwayat, dan quotation yang sudah ada tidak berubah.`,
-            confirmText: "Tutup harga",
-            cancelText: "Batal",
+            title: text.close,
+            description: formatText(text.closeDescription, {
+                price: formatRupiah(row.price, { decimals: 2 }),
+                product: row.product.product_name,
+            }),
+            confirmText: text.close,
+            cancelText: common.cancel,
             onConfirm: async () => {
                 try {
                     await closeMutation.mutateAsync({ priceListId: priceList.id, priceId: row.id });
-                    notify.success("Harga ditutup");
+                    notify.success(text.closedToast);
                     setMutationSeq((s) => s + 1);
                 } catch (error: any) {
-                    notify.error("Gagal menutup harga", { description: error?.message });
+                    notify.error(text.closeFailed, { description: error?.message });
                 }
             },
         });
@@ -219,7 +230,7 @@ export default function PriceListPricesTab({
                 // joined column's name, not a display label.
                 id: "product_name",
                 accessorFn: (row) => row.product.product_name,
-                header: "Produk",
+                header: text.product,
                 size: 260,
                 Cell: ({ row }) => (
                     <div className="flex flex-col">
@@ -231,25 +242,23 @@ export default function PriceListPricesTab({
             {
                 id: "unit",
                 accessorFn: (row) => row.unit?.name ?? "",
-                header: "Satuan",
+                header: text.unit,
                 size: 120,
                 enableSorting: false,
                 Cell: ({ row }) =>
-                    row.original.unit?.name ?? (
-                        <span className="text-gray-400">Satuan produk</span>
-                    ),
+                    row.original.unit?.name ?? <span className="text-gray-400">{text.unitOfProduct}</span>,
             },
             {
                 id: "min_quantity",
                 accessorFn: (row) => Number(row.min_quantity),
-                header: "Tier",
+                header: text.tier,
                 size: 130,
                 Cell: ({ row }) => tierLabel(row.original.min_quantity, row.original.unit?.name ?? null),
             },
             {
                 id: "price",
                 accessorFn: (row) => Number(row.price),
-                header: "Harga",
+                header: text.price,
                 size: 190,
                 Cell: ({ row }) => {
                     const comparison = compareToBasePrice(row.original.price, row.original.product.price);
@@ -261,7 +270,7 @@ export default function PriceListPricesTab({
                             </span>
                             {comparison !== "unknown" && comparison !== "same" && (
                                 <span className="text-[11px] text-gray-500">
-                                    {BASE_COMPARISON_LABELS[comparison]}{" "}
+                                    {text.comparisons[comparison]}{" "}
                                     ({formatRupiah(row.original.product.price)})
                                 </span>
                             )}
@@ -271,43 +280,43 @@ export default function PriceListPricesTab({
             },
             {
                 accessorKey: "valid_from",
-                header: "Berlaku dari",
+                header: common.validFrom,
                 size: 140,
-                Cell: ({ cell }) => formatDateShort(cell.getValue<string>()),
+                Cell: ({ cell }) => formatDateShort(cell.getValue<string>(), locale),
             },
             {
                 accessorKey: "valid_until",
-                header: "Sampai",
+                header: text.until,
                 size: 140,
-                Cell: ({ cell }) => formatDateShort(cell.getValue<string | null>()) || "Terbuka",
+                Cell: ({ cell }) => formatDateShort(cell.getValue<string | null>(), locale) || text.openEnded,
             },
             {
                 id: "window",
-                accessorFn: (row) => priceWindowLabel(priceWindowState(row)),
-                header: "Status",
+                accessorFn: (row) => windowText.windows[priceWindowState(row)],
+                header: common.status,
                 size: 130,
                 enableSorting: false,
                 Cell: ({ row }) => {
                     const state = priceWindowState(row.original);
                     return (
                         <Chip
-                            label={priceWindowLabel(state)}
+                            label={windowText.windows[state]}
                             color={WINDOW_CHIP_COLOR[state]}
                             size="small"
-                            title={formatValidityRange(row.original)}
+                            title={formatValidityRange(row.original, windowText, locale)}
                         />
                     );
                 },
             },
         ],
-        []
+        [text, common, windowText, locale]
     );
 
     const editorRow = (
         <div className="flex flex-col gap-4 rounded-lg border bg-muted/40 p-4">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 <div className="lg:col-span-2">
-                    <label className="mb-1 block text-xs font-medium">Produk</label>
+                    <label className="mb-1 block text-xs font-medium">{text.product}</label>
                     <CatalogProductPicker
                         // A variant is a full product row (A2) and carries its
                         // own list price, so it must be selectable here.
@@ -320,15 +329,17 @@ export default function PriceListPricesTab({
                         }}
                         error={!!fieldErrors.product_id}
                         helperText={
-                            fieldErrors.product_id ??
+                            errorText("product_id") ??
                             (draftProduct
-                                ? `Harga katalog saat ini ${formatRupiah(draftProduct.price, { decimals: 2 })}`
+                                ? formatText(text.currentPrice, {
+                                      price: formatRupiah(draftProduct.price, { decimals: 2 }),
+                                  })
                                 : undefined)
                         }
                     />
                 </div>
                 <div>
-                    <label className="mb-1 block text-xs font-medium">Satuan</label>
+                    <label className="mb-1 block text-xs font-medium">{text.unit}</label>
                     <AppSelect
                         isBgWhite
                         fullWidth
@@ -336,11 +347,11 @@ export default function PriceListPricesTab({
                         options={unitOptions}
                         onChange={(e) => setDraft({ ...draft, unitId: String(e.target.value) })}
                         error={!!fieldErrors.unit_id}
-                        helperText={fieldErrors.unit_id}
+                        helperText={errorText("unit_id")}
                     />
                 </div>
                 <div>
-                    <label className="mb-1 block text-xs font-medium">Jumlah minimum (tier)</label>
+                    <label className="mb-1 block text-xs font-medium">{text.minQuantity}</label>
                     <AppInput
                         isBgWhite
                         type="number"
@@ -348,11 +359,11 @@ export default function PriceListPricesTab({
                         onChange={(e) => setDraft({ ...draft, minQuantity: e.target.value })}
                         inputProps={{ min: 0.01, step: 0.01 }}
                         error={!!fieldErrors.min_quantity}
-                        helperText={fieldErrors.min_quantity ?? "Harga ini dipakai mulai jumlah segini"}
+                        helperText={errorText("min_quantity") ?? text.minQuantityHint}
                     />
                 </div>
                 <div>
-                    <label className="mb-1 block text-xs font-medium">Harga satuan</label>
+                    <label className="mb-1 block text-xs font-medium">{text.unitPrice}</label>
                     <AppInput
                         isBgWhite
                         type="number"
@@ -360,25 +371,25 @@ export default function PriceListPricesTab({
                         onChange={(e) => setDraft({ ...draft, price: e.target.value })}
                         inputProps={{ min: 0, step: 0.01 }}
                         error={!!fieldErrors.price}
-                        helperText={fieldErrors.price}
+                        helperText={errorText("price")}
                     />
                 </div>
                 <div>
-                    <label className="mb-1 block text-xs font-medium">Berlaku dari</label>
+                    <label className="mb-1 block text-xs font-medium">{common.validFrom}</label>
                     <input
                         type="date"
-                        aria-label="Berlaku dari"
+                        aria-label={common.validFrom}
                         value={draft.validFrom}
                         onChange={(e) => setDraft({ ...draft, validFrom: e.target.value })}
                         className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:border-[#5479EE] focus:outline-none"
                     />
-                    <p className="mt-1 text-xs text-gray-500">Kosong = mulai hari ini</p>
+                    <p className="mt-1 text-xs text-gray-500">{common.startsToday}</p>
                 </div>
                 <div>
-                    <label className="mb-1 block text-xs font-medium">Berlaku sampai</label>
+                    <label className="mb-1 block text-xs font-medium">{common.validUntil}</label>
                     <input
                         type="date"
-                        aria-label="Berlaku sampai"
+                        aria-label={common.validUntil}
                         value={draft.validUntil}
                         onChange={(e) => setDraft({ ...draft, validUntil: e.target.value })}
                         className={`w-full rounded-lg border bg-white px-3 py-2 text-sm focus:border-[#5479EE] focus:outline-none ${
@@ -386,20 +397,17 @@ export default function PriceListPricesTab({
                         }`}
                     />
                     {fieldErrors.valid_until && (
-                        <p className="mt-1 text-xs text-red-600">{fieldErrors.valid_until}</p>
+                        <p className="mt-1 text-xs text-red-600">{errorText("valid_until")}</p>
                     )}
                 </div>
             </div>
-            <p className="text-xs text-muted-foreground">
-                Harga lama tidak diubah - baris lama ditutup dan baris baru dibuat, sehingga riwayat harga
-                tetap ada. Mengubah harga pada hari yang sama akan menggantikan baris hari ini.
-            </p>
+            <p className="text-xs text-muted-foreground">{text.note}</p>
             <div className="flex gap-2">
                 <AppButton onClick={handleSave} disabled={addMutation.isPending}>
                     <Save className="mr-1.5 h-4 w-4" />
-                    Simpan harga
+                    {text.save}
                 </AppButton>
-                <AppButton variantStyle="outline" onClick={resetForm} aria-label="Batal">
+                <AppButton variantStyle="outline" onClick={resetForm} aria-label={common.cancel}>
                     <X className="h-4 w-4" />
                 </AppButton>
             </div>
@@ -413,20 +421,20 @@ export default function PriceListPricesTab({
             <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                 <div className="w-full sm:max-w-sm">
                     <CatalogProductPicker
-                        label="Filter produk"
+                        label={text.filterProduct}
                         // ...and the filter must be able to name the rows the
                         // editor above can create.
                         includeVariants
                         value={params.product_id ?? null}
                         selectedOption={productFilter}
                         onChange={applyProductFilter}
-                        placeholder="Semua produk"
+                        placeholder={text.allProducts}
                     />
                 </div>
                 {!adding && (
                     <AppButton onClick={() => setAdding(true)}>
                         <Plus className="mr-1.5 h-4 w-4" />
-                        Tambah harga
+                        {text.add}
                     </AppButton>
                 )}
             </div>
@@ -436,15 +444,15 @@ export default function PriceListPricesTab({
             <SuperTable<ProductPrice>
                 tableId="price-list-prices-table"
                 urlKey="prices"
-                entityLabel="harga"
-                searchPlaceholder="Cari nama atau SKU produk"
+                entityLabel={text.entity}
+                searchPlaceholder={t.catalogSettings.productPicker.placeholder}
                 columns={columns}
                 data={rows}
                 getRowId={(row) => row.id}
                 isLoading={isLoading}
                 isFetching={isFetching}
                 isError={isError}
-                errorMessage="Failed to load prices. Please try again."
+                errorMessage={text.loadFailed}
                 onRetry={() => refetch()}
                 rowCount={typeof data?.total === "number" ? data.total : undefined}
                 manualPagination
@@ -455,12 +463,12 @@ export default function PriceListPricesTab({
                 // have to restart the lazy list the same way a search does.
                 resetPageKey={`${mutationSeq}:${refreshKey}:${params.product_id ?? ""}`}
                 filters={[
-                    { id: "include_closed", label: "Tampilkan harga yang sudah ditutup", type: "boolean" },
+                    { id: "include_closed", label: text.showClosed, type: "boolean" },
                 ]}
                 rowActions={[
                     {
                         id: "close",
-                        label: "Tutup harga",
+                        label: text.close,
                         icon: <XCircle size={16} />,
                         destructive: true,
                         hidden: (row) => !row.is_open,
@@ -470,12 +478,8 @@ export default function PriceListPricesTab({
                 renderEmptyState={({ hasActiveFilters, hasSearch }) => (
                     <EmptyState
                         icon={Tag}
-                        title={
-                            hasActiveFilters || hasSearch || params.product_id
-                                ? "No prices match"
-                                : "No prices in this list yet"
-                        }
-                        description="A price list with no product prices changes nothing: every line falls through to the catalogue price."
+                        title={hasActiveFilters || hasSearch || params.product_id ? text.noMatch : text.empty}
+                        description={text.emptyDescription}
                     />
                 )}
                 features={{

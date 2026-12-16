@@ -84,9 +84,9 @@ export default function ProductCategoriesTab() {
     const [adding, setAdding] = useState(false);
     const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
     const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
-    /** Local problems are kept as marks (keys of `text.errors`); an API
+    /** Local problems are kept as marks (keys of `catalogSettings.errors`); an API
      *  message shows as it came. */
-    const errorText = (field: string) => valueLabel(text.errors, fieldErrors[field]) || undefined;
+    const errorText = (field: string) => valueLabel(t.catalogSettings.errors, fieldErrors[field]) || undefined;
     // Bumped after every mutation so the lazy list restarts from batch 1.
     const [mutationSeq, setMutationSeq] = useState(0);
     const bump = () => setMutationSeq((s) => s + 1);
@@ -293,7 +293,7 @@ export default function ProductCategoriesTab() {
                         placeholder={text.codePlaceholder}
                         inputProps={{ maxLength: 32 }}
                         error={!!fieldErrors.code}
-                        helperText={errorText("code") ?? (editing ? text.codeLocked : undefined)}
+                        helperText={errorText("code") ?? (editing ? common.codeLocked : undefined)}
                     />
                 </div>
                 <div>

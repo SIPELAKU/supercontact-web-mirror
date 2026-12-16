@@ -10,8 +10,9 @@ import { Switch } from "@/components/ui/switch";
 import { useConfirmationPopup } from "@/components/ui/confirmation-popup";
 import { SuperTable, type MRT_ColumnDef, type SuperTableState } from "@/components/ui/super-table";
 import CustomerTargetPicker from "@/components/admin/catalog-settings/CustomerTargetPicker";
-import { TARGET_TYPE_LABELS, TARGET_TYPE_OPTIONS } from "@/lib/constants/price-list";
+import { ASSIGNMENT_TARGET_TYPES } from "@/lib/constants/price-list";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
 import { extractFieldErrors } from "@/lib/api/catalog-http";
 import {
     useCreateAssignment,
@@ -19,6 +20,7 @@ import {
     usePriceListAssignments,
     useUpdateAssignment,
 } from "@/lib/hooks/usePriceLists";
+import { dateLocale, formatText, valueLabel } from "@/lib/utils/language";
 import { formatValidityRange } from "@/lib/utils/priceGrid";
 import {
     CONTRACT_REF_MAX_LENGTH,
@@ -68,6 +70,11 @@ function sameParams(a: PriceListAssignmentListParams, b: PriceListAssignmentList
 }
 
 export default function PriceListAssignmentsTab({ priceList }: { priceList: PriceList }) {
+    const { t, language } = useT();
+    const text = t.catalogSettings.priceLists.assignments;
+    const common = t.catalogSettings.common;
+    const windowText = t.productDetail.prices;
+    const locale = dateLocale(language);
     const [params, setParams] = useState<PriceListAssignmentListParams>(INITIAL_PARAMS);
     const { data, isLoading, isFetching, isError, refetch } = usePriceListAssignments(
         priceList.id,
@@ -84,6 +91,10 @@ export default function PriceListAssignmentsTab({ priceList }: { priceList: Pric
     const [editing, setEditing] = useState<PriceListAssignment | null>(null);
     const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
     const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+    /** Local problems are kept as marks (keys of the two `errors` groups); an
+     *  API message shows as it came. */
+    const errorText = (field: string) =>
+        valueLabel({ ...t.catalogSettings.errors, ...text.errors }, fieldErrors[field]) || undefined;
     const [mutationSeq, setMutationSeq] = useState(0);
 
     const resetForm = () => {
@@ -119,11 +130,11 @@ export default function PriceListAssignmentsTab({ priceList }: { priceList: Pric
 
     const handleSave = async () => {
         const problems: Record<string, string> = {};
-        if (!editing && !draft.target) problems.target_id = "Pilih pelanggan";
+        if (!editing && !draft.target) problems.target_id = "targetRequired";
         if (draft.contractRef.length > CONTRACT_REF_MAX_LENGTH)
-            problems.contract_ref = `Maksimal ${CONTRACT_REF_MAX_LENGTH} karakter`;
+            problems.contract_ref = "contractRefTooLong";
         if (draft.validFrom && draft.validUntil && draft.validUntil < draft.validFrom)
-            problems.valid_until = "Tanggal berakhir harus setelah tanggal mulai";
+            problems.valid_until = "endBeforeStart";
         if (Object.keys(problems).length > 0) {
             setFieldErrors(problems);
             return;
@@ -144,7 +155,7 @@ export default function PriceListAssignmentsTab({ priceList }: { priceList: Pric
                 if ((draft.validUntil || null) !== (editing.valid_until ?? null))
                     patch.valid_until = draft.validUntil || null;
                 if (Object.keys(patch).length === 0) {
-                    notify.info("Tidak ada perubahan");
+                    notify.info(common.noChanges);
                     resetForm();
                     return;
                 }
@@ -153,7 +164,7 @@ export default function PriceListAssignmentsTab({ priceList }: { priceList: Pric
                     assignmentId: editing.id,
                     data: patch,
                 });
-                notify.success("Penetapan diubah");
+                notify.success(text.updated);
             } else {
                 await createMutation.mutateAsync({
                     priceListId: priceList.id,
@@ -167,34 +178,40 @@ export default function PriceListAssignmentsTab({ priceList }: { priceList: Pric
                         valid_until: draft.validUntil || null,
                     },
                 });
-                notify.success("Daftar harga ditetapkan", {
-                    description: `"${priceList.name}" kini dipakai untuk ${draft.target?.label ?? "pelanggan ini"}.`,
+                notify.success(text.added, {
+                    description: formatText(text.addedDescription, {
+                        name: priceList.name,
+                        customer: draft.target?.label ?? text.thisCustomer,
+                    }),
                 });
             }
             resetForm();
             setMutationSeq((s) => s + 1);
         } catch (error: any) {
-            handleServerError(error, "Gagal menyimpan penetapan");
+            handleServerError(error, text.saveFailed);
         }
     };
 
     const handleDelete = (row: PriceListAssignment) => {
         confirm({
             variant: "warning",
-            title: "Hapus penetapan",
-            description: `${row.target?.label ?? "Pelanggan ini"} tidak lagi memakai "${priceList.name}". Quotation berikutnya akan dihitung ulang dengan daftar harga lain atau harga dasar. Quotation yang sudah tersimpan tidak berubah.`,
-            confirmText: "Hapus",
-            cancelText: "Batal",
+            title: text.deleteTitle,
+            description: formatText(text.deleteDescription, {
+                customer: row.target?.label ?? text.thisCustomerFirst,
+                name: priceList.name,
+            }),
+            confirmText: common.delete,
+            cancelText: common.cancel,
             onConfirm: async () => {
                 try {
                     await deleteMutation.mutateAsync({
                         priceListId: priceList.id,
                         assignmentId: row.id,
                     });
-                    notify.success("Penetapan dihapus");
+                    notify.success(text.deletedToast);
                     setMutationSeq((s) => s + 1);
                 } catch (error: any) {
-                    notify.error("Gagal menghapus", { description: error?.message });
+                    notify.error(common.deleteFailed, { description: error?.message });
                 }
             },
         });
@@ -220,12 +237,12 @@ export default function PriceListAssignmentsTab({ priceList }: { priceList: Pric
             {
                 id: "target",
                 accessorFn: (row) => row.target?.label ?? row.target_id,
-                header: "Target",
+                header: text.target,
                 size: 300,
                 Cell: ({ row }) => (
                     <div className="flex flex-wrap items-center gap-1.5">
-                        <span>{row.original.target?.label ?? "(tidak dikenal)"}</span>
-                        <Chip label={TARGET_TYPE_LABELS[row.original.target_type]} size="small" />
+                        <span>{row.original.target?.label ?? text.unknownTarget}</span>
+                        <Chip label={text.targetTypes[row.original.target_type]} size="small" />
                         {/* Same field, same meaning, for all six kinds: the
                             code of a type or segment, the channel type, the
                             region level (spec 0.15). */}
@@ -233,40 +250,44 @@ export default function PriceListAssignmentsTab({ priceList }: { priceList: Pric
                             <span className="text-[11px] text-gray-500">{row.original.target.secondary}</span>
                         )}
                         {!row.original.target_exists && (
-                            <Chip label="Target sudah dihapus" color="warning" size="small" />
+                            <Chip label={text.targetGone} color="warning" size="small" />
                         )}
                     </div>
                 ),
             },
-            { accessorKey: "priority", header: "Prioritas", size: 110 },
+            { accessorKey: "priority", header: common.priority, size: 110 },
             {
                 id: "validity",
                 accessorFn: (row) =>
                     row.valid_from || row.valid_until
-                        ? formatValidityRange({ valid_from: row.valid_from ?? "", valid_until: row.valid_until })
-                        : "Selalu berlaku",
-                header: "Masa berlaku",
+                        ? formatValidityRange(
+                              { valid_from: row.valid_from ?? "", valid_until: row.valid_until },
+                              windowText,
+                              locale
+                          )
+                        : common.alwaysValid,
+                header: common.validity,
                 size: 200,
                 enableSorting: false,
             },
             {
                 id: "is_contract",
-                accessorFn: (row) => (row.is_contract ? "Kontrak" : ""),
-                header: "Kontrak",
+                accessorFn: (row) => (row.is_contract ? text.contract : ""),
+                header: text.contract,
                 size: 120,
                 enableSorting: false,
                 Cell: ({ row }) =>
-                    row.original.is_contract ? <Chip label="Kontrak" color="info" size="small" /> : null,
+                    row.original.is_contract ? <Chip label={text.contract} color="info" size="small" /> : null,
             },
             {
                 accessorKey: "contract_ref",
-                header: "No. kontrak",
+                header: text.contractRef,
                 size: 180,
                 enableSorting: false,
                 Cell: ({ cell }) => cell.getValue<string | null>() ?? "-",
             },
         ],
-        []
+        [text, common, windowText, locale]
     );
 
     const saving = createMutation.isPending || updateMutation.isPending;
@@ -280,14 +301,11 @@ export default function PriceListAssignmentsTab({ priceList }: { priceList: Pric
                 onChange={(next) => setDraft((prev) => ({ ...prev, target: next }))}
                 disabled={!!editing}
                 error={!!fieldErrors.target_id}
-                helperText={
-                    fieldErrors.target_id ??
-                    (editing ? "Pelanggan tidak bisa diganti - hapus lalu tetapkan ulang" : undefined)
-                }
+                helperText={errorText("target_id") ?? (editing ? text.targetLocked : undefined)}
             />
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 <div>
-                    <label className="mb-1 block text-xs font-medium">Prioritas</label>
+                    <label className="mb-1 block text-xs font-medium">{common.priority}</label>
                     <AppInput
                         isBgWhite
                         type="number"
@@ -295,35 +313,35 @@ export default function PriceListAssignmentsTab({ priceList }: { priceList: Pric
                         onChange={(e) => setDraft({ ...draft, priority: e.target.value })}
                         inputProps={{ step: 1 }}
                         error={!!fieldErrors.priority}
-                        helperText={fieldErrors.priority ?? "Angka lebih besar menang"}
+                        helperText={errorText("priority") ?? common.priorityHint}
                     />
                 </div>
                 <div>
-                    <label className="mb-1 block text-xs font-medium">No. kontrak</label>
+                    <label className="mb-1 block text-xs font-medium">{text.contractRef}</label>
                     <AppInput
                         isBgWhite
                         value={draft.contractRef}
                         onChange={(e) => setDraft({ ...draft, contractRef: e.target.value })}
                         inputProps={{ maxLength: CONTRACT_REF_MAX_LENGTH }}
                         error={!!fieldErrors.contract_ref}
-                        helperText={fieldErrors.contract_ref}
+                        helperText={errorText("contract_ref")}
                     />
                 </div>
                 <div>
-                    <label className="mb-1 block text-xs font-medium">Berlaku dari</label>
+                    <label className="mb-1 block text-xs font-medium">{common.validFrom}</label>
                     <input
                         type="date"
-                        aria-label="Berlaku dari"
+                        aria-label={common.validFrom}
                         value={draft.validFrom}
                         onChange={(e) => setDraft({ ...draft, validFrom: e.target.value })}
                         className="w-full rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm focus:border-[#5479EE] focus:outline-none"
                     />
                 </div>
                 <div>
-                    <label className="mb-1 block text-xs font-medium">Berlaku sampai</label>
+                    <label className="mb-1 block text-xs font-medium">{common.validUntil}</label>
                     <input
                         type="date"
-                        aria-label="Berlaku sampai"
+                        aria-label={common.validUntil}
                         value={draft.validUntil}
                         onChange={(e) => setDraft({ ...draft, validUntil: e.target.value })}
                         className={`w-full rounded-lg border bg-white px-3 py-2 text-sm focus:border-[#5479EE] focus:outline-none ${
@@ -331,7 +349,7 @@ export default function PriceListAssignmentsTab({ priceList }: { priceList: Pric
                         }`}
                     />
                     {fieldErrors.valid_until && (
-                        <p className="mt-1 text-xs text-red-600">{fieldErrors.valid_until}</p>
+                        <p className="mt-1 text-xs text-red-600">{errorText("valid_until")}</p>
                     )}
                 </div>
             </div>
@@ -340,14 +358,14 @@ export default function PriceListAssignmentsTab({ priceList }: { priceList: Pric
                     checked={draft.isContract}
                     onCheckedChange={(checked) => setDraft({ ...draft, isContract: checked })}
                 />
-                Tandai sebagai kontrak (catatan saja - tidak mengubah urutan)
+                {text.contractSwitch}
             </label>
             <div className="flex gap-2">
                 <AppButton onClick={handleSave} disabled={saving}>
                     <Save className="mr-1.5 h-4 w-4" />
-                    Simpan
+                    {common.save}
                 </AppButton>
-                <AppButton variantStyle="outline" onClick={resetForm} aria-label="Batal">
+                <AppButton variantStyle="outline" onClick={resetForm} aria-label={common.cancel}>
                     <X className="h-4 w-4" />
                 </AppButton>
             </div>
@@ -359,17 +377,14 @@ export default function PriceListAssignmentsTab({ priceList }: { priceList: Pric
             {confirmationPopup}
 
             <div className="rounded-lg border-l-4 border-l-sky-500 bg-sky-50 p-4 text-sm dark:bg-sky-950/30">
-                <p>
-                    Kontak lebih diutamakan daripada perusahaan; jika keduanya tidak cocok, daftar harga
-                    bawaan yang dipakai. Prioritas lebih besar menang.
-                </p>
+                <p>{text.info}</p>
             </div>
 
             <div className="flex flex-wrap items-center justify-end gap-2">
                 {!adding && !editing && (
                     <AppButton onClick={() => setAdding(true)}>
                         <Plus className="mr-1.5 h-4 w-4" />
-                        Tetapkan ke pelanggan
+                        {text.add}
                     </AppButton>
                 )}
             </div>
@@ -379,18 +394,18 @@ export default function PriceListAssignmentsTab({ priceList }: { priceList: Pric
             <SuperTable<PriceListAssignment>
                 tableId="price-list-assignments-table"
                 urlKey="assignments"
-                entityLabel="penetapan"
+                entityLabel={text.entity}
                 // The server matches the TARGET (contact `search_text`, CRM
                 // company name/industry/domain) as well as `contract_ref`, so
                 // the box says both of the things it actually searches.
-                searchPlaceholder="Cari nama target atau no. kontrak"
+                searchPlaceholder={text.searchPlaceholder}
                 columns={columns}
                 data={rows}
                 getRowId={(row) => row.id}
                 isLoading={isLoading}
                 isFetching={isFetching}
                 isError={isError}
-                errorMessage="Failed to load assignments. Please try again."
+                errorMessage={text.loadFailed}
                 onRetry={() => refetch()}
                 rowCount={typeof data?.total === "number" ? data.total : undefined}
                 manualPagination
@@ -400,25 +415,25 @@ export default function PriceListAssignmentsTab({ priceList }: { priceList: Pric
                 filters={[
                     {
                         // Six options since Phase 3, derived from
-                        // TARGET_TYPE_LABELS - the filter picks the new kinds
-                        // up with no edit here.
+                        // ASSIGNMENT_TARGET_TYPES - the filter picks the new
+                        // kinds up with no edit here.
                         id: "target_type",
-                        label: "Jenis target",
+                        label: text.targetType,
                         type: "select",
-                        options: TARGET_TYPE_OPTIONS,
+                        options: ASSIGNMENT_TARGET_TYPES.map((value) => ({ value, label: text.targetTypes[value] })),
                     },
-                    { id: "only_open", label: "Hanya yang masih berlaku", type: "boolean" },
+                    { id: "only_open", label: text.onlyValid, type: "boolean" },
                 ]}
                 rowActions={[
                     {
                         id: "edit",
-                        label: "Ubah",
+                        label: common.edit,
                         icon: <Pencil size={16} />,
                         onClick: (row) => beginEdit(row),
                     },
                     {
                         id: "delete",
-                        label: "Hapus",
+                        label: common.delete,
                         icon: <Trash2 size={16} />,
                         destructive: true,
                         onClick: (row) => handleDelete(row),
@@ -427,8 +442,8 @@ export default function PriceListAssignmentsTab({ priceList }: { priceList: Pric
                 renderEmptyState={({ hasActiveFilters, hasSearch }) => (
                     <EmptyState
                         icon={Users}
-                        title={hasActiveFilters || hasSearch ? "No assignments match" : "Not assigned yet"}
-                        description="Until this list is assigned to a contact, company, customer type, segment, sales channel or region - or made the company default - it prices nothing."
+                        title={hasActiveFilters || hasSearch ? text.noMatch : text.empty}
+                        description={text.emptyDescription}
                     />
                 )}
                 features={{

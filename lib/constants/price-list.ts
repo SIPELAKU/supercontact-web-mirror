@@ -1,58 +1,34 @@
 // lib/constants/price-list.ts
 //
-// The vocabulary the price-list screens share: rounding modes, statuses and
-// assignment target types, as the user reads them.
-//
-// They live here rather than beside one of the screens so that the bulk dialog
-// and the detail header do not have to import a whole table component to read
-// four labels.
+// The values the price-list selects offer, in the order they show them. The
+// labels are in the dictionary (`catalogSettings.priceLists.roundings` and
+// `.assignments.targetTypes`), by value. Adding a member to
+// `PriceListRounding` or `AssignmentTargetType` is an `npx tsc --noEmit` error
+// where its label is read, and commercial-context.test.ts keeps the lists
+// below in step with the dictionary.
 
-import type {
-  AssignmentTargetType,
-  PriceListRounding,
-  PriceListStatus,
-} from "@/lib/types/PriceList";
+import type { AssignmentTargetType, PriceListRounding } from "@/lib/types/PriceList";
 
 /** Applies to any price the LIST produces, never to the catalogue fallback. */
-export const ROUNDING_LABELS: Record<PriceListRounding, string> = {
-  none: "Tanpa pembulatan",
-  unit: "Rupiah terdekat",
-  hundred: "Ratusan terdekat",
-  thousand: "Ribuan terdekat",
-};
-
-export const ROUNDING_OPTIONS: { value: PriceListRounding; label: string }[] = (
-  Object.keys(ROUNDING_LABELS) as PriceListRounding[]
-).map((value) => ({ value, label: ROUNDING_LABELS[value] }));
-
-export const PRICE_LIST_STATUS_LABELS: Record<PriceListStatus, string> = {
-  active: "Aktif",
-  archived: "Diarsipkan",
-};
-
-export const PRICE_LIST_STATUS_OPTIONS: { value: PriceListStatus; label: string }[] = (
-  Object.keys(PRICE_LIST_STATUS_LABELS) as PriceListStatus[]
-).map((value) => ({ value, label: PRICE_LIST_STATUS_LABELS[value] }));
+export const PRICE_LIST_ROUNDINGS: readonly PriceListRounding[] = [
+  "none",
+  "unit",
+  "hundred",
+  "thousand",
+] as const;
 
 /**
- * All six kinds a price list can be assigned to (Phase 3). Exhaustive over
- * `AssignmentTargetType`, so widening that union is a compile error until the
- * label lands here - and `TARGET_TYPE_OPTIONS`, which drives both the editor's
- * kind select and the assignment table's filter, picks the new kinds up with
- * no further edit.
+ * All six kinds a price list can be assigned to (Phase 3). Drives both the
+ * editor's kind select and the assignment table's filter.
  */
-export const TARGET_TYPE_LABELS: Record<AssignmentTargetType, string> = {
-  contact: "Kontak",
-  crm_company: "Perusahaan",
-  customer_type: "Tipe Pelanggan",
-  segment: "Segmen",
-  sales_channel: "Kanal Penjualan",
-  region: "Wilayah",
-};
-
-export const TARGET_TYPE_OPTIONS: { value: AssignmentTargetType; label: string }[] = (
-  Object.keys(TARGET_TYPE_LABELS) as AssignmentTargetType[]
-).map((value) => ({ value, label: TARGET_TYPE_LABELS[value] }));
+export const ASSIGNMENT_TARGET_TYPES: readonly AssignmentTargetType[] = [
+  "contact",
+  "crm_company",
+  "customer_type",
+  "segment",
+  "sales_channel",
+  "region",
+] as const;
 
 // The explainer's candidate levels and drop reasons are in the dictionary
 // (quotationForm.explainer.levels / reasons).

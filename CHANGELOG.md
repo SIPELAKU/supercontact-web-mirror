@@ -9,6 +9,71 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.197.0] - 2026-12-16
+
+### Detail Versi 1.197.0
+
+#### ✨ Settings › Daftar Harga dan Kurs Mata Uang dalam Bahasa Indonesia dan Inggris (M7e)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M7e. Kedua halaman berbahasa Indonesia di kedua mode, sedangkan pesan gagal memuat dan teks tabel kosong di Daftar Harga berbahasa Inggris di kedua mode.
+  - **Perubahan:**
+    - Daftar Harga: penjelasan, tabel, filter, form, validasi, konfirmasi, dan notifikasi
+    - Detail Daftar Harga: chip, tab Harga produk, tab Penetapan pelanggan, dialog ubah, dan dialog Ubah harga massal beserta pratinjaunya
+    - Kurs Mata Uang: penjelasan arah kurs, tabel, form, validasi, dan konfirmasi hapus
+    - Pencarian produk di Detail Produk › tab Isi paket ikut berganti bahasa, karena memakai komponen yang sama
+    - Tanggal di kedua halaman dan di panel harga pada Detail Produk mengikuti bahasa: "4 Sep 2026" atau "Sep 4, 2026". Sebelumnya nama bulan selalu Indonesia
+  - **Tidak diterjemahkan:** nilai dari API, yaitu nama, kode, SKU, satuan, nomor kontrak, sumber kurs, alasan produk dilewati di pratinjau, dan pesan error. Rupiah, mata uang lain, dan jumlah tier tetap memakai format Indonesia
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):**
+    - Kedua halaman dan Detail Daftar Harga berubah dari bahasa Indonesia ke bahasa Inggris, judulnya sama dengan menu: "Price Lists" dan "Exchange Rates"
+    - Status harga "Aktif", "Terjadwal", "Ditutup", "Digantikan" → "Active", "Scheduled", "Closed", "Replaced"
+    - Pembulatan "Tanpa pembulatan", "Rupiah terdekat", "Ratusan terdekat", "Ribuan terdekat" → "No rounding", "Nearest rupiah", "Nearest hundred", "Nearest thousand"
+    - Kolom pencarian produk di Detail Produk › tab "Bundle items": "Cari nama atau SKU produk" → "Search product name or SKU"
+    - Tanggal di panel harga pada Detail Produk: "1 Des 2026" → "Dec 1, 2026"
+  - **Mode Indonesia:**
+    - "quotation" → "penawaran", disamakan dengan halaman lain
+    - Jenis target "Tipe Pelanggan" dan "Kanal Penjualan" → "Tipe pelanggan" dan "Kanal penjualan", sama dengan label field-nya
+    - Jumlah baris di Ubah harga massal memakai pemisah ribuan: "1500" → "1.500"
+  - **Technical Notes:**
+    - Grup baru di `catalogSettings`: `priceLists`, `exchangeRates`, `productPicker`. Kata yang dipakai beberapa halaman (Prioritas, Bawaan, Jadikan bawaan, Berlaku dari, Hapus, dan lainnya) pindah ke `catalogSettings.common`, jadi Tipe Pelanggan dan Segmen Pelanggan ikut membacanya dari sana
+    - `price-list.ts`: label pindah ke kamus, yang tersisa daftar nilainya (`PRICE_LIST_ROUNDINGS`, `ASSIGNMENT_TARGET_TYPES`)
+    - `priceGrid.ts`: `formatDateShort` dan `formatValidityRange` menerima bahasa tanggal dan teksnya dari pemanggil. `priceWindowLabel` dan label bawaan berbahasa Indonesia dihapus, status harga dibaca dari `productDetail.prices.windows`
+  - **Rilis:** aman, tidak butuh perubahan API.
+
+- **🧪 Testing:** 1371 dari 1373 tes lulus (3 tes baru: tanggal dan masa berlaku dalam bahasa Inggris, serta label pembulatan), 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint bersih. Versi lama dan baru dijalankan berdampingan di luar repo (187 kondisi: tambah, ubah, arsip, hapus, error, pratinjau massal, dan tiga mata uang perusahaan): data yang dikirim ke API identik, dan teks Indonesia hanya berbeda di istilah yang disamakan. Belum dites manual di browser.
+
+---
+
+## [1.196.0] - 2026-12-16
+
+### Detail Versi 1.196.0
+
+#### ✨ Settings › Tipe Pelanggan, Segmen Pelanggan, Kanal Penjualan, dan Wilayah dalam Bahasa Indonesia dan Inggris (M7d)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M7d. Keempat halaman berbahasa Indonesia di kedua mode, sedangkan pesan gagal memuat dan teks tabel kosong berbahasa Inggris di kedua mode.
+  - **Perubahan:**
+    - Tipe Pelanggan, Segmen Pelanggan, Kanal Penjualan, dan Wilayah: penjelasan, tabel, filter, form, validasi, konfirmasi, dan notifikasi
+    - Detail Segmen: penyusun syarat (field, operator, petunjuk), tab Cara kerja, dan dialog ubah
+    - Wilayah: impor wilayah Indonesia dan pratinjau pencocokan dari data perusahaan
+  - **Tidak diterjemahkan:** nilai dari API, yaitu nama, kode, dan jalur, nama akun omnichannel, status lead di syarat segmen ("New", "Contacted"), nama tag, label dan pilihan field kustom, serta pesan error
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):**
+    - Keempat halaman dan Detail Segmen berubah dari bahasa Indonesia ke bahasa Inggris, judulnya sama dengan menu: "Customer Types", "Customer Segments", "Sales Channels", "Regions"
+    - Jenis kanal "Sales lapangan" dan "Langsung" → "Field sales" dan "Direct"
+    - Tingkat wilayah "Negara", "Provinsi", "Kabupaten/Kota", "Kecamatan", "Wilayah khusus" → "Country", "Province", "Regency/City", "District", "Custom region"
+  - **Mode Indonesia:**
+    - "quotation" → "penawaran" dan "(custom)" → "(kustom)", disamakan dengan halaman lain
+    - Petunjuk di Tipe Pelanggan menyebut kartu "Konteks Komersial", padahal nama kartunya "Data komersial". Sekarang disebut dengan nama yang benar
+  - **Technical Notes:**
+    - Grup baru di `catalogSettings`: `customerTypes`, `segments`, `channels`, `regions`. Error form yang sama (kode, nama, bilangan bulat) pindah ke `catalogSettings.errors`, dipakai juga oleh Kategori Produk
+    - `commercial-context.ts`: label pindah ke kamus, yang tersisa daftar nilainya (`SALES_CHANNEL_TYPES`, `REGION_LEVELS`, `SEGMENT_FIELD_OPTIONS`). `COMMERCIAL_STATUS_LABELS` dan `COMMERCIAL_STATUS_OPTIONS` dihapus karena tidak dipakai
+    - `describeCriteria` menerima teks dari kamus, bawaannya bahasa Inggris
+  - **Rilis:** aman, tidak butuh perubahan API.
+
+- **🧪 Testing:** 1368 dari 1370 tes lulus (1 tes baru, memastikan batas angka di pesan error sama dengan aturannya), 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint bersih. Versi lama dan baru dijalankan berdampingan di luar repo (183 kondisi: tambah, ubah, arsip, error, impor wilayah, dan semua jenis syarat): data yang dikirim ke API identik, dan teks Indonesia hanya berbeda di istilah yang disamakan. Belum dites manual di browser.
+
+---
+
 ## [1.195.0] - 2026-12-16
 
 ### Detail Versi 1.195.0

@@ -32,6 +32,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { AppButton } from "@/components/ui/app-button";
 import { AppInput } from "@/components/ui/app-input";
 import { AppSelect } from "@/components/ui/app-select";
+import { useT } from "@/lib/hooks/useT";
 import { useCustomFieldDefinitionsFor } from "@/lib/hooks/useCustomFieldDefinitions";
 import { useActiveContactTags } from "@/lib/hooks/useContactTags";
 import {
@@ -40,9 +41,9 @@ import {
     useRegionTree,
 } from "@/lib/hooks/useCommercialContext";
 import { flattenTree } from "@/lib/utils/categoryTree";
+import { dateLocale, formatText, pluralText } from "@/lib/utils/language";
 import {
     MAX_SEGMENT_CLAUSES,
-    SEGMENT_CLAUSE_OPERATOR_LABELS,
     SEGMENT_CUSTOM_FIELD_PREFIX,
     SEGMENT_FIELD_OPTIONS,
 } from "@/lib/constants/commercial-context";
@@ -74,6 +75,10 @@ export default function SegmentCriteriaBuilder({
     onChange,
     disabled,
 }: SegmentCriteriaBuilderProps) {
+    const { t, language } = useT();
+    const text = t.catalogSettings.segments.builder;
+    // The custom-field condition builder's words, for the same controls.
+    const shared = t.catalogSettings.customFields.conditions;
     // Every source the value controls read. All four are cheap single-page
     // reads that the manager screens already warm, and the segment screen is
     // behind `sales:config:manage`, which is a superset of every read grant
@@ -97,13 +102,13 @@ export default function SegmentCriteriaBuilder({
      */
     const fieldOptions: ValueOption[] = useMemo(
         () => [
-            ...SEGMENT_FIELD_OPTIONS.map((option) => ({ value: option.value, label: option.label })),
+            ...SEGMENT_FIELD_OPTIONS.map((option) => ({ value: option.value, label: text.fields[option.value] })),
             ...definitions.map((definition) => ({
                 value: `${SEGMENT_CUSTOM_FIELD_PREFIX}${definition.field_key}`,
-                label: `${definition.label} (custom)`,
+                label: formatText(shared.customField, { label: definition.label }),
             })),
         ],
-        [definitions]
+        [definitions, text, shared]
     );
 
     /**
@@ -150,8 +155,8 @@ export default function SegmentCriteriaBuilder({
 
     const hintFor = (field: string): string | undefined => {
         const base = SEGMENT_FIELD_OPTIONS.find((option) => option.value === field);
-        if (base) return base.hint;
-        if (isCustomFieldClause(field)) return "Nilai field khusus kontak, dibandingkan sebagai teks.";
+        if (base) return text.hints[base.value];
+        if (isCustomFieldClause(field)) return text.customFieldHint;
         return undefined;
     };
 
@@ -181,7 +186,7 @@ export default function SegmentCriteriaBuilder({
         });
     };
 
-    /** Switching to / from "salah satu dari" coerces between string and string[]. */
+    /** Switching to / from "is one of" coerces between string and string[]. */
     const handleOperatorChange = (index: number, nextOperator: SegmentClauseOperator) => {
         const current = clauses[index];
         let value: string | string[];
@@ -201,11 +206,11 @@ export default function SegmentCriteriaBuilder({
         <div className="space-y-3 rounded-xl border border-gray-200 bg-gray-50/60 p-4">
             <div className="flex items-center justify-between gap-3">
                 <div>
-                    <p className="text-sm font-medium text-gray-700">Kontak masuk segmen ini jika…</p>
+                    <p className="text-sm font-medium text-gray-700">{text.title}</p>
                     <p className="text-xs text-gray-500">
                         {clauses.length === 0
-                            ? "Belum ada syarat. Segmen tanpa syarat tidak cocok dengan siapa pun - bukan dengan semua orang."
-                            : `Semua ${clauses.length} syarat harus terpenuhi (maksimal ${MAX_SEGMENT_CLAUSES}).`}
+                            ? text.none
+                            : pluralText(text.some, clauses.length, dateLocale(language), { max: MAX_SEGMENT_CLAUSES })}
                     </p>
                 </div>
                 <AppButton
@@ -214,7 +219,7 @@ export default function SegmentCriteriaBuilder({
                     startIcon={<Plus size={14} />}
                     disabled={disabled || clauses.length >= MAX_SEGMENT_CLAUSES}
                 >
-                    Tambah syarat
+                    {text.add}
                 </AppButton>
             </div>
 
@@ -250,7 +255,7 @@ export default function SegmentCriteriaBuilder({
                                     // empty list rather than the full set.
                                     options={allowed.map((operator) => ({
                                         value: operator,
-                                        label: SEGMENT_CLAUSE_OPERATOR_LABELS[operator],
+                                        label: text.operators[operator],
                                     }))}
                                     onChange={(e) =>
                                         handleOperatorChange(index, e.target.value as SegmentClauseOperator)
@@ -293,7 +298,7 @@ export default function SegmentCriteriaBuilder({
                                         <AppInput
                                             isBgWhite
                                             fullWidth
-                                            placeholder="nilai1, nilai2"
+                                            placeholder={shared.listPlaceholder}
                                             value={selected.join(", ")}
                                             onChange={(e) =>
                                                 updateClause(index, {
@@ -308,7 +313,7 @@ export default function SegmentCriteriaBuilder({
                                         isBgWhite
                                         fullWidth
                                         type="number"
-                                        placeholder="mis. 2"
+                                        placeholder={text.numberPlaceholder}
                                         value={single}
                                         onChange={(e) => updateClause(index, { value: e.target.value })}
                                         disabled={disabled}
@@ -317,7 +322,7 @@ export default function SegmentCriteriaBuilder({
                                     <AppSelect
                                         isBgWhite
                                         fullWidth
-                                        placeholder="Pilih nilai"
+                                        placeholder={shared.choosePlaceholder}
                                         value={single}
                                         options={options}
                                         onChange={(e) => updateClause(index, { value: e.target.value as string })}
@@ -327,7 +332,7 @@ export default function SegmentCriteriaBuilder({
                                     <AppInput
                                         isBgWhite
                                         fullWidth
-                                        placeholder="Isi nilai"
+                                        placeholder={shared.valuePlaceholder}
                                         value={single}
                                         onChange={(e) => updateClause(index, { value: e.target.value })}
                                         disabled={disabled}
@@ -338,7 +343,7 @@ export default function SegmentCriteriaBuilder({
                                 type="button"
                                 onClick={() => removeClause(index)}
                                 className="mt-2 text-gray-300 hover:text-red-500 disabled:opacity-40"
-                                aria-label="Hapus syarat"
+                                aria-label={text.remove}
                                 disabled={disabled}
                             >
                                 <Trash2 size={16} />

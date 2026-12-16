@@ -5,9 +5,13 @@ import { Switch } from "@mui/material";
 import { AppButton } from "@/components/ui/app-button";
 import { AppTextarea } from "@/components/ui/app-textarea";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
+import { richText } from "@/lib/utils/richText";
 import { useTicketSignature, useSaveTicketSignature } from "@/lib/hooks/useTicketCollab";
 
 export default function SignatureSettingsTab() {
+    const { t } = useT();
+    const text = t.ticketSettings.signature;
     const { data, isLoading } = useTicketSignature();
     const saveMutation = useSaveTicketSignature();
 
@@ -26,29 +30,27 @@ export default function SignatureSettingsTab() {
     const handleSave = async () => {
         try {
             await saveMutation.mutateAsync({ body: body.trim(), is_active: isActive });
-            notify.success("Signature saved");
+            notify.success(text.saved);
         } catch (error: any) {
-            notify.error("Error", { description: error?.message || "Failed to save signature" });
+            notify.error(t.ticketSettings.common.errorTitle, { description: error?.message || text.saveFailed });
         }
     };
 
     return (
         <div className="space-y-6 rounded-2xl border border-gray-200 bg-white p-6 shadow-sm">
             <p className="text-sm text-gray-500">
-                Your personal signature can be appended to ticket replies with one click. When
-                active, an <span className="font-medium">Insert signature</span> control appears in
-                the ticket reply composer - you always decide whether to add it before sending.
+                {richText(text.description, { control: <span className="font-medium">{text.control}</span> })}
             </p>
 
             {isLoading ? (
-                <p className="text-sm text-gray-400">Loading signature...</p>
+                <p className="text-sm text-gray-400">{text.loading}</p>
             ) : (
                 <div className="max-w-2xl space-y-4">
                     <AppTextarea
                         isBgWhite
-                        label="Signature"
+                        label={text.label}
                         rows={5}
-                        placeholder={"Best regards,\nJane Doe\nSupport Team"}
+                        placeholder={text.placeholder}
                         value={body}
                         onChange={(e) => setBody(e.target.value)}
                     />
@@ -58,9 +60,9 @@ export default function SignatureSettingsTab() {
                             size="small"
                             checked={isActive}
                             onChange={(e) => setIsActive(e.target.checked)}
-                            inputProps={{ "aria-label": "Signature active" }}
+                            inputProps={{ "aria-label": text.activeSwitch }}
                         />
-                        Active (show the insert-signature control in the reply composer)
+                        {text.active}
                     </label>
 
                     <div>
@@ -69,7 +71,7 @@ export default function SignatureSettingsTab() {
                             disabled={saveMutation.isPending}
                             isLoading={saveMutation.isPending}
                         >
-                            Save signature
+                            {text.save}
                         </AppButton>
                     </div>
                 </div>

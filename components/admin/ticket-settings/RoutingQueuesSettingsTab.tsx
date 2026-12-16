@@ -18,6 +18,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
+import { richText } from "@/lib/utils/richText";
 import { handleError } from "@/lib/utils/errorHandler";
 import { usePermission } from "@/lib/hooks/usePermission";
 import {
@@ -38,25 +41,8 @@ import type {
   RoutingStrategy,
 } from "@/lib/types/agents";
 
-// "Any" is the empty-string option that maps back to a null column on save.
-const CHANNEL_OPTIONS: { value: ConversationQueueChannelType | ""; label: string }[] = [
-  { value: "", label: "Any" },
-  { value: "whatsapp", label: "WhatsApp" },
-  { value: "sms", label: "SMS" },
-  { value: "email", label: "Email" },
-  { value: "web_widget", label: "Web widget" },
-  { value: "messenger", label: "Messenger" },
-  { value: "instagram", label: "Instagram" },
-];
-
-const PRIORITY_OPTIONS: { value: ConversationQueuePriority | ""; label: string }[] = [
-  { value: "", label: "Any" },
-  { value: "low", label: "Low" },
-  { value: "normal", label: "Normal" },
-  { value: "high", label: "High" },
-  { value: "urgent", label: "Urgent" },
-];
-
+/** In the order the channel select shows them. Channel names are the same in
+ *  both languages. */
 const CHANNEL_LABEL: Record<ConversationQueueChannelType, string> = {
   whatsapp: "WhatsApp",
   sms: "SMS",
@@ -66,29 +52,20 @@ const CHANNEL_LABEL: Record<ConversationQueueChannelType, string> = {
   instagram: "Instagram",
 };
 
-const PRIORITY_LABEL: Record<ConversationQueuePriority, string> = {
-  low: "Low",
-  normal: "Normal",
-  high: "High",
-  urgent: "Urgent",
-};
+/** In the order the priority select shows them. */
+const PRIORITIES: ConversationQueuePriority[] = ["low", "normal", "high", "urgent"];
 
 // Phase 4b auto-assignment strategy (only shown when auto-assign is on).
-const STRATEGY_OPTIONS: { value: RoutingStrategy; label: string }[] = [
-  { value: "round_robin", label: "Round robin" },
-  { value: "load_based", label: "Load-based" },
-];
-
-const STRATEGY_LABEL: Record<RoutingStrategy, string> = {
-  round_robin: "Round-robin",
-  load_based: "Load-based",
-};
+const STRATEGIES: RoutingStrategy[] = ["round_robin", "load_based"];
 
 // ---------------------------------------------------------------------------
 // My routing profile - self-service capacity + transfer opt-in. Available to
 // any omnichannel:use holder (the route is already gated to that permission).
 // ---------------------------------------------------------------------------
 function MyRoutingProfileSection() {
+  const { t } = useT();
+  const text = t.ticketSettings.routing.profile;
+  const common = t.ticketSettings.common;
   const { data: profile, isLoading, isError } = useMyPresence();
   const updateMutation = useUpdateMyRoutingProfile();
 
@@ -109,8 +86,8 @@ function MyRoutingProfileSection() {
     if (trimmed !== "") {
       const parsed = Number(trimmed);
       if (!Number.isInteger(parsed) || parsed <= 0) {
-        notify.warning("Validation Error", {
-          description: "Max concurrent open must be a positive whole number, or blank for unlimited.",
+        notify.warning(common.validationTitle, {
+          description: text.maxConcurrentInvalid,
         });
         return;
       }
@@ -121,24 +98,23 @@ function MyRoutingProfileSection() {
         max_concurrent_open: maxValue,
         accepts_transfers: acceptsTransfers,
       });
-      notify.success("Routing profile saved");
+      notify.success(text.saved);
     } catch (error) {
-      notify.error("Error", { description: handleError(error, "Update Routing Profile") });
+      notify.error(common.errorTitle, { description: handleError(error, "Update Routing Profile") });
     }
   };
 
   return (
     <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 space-y-5">
       <div>
-        <h2 className="text-base font-semibold text-gray-900">My routing profile</h2>
+        <h2 className="text-base font-semibold text-gray-900">{text.title}</h2>
         <p className="mt-1 max-w-2xl text-sm text-gray-500">
-          Controls how work is routed to you: your open-conversation capacity and whether you accept
-          transfers from other agents.
+          {text.description}
         </p>
       </div>
 
       {isError ? (
-        <p className="text-sm text-red-500">Couldn&apos;t load your routing profile. Please try again.</p>
+        <p className="text-sm text-red-500">{text.loadFailed}</p>
       ) : (
         <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end">
@@ -146,14 +122,14 @@ function MyRoutingProfileSection() {
               <AppInput
                 isBgWhite
                 fullWidth
-                label="Max concurrent open"
+                label={text.maxConcurrent}
                 type="number"
                 inputProps={{ min: 1 }}
-                placeholder="Unlimited"
+                placeholder={text.maxConcurrentPlaceholder}
                 value={maxConcurrent}
                 disabled={isLoading}
                 onChange={(e) => setMaxConcurrent(e.target.value)}
-                helperText="Leave blank for unlimited."
+                helperText={text.maxConcurrentHint}
               />
             </div>
             <label className="flex items-center gap-2 pb-2 text-sm text-gray-600">
@@ -162,9 +138,9 @@ function MyRoutingProfileSection() {
                 checked={acceptsTransfers}
                 disabled={isLoading}
                 onChange={(e) => setAcceptsTransfers(e.target.checked)}
-                inputProps={{ "aria-label": "Accept transfers" }}
+                inputProps={{ "aria-label": text.acceptTransfers }}
               />
-              Accept transfers
+              {text.acceptTransfers}
             </label>
           </div>
           <AppButton
@@ -173,7 +149,7 @@ function MyRoutingProfileSection() {
             isLoading={updateMutation.isPending}
             className="shrink-0"
           >
-            Save profile
+            {text.save}
           </AppButton>
         </div>
       )}
@@ -186,6 +162,9 @@ function MyRoutingProfileSection() {
 // write actions are gated in-UI by omnichannel:setup.
 // ---------------------------------------------------------------------------
 export default function RoutingQueuesSettingsTab() {
+  const { t } = useT();
+  const text = t.ticketSettings.routing;
+  const common = t.ticketSettings.common;
   const { can } = usePermission();
   const canManage = can("omnichannel:setup");
 
@@ -227,6 +206,16 @@ export default function RoutingQueuesSettingsTab() {
   // Which queue row is currently being routed (drives the per-row spinner state).
   const [routingId, setRoutingId] = useState<string | null>(null);
 
+  // "Any" is the empty-string option that maps back to a null column on save.
+  const channelOptions = [
+    { value: "", label: common.any },
+    ...Object.entries(CHANNEL_LABEL).map(([value, label]) => ({ value, label })),
+  ];
+  const priorityOptions = [
+    { value: "", label: common.any },
+    ...PRIORITIES.map((value) => ({ value, label: t.workspace.priorities[value] })),
+  ];
+
   const isSaving = createMutation.isPending || updateMutation.isPending;
 
   const openCreate = () => {
@@ -262,13 +251,13 @@ export default function RoutingQueuesSettingsTab() {
 
   const handleSave = async () => {
     if (!name.trim()) {
-      notify.warning("Validation Error", { description: "Please enter a queue name." });
+      notify.warning(common.validationTitle, { description: text.nameRequired });
       return;
     }
     const positionValue = Number(position);
     if (!Number.isInteger(positionValue) || positionValue < 0) {
-      notify.warning("Validation Error", {
-        description: "Position must be a whole number of 0 or more.",
+      notify.warning(common.validationTitle, {
+        description: text.positionInvalid,
       });
       return;
     }
@@ -285,14 +274,14 @@ export default function RoutingQueuesSettingsTab() {
     try {
       if (editing) {
         await updateMutation.mutateAsync({ id: editing.id, data: payload });
-        notify.success("Queue updated");
+        notify.success(text.updated);
       } else {
         await createMutation.mutateAsync(payload);
-        notify.success("Queue added");
+        notify.success(text.added);
       }
       setModalOpen(false);
     } catch (error) {
-      notify.error("Error", {
+      notify.error(common.errorTitle, {
         description: handleError(error, editing ? "Update Queue" : "Create Queue"),
       });
     }
@@ -302,8 +291,8 @@ export default function RoutingQueuesSettingsTab() {
     updateMutation.mutate(
       { id: queue.id, data: { is_active: !queue.is_active } },
       {
-        onSuccess: () => notify.success(queue.is_active ? "Queue deactivated" : "Queue activated"),
-        onError: (error) => notify.error("Error", { description: handleError(error, "Update Queue") }),
+        onSuccess: () => notify.success(queue.is_active ? text.deactivated : text.activated),
+        onError: (error) => notify.error(common.errorTitle, { description: handleError(error, "Update Queue") }),
       }
     );
   };
@@ -312,10 +301,10 @@ export default function RoutingQueuesSettingsTab() {
     if (!deleteTarget) return;
     try {
       await deleteMutation.mutateAsync(deleteTarget.id);
-      notify.success("Queue removed");
+      notify.success(text.removed);
       setDeleteTarget(null);
     } catch (error) {
-      notify.error("Error", { description: handleError(error, "Delete Queue") });
+      notify.error(common.errorTitle, { description: handleError(error, "Delete Queue") });
     }
   };
 
@@ -325,14 +314,14 @@ export default function RoutingQueuesSettingsTab() {
     routeNowMutation.mutate(queue.id, {
       onSuccess: ({ assigned }) => {
         if (assigned > 0) {
-          notify.success(`Assigned ${assigned} conversation(s)`);
+          notify.success(formatText(text.routed, { count: assigned }));
         } else {
-          notify.info("Nothing to route", {
-            description: "No unassigned conversations matched this queue.",
+          notify.info(text.nothingToRoute, {
+            description: text.nothingToRouteDescription,
           });
         }
       },
-      onError: (error) => notify.error("Error", { description: handleError(error, "Route Now") }),
+      onError: (error) => notify.error(common.errorTitle, { description: handleError(error, "Route Now") }),
       onSettled: () => setRoutingId(null),
     });
   };
@@ -341,7 +330,7 @@ export default function RoutingQueuesSettingsTab() {
     () => [
       {
         accessorKey: "name",
-        header: "Name",
+        header: common.name,
         Cell: ({ row }) => (
           <span
             className={row.original.is_active ? "font-semibold text-gray-800" : "font-semibold text-gray-400"}
@@ -352,28 +341,28 @@ export default function RoutingQueuesSettingsTab() {
       },
       {
         id: "group",
-        accessorFn: (row) => (row.group_id ? groupsById.get(row.group_id) ?? "Group" : "Any agent"),
-        header: "Group",
+        accessorFn: (row) => (row.group_id ? groupsById.get(row.group_id) ?? text.group : text.anyAgent),
+        header: text.group,
       },
       {
         id: "channel",
-        accessorFn: (row) => (row.channel_type ? CHANNEL_LABEL[row.channel_type] : "Any"),
-        header: "Channel",
+        accessorFn: (row) => (row.channel_type ? CHANNEL_LABEL[row.channel_type] : common.any),
+        header: text.channel,
       },
       {
         id: "priority",
-        accessorFn: (row) => (row.priority ? PRIORITY_LABEL[row.priority] : "Any"),
-        header: "Priority",
+        accessorFn: (row) => (row.priority ? t.workspace.priorities[row.priority] : common.any),
+        header: common.priority,
       },
       {
         id: "required_skill",
         accessorFn: (row) =>
-          row.required_skill_id ? skillsById.get(row.required_skill_id) ?? "Skill" : "—",
-        header: "Required skill",
+          row.required_skill_id ? skillsById.get(row.required_skill_id) ?? text.unknownSkill : "—",
+        header: text.requiredSkill,
         Cell: ({ row }) =>
           row.original.required_skill_id ? (
             <span className="text-gray-700">
-              {skillsById.get(row.original.required_skill_id) ?? "Skill"}
+              {skillsById.get(row.original.required_skill_id) ?? text.unknownSkill}
             </span>
           ) : (
             <span className="text-gray-300">—</span>
@@ -381,27 +370,27 @@ export default function RoutingQueuesSettingsTab() {
       },
       {
         id: "auto",
-        accessorFn: (row) => (row.auto_route ? STRATEGY_LABEL[row.routing_strategy] : "Off"),
-        header: "Auto",
+        accessorFn: (row) => (row.auto_route ? text.strategyBadges[row.routing_strategy] : text.autoOff),
+        header: text.auto,
         Cell: ({ row }) =>
           row.original.auto_route ? (
             <Badge variant="secondary" className="font-medium">
-              {STRATEGY_LABEL[row.original.routing_strategy]}
+              {text.strategyBadges[row.original.routing_strategy]}
             </Badge>
           ) : (
             <Badge variant="outline" className="font-medium text-gray-400">
-              Off
+              {text.autoOff}
             </Badge>
           ),
       },
       {
         accessorKey: "position",
-        header: "Position",
+        header: text.position,
         Cell: ({ cell }) => <span className="tabular-nums text-gray-700">{cell.getValue<number>()}</span>,
       },
       {
         accessorKey: "is_active",
-        header: "Active",
+        header: common.active,
         enableColumnFilter: false,
         Cell: ({ row }) => (
           <span data-st-no-row-click>
@@ -410,28 +399,28 @@ export default function RoutingQueuesSettingsTab() {
               checked={row.original.is_active}
               onChange={() => handleToggleActive(row.original)}
               disabled={!canManage || updateMutation.isPending}
-              inputProps={{ "aria-label": `Toggle ${row.original.name} active` }}
+              inputProps={{ "aria-label": formatText(text.toggle, { name: row.original.name }) }}
             />
           </span>
         ),
       },
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [groupsById, skillsById, canManage, updateMutation.isPending]
+    [groupsById, skillsById, canManage, updateMutation.isPending, t]
   );
 
   const groupSelectOptions = useMemo(
     () => [
-      { value: "", label: "Any agent" },
+      { value: "", label: text.anyAgent },
       ...groups.map((g) => ({ value: g.id, label: g.name })),
     ],
-    [groups]
+    [groups, text]
   );
 
   // "None" plus every active skill; keep an already-selected inactive skill in
   // the list so editing a queue that requires a retired skill still shows it.
   const skillSelectOptions = useMemo(() => {
-    const opts: { value: string; label: string }[] = [{ value: "", label: "None" }];
+    const opts: { value: string; label: string }[] = [{ value: "", label: text.noSkill }];
     const seen = new Set<string>();
     skills.forEach((s) => {
       if (s.is_active) {
@@ -441,10 +430,10 @@ export default function RoutingQueuesSettingsTab() {
     });
     if (requiredSkillId && !seen.has(requiredSkillId)) {
       const selected = skills.find((s) => s.id === requiredSkillId);
-      if (selected) opts.push({ value: selected.id, label: `${selected.name} (inactive)` });
+      if (selected) opts.push({ value: selected.id, label: formatText(text.inactiveSkill, { name: selected.name }) });
     }
     return opts;
-  }, [skills, requiredSkillId]);
+  }, [skills, requiredSkillId, text]);
 
   return (
     <div className="space-y-4">
@@ -453,10 +442,10 @@ export default function RoutingQueuesSettingsTab() {
       <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 space-y-6">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <p className="text-sm text-gray-500 max-w-2xl">
-            Ordered queues describe a slice of work agents can pull from with{" "}
-            <span className="font-medium">Claim next</span> in the workspace. Scope a queue to a group,
-            channel or priority - leave any of those as <span className="font-medium">Any</span> to match
-            everything. Lower positions are pulled first.
+            {richText(text.intro, {
+              claimNext: <span className="font-medium">{t.workspace.claim.claim}</span>,
+              any: <span className="font-medium">{common.any}</span>,
+            })}
           </p>
           <div className="flex shrink-0 items-center gap-3">
             <label className="flex items-center gap-1.5 text-sm text-gray-600 whitespace-nowrap">
@@ -464,52 +453,52 @@ export default function RoutingQueuesSettingsTab() {
                 size="small"
                 checked={showInactive}
                 onChange={(e) => setShowInactive(e.target.checked)}
-                inputProps={{ "aria-label": "Show inactive queues" }}
+                inputProps={{ "aria-label": text.showInactiveSwitch }}
               />
-              Show inactive
+              {text.showInactive}
             </label>
             {canManage && (
               <AppButton onClick={openCreate} startIcon={<Plus size={16} />}>
-                Add queue
+                {text.add}
               </AppButton>
             )}
           </div>
         </div>
 
         <SuperTable<ConversationQueue>
-          entityLabel="antrean"
-          searchPlaceholder="Cari nama antrean"
+          entityLabel={text.entity}
+          searchPlaceholder={text.searchPlaceholder}
           tableId="conversation-queues-table"
           urlKey="queues"
           columns={columns}
           data={queues}
           isLoading={isLoading}
           isError={isError}
-          errorMessage="Failed to load conversation queues. Please try again."
+          errorMessage={text.loadFailed}
           onRetry={() => refetch()}
           onRowClick={canManage ? (row) => openEdit(row) : undefined}
           rowActions={[
             {
               id: "route-now",
-              label: "Route now",
+              label: text.routeNow,
               icon: <Zap size={16} />,
               hidden: () => !canManage,
               // A string disables AND explains, in place of the old title on a
               // disabled button nobody could focus.
-              disabled: (row) => (row.is_active ? false : "Activate the queue to route"),
+              disabled: (row) => (row.is_active ? false : text.routeInactive),
               isLoading: (row) => routeNowMutation.isPending && routingId === row.id,
               onClick: (row) => handleRouteNow(row),
             },
             {
               id: "edit",
-              label: "Edit",
+              label: common.edit,
               icon: <Pencil size={16} />,
               hidden: () => !canManage,
               onClick: (row) => openEdit(row),
             },
             {
               id: "delete",
-              label: "Delete",
+              label: common.delete,
               icon: <Trash2 size={16} />,
               hidden: () => !canManage,
               destructive: true,
@@ -519,15 +508,13 @@ export default function RoutingQueuesSettingsTab() {
           renderEmptyState={() => (
             <EmptyState
               icon={ListOrdered}
-              title="No conversation queues yet"
+              title={text.empty}
               description={
-                canManage
-                  ? "Create your first queue so agents can pull the next-in-line conversation from the workspace."
-                  : "No conversation queues have been created yet."
+                canManage ? text.emptyCanManage : text.emptyReadOnly
               }
               action={
                 canManage
-                  ? { label: "Add queue", onClick: openCreate, icon: <Plus size={16} /> }
+                  ? { label: text.add, onClick: openCreate, icon: <Plus size={16} /> }
                   : undefined
               }
             />
@@ -541,23 +528,23 @@ export default function RoutingQueuesSettingsTab() {
         <Dialog open={modalOpen} onOpenChange={(next) => (next ? undefined : closeModal())} maxWidth="sm">
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>{editing ? "Edit queue" : "Add queue"}</DialogTitle>
+              <DialogTitle>{editing ? text.editTitle : text.add}</DialogTitle>
             </DialogHeader>
 
             <div className="space-y-4">
               <AppInput
                 isBgWhite
                 fullWidth
-                label="Name"
+                label={common.name}
                 required
-                placeholder="e.g. Urgent WhatsApp"
+                placeholder={text.namePlaceholder}
                 value={name}
                 onChange={(e) => setName(e.target.value)}
               />
               <AppSelect
                 isBgWhite
                 fullWidth
-                label="Group"
+                label={text.group}
                 value={groupId}
                 options={groupSelectOptions}
                 onChange={(e) => setGroupId(e.target.value as string)}
@@ -566,17 +553,17 @@ export default function RoutingQueuesSettingsTab() {
                 <AppSelect
                   isBgWhite
                   fullWidth
-                  label="Channel"
+                  label={text.channel}
                   value={channel}
-                  options={CHANNEL_OPTIONS}
+                  options={channelOptions}
                   onChange={(e) => setChannel(e.target.value as ConversationQueueChannelType | "")}
                 />
                 <AppSelect
                   isBgWhite
                   fullWidth
-                  label="Priority"
+                  label={common.priority}
                   value={priority}
-                  options={PRIORITY_OPTIONS}
+                  options={priorityOptions}
                   onChange={(e) => setPriority(e.target.value as ConversationQueuePriority | "")}
                 />
               </div>
@@ -584,24 +571,24 @@ export default function RoutingQueuesSettingsTab() {
                 <AppSelect
                   isBgWhite
                   fullWidth
-                  label="Required skill"
+                  label={text.requiredSkill}
                   value={requiredSkillId}
                   options={skillSelectOptions}
                   onChange={(e) => setRequiredSkillId(e.target.value as string)}
                 />
                 <p className="mt-1.5 text-xs text-gray-500">
-                  Only agents with this skill will be auto-assigned or can claim from this queue.
+                  {text.requiredSkillHint}
                 </p>
               </div>
               <AppInput
                 isBgWhite
                 fullWidth
-                label="Position"
+                label={text.position}
                 type="number"
                 inputProps={{ min: 0 }}
                 value={position}
                 onChange={(e) => setPosition(e.target.value)}
-                helperText="Lower positions are pulled first."
+                helperText={text.positionHint}
               />
 
               <div className="space-y-3 rounded-xl border border-gray-200 bg-gray-50/70 p-4">
@@ -610,21 +597,20 @@ export default function RoutingQueuesSettingsTab() {
                     size="small"
                     checked={autoRoute}
                     onChange={(e) => setAutoRoute(e.target.checked)}
-                    inputProps={{ "aria-label": "Auto-assign conversations" }}
+                    inputProps={{ "aria-label": text.autoAssignSwitch }}
                   />
-                  Auto-assign
+                  {text.autoAssign}
                 </label>
                 <p className="text-xs text-gray-500">
-                  When on, unassigned conversations matching this queue are automatically assigned to
-                  eligible online agents (checked every minute).
+                  {text.autoAssignHint}
                 </p>
                 {autoRoute && (
                   <AppSelect
                     isBgWhite
                     fullWidth
-                    label="Strategy"
+                    label={text.strategy}
                     value={routingStrategy}
-                    options={STRATEGY_OPTIONS}
+                    options={STRATEGIES.map((value) => ({ value, label: text.strategies[value] }))}
                     onChange={(e) => setRoutingStrategy(e.target.value as RoutingStrategy)}
                   />
                 )}
@@ -633,10 +619,10 @@ export default function RoutingQueuesSettingsTab() {
 
             <DialogFooter>
               <AppButton variantStyle="outline" color="gray" onClick={closeModal} disabled={isSaving}>
-                Cancel
+                {common.cancel}
               </AppButton>
               <AppButton onClick={handleSave} disabled={isSaving} isLoading={isSaving}>
-                {editing ? "Save changes" : "Add queue"}
+                {editing ? common.saveChanges : text.add}
               </AppButton>
             </DialogFooter>
           </DialogContent>
@@ -647,10 +633,10 @@ export default function RoutingQueuesSettingsTab() {
         isOpen={!!deleteTarget}
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleConfirmDelete}
-        title="Delete queue"
-        description={`Are you sure you want to delete "${deleteTarget?.name ?? ""}"? Agents will no longer be able to pull from it. This can be reversed by re-activating the queue.`}
-        confirmText="Delete"
-        cancelText="Cancel"
+        title={text.deleteTitle}
+        description={formatText(text.deleteDescription, { name: deleteTarget?.name ?? "" })}
+        confirmText={common.delete}
+        cancelText={common.cancel}
         variant="danger"
         isLoading={deleteMutation.isPending}
       />

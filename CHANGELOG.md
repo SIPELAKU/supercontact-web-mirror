@@ -9,6 +9,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.200.0] - 2026-12-16
+
+### Detail Versi 1.200.0
+
+#### ✨ Settings › Routing, Tanda Tangan Saya, Makro, Otomasi, Survei CSAT, Scorecard QA, dan Balasan Cepat dalam Bahasa Indonesia dan Inggris (M7h)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M7h, lanjutan grup Bantuan di Settings. Ketujuh halaman berbahasa Inggris di kedua mode, sedangkan nama data dan teks pencarian di tabelnya berbahasa Indonesia di kedua mode.
+  - **Perubahan:**
+    - Ketujuh halaman: penjelasan, form, tabel, validasi, konfirmasi hapus, dan notifikasi
+    - Routing: profil routing pribadi, antrean, strategi pembagian, dan tombol "Bagikan sekarang"
+    - Otomasi: pemicu, syarat, aksi, dan bagian tutup otomatis tiket
+    - Makro: pilihan status dan prioritas memakai nama yang sama dengan di daftar tiket
+    - Survei CSAT: tanggal jawaban mengikuti bahasa yang dipilih, bukan bahasa browser
+  - **Tidak diterjemahkan:** nilai yang dari dulu tampil apa adanya dari API, yaitu pilihan nilai status dan prioritas di aturan Otomasi ("Solved", "High") dan kolom Channel di tabel CSAT, serta nama, isi balasan, key, kode seperti `{{customer_name}}`, dan pesan error
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):**
+    - Nama data dan teks pencarian di tabel, dari Indonesia ke Inggris. Contoh: "Cari nama antrean" → "Search queue name", "5 makro" → "5 macros"
+    - Tanggal di tabel CSAT memakai format Inggris. Contoh di browser berbahasa Indonesia: "11/12/2026, 15.05.09" → "12/11/2026, 3:05:09 PM"
+  - **Technical Notes:**
+    - Grup baru di `ticketSettings`: `routing`, `signature`, `macros`, `automation`, `csat`, `qaScorecards`, dan `cannedReplies`
+    - Status dan prioritas tiket dibaca dari `tickets`, prioritas percakapan dan nama tombol "Ambil berikutnya" dari `workspace`
+  - **Rilis:** aman, tidak butuh perubahan API.
+
+- **🧪 Testing:** 1375 dari 1377 tes lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc dan lint bersih. Versi lama dan baru dijalankan berdampingan di luar repo dalam mode Inggris (288 kondisi: tambah, ubah, hapus, error, loading, data kosong, dengan dan tanpa hak akses): data yang dikirim ke API identik, dan teksnya hanya berbeda di nama data, teks pencarian tabel, dan format tanggal CSAT. Belum dites manual di browser.
+
+---
 ## [1.199.0] - 2026-12-16
 
 ### Detail Versi 1.199.0

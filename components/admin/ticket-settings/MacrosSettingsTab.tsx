@@ -8,6 +8,9 @@ import { AppSelect } from "@/components/ui/app-select";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SuperTable, MRT_ColumnDef } from "@/components/ui/super-table";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
+import { richText } from "@/lib/utils/richText";
 import { ConfirmationPopup } from "@/components/ui/confirmation-popup";
 import { TicketMacro } from "@/lib/types/TicketSettings";
 import {
@@ -17,25 +20,14 @@ import {
     useDeleteTicketMacro,
 } from "@/lib/hooks/useTicketMacros";
 
-const STATUS_OPTIONS = [
-    { value: "", label: "No change" },
-    { value: "Open", label: "Open" },
-    { value: "Pending", label: "Pending" },
-    { value: "On-hold", label: "On-hold" },
-    { value: "In Progress", label: "In Progress" },
-    { value: "Solved", label: "Solved" },
-    { value: "Closed", label: "Closed" },
-];
-
-const PRIORITY_OPTIONS = [
-    { value: "", label: "No change" },
-    { value: "Urgent", label: "Urgent" },
-    { value: "High", label: "High" },
-    { value: "Medium", label: "Medium" },
-    { value: "Low", label: "Low" },
-];
+/** In the order the two selects show them, after "No change". */
+const STATUSES = ["Open", "Pending", "On-hold", "In Progress", "Solved", "Closed"] as const;
+const PRIORITIES = ["Urgent", "High", "Medium", "Low"] as const;
 
 export default function MacrosSettingsTab() {
+    const { t } = useT();
+    const text = t.ticketSettings.macros;
+    const common = t.ticketSettings.common;
     const { data, isLoading, isError, refetch } = useTicketMacros();
     const macros = data?.data?.data || [];
     const createMutation = useCreateTicketMacro();
@@ -48,6 +40,15 @@ export default function MacrosSettingsTab() {
     const [statusChange, setStatusChange] = useState("");
     const [priorityChange, setPriorityChange] = useState("");
     const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
+
+    const statusOptions = [
+        { value: "", label: text.noChange },
+        ...STATUSES.map((value) => ({ value: value as string, label: t.tickets.statuses[value] })),
+    ];
+    const priorityOptions = [
+        { value: "", label: text.noChange },
+        ...PRIORITIES.map((value) => ({ value: value as string, label: t.tickets.priorities[value] })),
+    ];
 
     const resetForm = () => {
         setEditingId(null);
@@ -67,7 +68,7 @@ export default function MacrosSettingsTab() {
 
     const handleSave = async () => {
         if (!name.trim() || !bodyTemplate.trim()) {
-            notify.warning("Validation Error", { description: "Please fill in name and reply body." });
+            notify.warning(common.validationTitle, { description: text.nameAndBodyRequired });
             return;
         }
         const field_changes: Record<string, any> = {};
@@ -84,18 +85,18 @@ export default function MacrosSettingsTab() {
                         field_changes,
                     },
                 });
-                notify.success("Macro updated");
+                notify.success(text.updated);
             } else {
                 await createMutation.mutateAsync({
                     name: name.trim(),
                     body_template: bodyTemplate.trim(),
                     field_changes,
                 });
-                notify.success("Macro added");
+                notify.success(text.added);
             }
             resetForm();
         } catch (error: any) {
-            notify.error("Error", { description: error.message });
+            notify.error(common.errorTitle, { description: error.message });
         }
     };
 
@@ -103,10 +104,10 @@ export default function MacrosSettingsTab() {
         if (!deleteTarget) return;
         try {
             await deleteMutation.mutateAsync(deleteTarget.id);
-            notify.success("Macro removed");
+            notify.success(text.removed);
             setDeleteTarget(null);
         } catch (error: any) {
-            notify.error("Error", { description: error.message });
+            notify.error(common.errorTitle, { description: error.message });
         }
     };
 
@@ -114,11 +115,11 @@ export default function MacrosSettingsTab() {
         () => [
             {
                 accessorKey: "name",
-                header: "Name",
+                header: common.name,
             },
             {
                 accessorKey: "body_template",
-                header: "Reply Body",
+                header: text.columns.replyBody,
                 Cell: ({ cell }) => (
                     <div className="max-w-md truncate" title={cell.getValue<string>()}>
                         {cell.getValue<string>()}
@@ -126,56 +127,56 @@ export default function MacrosSettingsTab() {
                 ),
             },
         ],
-        []
+        [text, common]
     );
 
     return (
         <div className="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 space-y-6">
             <p className="text-sm text-gray-500 max-w-2xl">
-                Saved replies agents can apply from a ticket in one click. Use{" "}
-                <code className="bg-gray-100 px-1 rounded">{"{{ticket_code}}"}</code>,{" "}
-                <code className="bg-gray-100 px-1 rounded">{"{{customer_name}}"}</code>, and{" "}
-                <code className="bg-gray-100 px-1 rounded">{"{{agent_name}}"}</code> as placeholders in
-                the reply body. Optionally bundle a status/priority change to apply at the same time.
+                {richText(text.description, {
+                    ticketCode: <code className="bg-gray-100 px-1 rounded">{"{{ticket_code}}"}</code>,
+                    customerName: <code className="bg-gray-100 px-1 rounded">{"{{customer_name}}"}</code>,
+                    agentName: <code className="bg-gray-100 px-1 rounded">{"{{agent_name}}"}</code>,
+                })}
             </p>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1">
-                    <label className="text-xs font-medium text-gray-500">Name</label>
+                    <label className="text-xs font-medium text-gray-500">{common.name}</label>
                     <AppInput
                         isBgWhite
                         fullWidth
-                        placeholder="e.g. Closing - Resolved"
+                        placeholder={text.namePlaceholder}
                         value={name}
                         onChange={(e) => setName(e.target.value)}
                     />
                 </div>
                 <div className="space-y-1">
-                    <label className="text-xs font-medium text-gray-500">Reply body</label>
+                    <label className="text-xs font-medium text-gray-500">{text.replyBody}</label>
                     <textarea
                         value={bodyTemplate}
                         onChange={(e) => setBodyTemplate(e.target.value)}
-                        placeholder="Hi {{customer_name}}, your ticket {{ticket_code}} has been resolved..."
+                        placeholder={text.replyBodyPlaceholder}
                         className="w-full min-h-[80px] bg-[#FAFAF6] p-2 rounded-lg border border-gray-200 focus:border-primary resize-none text-sm focus:outline-none"
                     />
                 </div>
                 <div className="space-y-1">
-                    <label className="text-xs font-medium text-gray-500">Set status</label>
+                    <label className="text-xs font-medium text-gray-500">{text.setStatus}</label>
                     <AppSelect
                         isBgWhite
                         fullWidth
                         value={statusChange}
-                        options={STATUS_OPTIONS}
+                        options={statusOptions}
                         onChange={(e) => setStatusChange(e.target.value as string)}
                     />
                 </div>
                 <div className="space-y-1">
-                    <label className="text-xs font-medium text-gray-500">Set priority</label>
+                    <label className="text-xs font-medium text-gray-500">{text.setPriority}</label>
                     <AppSelect
                         isBgWhite
                         fullWidth
                         value={priorityChange}
-                        options={PRIORITY_OPTIONS}
+                        options={priorityOptions}
                         onChange={(e) => setPriorityChange(e.target.value as string)}
                     />
                 </div>
@@ -184,7 +185,7 @@ export default function MacrosSettingsTab() {
             <div className="flex justify-end gap-2">
                 {editingId && (
                     <AppButton variantStyle="outline" onClick={resetForm}>
-                        Cancel
+                        {common.cancel}
                     </AppButton>
                 )}
                 <AppButton
@@ -192,31 +193,31 @@ export default function MacrosSettingsTab() {
                     disabled={createMutation.isPending || updateMutation.isPending}
                     startIcon={editingId ? undefined : <Plus size={16} />}
                 >
-                    {editingId ? "Save Changes" : "Add Macro"}
+                    {editingId ? text.saveChanges : text.add}
                 </AppButton>
             </div>
 
             <SuperTable<TicketMacro>
-                entityLabel="makro"
-                searchPlaceholder="Cari nama makro"
+                entityLabel={text.entity}
+                searchPlaceholder={text.searchPlaceholder}
                 tableId="ticket-macros-table"
                 urlKey="macros"
                 columns={columns}
                 data={macros}
                 isLoading={isLoading}
                 isError={isError}
-                errorMessage="Failed to load macros. Please try again."
+                errorMessage={text.loadFailed}
                 onRetry={() => refetch()}
                 rowActions={[
                     {
                         id: "edit",
-                        label: "Edit",
+                        label: common.edit,
                         icon: <Pencil size={16} />,
                         onClick: (row) => handleEdit(row),
                     },
                     {
                         id: "delete",
-                        label: "Delete",
+                        label: common.delete,
                         icon: <Trash2 size={16} />,
                         destructive: true,
                         onClick: (row) => setDeleteTarget({ id: row.id, name: row.name }),
@@ -225,8 +226,8 @@ export default function MacrosSettingsTab() {
                 renderEmptyState={() => (
                     <EmptyState
                         icon={MessageSquare}
-                        title="No macros configured yet"
-                        description="Saved replies you add can be applied from any ticket in one click."
+                        title={text.empty}
+                        description={text.emptyDescription}
                     />
                 )}
                 features={{          urlSync: true,
@@ -237,10 +238,10 @@ export default function MacrosSettingsTab() {
                 isOpen={!!deleteTarget}
                 onClose={() => setDeleteTarget(null)}
                 onConfirm={handleConfirmDelete}
-                title="Delete Macro"
-                description={`Are you sure you want to delete "${deleteTarget?.name ?? ""}"? This action cannot be undone.`}
-                confirmText="Delete"
-                cancelText="Cancel"
+                title={text.deleteTitle}
+                description={formatText(common.deleteDescription, { name: deleteTarget?.name ?? "" })}
+                confirmText={common.delete}
+                cancelText={common.cancel}
                 variant="danger"
                 isLoading={deleteMutation.isPending}
             />

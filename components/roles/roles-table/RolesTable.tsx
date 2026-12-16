@@ -13,6 +13,7 @@ import { ConfirmationPopup } from "@/components/ui/confirmation-popup";
 import { useAuth } from "@/lib/context/AuthContext";
 import useRoles from "@/lib/hooks/useRoles";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
 import { Pencil, ShieldCheck, Trash2 } from "lucide-react";
 
 // Was mounted per row by EditPermissionsButton; one instance now serves the
@@ -95,6 +96,8 @@ export default function RolesTable({
   onExportRequest,
   renderTopLeftToolbar,
 }: RolesTableProps) {
+  const { t } = useT();
+  const { roles: text, users } = t;
   const { token } = useAuth();
   const router = useRouter();
   const { deleteRole, isDeleting } = useRoles();
@@ -107,19 +110,19 @@ export default function RolesTable({
     if (!deleteTarget) return;
     try {
       if (!token) {
-        notify.error("You are not authenticated", {
-          description: "Please login to continue",
+        notify.error(text.notAuthenticated, {
+          description: text.loginFirst,
         });
         router.push("/login");
         return;
       }
 
       deleteRole(deleteTarget.id);
-      notify.success("Role deleted successfully");
+      notify.success(text.deleted);
       setDeleteTarget(null);
     } catch (error) {
-      notify.error("Failed to delete role", {
-        description: "Please try again later",
+      notify.error(text.deleteFailed, {
+        description: text.tryAgainLater,
       });
     }
   };
@@ -127,7 +130,7 @@ export default function RolesTable({
   const columns = React.useMemo<MRT_ColumnDef<RoleType>[]>(() => [
     {
       accessorKey: "role_name",
-      header: "Role Access",
+      header: users.form.fields.role,
       Cell: ({ cell }) => {
         const roleName = cell.getValue<string>();
         return <Chip label={roleName} sx={getChipStyle(roleName)} />;
@@ -135,7 +138,7 @@ export default function RolesTable({
     },
     {
       accessorKey: "permission_names",
-      header: "Permissions",
+      header: text.permissions,
       filterVariant: "multi-select",
       Cell: ({ cell }) => {
         const permissions = cell.getValue<string[]>() || [];
@@ -157,7 +160,7 @@ export default function RolesTable({
                       variant="caption"
                       className="font-semibold block mb-1"
                     >
-                      Full permissions:
+                      {text.fullPermissions}
                     </Typography>
                     <div className="flex flex-col gap-0.5">
                       {permissions.map((p, i) => (
@@ -189,19 +192,19 @@ export default function RolesTable({
         );
       },
     },
-  ], []);
+  ], [text, users]);
 
   return (
     <div className="mb-6">
       <SuperTable
-        entityLabel="role"
-        searchPlaceholder="Cari nama role"
+        entityLabel={text.entity}
+        searchPlaceholder={text.searchPlaceholder}
         tableId="roles-table"
         columns={columns}
         data={roles || []}
         isLoading={isLoading}
         isError={isError}
-        errorMessage={errorMessage ?? "Failed to load roles data."}
+        errorMessage={errorMessage ?? text.tableLoadFailed}
         onRetry={onRetry}
         rowCount={rowCount}
         manualPagination={true}
@@ -212,21 +215,21 @@ export default function RolesTable({
         rowActions={[
           {
             id: "edit",
-            label: "Edit Permissions",
+            label: text.edit,
             icon: <Pencil size={16} />,
             // The reason reads under the label instead of hiding in a tooltip
             // on a button that had left the tab order.
             disabled: (row) =>
-              isDefaultRole(row.role_name) ? "Default role cannot be edited" : false,
+              isDefaultRole(row.role_name) ? text.defaultNotEditable : false,
             onClick: (row) => setEditTarget(row),
           },
           {
             id: "delete",
-            label: "Delete",
+            label: users.delete,
             icon: <Trash2 size={16} />,
             destructive: true,
             disabled: (row) =>
-              isDefaultRole(row.role_name) ? "Default role cannot be deleted" : false,
+              isDefaultRole(row.role_name) ? text.defaultNotDeletable : false,
             onClick: (row) => setDeleteTarget(row),
           },
         ]}
@@ -247,8 +250,8 @@ export default function RolesTable({
         renderEmptyState={() => (
           <EmptyState
             icon={ShieldCheck}
-            title="No roles found"
-            description="Create roles to control what each team member can access."
+            title={text.empty}
+            description={text.emptyDescription}
           />
         )}
       />
@@ -267,10 +270,10 @@ export default function RolesTable({
         isOpen={Boolean(deleteTarget)}
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleConfirmDelete}
-        title="Are you sure you want to delete this role?"
-        description="This action is permanent and cannot be undone"
-        confirmText="Delete Role"
-        cancelText="Cancel"
+        title={text.deleteTitle}
+        description={users.deleteDescription}
+        confirmText={text.deleteRole}
+        cancelText={users.cancel}
         variant="danger"
         isLoading={isDeleting}
       />

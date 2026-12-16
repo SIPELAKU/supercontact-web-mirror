@@ -1,20 +1,24 @@
 import { Card, CardContent, Typography, Avatar, Grid } from "@mui/material";
 import { DepartmentsType } from "../../../lib/types/Departments";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 
 export default function DepartmentInfoCard({
   department,
 }: {
   department: DepartmentsType;
 }) {
+  const { t } = useT();
+  const { columns, detail } = t.organization;
+  const { fields } = t.users.form;
   return (
     <Card sx={{ borderRadius: 4, padding: 3 }}>
       <Typography variant="h6" sx={{ fontWeight: 600, mb: 0.5 }}>
-        Department Information
+        {detail.infoTitle}
       </Typography>
 
       <Typography sx={{ color: "text.secondary", mb: 4 }}>
-        Details and members of the {department.department.toLowerCase()}{" "}
-        department
+        {formatText(detail.summary, { department: department.department.toLowerCase() })}
       </Typography>
 
       <CardContent sx={{ padding: 0 }}>
@@ -22,7 +26,7 @@ export default function DepartmentInfoCard({
           {/* Department */}
           <Grid item xs={12} sm={4}>
             <Typography variant="body2" color="text.secondary">
-              Department
+              {fields.department}
             </Typography>
             <Typography fontWeight={500}>{department.department}</Typography>
           </Grid>
@@ -30,7 +34,7 @@ export default function DepartmentInfoCard({
           {/* Manager */}
           <Grid item xs={12} sm={4}>
             <Typography variant="body2" color="text.secondary">
-              Manager
+              {columns.manager}
             </Typography>
 
             <Grid container alignItems="center" spacing={2} sx={{ mt: 0.5 }}>
@@ -58,7 +62,7 @@ export default function DepartmentInfoCard({
           {/* Manager ID */}
           <Grid item xs={12} sm={4}>
             <Typography variant="body2" color="text.secondary">
-              Manager ID
+              {columns.managerId}
             </Typography>
             <Typography fontWeight={500}>
               {department?.manager_code || "-"}
@@ -68,7 +72,7 @@ export default function DepartmentInfoCard({
           {/* Branch */}
           <Grid item xs={12} sm={4}>
             <Typography variant="body2" color="text.secondary">
-              Branch
+              {fields.branch}
             </Typography>
             <Typography fontWeight={500}>{department?.branch || ""}</Typography>
           </Grid>
@@ -76,7 +80,7 @@ export default function DepartmentInfoCard({
           {/* Member Count */}
           <Grid item xs={12} sm={4}>
             <Typography variant="body2" color="text.secondary">
-              Member Count
+              {columns.memberCount}
             </Typography>
             <Typography fontWeight={500}>
               {department?.member_count || "0"}
@@ -86,7 +90,7 @@ export default function DepartmentInfoCard({
           {/* Create Date */}
           <Grid item xs={12} sm={4}>
             <Typography variant="body2" color="text.secondary">
-              Create Date
+              {columns.createDate}
             </Typography>
             <Typography fontWeight={500}>
               {

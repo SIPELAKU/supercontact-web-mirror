@@ -6,10 +6,13 @@ import { AddRoleButton, RolesTable } from "@/components/roles";
 import SettingsPageHeader from "@/components/settings/SettingsPageHeader";
 import { handleError } from "@/lib/utils/errorHandler";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
 import { SuperTableState } from "@/components/ui/super-table";
 import { useAuth } from "@/lib/context/AuthContext";
 
 export default function RolesClient() {
+  const { t, nav } = useT();
+  const text = t.roles;
   const { token } = useAuth();
 
   // ===== TABLE STATE (Driven by SuperTable) ===== //
@@ -30,8 +33,10 @@ export default function RolesClient() {
   useEffect(() => {
     if (isError && error) {
       const message = handleError(error, "Fetch Roles & Permissions");
-      notify.error("Failed to load roles & permissions", { description: message });
+      notify.error(text.loadFailed, { description: message });
     }
+    // Only a new error shows the toast; a language change does not repeat it.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isError, error]);
 
   const handleTableStateChange = (state: SuperTableState) => {
@@ -80,10 +85,10 @@ export default function RolesClient() {
     <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 space-y-6">
       {/* Header (Standalone Mobile-Friendly) */}
       <SettingsPageHeader
-        title="Roles & Permissions"
+        title={text.title}
         breadcrumbs={[
-          { label: "Settings", href: "/settings" },
-          { label: "Roles & Permissions" },
+          { label: nav("Settings"), href: "/settings" },
+          { label: text.title },
         ]}
       />
 

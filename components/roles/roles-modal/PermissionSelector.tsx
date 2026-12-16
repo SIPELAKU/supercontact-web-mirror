@@ -4,6 +4,8 @@ import { AppInput } from "@/components/ui/app-input";
 import { Poppins } from "next/font/google";
 import { usePermissionCatalog } from "@/lib/hooks/usePermissionCatalog";
 import { groupPermissions, formatPermissionLabel } from "@/lib/constants/permissions";
+import { useT } from "@/lib/hooks/useT";
+import { valueLabel } from "@/lib/utils/language";
 
 const poppins = Poppins({
   subsets: ["latin"],
@@ -23,17 +25,18 @@ interface PermissionSelectorProps {
 // Edit role modals. Fetches the authoritative catalog (falling back to the
 // bundled constant) and renders it in labeled sections grouped by domain.
 export default function PermissionSelector({ selected, onToggle }: PermissionSelectorProps) {
+  const text = useT().t.roles;
   const { permissions, isLoading, isFallback } = usePermissionCatalog();
   const groups = groupPermissions(permissions);
 
   return (
     <div className="space-y-5">
       {isLoading && (
-        <p className={`text-[11px] text-gray-400 ${poppins.className}`}>Loading permissions...</p>
+        <p className={`text-[11px] text-gray-400 ${poppins.className}`}>{text.form.loadingPermissions}</p>
       )}
       {isFallback && !isLoading && (
         <p className={`text-[11px] text-amber-600 ${poppins.className}`}>
-          Showing the built-in permission list (couldn&apos;t reach the live catalog).
+          {text.form.builtInList}
         </p>
       )}
 
@@ -42,7 +45,7 @@ export default function PermissionSelector({ selected, onToggle }: PermissionSel
           <h3
             className={`text-[11px] font-bold uppercase tracking-wider text-[#5479EE] ${poppins.className}`}
           >
-            {group}
+            {valueLabel(text.permissionGroups, group)}
           </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4 ps-3">
             {items.map((permission) => (

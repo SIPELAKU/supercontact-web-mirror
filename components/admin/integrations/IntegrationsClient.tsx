@@ -3,6 +3,9 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { AppButton } from "@/components/ui/app-button";
 import SettingsPageHeader from "@/components/settings/SettingsPageHeader";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
+import { richText } from "@/lib/utils/richText";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SuperTable, MRT_ColumnDef } from "@/components/ui/super-table";
 import { handleError } from "@/lib/utils/errorHandler";
@@ -20,7 +23,7 @@ import { ConfirmationPopup } from "@/components/ui/confirmation-popup";
 // Shown here so it's clear these are planned, not simply missing.
 const COMING_SOON_PROVIDERS: IntegrationProvider[] = ["ahu_oss_npwp", "whatsapp_business"];
 
-export const PROVIDER_LABELS: Record<IntegrationProvider, string> = {
+const PROVIDER_LABELS: Record<IntegrationProvider, string> = {
     google_maps: "Google Maps",
     llm_groq: "LLM (Groq)",
     llm_openai: "LLM (OpenAI)",
@@ -31,20 +34,32 @@ export const PROVIDER_LABELS: Record<IntegrationProvider, string> = {
     meta_graph: "Meta Graph (Facebook/Instagram)",
 };
 
+/** The provider's name. `names` is the dictionary's `integrations.providers`:
+ *  the providers named by a description instead of a product name. */
+export const providerLabel = (
+    provider: IntegrationProvider,
+    names: Partial<Record<IntegrationProvider, string>>
+): string => names[provider] ?? PROVIDER_LABELS[provider];
+
 // Providers a tenant can actually configure today - the rest are reserved in
 // the schema for later so they can ship without a migration, but have no
 // client wired up yet.
 export const AVAILABLE_PROVIDERS: IntegrationProvider[] = ["google_maps", "llm_groq", "meta_graph"];
 
 export const IntegrationsClient = () => {
+    const { t, nav } = useT();
+    const { integrations: text, connectionTest: connection } = t;
+    const common = t.ticketSettings.common;
     const { data: response, isLoading, isError, error, refetch } = useIntegrations();
     const integrations = response?.data?.providers || [];
 
     useEffect(() => {
         if (isError && error) {
             const message = handleError(error, "Fetch Integrations");
-            notify.error("Failed to load integrations", { description: message });
+            notify.error(text.loadFailedTitle, { description: message });
         }
+        // Only a new error shows the toast; a language change does not repeat it.
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isError, error]);
 
     const [openAdd, setOpenAdd] = useState(false);
@@ -61,27 +76,27 @@ export const IntegrationsClient = () => {
         if (!selected) return;
         try {
             await deleteIntegrationMutation.mutateAsync(selected.id);
-            notify.success("Integration Deleted", { description: "Searches for this provider will fall back to the shared platform key." });
+            notify.success(text.deleted, { description: text.deletedDescription });
             refetch();
             setOpenDelete(false);
         } catch (err: any) {
             const message = handleError(err, "Delete Integration");
-            notify.error("Error", { description: message });
+            notify.error(common.errorTitle, { description: message });
         }
     };
 
     const handleTestConnection = async (item: Integration) => {
-        notify.info("Testing Connection...", {
-            description: `Testing connection to ${PROVIDER_LABELS[item.provider]}`,
+        notify.info(connection.testing, {
+            description: formatText(connection.testingDescription, { name: providerLabel(item.provider, text.providers) }),
         });
         try {
             const res = await testConnectionMutation.mutateAsync(item.id);
             if (res.success) {
-                notify.success("Connection Successful", { description: res.data.message });
+                notify.success(connection.succeeded, { description: res.data.message });
             }
         } catch (err: any) {
             const message = handleError(err, "Test Connection");
-            notify.error("Connection Failed", { description: message, duration: 10000 });
+            notify.error(connection.failed, { description: message, duration: 10000 });
         }
     };
 
@@ -107,14 +122,14 @@ export const IntegrationsClient = () => {
         () => [
             {
                 id: "provider",
-                accessorFn: (row) => PROVIDER_LABELS[row.provider],
-                header: "Provider",
+                accessorFn: (row) => providerLabel(row.provider, text.providers),
+                header: text.provider,
                 Cell: ({ row }) => {
                     const item = row.original;
                     return (
                         <div className="flex flex-col gap-1">
                             <span className="font-medium text-gray-900">
-                                {PROVIDER_LABELS[item.provider]}
+                                {providerLabel(item.provider, text.providers)}
                             </span>
                             {item.status === "Error" ? (
                                 <button
@@ -122,7 +137,7 @@ export const IntegrationsClient = () => {
                                     className="flex items-center gap-1 text-xs text-red-500 hover:underline cursor-pointer"
                                 >
                                     <AlertCircle size={12} className="text-red-500" />
-                                    Check log connection
+                                    {connection.checkLog}
                                 </button>
                             ) : item.status === "Active" ? (
                                 <button
@@ -130,7 +145,7 @@ export const IntegrationsClient = () => {
                                     className="flex items-center gap-1 text-xs text-emerald-500 hover:underline cursor-pointer"
                                 >
                                     <CheckCircle2 size={12} className="text-emerald-500" />
-                                    Check log connection
+                                    {connection.checkLog}
                                 </button>
                             ) : (
                                 <button
@@ -138,7 +153,7 @@ export const IntegrationsClient = () => {
                                     className="flex items-center gap-1 text-xs text-gray-400 hover:underline cursor-pointer"
                                 >
                                     <HelpCircle size={12} className="text-gray-400" />
-                                    Check log connection
+                                    {connection.checkLog}
                                 </button>
                             )}
                         </div>
@@ -147,7 +162,7 @@ export const IntegrationsClient = () => {
             },
             {
                 accessorKey: "status",
-                header: "Status",
+                header: text.status,
                 Cell: ({ row }) => (
                     <span
                         className={`px-3 py-1 rounded-full text-xs font-medium ${row.original.status === "Active"
@@ -163,24 +178,23 @@ export const IntegrationsClient = () => {
             },
         ],
         // eslint-disable-next-line react-hooks/exhaustive-deps
-        []
+        [text, connection]
     );
 
     return (
         <div className="w-full flex flex-col gap-4 p-4 md:p-8">
             <SettingsPageHeader
-                title="Integrations"
+                title={nav("Integrations")}
                 breadcrumbs={[
-                    { label: "Settings", href: "/settings" },
-                    { label: "Integrations" },
+                    { label: nav("Settings"), href: "/settings" },
+                    { label: nav("Integrations") },
                 ]}
             />
 
             <div className="bg-white rounded-2xl shadow-sm border border-gray-200 space-y-8 min-h-[300px]">
                 <section className="flex flex-col md:flex-row md:items-center md:justify-between gap-4 px-6 pt-5">
                     <p className="text-sm text-gray-500 max-w-lg">
-                        Bring your own API key for Google Maps or your LLM provider to search
-                        with your own quota instead of the shared platform key.
+                        {text.intro}
                     </p>
                     <AppButton
                         onClick={() => setOpenAdd(true)}
@@ -188,33 +202,33 @@ export const IntegrationsClient = () => {
                         startIcon={<Plus size={16} />}
                         disabled={!canAddMore}
                     >
-                        Add Integration
+                        {text.add}
                     </AppButton>
                 </section>
 
                 <div className="mx-6 mb-6">
                     <SuperTable<Integration>
-                        entityLabel="integrasi"
-                        searchPlaceholder="Cari nama integrasi"
+                        entityLabel={text.entity}
+                        searchPlaceholder={text.searchPlaceholder}
                         tableId="integrations-table"
                         urlKey=""
                         columns={columns}
                         data={integrations}
                         isLoading={isLoading}
                         isError={isError}
-                        errorMessage="Failed to load integrations. Please try again."
+                        errorMessage={text.loadFailed}
                         onRetry={() => refetch()}
                         rowActions={[
                             {
                                 id: "test",
-                                label: "Test Connection",
+                                label: connection.test,
                                 icon: <Play size={16} />,
                                 // The old button disabled every row while any test
                                 // was in flight; the reason now says so out loud
                                 // instead of hiding in a title attribute.
                                 disabled: () =>
                                     testConnectionMutation.isPending
-                                        ? "A connection test is already running"
+                                        ? connection.running
                                         : false,
                                 isLoading: (row) =>
                                     testConnectionMutation.isPending &&
@@ -223,13 +237,13 @@ export const IntegrationsClient = () => {
                             },
                             {
                                 id: "edit",
-                                label: "Edit",
+                                label: common.edit,
                                 icon: <Pencil size={16} />,
                                 onClick: (row) => handleEdit(row),
                             },
                             {
                                 id: "delete",
-                                label: "Delete",
+                                label: common.delete,
                                 icon: <Trash2 size={16} />,
                                 destructive: true,
                                 onClick: (row) => handleDelete(row),
@@ -238,9 +252,9 @@ export const IntegrationsClient = () => {
                         renderEmptyState={() => (
                             <EmptyState
                                 icon={Plug}
-                                title="No integrations configured yet"
-                                description="Searches use the shared platform key until you add your own."
-                                action={canAddMore ? { label: "Add Integration", onClick: () => setOpenAdd(true), icon: <Plus size={16} /> } : undefined}
+                                title={text.empty}
+                                description={text.emptyDescription}
+                                action={canAddMore ? { label: text.add, onClick: () => setOpenAdd(true), icon: <Plus size={16} /> } : undefined}
                             />
                         )}
                         features={{
@@ -254,7 +268,7 @@ export const IntegrationsClient = () => {
                 </div>
 
                 <section className="px-6 pb-6">
-                    <h3 className="text-xs font-bold uppercase text-gray-400 mb-3">Coming Soon</h3>
+                    <h3 className="text-xs font-bold uppercase text-gray-400 mb-3">{text.comingSoon}</h3>
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                         {COMING_SOON_PROVIDERS.map((provider) => (
                             <div
@@ -262,10 +276,10 @@ export const IntegrationsClient = () => {
                                 className="rounded-lg border border-dashed border-gray-200 px-4 py-3"
                             >
                                 <span className="text-sm font-medium text-gray-500">
-                                    {PROVIDER_LABELS[provider]}
+                                    {providerLabel(provider, text.providers)}
                                 </span>
                                 <span className="ml-2 rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-medium text-gray-500">
-                                    Coming Soon
+                                    {text.comingSoon}
                                 </span>
                             </div>
                         ))}
@@ -291,10 +305,12 @@ export const IntegrationsClient = () => {
                 isOpen={openDelete}
                 onClose={() => setOpenDelete(false)}
                 onConfirm={handleConfirmDelete}
-                title="Delete Integration"
-                description={<>Are you sure you want to remove the <span className="font-semibold text-gray-900">{selected ? PROVIDER_LABELS[selected.provider] : ""}</span> integration? This cannot be undone.</>}
-                confirmText="Delete Integration"
-                cancelText="Cancel"
+                title={text.deleteTitle}
+                description={richText(text.deleteDescription, {
+                    name: <span className="font-semibold text-gray-900">{selected ? providerLabel(selected.provider, text.providers) : ""}</span>,
+                })}
+                confirmText={text.deleteTitle}
+                cancelText={common.cancel}
                 variant="danger"
                 isLoading={deleteIntegrationMutation.isPending}
             />
@@ -303,7 +319,7 @@ export const IntegrationsClient = () => {
                 <ConnectionStatusModal
                     open={openStatus}
                     onClose={() => setOpenStatus(false)}
-                    providerName={selected ? PROVIDER_LABELS[selected.provider] : ""}
+                    providerName={selected ? providerLabel(selected.provider, text.providers) : ""}
                     integrationId={selected?.id || null}
                 />
             )}

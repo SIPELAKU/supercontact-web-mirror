@@ -1,31 +1,28 @@
 import { Badge } from "@/components/ui/badge";
 import { WhatsAppApprovalStatus } from "@/lib/types/omnichannel";
+import { useT } from "@/lib/hooks/useT";
 
 interface ActiveStatusBadgeProps {
   isActive: boolean;
 }
 export function ActiveStatusBadge({ isActive }: ActiveStatusBadgeProps) {
+  const text = useT().t.ticketSettings.common;
   const className = isActive
     ? "bg-green-100 text-green-700 hover:bg-green-200 border-none"
     : "bg-red-100 text-red-700 hover:bg-red-200 border-none";
 
   return (
     <Badge className={`rounded-full px-3 py-1 font-medium ${className}`} variant="secondary">
-      {isActive ? "Active" : "Inactive"}
+      {isActive ? text.active : text.inactive}
     </Badge>
   );
 }
-
-const WHATSAPP_STATUS_LABELS: Record<WhatsAppApprovalStatus, string> = {
-  pending_approval: "Pending Approval",
-  approved: "Approved",
-  rejected: "Rejected",
-};
 
 interface WhatsAppStatusBadgeProps {
   status: WhatsAppApprovalStatus | null | undefined;
 }
 export function WhatsAppStatusBadge({ status }: WhatsAppStatusBadgeProps) {
+  const labels: Record<WhatsAppApprovalStatus, string> = useT().t.channelSettings.accounts.whatsappStatuses;
   if (!status) return null;
 
   let className = "";
@@ -43,7 +40,7 @@ export function WhatsAppStatusBadge({ status }: WhatsAppStatusBadgeProps) {
 
   return (
     <Badge className={`rounded-full px-3 py-1 font-medium ${className}`} variant="secondary">
-      {WHATSAPP_STATUS_LABELS[status]}
+      {labels[status]}
     </Badge>
   );
 }

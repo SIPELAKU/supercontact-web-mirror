@@ -3,6 +3,8 @@
 import React, { useMemo } from "react";
 import { Avatar, Box } from "@mui/material";
 import { SuperTable, MRT_ColumnDef, SuperTableState } from "@/components/ui/super-table";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 import { DepartmentsType } from "@/lib/types/Departments";
 import { AppButton } from "@/components/ui/app-button";
 import Link from "next/link";
@@ -45,12 +47,14 @@ export default function DepartmentsTableList({
   isBulkDeleting = false,
   renderTopLeftToolbar,
 }: DepartmentsTableListProps) {
+  const { t } = useT();
+  const { organization: text, users } = t;
   const router = useRouter();
 
   const columns = useMemo<MRT_ColumnDef<DepartmentsType>[]>(() => [
     {
       accessorKey: "department",
-      header: "Department",
+      header: users.form.fields.department,
       columnFilterModeOptions: undefined,
       Cell: ({ row }) => (
         <Link href={`/settings/organization/${row.original.id}`}>
@@ -62,7 +66,7 @@ export default function DepartmentsTableList({
     },
     {
       accessorKey: "branch",
-      header: "Branch",
+      header: users.form.fields.branch,
       columnFilterModeOptions: undefined,
       Cell: ({ row }) => (
         <span className="text-gray-500">{row.original.branch}</span>
@@ -71,7 +75,7 @@ export default function DepartmentsTableList({
     {
       id: "manager",
       accessorFn: (row) => row.manager?.fullname || "-",
-      header: "Manager",
+      header: text.columns.manager,
       enableColumnFilter: false,
       // Manager/member metadata is resolved in a separate post-query on
       // the backend - not sortable server-side, so no sort arrow.
@@ -95,19 +99,19 @@ export default function DepartmentsTableList({
     },
     {
       accessorKey: "manager_code",
-      header: "Manager ID",
+      header: text.columns.managerId,
       enableColumnFilter: false,
       enableSorting: false,
     },
     {
       accessorKey: "member_count",
-      header: "Member Count",
+      header: text.columns.memberCount,
       enableColumnFilter: false,
       enableSorting: false,
       muiTableBodyCellProps: { align: "center" },
       muiTableHeadCellProps: { align: "center" },
     },
-  ], [branchOptions]);
+  ], [branchOptions, text, users]);
 
   return (
     <Box sx={{ width: "100%", overflowX: "auto" }} className="super-table-container">
@@ -126,11 +130,11 @@ export default function DepartmentsTableList({
         renderEmptyState={() => (
           <EmptyState
             icon={Building2}
-            title="No departments found"
-            description="Create departments to organize your team structure."
+            title={text.empty}
+            description={text.emptyDescription}
             action={
               onAdd
-                ? { label: "Add Department", onClick: onAdd, icon: <Plus size={16} /> }
+                ? { label: text.add, onClick: onAdd, icon: <Plus size={16} /> }
                 : undefined
             }
           />
@@ -142,13 +146,13 @@ export default function DepartmentsTableList({
         rowActions={[
           {
             id: "edit",
-            label: "Edit",
+            label: users.edit,
             icon: <Pencil size={16} />,
             onClick: (row) => onEdit(row),
           },
           {
             id: "delete",
-            label: "Delete",
+            label: users.delete,
             icon: <Trash2 size={16} />,
             destructive: true,
             onClick: (row) => onDelete(row),
@@ -166,16 +170,16 @@ export default function DepartmentsTableList({
             }}
           >
             {isBulkDeleting
-              ? "Deleting..."
-              : `Delete (${selectedRows.length})`}
+              ? users.deleting
+              : formatText(users.deleteSelected, { count: selectedRows.length })}
           </AppButton>
         ) : undefined}
-        entityLabel="departemen"
-        searchPlaceholder="Cari departemen, cabang, atau manajer"
+        entityLabel={text.entity}
+        searchPlaceholder={text.searchPlaceholder}
         filters={[
           {
             id: "department",
-            label: "Departemen",
+            label: users.form.fields.department,
             type: "select",
             options: [
               "Marketing",
@@ -186,10 +190,10 @@ export default function DepartmentsTableList({
           },
           {
             id: "branch",
-            label: "Cabang",
+            label: users.form.fields.branch,
             type: "select",
             options: branchOptions.map((v: string) => ({ value: v, label: v })),
-            anyLabel: "Semua cabang",
+            anyLabel: text.anyBranch,
           },
         ]}
         features={{

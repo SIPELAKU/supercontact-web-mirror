@@ -6,6 +6,8 @@ import { Loader2 } from "lucide-react";
 import { AppInput } from "@/components/ui/app-input";
 import { AppButton } from "@/components/ui/app-button";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
+import { richText } from "@/lib/utils/richText";
 import { handleError } from "@/lib/utils/errorHandler";
 
 interface ConnectWhatsAppFormProps {
@@ -13,6 +15,9 @@ interface ConnectWhatsAppFormProps {
 }
 
 const ConnectWhatsAppForm: React.FC<ConnectWhatsAppFormProps> = ({ onSuccess }) => {
+  const { t } = useT();
+  const { form, whatsapp: text } = t.channelSettings;
+  const common = t.ticketSettings.common;
   const [formData, setFormData] = useState({
     phone_number: "",
     twilio_account_sid: "",
@@ -32,7 +37,7 @@ const ConnectWhatsAppForm: React.FC<ConnectWhatsAppFormProps> = ({ onSuccess }) 
 
     // Validation
     if (!formData.phone_number || !formData.twilio_account_sid || !formData.twilio_auth_token) {
-      notify.warning("Validation Error", { description: "Please fill in all required fields." });
+      notify.warning(common.validationTitle, { description: form.requiredFields });
       return;
     }
 
@@ -44,7 +49,7 @@ const ConnectWhatsAppForm: React.FC<ConnectWhatsAppFormProps> = ({ onSuccess }) 
         branch: formData.branch.trim() || undefined,
         display_name: formData.display_name.trim() || undefined,
       });
-      notify.success("WhatsApp Connected", { description: "WhatsApp account has been connected successfully." });
+      notify.success(text.connected, { description: text.connectedDescription });
 
       // Reset form
       setFormData({
@@ -58,13 +63,13 @@ const ConnectWhatsAppForm: React.FC<ConnectWhatsAppFormProps> = ({ onSuccess }) 
       if (onSuccess) onSuccess();
     } catch (error: any) {
       if (error?.error?.code === "CHANNEL_ALREADY_EXISTS") {
-        notify.error("Number Already Connected", {
-          description: "That WhatsApp number is already connected to this company. Use a different number, or delete the existing connection below.",
+        notify.error(form.numberExistsTitle, {
+          description: text.numberExists,
         });
         return;
       }
       const message = handleError(error, "Connect WhatsApp");
-      notify.error("Error", { description: message });
+      notify.error(common.errorTitle, { description: message });
     }
   };
 
@@ -73,7 +78,7 @@ const ConnectWhatsAppForm: React.FC<ConnectWhatsAppFormProps> = ({ onSuccess }) 
       <div className="space-y-4">
         <div className="space-y-2">
           <label className="text-sm font-medium text-gray-700">
-            Phone Number <span className="text-red-500">*</span>
+            {form.phoneNumber} <span className="text-red-500">*</span>
           </label>
           <AppInput
             fullWidth
@@ -83,33 +88,33 @@ const ConnectWhatsAppForm: React.FC<ConnectWhatsAppFormProps> = ({ onSuccess }) 
             placeholder="+1234567890"
             disabled={connectWhatsAppMutation.isPending}
           />
-          <p className="text-xs text-gray-500">Enter phone number with country code (e.g., +1234567890)</p>
+          <p className="text-xs text-gray-500">{form.phoneNumberHint}</p>
         </div>
 
         <div className="space-y-2">
-          <label className="text-sm font-medium text-gray-700">Display Name</label>
+          <label className="text-sm font-medium text-gray-700">{form.displayName}</label>
           <AppInput
             fullWidth
             isBgWhite
             value={formData.display_name}
             onChange={(e) => handleChange("display_name", e.target.value)}
-            placeholder="e.g. Sales - Jakarta"
+            placeholder={text.displayNamePlaceholder}
             disabled={connectWhatsAppMutation.isPending}
           />
-          <p className="text-xs text-gray-500">Optional. Defaults to your name if left blank.</p>
+          <p className="text-xs text-gray-500">{form.displayNameHint}</p>
         </div>
 
         <div className="space-y-2">
-          <label className="text-sm font-medium text-gray-700">Branch / Department</label>
+          <label className="text-sm font-medium text-gray-700">{text.branch}</label>
           <AppInput
             fullWidth
             isBgWhite
             value={formData.branch}
             onChange={(e) => handleChange("branch", e.target.value)}
-            placeholder="e.g. Jakarta Branch"
+            placeholder={text.branchPlaceholder}
             disabled={connectWhatsAppMutation.isPending}
           />
-          <p className="text-xs text-gray-500">Optional label to tell this number apart from others.</p>
+          <p className="text-xs text-gray-500">{text.branchHint}</p>
         </div>
 
         <div className="space-y-2">
@@ -125,15 +130,18 @@ const ConnectWhatsAppForm: React.FC<ConnectWhatsAppFormProps> = ({ onSuccess }) 
             disabled={connectWhatsAppMutation.isPending}
           />
           <p className="text-xs text-gray-500">
-            Your Twilio Account SID from the{" "}
-            <a
-              href="https://console.twilio.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-blue-600 hover:underline"
-            >
-              Twilio Console
-            </a>
+            {richText(form.accountSidHint, {
+              link: (
+                <a
+                  href="https://console.twilio.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-blue-600 hover:underline"
+                >
+                  Twilio Console
+                </a>
+              ),
+            })}
           </p>
         </div>
 
@@ -151,15 +159,18 @@ const ConnectWhatsAppForm: React.FC<ConnectWhatsAppFormProps> = ({ onSuccess }) 
             disabled={connectWhatsAppMutation.isPending}
           />
           <p className="text-xs text-gray-500">
-            Your Twilio Auth Token from the{" "}
-            <a
-              href="https://console.twilio.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-blue-600 hover:underline"
-            >
-              Twilio Console
-            </a>
+            {richText(form.authTokenHint, {
+              link: (
+                <a
+                  href="https://console.twilio.com"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-blue-600 hover:underline"
+                >
+                  Twilio Console
+                </a>
+              ),
+            })}
           </p>
         </div>
       </div>
@@ -173,10 +184,10 @@ const ConnectWhatsAppForm: React.FC<ConnectWhatsAppFormProps> = ({ onSuccess }) 
           {connectWhatsAppMutation.isPending ? (
             <>
               <Loader2 className="animate-spin mr-2" size={16} />
-              Connecting...
+              {form.connecting}
             </>
           ) : (
-            "Connect WhatsApp"
+            text.connect
           )}
         </AppButton>
       </div>

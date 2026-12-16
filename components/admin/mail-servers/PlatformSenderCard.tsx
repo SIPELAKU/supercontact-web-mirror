@@ -15,6 +15,8 @@
 import { Building2, Lock, ShieldCheck } from "lucide-react";
 import { AppButton } from "@/components/ui/app-button";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
+import { richText } from "@/lib/utils/richText";
 import { useSetUsePlatformSender } from "@/lib/hooks/useMailServers";
 import type { PlatformSenderOption } from "@/lib/models/types";
 
@@ -23,6 +25,8 @@ export default function PlatformSenderCard({
 }: {
   option: PlatformSenderOption | null | undefined;
 }) {
+  const { t } = useT();
+  const text = t.mailServers.platformSender;
   const mutation = useSetUsePlatformSender();
 
   if (!option) return null;
@@ -34,11 +38,10 @@ export default function PlatformSenderCard({
           <Building2 className="mt-0.5 h-5 w-5 shrink-0 text-gray-400" />
           <div>
             <p className="text-sm font-semibold text-gray-800">
-              Pengirim platform belum tersedia
+              {text.unavailableTitle}
             </p>
             <p className="mt-1 text-sm text-gray-500">
-              Administrator platform belum mengaktifkan pengirim email bersama.
-              Sementara ini, tambahkan mail server Anda sendiri di bawah.
+              {text.unavailable}
             </p>
           </div>
         </div>
@@ -53,13 +56,9 @@ export default function PlatformSenderCard({
   async function toggle(next: boolean) {
     try {
       await mutation.mutateAsync(next);
-      notify.success(
-        next
-          ? "Email Anda sekarang dikirim lewat pengirim platform"
-          : "Berhenti memakai pengirim platform"
-      );
+      notify.success(next ? text.switchedOn : text.switchedOff);
     } catch (error: any) {
-      notify.error("Gagal", { description: error?.message });
+      notify.error(t.ticketSettings.common.errorTitle, { description: error?.message });
     }
   }
 
@@ -77,34 +76,33 @@ export default function PlatformSenderCard({
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-sm font-semibold text-gray-900">
-                Pengirim platform
+                {text.title}
               </p>
               <span className="inline-flex items-center gap-1 rounded border border-gray-300 bg-gray-50 px-1.5 py-0.5 text-[11px] font-medium uppercase tracking-wide text-gray-500">
                 <Lock className="h-3 w-3" />
-                Dikelola platform
+                {text.managed}
               </span>
               {option.selected && (
                 <span className="inline-flex items-center gap-1 rounded border border-[#5479EE] bg-white px-1.5 py-0.5 text-[11px] font-medium uppercase tracking-wide text-[#5479EE]">
                   <ShieldCheck className="h-3 w-3" />
-                  Sedang dipakai
+                  {text.inUse}
                 </span>
               )}
             </div>
             <p className="text-sm text-gray-600">
-              Dikirim lewat <b>{option.provider_label}</b> milik platform. Anda
-              tidak perlu menyiapkan server atau kredensial apa pun.
+              {richText(text.intro, { provider: <b>{option.provider_label}</b> })}
             </p>
             <p className="text-sm text-gray-500">
-              Penerima akan melihat{" "}
-              <span className="font-mono text-[13px] text-gray-700">
-                {senderLine}
-              </span>{" "}
-              &mdash; alamat platform, bukan domain Anda. Kalau pelanggan harus
-              melihat alamat Anda sendiri, tambahkan mail server milik Anda dan
-              jadikan default.
+              {richText(text.recipients, {
+                sender: (
+                  <span className="font-mono text-[13px] text-gray-700">
+                    {senderLine}
+                  </span>
+                ),
+              })}
             </p>
             <p className="text-xs text-gray-400">
-              Pengaturannya hanya dapat diubah administrator platform.
+              {text.adminOnly}
             </p>
           </div>
         </div>
@@ -116,7 +114,7 @@ export default function PlatformSenderCard({
             disabled={mutation.isPending}
             isLoading={mutation.isPending}
           >
-            {option.selected ? "Berhenti memakai" : "Jadikan default"}
+            {option.selected ? text.stop : text.use}
           </AppButton>
         </div>
       </div>

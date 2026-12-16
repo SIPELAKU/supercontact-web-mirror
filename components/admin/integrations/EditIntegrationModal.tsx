@@ -6,9 +6,11 @@ import { AppButton } from "@/components/ui/app-button";
 import { useUpdateIntegration } from "@/lib/hooks/useIntegrations";
 import { Integration } from "@/lib/models/types";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
 import { handleError } from "@/lib/utils/errorHandler";
 import { Loader2 } from "lucide-react";
-import { PROVIDER_LABELS } from "./IntegrationsClient";
+import { providerLabel } from "./IntegrationsClient";
 
 interface EditIntegrationModalProps {
     open: boolean;
@@ -23,6 +25,9 @@ const EditIntegrationModal: React.FC<EditIntegrationModalProps> = ({
     onSuccess,
     integration,
 }) => {
+    const { t } = useT();
+    const { form: text, providers } = t.integrations;
+    const common = t.ticketSettings.common;
     const [isLoading, setIsLoading] = useState(false);
     const [apiKey, setApiKey] = useState("");
     const [model, setModel] = useState("");
@@ -52,21 +57,21 @@ const EditIntegrationModal: React.FC<EditIntegrationModalProps> = ({
             }
 
             if (Object.keys(payload).length === 0) {
-                notify.warning("Nothing to update", { description: "Change the API key or model, then save." });
+                notify.warning(text.nothingToUpdate, { description: text.nothingToUpdateDescription });
                 setIsLoading(false);
                 return;
             }
 
             await updateIntegrationMutation.mutateAsync({ id: integration.id, data: payload });
 
-            notify.success("Integration Updated", {
-                description: `${PROVIDER_LABELS[integration.provider]} has been updated.`,
+            notify.success(text.updated, {
+                description: formatText(text.updatedDescription, { name: providerLabel(integration.provider, providers) }),
             });
             onSuccess();
             onClose();
         } catch (error: any) {
             const message = handleError(error, "Update Integration");
-            notify.error("Error", { description: message });
+            notify.error(common.errorTitle, { description: message });
         } finally {
             setIsLoading(false);
         }
@@ -85,7 +90,7 @@ const EditIntegrationModal: React.FC<EditIntegrationModalProps> = ({
             >
                 <div className="p-6 border-b border-gray-100">
                     <h2 className="text-xl font-bold text-gray-900">
-                        Edit {PROVIDER_LABELS[integration.provider]}
+                        {formatText(text.editTitle, { name: providerLabel(integration.provider, providers) })}
                     </h2>
                 </div>
 
@@ -98,20 +103,20 @@ const EditIntegrationModal: React.FC<EditIntegrationModalProps> = ({
                             type="password"
                             value={apiKey}
                             onChange={(e) => setApiKey(e.target.value)}
-                            placeholder="Leave blank to keep current key"
+                            placeholder={text.keepKeyPlaceholder}
                         />
-                        <p className="text-xs text-gray-500">Only fill this in if you want to replace the current key.</p>
+                        <p className="text-xs text-gray-500">{text.keepKeyHint}</p>
                     </div>
 
                     {integration.provider === "llm_groq" && (
                         <div className="space-y-2">
-                            <label className="text-sm font-medium text-gray-700">Model (optional)</label>
+                            <label className="text-sm font-medium text-gray-700">{text.model}</label>
                             <AppInput
                                 isBgWhite
                                 fullWidth
                                 value={model}
                                 onChange={(e) => setModel(e.target.value)}
-                                placeholder="Default: llama-3.3-70b-versatile"
+                                placeholder={text.modelPlaceholder}
                             />
                         </div>
                     )}
@@ -119,10 +124,10 @@ const EditIntegrationModal: React.FC<EditIntegrationModalProps> = ({
 
                 <div className="p-6 border-t border-gray-100 flex justify-end gap-3">
                     <AppButton onClick={onClose} variantStyle="outline" color="gray">
-                        Cancel
+                        {common.cancel}
                     </AppButton>
                     <AppButton onClick={handleSubmit} disabled={isLoading} variantStyle="primary">
-                        {isLoading ? <Loader2 className="animate-spin" /> : "Save Changes"}
+                        {isLoading ? <Loader2 className="animate-spin" /> : text.saveChanges}
                     </AppButton>
                 </div>
             </div>

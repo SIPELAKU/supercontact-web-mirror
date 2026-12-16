@@ -1,6 +1,7 @@
 "use client";
 
 import { AppButton } from "@/components/ui/app-button";
+import { useT } from "@/lib/hooks/useT";
 import { Plus } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useState } from "react";
@@ -14,6 +15,7 @@ interface AddRoleButtonProps {
 }
 
 export default function AddRoleButton({ hideLabelOnMobile }: AddRoleButtonProps = {}) {
+  const text = useT().t.roles;
   const [open, setOpen] = useState<boolean>(false);
 
   const handleOpen = () => {
@@ -23,7 +25,7 @@ export default function AddRoleButton({ hideLabelOnMobile }: AddRoleButtonProps 
     <>
       <div className={hideLabelOnMobile ? "hidden md:block" : "block"}>
         <AppButton onClick={handleOpen} startIcon={<Plus size={18} />}>
-          Add Role
+          {text.add}
         </AppButton>
       </div>
 

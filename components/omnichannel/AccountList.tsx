@@ -9,6 +9,8 @@ import { Loader2, Trash2, Mail, MessageCircle, Globe, Smartphone, Pencil, Check,
 import { AppButton } from "@/components/ui/app-button";
 import { AppInput } from "@/components/ui/app-input";
 import { notify } from "@/lib/notifications";
+import { useT } from "@/lib/hooks/useT";
+import { dateLocale, formatText } from "@/lib/utils/language";
 import { handleError } from "@/lib/utils/errorHandler";
 import { ConfirmationPopup } from "@/components/ui/confirmation-popup";
 import { ActiveStatusBadge, WhatsAppStatusBadge, BranchBadge } from "@/components/omnichannel/AccountStatusBadges";
@@ -21,6 +23,9 @@ interface AccountListProps {
 // Shares a query key (and therefore a cache entry) with any other useAccounts(channelType)
 // call for the same channelType, e.g. the whatsapp-accounts page's own fetch — no prop drilling needed.
 const AccountList: React.FC<AccountListProps> = ({ channelType }) => {
+  const { t, language } = useT();
+  const text = t.channelSettings.accounts;
+  const common = t.ticketSettings.common;
   const { data: accounts, isLoading, error } = useAccounts(channelType, true);
   const { userProfile } = useAuth();
   const { can } = usePermission();
@@ -55,11 +60,11 @@ const AccountList: React.FC<AccountListProps> = ({ channelType }) => {
 
     try {
       await deleteAccountMutation.mutateAsync(deleteConfirm.accountId);
-      notify.success("Account Deleted", { description: "Account has been deactivated. You can reactivate it later if needed." });
+      notify.success(text.deleted, { description: text.deletedDescription });
       setDeleteConfirm({ open: false, accountId: null, accountName: "" });
     } catch (error: any) {
       const message = handleError(error, "Delete Account");
-      notify.error("Error", { description: message });
+      notify.error(common.errorTitle, { description: message });
     }
   };
 
@@ -74,7 +79,7 @@ const AccountList: React.FC<AccountListProps> = ({ channelType }) => {
 
   const handleEditSave = async (accountId: string) => {
     if (!editForm.display_name.trim()) {
-      notify.warning("Validation Error", { description: "Display name cannot be empty." });
+      notify.warning(common.validationTitle, { description: text.displayNameRequired });
       return;
     }
     try {
@@ -82,11 +87,11 @@ const AccountList: React.FC<AccountListProps> = ({ channelType }) => {
         accountId,
         data: { display_name: editForm.display_name.trim(), branch: editForm.branch.trim() },
       });
-      notify.success("Account Updated", { description: "Changes have been saved." });
+      notify.success(text.updated, { description: text.updatedDescription });
       setEditingId(null);
     } catch (error: any) {
       const message = handleError(error, "Update Account");
-      notify.error("Error", { description: message });
+      notify.error(common.errorTitle, { description: message });
     }
   };
 
@@ -98,14 +103,10 @@ const AccountList: React.FC<AccountListProps> = ({ channelType }) => {
     channel === "whatsapp" || channel === "web_widget";
 
   const legacyModeDescription = (channel: ChannelType) =>
-    hasLegacyBot(channel)
-      ? "The built-in bot replies here; published flows are paused."
-      : "No automatic replies on this account.";
+    hasLegacyBot(channel) ? text.flow.offWithBot : text.flow.off;
 
   const flowModeDescription = (channel: ChannelType) =>
-    hasLegacyBot(channel)
-      ? "Published flows reply here; the built-in bot is paused."
-      : "Published flows reply here.";
+    hasLegacyBot(channel) ? text.flow.onWithBot : text.flow.on;
 
   const handleAutomationModeToggle = async (account: Account) => {
     const next = account.automation_mode === "flow" ? "legacy" : "flow";
@@ -113,7 +114,7 @@ const AccountList: React.FC<AccountListProps> = ({ channelType }) => {
     try {
       await automationModeMutation.mutateAsync({ accountId: account.id, mode: next });
       notify.success(
-        next === "flow" ? "Flow automation enabled" : "Flow automation disabled",
+        next === "flow" ? text.flow.enabled : text.flow.disabled,
         {
           description:
             next === "flow"
@@ -123,7 +124,7 @@ const AccountList: React.FC<AccountListProps> = ({ channelType }) => {
       );
     } catch (error: any) {
       const message = handleError(error, "Update Automation Mode");
-      notify.error("Error", { description: message });
+      notify.error(common.errorTitle, { description: message });
     } finally {
       setPendingModeId(null);
     }
@@ -132,10 +133,10 @@ const AccountList: React.FC<AccountListProps> = ({ channelType }) => {
   const handleReactivate = async (accountId: string) => {
     try {
       await reactivateAccountMutation.mutateAsync(accountId);
-      notify.success("Account Reactivated", { description: "This account is active again." });
+      notify.success(text.reactivated, { description: text.reactivatedDescription });
     } catch (error: any) {
       const message = handleError(error, "Reactivate Account");
-      notify.error("Error", { description: message });
+      notify.error(common.errorTitle, { description: message });
     }
   };
 
@@ -170,7 +171,7 @@ const AccountList: React.FC<AccountListProps> = ({ channelType }) => {
                   isBgWhite
                   value={editForm.display_name}
                   onChange={(e) => setEditForm((prev) => ({ ...prev, display_name: e.target.value }))}
-                  placeholder="Display name"
+                  placeholder={text.displayNamePlaceholder}
                   disabled={updateAccountMutation.isPending}
                 />
                 <AppInput
@@ -178,7 +179,7 @@ const AccountList: React.FC<AccountListProps> = ({ channelType }) => {
                   isBgWhite
                   value={editForm.branch}
                   onChange={(e) => setEditForm((prev) => ({ ...prev, branch: e.target.value }))}
-                  placeholder="Branch (optional)"
+                  placeholder={text.branchPlaceholder}
                   disabled={updateAccountMutation.isPending}
                 />
               </div>
@@ -200,7 +201,7 @@ const AccountList: React.FC<AccountListProps> = ({ channelType }) => {
             <div className="flex items-center gap-2 text-xs text-gray-500">
               <span className="capitalize">{account.channel_type === 'sms' ? 'SMS' : account.channel_type === 'messenger' ? 'Messenger' : account.channel_type === 'instagram' ? 'Instagram' : account.channel_type}</span>
               <span>•</span>
-              <span>Added {new Date(account.created_at).toLocaleDateString()}</span>
+              <span>{formatText(text.added, { date: new Date(account.created_at).toLocaleDateString(dateLocale(language)) })}</span>
             </div>
 
             {/* Automation owner: the built-in bot, or published Flow Studio
@@ -212,7 +213,7 @@ const AccountList: React.FC<AccountListProps> = ({ channelType }) => {
                   type="button"
                   role="switch"
                   aria-checked={account.automation_mode === "flow"}
-                  aria-label="Use Flow Studio automation for this account"
+                  aria-label={text.flow.switch}
                   disabled={pendingModeId === account.id}
                   onClick={() => handleAutomationModeToggle(account)}
                   className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors disabled:opacity-50 ${
@@ -231,7 +232,7 @@ const AccountList: React.FC<AccountListProps> = ({ channelType }) => {
                   ) : (
                     <Workflow size={13} className={account.automation_mode === "flow" ? "text-[#5479EE]" : "text-gray-400"} />
                   )}
-                  Flow automation
+                  {text.flow.label}
                 </span>
                 <span className="text-[11px] text-gray-400">
                   {account.automation_mode === "flow"
@@ -298,7 +299,7 @@ const AccountList: React.FC<AccountListProps> = ({ channelType }) => {
               ) : (
                 <RotateCcw className="mr-1.5" size={16} />
               )}
-              Reactivate
+              {text.reactivate}
             </AppButton>
           )}
         </div>
@@ -317,7 +318,7 @@ const AccountList: React.FC<AccountListProps> = ({ channelType }) => {
   if (error) {
     return (
       <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-        <p className="text-sm text-red-800">Failed to load accounts. Please try again.</p>
+        <p className="text-sm text-red-800">{text.loadFailed}</p>
       </div>
     );
   }
@@ -325,8 +326,8 @@ const AccountList: React.FC<AccountListProps> = ({ channelType }) => {
   if (!accounts || accounts.length === 0) {
     return (
       <div className="bg-gray-50 border border-gray-200 rounded-lg p-8 text-center">
-        <p className="text-gray-600">No accounts connected yet.</p>
-        <p className="text-sm text-gray-500 mt-2">Connect your first account to get started.</p>
+        <p className="text-gray-600">{text.empty}</p>
+        <p className="text-sm text-gray-500 mt-2">{text.emptyDescription}</p>
       </div>
     );
   }
@@ -344,13 +345,13 @@ const AccountList: React.FC<AccountListProps> = ({ channelType }) => {
         <div className="space-y-6">
           {myAccounts.length > 0 && (
             <div className="space-y-4">
-              <h4 className="text-sm font-semibold text-gray-500 uppercase tracking-wide">My mailboxes</h4>
+              <h4 className="text-sm font-semibold text-gray-500 uppercase tracking-wide">{text.mine}</h4>
               <div className="space-y-4">{myAccounts.map(renderAccountRow)}</div>
             </div>
           )}
           {teamAccounts.length > 0 && (
             <div className="space-y-4">
-              <h4 className="text-sm font-semibold text-gray-500 uppercase tracking-wide">Team mailboxes</h4>
+              <h4 className="text-sm font-semibold text-gray-500 uppercase tracking-wide">{text.team}</h4>
               <div className="space-y-4">{teamAccounts.map(renderAccountRow)}</div>
             </div>
           )}
@@ -365,10 +366,10 @@ const AccountList: React.FC<AccountListProps> = ({ channelType }) => {
         isOpen={deleteConfirm.open}
         onClose={() => setDeleteConfirm({ open: false, accountId: null, accountName: "" })}
         onConfirm={handleDeleteConfirm}
-        title="Delete Account"
-        description={`Are you sure you want to deactivate "${deleteConfirm.accountName}"? It will stop accepting new messages, but you can reactivate it later.`}
-        confirmText="Delete"
-        cancelText="Cancel"
+        title={text.deleteTitle}
+        description={formatText(text.deleteDescription, { name: deleteConfirm.accountName })}
+        confirmText={common.delete}
+        cancelText={common.cancel}
         variant="danger"
       />
     </>

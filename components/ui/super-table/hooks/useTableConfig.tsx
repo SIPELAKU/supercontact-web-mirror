@@ -662,6 +662,16 @@ export function useTableConfig<TData extends object>(
       '& .Mui-active': {
         color: 'primary.main',
       },
+      // MRT mirrors the whole header of a right-aligned column, which put the
+      // drag handle and the column menu left of the text. Same order as every
+      // other header instead, still pushed to the right above its values.
+      '&.MuiTableCell-alignRight .Mui-TableHeadCell-Content': {
+        flexDirection: 'row',
+        justifyContent: 'flex-end',
+      },
+      '&.MuiTableCell-alignRight .Mui-TableHeadCell-Content-Labels': {
+        flexDirection: 'row',
+      },
     }),
   };
 

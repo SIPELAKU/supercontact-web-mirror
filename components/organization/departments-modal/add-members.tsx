@@ -9,6 +9,7 @@ import DialogTitle from "@mui/material/DialogTitle";
 import Divider from "@mui/material/Divider";
 import Typography from "@mui/material/Typography";
 import { Search } from "lucide-react";
+import { useT } from "@/lib/hooks/useT";
 
 type AddDepartmentDialogProps = {
   open: boolean;
@@ -19,6 +20,9 @@ export default function AddMemberDialog({
   open,
   setOpen,
 }: AddDepartmentDialogProps) {
+  const { t } = useT();
+  const { organization, users } = t;
+  const text = organization.members.form;
   const handleClose = () => setOpen(false);
   const handleSubmit = (e: React.FormEvent) => e.preventDefault();
 
@@ -35,7 +39,7 @@ export default function AddMemberDialog({
       {/* HEADER */}
 
       <DialogTitle>
-        <span className="text-xl font-bold text-[#5479EE]">Add Member</span>
+        <span className="text-xl font-bold text-[#5479EE]">{organization.members.add}</span>
       </DialogTitle>
 
       <div className="px-6 pb-3">
@@ -44,7 +48,7 @@ export default function AddMemberDialog({
           variant="body2"
           className="text-md mt-1 font-semibold text-gray-600"
         >
-          Enter the details to add a new Marketing Member
+          {text.description}
         </Typography>
       </div>
 
@@ -56,10 +60,10 @@ export default function AddMemberDialog({
           <div className="grid grid-cols-1 gap-3">
             <div>
               <label className="text-sm font-medium text-gray-700">
-                Manager
+                {organization.columns.manager}
               </label>
               <AppInput
-                placeholder="Search for a member name"
+                placeholder={text.searchPlaceholder}
                 startIcon={<Search size={18} />}
                 className="mt-2"
                 fullWidth
@@ -77,9 +81,9 @@ export default function AddMemberDialog({
             </div>
 
             <div>
-              <label className="text-sm font-medium text-gray-700">Role</label>
+              <label className="text-sm font-medium text-gray-700">{text.role}</label>
               <AppInput
-                placeholder="role"
+                placeholder={text.rolePlaceholder}
                 className="mt-2"
                 disabled
                 fullWidth
@@ -88,10 +92,10 @@ export default function AddMemberDialog({
 
             <div>
               <label className="text-sm font-medium text-gray-700">
-                Status
+                {users.columns.status}
               </label>
               <AppInput
-                placeholder="status"
+                placeholder={text.statusPlaceholder}
                 className="mt-2"
                 disabled
                 fullWidth
@@ -103,11 +107,11 @@ export default function AddMemberDialog({
         {/* FOOTER BUTTONS */}
         <DialogActions className="flex justify-end gap-3 px-6 pb-4 pt-2">
           <AppButton variantStyle="outline" color="gray" onClick={handleClose}>
-            Cancel
+            {users.cancel}
           </AppButton>
 
           <AppButton variantStyle="primary" type="submit">
-            Save Member
+            {text.save}
           </AppButton>
         </DialogActions>
       </form>

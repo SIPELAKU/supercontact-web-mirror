@@ -15,8 +15,11 @@ import { CapturedLeadsTable } from "./sections/CapturedLeadsTable";
 import { notify } from "@/lib/notifications";
 
 import { useSmartCaptureDetail } from "@/lib/hooks/useSmartCaptureDetail";
+import { useT } from "@/lib/hooks/useT";
 
 export const SmartCaptureDetailClient = () => {
+    const { t, nav } = useT();
+    const text = t.smartCapture.detail;
     const params = useParams();
     const router = useRouter();
     const id = params.id as string;
@@ -29,7 +32,7 @@ export const SmartCaptureDetailClient = () => {
     };
 
     const handleDelete = () => {
-        notify.warning("Delete functionality will be available soon.");
+        notify.warning(text.deleteSoon);
     };
 
     const handleShare = () => {
@@ -40,7 +43,7 @@ export const SmartCaptureDetailClient = () => {
         return (
             <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
                 <CircularProgress size={40} thickness={4} sx={{ color: '#5479EE' }} />
-                <p className="text-gray-500 font-medium animate-pulse">Loading magnet details...</p>
+                <p className="text-gray-500 font-medium animate-pulse">{text.loading}</p>
             </div>
         );
     }
@@ -51,14 +54,14 @@ export const SmartCaptureDetailClient = () => {
                 <div className="bg-red-50 text-red-500 p-4 rounded-full mb-4">
                     <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></svg>
                 </div>
-                <h2 className="text-xl font-bold text-gray-900">Magnet Not Found</h2>
-                <p className="text-gray-500 mt-2 max-w-xs">{error?.message || "The lead magnet you are looking for does not exist or has been removed."}</p>
+                <h2 className="text-xl font-bold text-gray-900">{text.notFound}</h2>
+                <p className="text-gray-500 mt-2 max-w-xs">{error?.message || text.notFoundDescription}</p>
                 <AppButton
                     className="mt-6"
                     onClick={() => router.push('/smart-capture')}
                     variantStyle="primary"
                 >
-                    Back to Smart Capture
+                    {text.backToList}
                 </AppButton>
             </div>
         );
@@ -70,11 +73,11 @@ export const SmartCaptureDetailClient = () => {
             <PageHeader
                 title={data.name}
                 breadcrumbs={[
-                    { label: "Smart Capture", href: "/smart-capture" },
+                    { label: nav("Smart Capture"), href: "/smart-capture" },
                     { label: data.name },
                 ]}
                 backHref="/smart-capture"
-                backLabel="Back to Magnets"
+                backLabel={text.backToMagnets}
             />
 
             {/* "Share Magnet" is switched off. To bring it back, pass it as the

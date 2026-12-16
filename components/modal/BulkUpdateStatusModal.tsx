@@ -20,6 +20,9 @@ import { notify } from "@/lib/notifications";
 import { useUpdateSmartCaptureStatus } from "@/lib/hooks/useSmartCaptures";
 import { SmartCaptureStatus } from "@/lib/models/types";
 import { darkTint, themed } from "@/lib/constants/theme";
+import { useT } from "@/lib/hooks/useT";
+import { formatText } from "@/lib/utils/language";
+import { richText } from "@/lib/utils/richText";
 
 interface BulkUpdateStatusModalProps {
   open: boolean;
@@ -36,10 +39,12 @@ export const BulkUpdateStatusModal: React.FC<BulkUpdateStatusModalProps> = ({
 }) => {
   const [selectedStatus, setSelectedStatus] = useState<SmartCaptureStatus>("Active");
   const { mutate, isPending } = useUpdateSmartCaptureStatus();
+  const { t } = useT();
+  const text = t.smartCapture.statusDialog;
 
   const handleUpdate = () => {
     if (selectedIds.length === 0) {
-      notify.error("No items selected");
+      notify.error(text.noneSelected);
       return;
     }
 
@@ -47,12 +52,12 @@ export const BulkUpdateStatusModal: React.FC<BulkUpdateStatusModalProps> = ({
       { ids: selectedIds, status: selectedStatus },
       {
         onSuccess: () => {
-          notify.success(`Successfully updated status for ${selectedIds.length} item(s)`);
+          notify.success(formatText(text.updated, { count: selectedIds.length }));
           if (onSuccess) onSuccess();
           onClose();
         },
         onError: (err: any) => {
-          notify.error(err.message || "Failed to update status");
+          notify.error(err.message || t.smartCapture.errorUpdateStatus);
         },
       }
     );
@@ -70,7 +75,7 @@ export const BulkUpdateStatusModal: React.FC<BulkUpdateStatusModalProps> = ({
     >
       <DialogTitle sx={{ m: 0, p: 2, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <Typography variant="h6" fontWeight={700} color="primary">
-          Update Status
+          {text.title}
         </Typography>
         <IconButton onClick={onClose} size="small">
           <X size={20} />
@@ -88,7 +93,7 @@ export const BulkUpdateStatusModal: React.FC<BulkUpdateStatusModalProps> = ({
           }}
         >
           <Typography variant="body2" color={themed("accent", "#4F70DD")} sx={{ lineHeight: 1.6 }}>
-            You are updating the status for <strong>{selectedIds.length}</strong> selected item(s).
+            {richText(text.info, { count: <strong>{selectedIds.length}</strong> })}
           </Typography>
         </Box>
 
@@ -98,9 +103,9 @@ export const BulkUpdateStatusModal: React.FC<BulkUpdateStatusModalProps> = ({
             onChange={(e) => setSelectedStatus(e.target.value as SmartCaptureStatus)}
           >
             {[
-              { value: "Active", label: "Active", color: "#16A34A", bg: "#DCFCE7" },
-              { value: "Inactive", label: "Inactive", color: "#EF4444", bg: "#FEE2E2" },
-              { value: "Archived", label: "Archived", color: "#64748B", bg: "#F1F5F9" },
+              { value: "Active", label: text.statuses.Active, color: "#16A34A", bg: "#DCFCE7" },
+              { value: "Inactive", label: text.statuses.Inactive, color: "#EF4444", bg: "#FEE2E2" },
+              { value: "Archived", label: text.statuses.Archived, color: "#64748B", bg: "#F1F5F9" },
             ].map((option) => (
               <Box
                 key={option.value}
@@ -155,7 +160,7 @@ export const BulkUpdateStatusModal: React.FC<BulkUpdateStatusModalProps> = ({
           onClick={onClose}
           sx={{ flex: 1, borderRadius: 2 }}
         >
-          Cancel
+          {text.cancel}
         </AppButton>
         <AppButton
           variantStyle="primary"
@@ -163,7 +168,7 @@ export const BulkUpdateStatusModal: React.FC<BulkUpdateStatusModalProps> = ({
           disabled={isPending}
           sx={{ flex: 1, borderRadius: 2 }}
         >
-          {isPending ? "Updating..." : "Update Status"}
+          {isPending ? t.smartCapture.updating : text.submit}
         </AppButton>
       </DialogActions>
     </Dialog>

@@ -9,6 +9,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.206.0] - 2026-12-16
+
+### Detail Versi 1.206.0
+
+#### ✨ Smart Capture (daftar dan detail) dalam Bahasa Indonesia dan Inggris (M8b)
+
+- **Deskripsi:**
+  - **Latar belakang:** langkah M8b. Halaman Smart Capture berbahasa Inggris di kedua mode, kecuali placeholder pencarian yang berbahasa Indonesia di kedua mode. Form buat dan ubah dikerjakan di langkah berikutnya (M8c).
+  - **Perubahan:**
+    - Daftar (`/smart-capture`): kartu ringkasan, tab, kolom tabel, aksi per baris dan massal, konfirmasi hapus, dan notifikasi
+    - Dialog ubah status massal
+    - Detail (`/smart-capture/detail/[id]`): header, kartu performa dan pengiriman, konfigurasi, tabel calon klien, kirim ulang email, dan halaman "tidak ditemukan"
+  - **Tidak diterjemahkan:**
+    - Nilai yang dari dulu tampil apa adanya dari API: status di chip ("Active", "Draft"), status email dan telepon ("Sent", "Valid"), pesan error, nama magnet, dan nama file
+    - Halaman publik magnet (`/m/[code]`), karena dilihat pengunjung
+  - **⚠️ Yang terlihat berubah di PROD (mode Inggris):**
+    - Placeholder pencarian, dari Indonesia ke Inggris: "Cari nama lead magnet" → "Search lead magnet name", "Cari nama atau email lead" → "Search lead name or email"
+    - Angka dan tanggal di halaman ini memakai format Inggris. Contoh di browser berbahasa Indonesia: "12.345" → "12,345", "15/12/2026" → "12/15/2026"
+  - **Technical Notes:**
+    - Grup baru `smartCapture` di kamus
+    - Perilaku tabel tidak berubah; kolomnya dibuat ulang hanya saat bahasa berganti
+  - **Rilis:** aman, tidak butuh perubahan API.
+
+- **🧪 Testing:** 1375 dari 1377 tes lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc dan lint bersih. Versi lama dan baru dijalankan berdampingan di luar repo dalam mode Inggris (248 kondisi: tab, urutan, pencarian, duplikat, hapus, ubah status, kirim ulang, error dengan dan tanpa pesan, loading, data kosong, ganti bahasa): data yang dikirim ke API identik, dan teksnya hanya berbeda di hal yang disebut di atas. Belum dites manual di browser.
+
+---
 ## [1.205.0] - 2026-12-16
 
 ### Detail Versi 1.205.0

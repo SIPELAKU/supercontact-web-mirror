@@ -1,11 +1,15 @@
 import { SmartCapture } from "@/lib/models/types";
 import { CheckCircle, MailOpen, MousePointer2, AlertCircle, FlaskConical } from "lucide-react";
+import { useT } from "@/lib/hooks/useT";
+import { dateLocale } from "@/lib/utils/language";
 
 interface OutreachStatsProps {
   data: SmartCapture;
 }
 
 export const OutreachStats = ({ data }: OutreachStatsProps) => {
+  const { t, language } = useT();
+  const text = t.smartCapture.outreach;
   const stats = data.log_stats || {
     delivered: 0,
     opened: 0,
@@ -26,8 +30,8 @@ export const OutreachStats = ({ data }: OutreachStatsProps) => {
     <div className="space-y-4">
       <div className="flex items-center justify-between px-2 text-[#5479EE]">
         <h3 className="font-bold text-gray-900 text-sm tracking-tight flex items-center gap-2">
-           Outreach Performance
-           <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-600 text-[10px] font-bold uppercase tracking-wider">Campaign Metrics</span>
+           {text.title}
+           <span className="px-2 py-0.5 rounded-full bg-blue-50 text-blue-600 text-[10px] font-bold uppercase tracking-wider">{text.badge}</span>
         </h3>
       </div>
       
@@ -38,9 +42,9 @@ export const OutreachStats = ({ data }: OutreachStatsProps) => {
             <CheckCircle size={24} />
           </div>
           <div className="flex-1">
-            <span className="text-[11px] font-medium text-gray-500 block mb-0.5 uppercase tracking-wider">Delivered</span>
-            <h2 className="text-xl font-bold text-gray-900 leading-none">{stats.delivered.toLocaleString()}</h2>
-            <p className="text-[10px] text-gray-400 mt-1.5 italic">Total messages successfully delivered</p>
+            <span className="text-[11px] font-medium text-gray-500 block mb-0.5 uppercase tracking-wider">{text.delivered}</span>
+            <h2 className="text-xl font-bold text-gray-900 leading-none">{stats.delivered.toLocaleString(dateLocale(language))}</h2>
+            <p className="text-[10px] text-gray-400 mt-1.5 italic">{text.deliveredHint}</p>
           </div>
         </div>
 
@@ -51,11 +55,11 @@ export const OutreachStats = ({ data }: OutreachStatsProps) => {
           </div>
           <div className="flex-1">
             <div className="flex items-center justify-between mb-0.5">
-              <span className="text-[11px] font-medium text-gray-500 uppercase tracking-wider">Opened</span>
+              <span className="text-[11px] font-medium text-gray-500 uppercase tracking-wider">{text.opened}</span>
               <span className="text-[10px] font-bold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded-md">{openRate}%</span>
             </div>
-            <h2 className="text-xl font-bold text-gray-900 leading-none">{stats.opened.toLocaleString()}</h2>
-            <p className="text-[10px] text-gray-400 mt-1.5 italic">Total messages opened by recipients</p>
+            <h2 className="text-xl font-bold text-gray-900 leading-none">{stats.opened.toLocaleString(dateLocale(language))}</h2>
+            <p className="text-[10px] text-gray-400 mt-1.5 italic">{text.openedHint}</p>
           </div>
         </div>
 
@@ -66,11 +70,11 @@ export const OutreachStats = ({ data }: OutreachStatsProps) => {
           </div>
           <div className="flex-1">
             <div className="flex items-center justify-between mb-0.5">
-              <span className="text-[11px] font-medium text-gray-500 uppercase tracking-wider">Clicked</span>
+              <span className="text-[11px] font-medium text-gray-500 uppercase tracking-wider">{text.clicked}</span>
               <span className="text-[10px] font-bold text-indigo-600 bg-indigo-50 px-1.5 py-0.5 rounded-md">{clickRate}%</span>
             </div>
-            <h2 className="text-xl font-bold text-gray-900 leading-none">{stats.clicked.toLocaleString()}</h2>
-            <p className="text-[10px] text-gray-400 mt-1.5 italic">Link/Button clicks within the message</p>
+            <h2 className="text-xl font-bold text-gray-900 leading-none">{stats.clicked.toLocaleString(dateLocale(language))}</h2>
+            <p className="text-[10px] text-gray-400 mt-1.5 italic">{text.clickedHint}</p>
           </div>
         </div>
 
@@ -80,9 +84,9 @@ export const OutreachStats = ({ data }: OutreachStatsProps) => {
             <AlertCircle size={24} />
           </div>
           <div className="flex-1">
-            <span className="text-[11px] font-medium text-gray-500 block mb-0.5 uppercase tracking-wider">Bounced</span>
-            <h2 className="text-xl font-bold text-gray-900 leading-none">{stats.bounced.toLocaleString()}</h2>
-            <p className="text-[10px] text-gray-400 mt-1.5 italic">Delivery failures or invalid contacts</p>
+            <span className="text-[11px] font-medium text-gray-500 block mb-0.5 uppercase tracking-wider">{text.bounced}</span>
+            <h2 className="text-xl font-bold text-gray-900 leading-none">{stats.bounced.toLocaleString(dateLocale(language))}</h2>
+            <p className="text-[10px] text-gray-400 mt-1.5 italic">{text.bouncedHint}</p>
           </div>
         </div>
 
@@ -93,9 +97,9 @@ export const OutreachStats = ({ data }: OutreachStatsProps) => {
               <FlaskConical size={24} />
             </div>
             <div className="flex-1">
-              <span className="text-[11px] font-medium text-gray-500 block mb-0.5 uppercase tracking-wider">Simulated (sandbox)</span>
-              <h2 className="text-xl font-bold text-gray-900 leading-none">{stats.simulated.toLocaleString()}</h2>
-              <p className="text-[10px] text-gray-400 mt-1.5 italic">No real email sent in this environment</p>
+              <span className="text-[11px] font-medium text-gray-500 block mb-0.5 uppercase tracking-wider">{text.simulated}</span>
+              <h2 className="text-xl font-bold text-gray-900 leading-none">{stats.simulated.toLocaleString(dateLocale(language))}</h2>
+              <p className="text-[10px] text-gray-400 mt-1.5 italic">{text.simulatedHint}</p>
             </div>
           </div>
         )}

@@ -25,9 +25,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Technical Notes:**
     - Pilihan "Lainnya" dikirim API (`kind: "other"` di `action.options`). Isinya dikirim sebagai pesan chat biasa, bukan ke `/confirm`
     - `action.hint` tidak dipakai lagi, karena kalimatnya pindah ke keterangan "Lainnya"
-  - **Rilis:** aman dirilis sebelum API-nya. Pilihan "Lainnya" baru muncul setelah API mengirimnya. API DEV 1.177.0 belum.
+  - **Rilis:** pilihan "Lainnya" butuh API 1.177.1 atau lebih baru (sudah di DEV). Dengan API 1.177.0 kartunya tetap jalan, hanya tanpa "Lainnya".
 
-- **🧪 Testing:** 1 tes baru. @@VITEST@@, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, build berhasil, lint tanpa error untuk file yang diubah. Tampilan dites di browser (Edge) dengan jawaban API tiruan: 144 pemeriksaan lulus, termasuk mode gelap dan ukuran HP. **Belum dites:** percakapan dengan AI yang asli.
+- **🧪 Testing:** 1 tes baru. Seluruhnya 1445 dari 1447 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, build berhasil, lint tanpa error untuk file yang diubah. Tampilan dites di browser (Edge) dengan jawaban API tiruan: 144 pemeriksaan lulus, termasuk mode gelap dan ukuran HP. Bentuk jawabannya sudah dicocokkan dengan kode API 1.177.1. **Belum dites:** percakapan dengan AI yang asli.
 
 ---
 

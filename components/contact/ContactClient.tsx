@@ -8,6 +8,7 @@ import { Contact } from "@/lib/models/types";
 import { ImportFileModal } from "@/components/import-history/ImportFileModal";
 import ImportHistoryModal from "@/components/import-history/ImportHistoryModal";
 import { useImportDataChanged } from "@/lib/hooks/useImportDataChanged";
+import { useContactChanged } from "@/lib/store/contactChanges";
 import { useReactToPrint } from "react-to-print";
 import { PrintableTable } from "@/components/ui/printable-table";
 import PageHeader from "@/components/ui/page-header";
@@ -298,6 +299,8 @@ export const ContactClient = () => {
     // The import dock (FE-1) saw a followed import finish while this page is
     // open: show its rows. Not on mount; the page loads its list itself.
     useImportDataChanged("contacts", restartList);
+    // The assistant created or changed a contact.
+    useContactChanged(restartList);
 
     // --- Handlers ---
     const handleEdit = (item: Contact) => {

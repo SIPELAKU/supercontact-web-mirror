@@ -8,6 +8,7 @@ import EditContactModal from "@/components/contact/modal/EditContactModal";
 import AddTaskModal from "@/components/contact/modal/AddTaskModal";
 import { ConfirmationPopup } from "@/components/ui/confirmation-popup";
 import { useDeleteContact } from "@/lib/hooks/useContacts";
+import { useContactChanged } from "@/lib/store/contactChanges";
 import { useAuth } from "@/lib/context/AuthContext";
 import { CircularProgress } from "@mui/material";
 import { handleError } from "@/lib/utils/errorHandler";
@@ -99,6 +100,9 @@ export const ContactDetailClient = () => {
         await fetchContact();
         setLoading(false);
     };
+
+    // The assistant changed this contact.
+    useContactChanged(reloadData, id);
 
     // Ported as-is from the deleted DeleteContactModal
     const handleConfirmDelete = async () => {

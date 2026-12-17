@@ -9,6 +9,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.215.0] - 2026-12-17
+
+### Detail Versi 1.215.0
+
+#### ✨ SmartSales Assistant: tombol chat dan panel asisten AI di dalam aplikasi
+
+- **Deskripsi:**
+  - **Latar belakang:** pengguna akan bisa bertanya cara memakai SmartSales dan menyuruh AI mengerjakan sesuatu, dimulai dari kontak (cari, lihat, buat, ubah). Versi ini berisi sisi tampilannya. API-nya (`/assistant/*`) baru ada di DEV (1.177.0), belum di staging dan PROD.
+  - **Perubahan:**
+    - Tombol chat bulat dengan ikon bot di kanan bawah semua halaman aplikasi. Tombol bisa digeser, dan posisinya diingat di browser itu
+    - Panel chat: sapaan, rekomendasi pertanyaan sesuai halaman, pertanyaan lanjutan, tombol stop, kirim ulang kalau gagal, 👍/👎, dan "Mulai chat baru"
+    - Kartu kontak hasil pencarian, yang membuka halaman detail kontak
+    - Kartu konfirmasi sebelum kontak dibuat atau diubah. Data hanya disimpan setelah pengguna memilih di kartu. Pilihannya bernomor, sama seperti kotak pertanyaan, dan langsung terkirim saat diklik atau saat angkanya ditekan di keyboard. Setelah selesai, kartu berubah jadi ringkasan: status, pilihan yang diambil, dan link ke kontaknya. Kartu yang sudah kedaluwarsa, gagal, dibatalkan, atau diganti kartu baru tidak bisa diklik lagi
+    - Kalau kontaknya sudah ada, kartu menampilkan kontak lama dan data yang akan berubah, lalu pengguna memilih: update kontak lama, tetap buat kontak baru, atau batal
+    - Kotak pertanyaan saat asisten butuh kepastian, misalnya "Budi yang mana?". Maksimal 3 pertanyaan, dengan pilihan bernomor dan "Lainnya" untuk mengetik sendiri. Pertanyaan tanpa pilihan, misalnya "Nama kontak?", langsung berupa kotak isian. Bisa dijawab dengan mouse atau keyboard (angka, panah kiri/kanan, Enter)
+    - Setelah kontak dibuat atau diubah lewat asisten, daftar Kontak dan halaman detail kontak termuat ulang sendiri
+    - Kotak progres impor naik ke atas tombol chat, atau pindah ke samping panel saat panel terbuka. Kalau asisten disembunyikan, posisinya tetap seperti sekarang
+  - **Bahasa:** teks panel selalu Bahasa Indonesia, juga saat aplikasi dalam mode Inggris, karena jawaban AI-nya berbahasa Indonesia.
+  - **⚠️ Yang terlihat berubah di PROD:** tombol chat muncul di semua halaman aplikasi, kalau `HIDDEN_FEATURES.aiAssistant` bernilai `false` (nilai sekarang).
+  - **Technical Notes:**
+    - Untuk menyembunyikannya, ubah `aiAssistant` menjadi `true` di `lib/config/featureFlags.ts`
+    - Komponen ada di `components/assistant/`, aturan percakapannya di `lib/utils/assistantChat.ts`, panggilan API di `lib/api/assistant.ts`. Isi panel baru diunduh saat panel pertama kali dibuka
+    - Tulisan dan urutan pilihan di kartu konfirmasi dikirim API (`action.options`), tidak ditulis di FE. Baris pilihannya satu komponen dengan kotak pertanyaan (`Choice.tsx`)
+    - Saat kartu baru muncul, keyboard pindah ke kartu supaya angka bisa dipakai. Huruf yang diketik tetap masuk ke kotak pesan
+    - "Coba lagi" setelah AI gangguan mengirim jawaban pertanyaan sebagai teks biasa, karena API menolak jawaban yang sama dua kali
+    - Riwayat chat hanya disimpan di memori halaman, jadi hilang saat halaman dimuat ulang atau pengguna keluar
+    - `fetchWithTimeout` sekarang menerima `signal` dari pemanggil, dipakai tombol stop. Pemanggil lama tidak mengirim `signal`, jadi perilakunya sama
+    - Dependency baru: `react-markdown` untuk menampilkan jawaban AI. HTML dan gambar di dalam jawaban tidak ditampilkan
+  - **Rilis:** butuh API 1.177.0 atau lebih baru. Sebelum rilis ke staging atau PROD yang API-nya belum sampai versi itu, ubah `aiAssistant` menjadi `true`. Jalankan `npm install` karena ada dependency baru.
+
+- **🧪 Testing:** 43 tes baru (aturan percakapan, jawaban pertanyaan, posisi tombol, pembatalan permintaan). Seluruhnya 1444 dari 1446 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, build berhasil. Lint tanpa error untuk file yang diubah. Tampilan dites di browser (Edge) dengan jawaban API tiruan: 128 pemeriksaan lulus, termasuk mode gelap dan ukuran HP. Bentuk permintaan dan jawabannya sudah dicocokkan dengan API 1.177.0. **Belum dites:** percakapan dengan AI yang asli, Safari, Firefox, dan HP sungguhan.
+
+---
 ## [1.214.1] - 2026-12-16
 
 ### Detail Versi 1.214.1

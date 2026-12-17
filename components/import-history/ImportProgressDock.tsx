@@ -11,6 +11,9 @@ import { importDockCard } from "./importJobState";
 import { IMPORT_VIEWS } from "@/lib/utils/importModules";
 import { useT } from "@/lib/hooks/useT";
 import { dateLocale } from "@/lib/utils/language";
+import { isFeatureHidden } from "@/lib/config/featureFlags";
+import { useAssistantPanel } from "@/lib/store/assistantPanel";
+import { cn } from "@/lib/utils";
 
 // FE-1: the imports being followed, bottom right on every signed-in page,
 // so a long import stays visible after Import History is closed. Mounted
@@ -25,6 +28,14 @@ export const ImportProgressDock = () => {
   const unwatch = useImportWatch((state) => state.unwatch);
   const markDataChanged = useImportWatch((state) => state.markDataChanged);
   const jobs = useWatchedImportJobs();
+  // The assistant's button has this corner: sit above it, and beside its panel
+  // while that is open (where there is no room beside it, wait until it closes).
+  const assistantOpen = useAssistantPanel((state) => state.open);
+  const corner = isFeatureHidden("aiAssistant")
+    ? "bottom-4 right-4"
+    : assistantOpen
+      ? "bottom-4 right-[416px] max-[760px]:hidden"
+      : "bottom-[88px] right-4";
   const [historyItem, setHistoryItem] = useState<WatchedImport | null>(null);
   // The part whose paused row is being answered (FE-3), read live from `jobs`.
   const [review, setReview] = useState<{ module: ImportModule; jobId: string } | null>(null);
@@ -47,7 +58,7 @@ export const ImportProgressDock = () => {
     <>
       {mounted && visible.length > 0 && (
         // Below MUI dialogs (1300), above page content.
-        <div className="fixed bottom-4 right-4 z-1200 flex flex-col-reverse gap-2">
+        <div className={cn("fixed z-1200 flex flex-col-reverse gap-2", corner)}>
           {visible.map((item) => {
             // A red card answers its first waiting part; any other opens Import History.
             const waitingId = item.jobIds.find((id) => jobs[id]?.status === "Waiting for Review");

@@ -8,6 +8,7 @@ import Sidebar from './Sidebar';
 import Topbar from './Topbar';
 import WhatsAppFloatingButton from './WhatsAppFloatingButton';
 import { ImportProgressDock } from '@/components/import-history/ImportProgressDock';
+import { AssistantWidget } from '@/components/assistant/AssistantWidget';
 import { usePresenceHeartbeat } from '@/lib/hooks/usePresenceHeartbeat';
 
 export default function AuthenticatedLayout({ children }: { children: React.ReactNode }) {
@@ -100,6 +101,7 @@ export default function AuthenticatedLayout({ children }: { children: React.Reac
       </SidebarProvider>
       {/* Imports being followed (FE-1), on every signed-in page. */}
       <ImportProgressDock />
+      <AssistantWidget />
     </div>
   );
 }

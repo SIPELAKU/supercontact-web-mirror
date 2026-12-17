@@ -34,13 +34,13 @@ export function pickOther(question: AssistantQuestion, draft: AnswerDraft): Answ
 }
 
 export function isAnswered(draft: AnswerDraft): boolean {
-  return draft.other ? draft.otherText.trim() !== "" : draft.optionIds.length > 0;
+  return draft.optionIds.length > 0 || (draft.other && draft.otherText.trim() !== "");
 }
 
 export function toAnswer(question: AssistantQuestion, draft: AnswerDraft): AssistantAnswer {
   return {
     question_id: question.id,
     option_ids: draft.optionIds,
-    other_text: draft.other ? draft.otherText.trim().slice(0, MAX_OTHER_LENGTH) : null,
+    other_text: (draft.other && draft.otherText.trim().slice(0, MAX_OTHER_LENGTH)) || null,
   };
 }

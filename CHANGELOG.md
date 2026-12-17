@@ -9,6 +9,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.216.0] - 2026-12-17
+
+### Detail Versi 1.216.0
+
+#### ✨ SmartSales Assistant: koreksi langsung dari kartu dan penanda pilihan ganda
+
+- **Deskripsi:**
+  - **Latar belakang:** untuk membetulkan data di kartu konfirmasi, pengguna harus tahu sendiri bahwa koreksinya diketik di kotak pesan bawah.
+  - **Perubahan:**
+    - Kartu konfirmasi dan kartu "kontak sudah ada" punya pilihan terakhir "Lainnya (ketik sendiri)". Kalau dipilih, muncul kotak isian dan tombol Kirim, misalnya untuk menulis "nomornya salah, harusnya 081299998888"
+    - Selama menunggu balasan, pilihan di kartu itu dikunci, jadi data yang sedang dikoreksi tidak bisa tersimpan. Setelah itu biasanya muncul kartu baru, dan kartu lama jadi "Diganti"
+    - Pertanyaan yang boleh dijawab lebih dari satu sekarang bertuliskan "Boleh pilih lebih dari satu"
+    - "Lainnya" yang dicentang tetapi dibiarkan kosong tidak lagi menahan tombol Kirim, selama ada pilihan lain yang dicentang
+  - **Technical Notes:**
+    - Pilihan "Lainnya" dikirim API (`kind: "other"` di `action.options`). Isinya dikirim sebagai pesan chat biasa, bukan ke `/confirm`
+    - `action.hint` tidak dipakai lagi, karena kalimatnya pindah ke keterangan "Lainnya"
+  - **Rilis:** aman dirilis sebelum API-nya. Pilihan "Lainnya" baru muncul setelah API mengirimnya. API DEV 1.177.0 belum.
+
+- **🧪 Testing:** 1 tes baru. @@VITEST@@, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, build berhasil, lint tanpa error untuk file yang diubah. Tampilan dites di browser (Edge) dengan jawaban API tiruan: 144 pemeriksaan lulus, termasuk mode gelap dan ukuran HP. **Belum dites:** percakapan dengan AI yang asli.
+
+---
+
 ## [1.215.0] - 2026-12-17
 
 ### Detail Versi 1.215.0

@@ -9807,6 +9807,7 @@ export const id: Dictionary = {
       previous: "Sebelumnya",
       next: "Lanjut",
       submit: "Kirim",
+      several: "Boleh pilih lebih dari satu",
       typeHere: "Ketik di sini…",
       fold: "Lipat",
       unfold: "Buka lagi",

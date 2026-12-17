@@ -1,3 +1,4 @@
+import { forwardRef } from "react";
 import { Check, ChevronDown, Loader2 } from "lucide-react";
 import { ASSISTANT_TEXT as text } from "@/lib/constants/assistant";
 import { cn } from "@/lib/utils";
@@ -78,6 +79,29 @@ export const Choice = ({
     <ChoiceText label={label} description={description} />
   </button>
 );
+
+interface OtherInputProps {
+  value: string;
+  maxLength: number;
+  label: string;
+  onChange: (value: string) => void;
+}
+
+/** The text box of "Lainnya". 16px, so iOS does not zoom the page in on focus. */
+export const OtherInput = forwardRef<HTMLInputElement, OtherInputProps>(
+  ({ value, maxLength, label, onChange }, ref) => (
+    <input
+      ref={ref}
+      value={value}
+      maxLength={maxLength}
+      placeholder={text.questions.typeHere}
+      aria-label={label}
+      onChange={(event) => onChange(event.target.value)}
+      className="w-full rounded-[10px] border border-gray-200 bg-white px-3 py-2 text-base leading-tight text-gray-900 outline-none placeholder:text-gray-400 focus:border-[#5479EE]/50 focus:ring-4 focus:ring-[#5479EE]/15"
+    />
+  ),
+);
+OtherInput.displayName = "OtherInput";
 
 interface PickedChoicesProps {
   choices: { id: string; label: string; description?: string | null; picked: boolean }[];

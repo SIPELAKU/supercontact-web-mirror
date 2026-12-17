@@ -51,7 +51,8 @@ export interface AssistantActionOption {
   id: string;
   label: string;
   description?: string | null;
-  kind: "confirm" | "cancel";
+  // other: a text box; what is typed goes out as an ordinary message.
+  kind: "confirm" | "cancel" | "other";
 }
 
 export interface AssistantAction {
@@ -59,7 +60,6 @@ export interface AssistantAction {
   tool: "create_contact" | "update_contact";
   status: AssistantActionStatus;
   title: string;
-  hint?: string | null;
   // Update only: the contact being changed.
   target?: AssistantContactLink | null;
   fields: AssistantActionField[];

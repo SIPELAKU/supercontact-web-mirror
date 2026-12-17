@@ -15,7 +15,7 @@ export const SHOW_DATA_INTEL_PREVIEW =
 // Finished-in-part features that stay hidden on every environment (dev too)
 // until they are ready. This is a plain constant, not an env variable: to show
 // a feature, delete its line below (a missing or false entry shows it).
-export type HideableFeature = "languageSwitch" | "themeSwitch";
+export type HideableFeature = "languageSwitch" | "themeSwitch" | "aiAssistant";
 
 export const HIDDEN_FEATURES: Partial<Record<HideableFeature, boolean>> = {
   // ID/EN switch in the app Topbar. The app is still being translated, so
@@ -26,6 +26,10 @@ export const HIDDEN_FEATURES: Partial<Record<HideableFeature, boolean>> = {
   // module at a time, so while hidden every page stays light, whatever was
   // picked before.
   themeSwitch: false, // hidden until all pages are dark-mode ready
+  // The SmartSales Assistant chat button on every app page. Its API
+  // (/assistant/*) is on DEV only (1.177.0): set this to true before a release
+  // to a server that does not have it.
+  aiAssistant: false,
 };
 
 export function isFeatureHidden(

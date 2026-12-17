@@ -1,0 +1,107 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import { usePathname } from "next/navigation";
+import { ChevronDown } from "lucide-react";
+import { isFeatureHidden } from "@/lib/config/featureFlags";
+import { ASSISTANT_TEXT as text } from "@/lib/constants/assistant";
+import { useAssistantChat } from "@/lib/hooks/useAssistantChat";
+import { useAssistantPanel } from "@/lib/store/assistantPanel";
+import { cn } from "@/lib/utils";
+import { formatText } from "@/lib/utils/language";
+import { RobotIcon } from "./icons";
+import { useLauncherPosition } from "./useLauncherPosition";
+
+// Loaded on the first click, so pages do not get heavier for a chat nobody opened.
+const AssistantPanel = dynamic(() => import("./AssistantPanel").then((m) => m.AssistantPanel), { ssr: false });
+
+// How long the panel's closing animation runs (assistant-panel-out).
+const CLOSE_MS = 160;
+
+/**
+ * The SmartSales Assistant: a chat button on every app page. Mounted once in
+ * AuthenticatedLayout, so the conversation survives moving between pages. It
+ * only looks like the web widget; it shares none of its settings or APIs.
+ */
+export const AssistantWidget = () => (isFeatureHidden("aiAssistant") ? null : <Assistant />);
+
+const Assistant = () => {
+  const pathname = usePathname() ?? "/";
+  const chat = useAssistantChat(pathname);
+  const open = useAssistantPanel((state) => state.open);
+  const setOpen = useAssistantPanel((state) => state.setOpen);
+  const { launcher, panel, dragging, wasDragged, handlers } = useLauncherPosition();
+  const button = useRef<HTMLButtonElement>(null);
+
+  // The panel had the focus: give it back, so the keyboard keeps its place.
+  const close = () => {
+    setOpen(false);
+    button.current?.focus({ preventScroll: true });
+  };
+
+  // Stays rendered while it closes, for the animation.
+  const [rendered, setRendered] = useState(open);
+  useEffect(() => {
+    if (open) {
+      setRendered(true);
+      return;
+    }
+    const timer = setTimeout(() => setRendered(false), CLOSE_MS);
+    return () => clearTimeout(timer);
+  }, [open]);
+
+  // Replies that came in while the panel was closed.
+  const replies = chat.messages.filter((message) => message.role === "assistant").length;
+  const [seenReplies, setSeenReplies] = useState(0);
+  useEffect(() => {
+    if (open || replies === 0) setSeenReplies(replies);
+  }, [open, replies]);
+  const unread = open ? 0 : Math.max(0, replies - seenReplies);
+
+  const label = open ? text.close : unread > 0 ? formatText(text.openUnread, { count: unread }) : text.open;
+
+  return (
+    <>
+      {rendered && (
+        <AssistantPanel chat={chat} path={pathname} closing={!open} position={panel} onClose={close} />
+      )}
+
+      {/* Above the page and the sidebar (z-40), below every dialog (z-50 and up). */}
+      <button
+        ref={button}
+        type="button"
+        aria-label={label}
+        title={label}
+        aria-expanded={open}
+        onClick={() => {
+          if (!wasDragged()) setOpen(!open);
+        }}
+        {...handlers}
+        style={launcher ? { left: launcher.left, top: launcher.top } : undefined}
+        className={cn(
+          "fixed z-[45] flex h-14 w-14 touch-none items-center justify-center rounded-full bg-[#5479EE] text-white",
+          "shadow-[0_10px_26px_-6px_rgba(84,121,238,.45),0_2px_6px_rgba(15,23,42,.16),inset_0_1px_0_rgba(255,255,255,.28)]",
+          "focus:outline-none focus-visible:ring-[3px] focus-visible:ring-[#5479EE]/40 focus-visible:ring-offset-2",
+          !launcher && "bottom-5 right-5",
+          dragging ? "cursor-grabbing" : "cursor-pointer transition-transform hover:scale-105 active:scale-95",
+        )}
+      >
+        {!open && <span className="assistant-halo absolute inset-0 -z-10 rounded-full bg-[#5479EE]" aria-hidden />}
+        <RobotIcon className={cn("absolute h-7 w-7 transition duration-200", open && "rotate-90 scale-50 opacity-0")} />
+        <ChevronDown
+          className={cn("absolute h-7 w-7 transition duration-200", !open && "-rotate-90 scale-50 opacity-0")}
+          aria-hidden
+        />
+        {unread > 0 && (
+          <span
+            className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-500 px-1 text-[11px] font-bold ring-2 ring-white"
+            aria-hidden
+          >
+            {unread}
+          </span>
+        )}
+      </button>
+    </>
+  );
+};

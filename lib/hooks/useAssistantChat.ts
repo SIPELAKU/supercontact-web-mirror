@@ -108,6 +108,15 @@ export function useAssistantChat(path: string) {
     if (message) await submit({ text: message, suggestion });
   };
 
+  // "Lainnya" on a card: an ordinary message. The card is locked until the
+  // reply, which usually brings a corrected one in its place.
+  const sendFromCard = async (messageId: string, optionId: string, text: string) => {
+    if (current.current) return;
+    update((list) => patchCard(list, messageId, { busy: optionId, requestFailed: false }));
+    await send(text);
+    update((list) => patchCard(list, messageId, { busy: null }));
+  };
+
   const answer = (answers: AssistantAnswers) => submit({ text: "", suggestion: null, answers });
 
   const skip = (messageId: string) => update((list) => skipQuestions(list, messageId));
@@ -177,7 +186,7 @@ export function useAssistantChat(path: string) {
 
   useEffect(() => () => current.current?.abort.abort(), []);
 
-  return { messages, waiting, send, answer, skip, stop, retry, newChat, decide, vote };
+  return { messages, waiting, send, sendFromCard, answer, skip, stop, retry, newChat, decide, vote };
 }
 
 export type AssistantChat = ReturnType<typeof useAssistantChat>;

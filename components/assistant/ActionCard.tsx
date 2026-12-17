@@ -5,10 +5,11 @@ import Link from "next/link";
 import { ArrowRight, CheckCircle2, XCircle } from "lucide-react";
 import type { AssistantAction, AssistantActionOption } from "@/lib/api/assistant";
 import { ASSISTANT_TEXT as text } from "@/lib/constants/assistant";
-import { cardStatus, isAppLink, type ActionCardState } from "@/lib/utils/assistantChat";
+import { cardStatus, isAppLink, MAX_MESSAGE_LENGTH, type ActionCardState } from "@/lib/utils/assistantChat";
 import { cn } from "@/lib/utils";
 import { formatText } from "@/lib/utils/language";
-import { Choice, FoldButton, PickedChoices, ShowAllButton } from "./Choice";
+import { PRIMARY_BUTTON } from "./buttons";
+import { Choice, FoldButton, OtherInput, PickedChoices, ShowAllButton } from "./Choice";
 import { canTakeFocus } from "./focus";
 import { useExpiryClock } from "./useExpiryClock";
 
@@ -16,17 +17,21 @@ const LINK = "font-medium text-[#4563C3] hover:underline dark:text-[var(--dk-acc
 
 interface ActionCardProps {
   card: ActionCardState;
+  // A reply is on its way, so no message can go out now.
+  chatBusy: boolean;
   onDecide: (option: AssistantActionOption) => void;
+  // "Lainnya": the user types what should be different.
+  onType: (option: AssistantActionOption, message: string) => void;
   onNavigate: () => void;
 }
 
 /**
  * A contact the assistant wants to create or change. Nothing is saved until
  * the user picks an option here: a click, or its number on the keyboard, sends
- * it at once. The server sends the options, labels included. Afterwards the
- * card shows what was picked.
+ * it at once; only "Lainnya" opens a text box first. The server sends the
+ * options, labels included. Afterwards the card shows what was picked.
  */
-export const ActionCard = ({ card, onDecide, onNavigate }: ActionCardProps) => {
+export const ActionCard = ({ card, chatBusy, onDecide, onType, onNavigate }: ActionCardProps) => {
   const { action, decided } = card;
   const status = cardStatus(card, useExpiryClock(card.expiresAt));
   const waiting = status === "pending" || status === "duplicate";
@@ -36,7 +41,9 @@ export const ActionCard = ({ card, onDecide, onNavigate }: ActionCardProps) => {
 
   const options = waiting ? action.options : [];
   const primary = options.find((option) => option.kind === "confirm");
+  const other = options.find((option) => option.kind === "other");
 
+  const [typing, setTyping] = useState(false);
   const [folded, setFolded] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const box = useRef<HTMLElement>(null);
@@ -47,12 +54,22 @@ export const ActionCard = ({ card, onDecide, onNavigate }: ActionCardProps) => {
 
   const pick = (option: AssistantActionOption) => {
     if (card.busy) return;
+    if (option === other) return setTyping(true);
+    setTyping(false);
     // The clicked row goes away: leave the keyboard on the card.
     box.current?.focus({ preventScroll: true });
     onDecide(option);
   };
 
+  const sendTyped = (message: string) => {
+    if (!other) return;
+    setTyping(false);
+    box.current?.focus({ preventScroll: true });
+    onType(other, message);
+  };
+
   const handleKey = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.target instanceof HTMLInputElement) return;
     const option = options[Number(event.key) - 1];
     if (!option || event.ctrlKey || event.altKey || event.metaKey) return;
     event.preventDefault();
@@ -67,7 +84,7 @@ export const ActionCard = ({ card, onDecide, onNavigate }: ActionCardProps) => {
       tabIndex={-1}
       onKeyDown={handleKey}
       className={cn(
-        "rounded-[14px] border bg-white p-3 text-[13px] text-gray-900 shadow-[0_6px_18px_-12px_rgba(15,23,42,.25)] outline-none",
+        "scroll-my-3 rounded-[14px] border bg-white p-3 text-[13px] text-gray-900 shadow-[0_6px_18px_-12px_rgba(15,23,42,.25)] outline-none",
         waiting ? "border-[#5479EE]/40" : "border-gray-200",
       )}
     >
@@ -122,7 +139,6 @@ export const ActionCard = ({ card, onDecide, onNavigate }: ActionCardProps) => {
             ))}
           </dl>
 
-          {status === "pending" && action.hint && <p className="mt-2 text-xs text-gray-500">{action.hint}</p>}
           {status === "duplicate" && duplicate && <DuplicateNotice duplicate={duplicate} onNavigate={onNavigate} />}
           {waiting && card.requestFailed && (
             <p role="alert" className="mt-2 text-xs text-red-600">
@@ -138,12 +154,14 @@ export const ActionCard = ({ card, onDecide, onNavigate }: ActionCardProps) => {
                   number={i + 1}
                   label={option.label}
                   description={option.description}
-                  primary={option === primary}
+                  picked={typing && option === other}
+                  primary={!typing && option === primary}
                   busy={card.busy === option.id}
                   disabled={!!card.busy}
                   onPick={() => pick(option)}
                 />
               ))}
+              {typing && other && <OtherForm label={other.label} disabled={chatBusy} onSend={sendTyped} />}
             </div>
           )}
 
@@ -169,6 +187,38 @@ export const ActionCard = ({ card, onDecide, onNavigate }: ActionCardProps) => {
         </>
       )}
     </section>
+  );
+};
+
+interface OtherFormProps {
+  label: string;
+  disabled: boolean;
+  onSend: (message: string) => void;
+}
+
+const OtherForm = ({ label, disabled, onSend }: OtherFormProps) => {
+  const [draft, setDraft] = useState("");
+  const input = useRef<HTMLInputElement>(null);
+  const ready = !disabled && draft.trim() !== "";
+
+  useEffect(() => {
+    input.current?.focus({ preventScroll: true });
+    input.current?.closest("section")?.scrollIntoView({ block: "nearest" });
+  }, []);
+
+  return (
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (ready) onSend(draft);
+      }}
+      className="flex flex-col items-end gap-2"
+    >
+      <OtherInput ref={input} value={draft} maxLength={MAX_MESSAGE_LENGTH} label={label} onChange={setDraft} />
+      <button type="submit" disabled={!ready} className={PRIMARY_BUTTON}>
+        {text.questions.submit}
+      </button>
+    </form>
   );
 };
 

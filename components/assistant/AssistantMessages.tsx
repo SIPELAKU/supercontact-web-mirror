@@ -193,7 +193,9 @@ const Reply = ({ message, chat, onAsk, onRetry, onNavigate }: ReplyProps) => (
       <div className="ml-8">
         <ActionCard
           card={message.card}
+          chatBusy={chat.waiting}
           onDecide={(option) => void chat.decide(message.id, option)}
+          onType={(option, typed) => void chat.sendFromCard(message.id, option.id, typed)}
           onNavigate={onNavigate}
         />
       </div>

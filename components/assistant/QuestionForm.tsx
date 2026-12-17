@@ -15,7 +15,7 @@ import {
 } from "@/lib/utils/assistantQuestions";
 import { cn } from "@/lib/utils";
 import { ICON_BUTTON, OUTLINE_BUTTON, PRIMARY_BUTTON } from "./buttons";
-import { Choice, FoldButton } from "./Choice";
+import { Choice, FoldButton, OtherInput } from "./Choice";
 import { canTakeFocus } from "./focus";
 
 interface QuestionFormProps {
@@ -93,7 +93,12 @@ export const QuestionForm = ({ questions, onAnswer, onSkip }: QuestionFormProps)
   };
 
   const choiceRole = question.multi_select ? "checkbox" : "radio";
-  const title = <p className="min-w-0 flex-1 break-words py-1 font-semibold">{question.question}</p>;
+  const title = (
+    <div className="min-w-0 flex-1 break-words py-1">
+      <p className="font-semibold">{question.question}</p>
+      {question.multi_select && !folded && <p className="text-xs text-gray-500">{text.questions.several}</p>}
+    </div>
+  );
 
   return (
     <div
@@ -170,15 +175,12 @@ export const QuestionForm = ({ questions, onAnswer, onSkip }: QuestionFormProps)
               />
             )}
             {draft.other && (
-              // 16px, so iOS does not zoom the page in on focus.
-              <input
+              <OtherInput
                 ref={otherInput}
                 value={draft.otherText}
                 maxLength={MAX_OTHER_LENGTH}
-                placeholder={text.questions.typeHere}
-                aria-label={question.question}
-                onChange={(event) => setDraft({ ...draft, otherText: event.target.value })}
-                className="w-full rounded-[10px] border border-gray-200 bg-white px-3 py-2 text-base leading-tight text-gray-900 outline-none placeholder:text-gray-400 focus:border-[#5479EE]/50 focus:ring-4 focus:ring-[#5479EE]/15"
+                label={question.question}
+                onChange={(otherText) => setDraft({ ...draft, otherText })}
               />
             )}
           </div>

@@ -10280,6 +10280,7 @@ export const en = {
       previous: "Back",
       next: "Next",
       submit: "Send",
+      several: "You can pick more than one",
       typeHere: "Type here…",
       fold: "Collapse",
       unfold: "Expand",

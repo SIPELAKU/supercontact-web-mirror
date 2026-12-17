@@ -55,6 +55,13 @@ describe("several answers", () => {
     expect(toAnswer(q, draft)).toEqual({ question_id: "q1", option_ids: ["o1"], other_text: "Sari" });
     expect(toAnswer(q, pickOther(q, draft)).other_text).toBeNull();
   });
+
+  it("'Lainnya' left empty does not hold back the other picks", () => {
+    const draft = pickOther(q, pickOption(q, emptyDraft(q), "o1"));
+    expect(isAnswered(draft)).toBe(true);
+    expect(toAnswer(q, draft)).toEqual({ question_id: "q1", option_ids: ["o1"], other_text: null });
+    expect(isAnswered(pickOption(q, draft, "o1"))).toBe(false);
+  });
 });
 
 describe("without options", () => {

@@ -1,15 +1,24 @@
 import { describe, expect, it } from "vitest";
-import type { AssistantAction, AssistantAnswers, AssistantChatReply, AssistantQuestions } from "@/lib/api/assistant";
+import type {
+  AssistantAction,
+  AssistantAnswers,
+  AssistantChatReply,
+  AssistantEditForm,
+  AssistantQuestions,
+} from "@/lib/api/assistant";
 import {
   ACTION_LIFETIME_MS,
   addReply,
   addUserMessage,
   applyDecision,
+  applyFormCancel,
+  applyFormSubmit,
   buildHistory,
   cardStatus,
   isAppLink,
   localExpiry,
   patchCard,
+  patchEditForm,
   questionBoxStatus,
   refuseAnswers,
   removeForRetry,
@@ -20,6 +29,7 @@ import {
   type AssistantReplyMessage,
   type UserMessage,
 } from "./assistantChat";
+import { editFormStatus, typeValue } from "./assistantForm";
 
 const NOW = Date.parse("2026-12-17T03:00:00Z");
 
@@ -261,5 +271,149 @@ describe("isAppLink", () => {
     for (const url of ["//evil.test", "/\\evil.test", "https://evil.test", "javascript:alert(1)", "contact", "", null, undefined]) {
       expect(isAppLink(url)).toBe(false);
     }
+  });
+});
+
+describe("edit forms", () => {
+  const form = (over: Partial<AssistantEditForm> = {}): AssistantEditForm => ({
+    id: "f1",
+    entity: "contact",
+    status: "pending",
+    title: "Ubah kontak",
+    records: [
+      { id: "c1", label: "afif", description: "afif@ex.com", url: "/contact/detail/c1", values: { name: "afif", company: null } },
+    ],
+    fields: [
+      { key: "name", label: "Nama", required: true, max_length: 255, input: "text" },
+      { key: "company", label: "Perusahaan", required: false, max_length: 255, input: "text" },
+    ],
+    expires_at: "2026-12-17T03:10:00Z",
+    ...over,
+  });
+  const formIn = (list: AssistantMessage[], id: string) =>
+    (list.find((message) => message.id === id) as AssistantReplyMessage).editForm!;
+  const withForm = () => exchange([], 1, "update kontak afif", { answer: "Oke kak, ini datanya.", form: form() });
+  const submitted = (): AssistantChatReply => ({
+    answer: "Oke kak, ini yang mau aku ubah di kontak afif. Udah pas?",
+    action: action({ id: "card-1", tool: "update_contact", target: { id: "c1", name: "afif", url: "/contact/detail/c1" } }),
+    form: form({ status: "done" }),
+    user_text: "Ubah kontak afif: Perusahaan",
+    replaced_action_ids: [],
+    log_id: "log-9",
+  });
+
+  it("comes with its reply, open, filled with the record", () => {
+    const state = formIn(withForm(), "r1");
+    expect(state).toMatchObject({ recordId: "c1", values: { name: "afif", company: "" } });
+    expect(editFormStatus(state, NOW)).toBe("open");
+    // Never earlier than its lifetime from now, like a card.
+    expect(state.expiresAt).toBe(NOW + ACTION_LIFETIME_MS);
+  });
+
+  it("a message typed instead closes it, as the server does", () => {
+    const list = addUserMessage(withForm(), "u2", { text: "cari Budi", suggestion: null });
+    expect(editFormStatus(formIn(list, "r1"), NOW)).toBe("replaced");
+  });
+
+  it("answers to a question box leave it open", () => {
+    const answers: AssistantAnswers = { questions_id: "qs", items: [] };
+    const list = addUserMessage(withForm(), "u2", { text: "", suggestion: null, answers });
+    expect(editFormStatus(formIn(list, "r1"), NOW)).toBe("open");
+  });
+
+  it("is replaced when the server says so, not before", () => {
+    let list = exchange(withForm(), 2, "ok", { replaced_action_ids: ["other"] });
+    expect(formIn(list, "r1").replaced).toBeFalsy();
+    list = addReply(list, "missing", reply({ replaced_action_ids: ["f1"] }), "r3", NOW);
+    expect(editFormStatus(formIn(list, "r1"), NOW)).toBe("replaced");
+  });
+
+  it("does not turn a sent form into a replaced one", () => {
+    let list = applyFormSubmit(withForm(), "r1", submitted(), "u2", "r2", NOW);
+    list = addUserMessage(list, "u3", { text: "makasih", suggestion: null });
+    list = addReply(list, "u3", reply({ replaced_action_ids: ["f1"] }), "r3", NOW);
+    expect(editFormStatus(formIn(list, "r1"), NOW)).toBe("done");
+  });
+
+  describe("sent", () => {
+    const sent = () =>
+      applyFormSubmit(
+        patchEditForm(withForm(), "r1", (state) => ({ ...typeValue(state, "company", "PT Maju"), busy: "submit" })),
+        "r1",
+        submitted(),
+        "u2",
+        "r2",
+        NOW,
+      );
+
+    it("the form is done and says what was sent", () => {
+      const state = formIn(sent(), "r1");
+      expect(editFormStatus(state, NOW)).toBe("done");
+      expect(state).toMatchObject({ busy: null, sentText: "Ubah kontak afif: Perusahaan" });
+    });
+
+    it("what the user said, then the reply with its card", () => {
+      const list = sent();
+      expect(list.map((message) => message.id)).toEqual(["u1", "r1", "u2", "r2"]);
+      expect(list[2]).toMatchObject({ role: "user", text: "Ubah kontak afif: Perusahaan", state: "answered" });
+      const answer = list[3] as AssistantReplyMessage;
+      expect(cardStatus(answer.card!, NOW)).toBe("pending");
+      // The form in that reply is the one just sent: no second form.
+      expect(answer.editForm).toBeNull();
+      expect(answer.logId).toBe("log-9");
+    });
+
+    it("the history gets the sentences, not the boxes", () => {
+      expect(buildHistory(sent())).toEqual([
+        { role: "user", content: "update kontak afif" },
+        { role: "assistant", content: "Oke kak, ini datanya." },
+        { role: "user", content: "Ubah kontak afif: Perusahaan" },
+        { role: "assistant", content: "Oke kak, ini yang mau aku ubah di kontak afif. Udah pas?" },
+      ]);
+    });
+
+    it("retires the cards the server replaced", () => {
+      let list = exchange([], 1, "buatin Budi", { action: action({ id: "old" }) });
+      list = exchange(list, 2, "update kontak afif", { form: form() });
+      list = applyFormSubmit(list, "r2", { ...submitted(), replaced_action_ids: ["old"] }, "u3", "r3", NOW);
+      expect(cardStatus(card(list, "r1"), NOW)).toBe("replaced");
+    });
+
+    it("a message typed while it was on its way did not get there first", () => {
+      const list = applyFormSubmit(
+        addUserMessage(withForm(), "u2", { text: "halo", suggestion: null }),
+        "r1",
+        submitted(),
+        "u3",
+        "r3",
+        NOW,
+      );
+      expect(editFormStatus(formIn(list, "r1"), NOW)).toBe("done");
+    });
+
+    it("without a sentence from the server: no empty bubble", () => {
+      const list = applyFormSubmit(withForm(), "r1", { ...submitted(), user_text: null }, "u2", "r2", NOW);
+      expect(list.map((message) => message.id)).toEqual(["u1", "r1", "r2"]);
+      expect(formIn(list, "r1").sentText).toBeNull();
+    });
+  });
+
+  it("cancelled: shows that, and the sentence follows", () => {
+    const list = applyFormCancel(
+      withForm(),
+      "r1",
+      { answer: "Oke kak, nggak jadi diubah.", form: form({ status: "cancelled" }) },
+      "r2",
+    );
+    expect(editFormStatus(formIn(list, "r1"), NOW)).toBe("cancelled");
+    expect(list.at(-1)).toMatchObject({ role: "assistant", text: "Oke kak, nggak jadi diubah.", editForm: null });
+  });
+
+  it("sent, but a new chat was started meanwhile: nothing appears", () => {
+    expect(applyFormSubmit([], "r1", submitted(), "u2", "r2", NOW)).toEqual([]);
+  });
+
+  it("cancelled after a new chat: nothing happens", () => {
+    expect(applyFormCancel([], "r1", { answer: "x", form: form() }, "r2")).toEqual([]);
   });
 });

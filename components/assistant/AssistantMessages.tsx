@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { ActionCard } from "./ActionCard";
 import { AssistantMarkdown } from "./AssistantMarkdown";
 import { ContactCards } from "./ContactCards";
+import { EditForm } from "./EditForm";
 import { QuestionBox } from "./QuestionBox";
 import { RobotIcon } from "./icons";
 
@@ -19,7 +20,7 @@ interface AssistantMessagesProps {
   onNavigate: () => void;
 }
 
-/** The conversation: greeting and suggestions, messages, cards, questions, typing dots. */
+/** The conversation: greeting and suggestions, messages, cards, questions, forms, typing dots. */
 export const AssistantMessages = ({ chat, suggestions, onNavigate }: AssistantMessagesProps) => {
   const { messages, waiting } = chat;
   const ask = (question: AssistantSuggestion) =>
@@ -75,6 +76,7 @@ export const AssistantMessages = ({ chat, suggestions, onNavigate }: AssistantMe
               <Reply
                 message={message}
                 chat={chat}
+                fresh={!alreadyThere.has(message.id)}
                 onAsk={waiting ? undefined : ask}
                 // The question this reply could not answer is right above it.
                 onRetry={isLast && message.unavailable ? () => chat.retry(messages[index - 1].id) : undefined}
@@ -173,13 +175,15 @@ const UserBubble = ({ message, onRetry }: { message: UserMessage; onRetry?: () =
 interface ReplyProps {
   message: AssistantReplyMessage;
   chat: AssistantChat;
+  // Came in while the chat is open.
+  fresh: boolean;
   onAsk?: (question: AssistantSuggestion) => void;
   onRetry?: () => void;
   onNavigate: () => void;
 }
 
 /** One answer with everything that can hang under it. */
-const Reply = ({ message, chat, onAsk, onRetry, onNavigate }: ReplyProps) => (
+const Reply = ({ message, chat, fresh, onAsk, onRetry, onNavigate }: ReplyProps) => (
   <div className="space-y-2">
     <Bubble>
       <AssistantMarkdown onNavigate={onNavigate}>{message.text}</AssistantMarkdown>
@@ -205,6 +209,18 @@ const Reply = ({ message, chat, onAsk, onRetry, onNavigate }: ReplyProps) => (
         box={message.questionBox}
         onAnswer={(answers) => void chat.answer(answers)}
         onSkip={() => chat.skip(message.id)}
+      />
+    )}
+    {message.editForm && (
+      <EditForm
+        state={message.editForm}
+        chatBusy={chat.waiting}
+        fresh={fresh}
+        onType={(key, value) => chat.typeInForm(message.id, key, value)}
+        onPickRecord={(recordId) => chat.pickFormRecord(message.id, recordId)}
+        onSubmit={() => void chat.submitForm(message.id)}
+        onCancel={() => void chat.cancelForm(message.id)}
+        onNavigate={onNavigate}
       />
     )}
     {message.logId && !message.unavailable && (

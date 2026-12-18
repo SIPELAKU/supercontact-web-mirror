@@ -1,7 +1,8 @@
 // lib/hooks/useAssistantChat.ts
 "use client";
 
-// The assistant's conversation: sending, stopping, and answering a card.
+// The assistant's conversation: sending, stopping, answering a card, and
+// sending or cancelling an edit form.
 // Mounted once for the whole app (AssistantWidget), so moving between pages
 // keeps the chat; a reload or logout clears it. What each step does to the
 // messages is in lib/utils/assistantChat.ts.
@@ -11,12 +12,15 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AssistantApiError,
   cancelAssistantAction,
+  cancelAssistantForm,
   confirmAssistantAction,
   getAssistantSuggestions,
   sendAssistantFeedback,
   sendAssistantMessage,
+  submitAssistantForm,
   type AssistantActionOption,
   type AssistantAnswers,
+  type AssistantRecordLink,
   type AssistantSuggestion,
 } from "@/lib/api/assistant";
 import { ASSISTANT_LANGUAGE } from "@/lib/constants/assistant";
@@ -26,9 +30,12 @@ import {
   addReply,
   addUserMessage,
   applyDecision,
+  applyFormCancel,
+  applyFormSubmit,
   buildHistory,
   MAX_MESSAGE_LENGTH,
   patchCard,
+  patchEditForm,
   refuseAnswers,
   removeForRetry,
   retryMessage,
@@ -41,16 +48,37 @@ import {
   type SendFailure,
   type SuggestionRef,
 } from "@/lib/utils/assistantChat";
+import {
+  canSend,
+  formPayload,
+  formRefusal,
+  pickRecord,
+  typeValue,
+  type EditFormState,
+} from "@/lib/utils/assistantForm";
 
 function sendFailure(error: unknown): SendFailure {
   if (error instanceof AssistantApiError && error.status === 401) return "session";
   return error instanceof Error && error.message === "Request timeout" ? "timeout" : "generic";
 }
 
+// What to load again once a card saved a record of this kind: its pages, and
+// the pickers that keep a list of it. Another kind of record is one more line.
+const RELOAD_AFTER_SAVE: Record<string, { queryKeys: string[]; markChanged?: (id: string) => void }> = {
+  contact: {
+    queryKeys: ["contacts", "all-contacts"],
+    markChanged: (id) => useContactChanges.getState().markContactChanged(id),
+  },
+};
+
+/** A refused request as the form understands it: the HTTP status and details. */
+function refusalOf(error: unknown): [number | null, unknown] {
+  return error instanceof AssistantApiError ? [error.status, error.details] : [null, null];
+}
+
 export function useAssistantChat(path: string) {
   const { getToken } = useAuth();
   const queryClient = useQueryClient();
-  const markContactChanged = useContactChanges((state) => state.markContactChanged);
 
   const [messages, setMessages] = useState<AssistantMessage[]>([]);
   const [waiting, setWaiting] = useState(false);
@@ -157,17 +185,62 @@ export function useAssistantChat(path: string) {
           ? await cancelAssistantAction(await token(), actionId)
           : await confirmAssistantAction(await token(), actionId, option.id);
       update((list) => applyDecision(list, messageId, reply, newId()));
-      if (reply.action.status === "done") {
-        // The contact pages, and the contact pickers that cache their list.
-        markContactChanged(reply.action.result?.contact?.id ?? reply.action.target?.id ?? null);
-        queryClient.invalidateQueries({ queryKey: ["contacts"] });
-        queryClient.invalidateQueries({ queryKey: ["all-contacts"] });
-      }
+      if (reply.action.status === "done") reloadSaved(reply.action.result?.record);
     } catch (error) {
       // 422: the card moved on without this device knowing (a lost reply), so
       // what it offers here cannot work any more.
       const gone = error instanceof AssistantApiError && [404, 422].includes(error.status);
       update((list) => patchCard(list, messageId, { busy: null, gone, requestFailed: !gone }));
+    }
+  };
+
+  const reloadSaved = (record: AssistantRecordLink | null | undefined) => {
+    const reload = record && RELOAD_AFTER_SAVE[record.entity];
+    if (!reload) return;
+    reload.markChanged?.(record.id);
+    reload.queryKeys.forEach((key) => queryClient.invalidateQueries({ queryKey: [key] }));
+  };
+
+  // ---- Edit form: what is typed stays here, so closing the panel loses nothing.
+
+  const formOf = (messageId: string) =>
+    (latest.current.find((item) => item.id === messageId) as AssistantReplyMessage | undefined)?.editForm;
+  const changeForm = (messageId: string, change: (state: EditFormState) => EditFormState) =>
+    update((list) => patchEditForm(list, messageId, change));
+
+  const typeInForm = (messageId: string, key: string, value: string) =>
+    changeForm(messageId, (state) => typeValue(state, key, value));
+
+  const pickFormRecord = (messageId: string, recordId: string) =>
+    changeForm(messageId, (state) => pickRecord(state, recordId));
+
+  // Lanjut. Nothing is saved yet: the reply brings the card to approve.
+  const submitForm = async (messageId: string) => {
+    const state = formOf(messageId);
+    // A message on its way closes the form on the server.
+    if (!state || state.busy || current.current || !canSend(state)) return;
+    changeForm(messageId, (form) => ({ ...form, busy: "submit", notice: null }));
+    try {
+      const reply = await submitAssistantForm(await token(), state.form.id, {
+        record_id: state.recordId,
+        values: formPayload(state),
+        path,
+      });
+      update((list) => applyFormSubmit(list, messageId, reply, newId(), newId(), Date.now()));
+    } catch (error) {
+      changeForm(messageId, (form) => formRefusal(form, ...refusalOf(error)));
+    }
+  };
+
+  const cancelForm = async (messageId: string) => {
+    const state = formOf(messageId);
+    if (!state || state.busy) return;
+    changeForm(messageId, (form) => ({ ...form, busy: "cancel", notice: null }));
+    try {
+      const reply = await cancelAssistantForm(await token(), state.form.id);
+      update((list) => applyFormCancel(list, messageId, reply, newId()));
+    } catch (error) {
+      changeForm(messageId, (form) => formRefusal(form, ...refusalOf(error)));
     }
   };
 
@@ -186,7 +259,23 @@ export function useAssistantChat(path: string) {
 
   useEffect(() => () => current.current?.abort.abort(), []);
 
-  return { messages, waiting, send, sendFromCard, answer, skip, stop, retry, newChat, decide, vote };
+  return {
+    messages,
+    waiting,
+    send,
+    sendFromCard,
+    answer,
+    skip,
+    stop,
+    retry,
+    newChat,
+    decide,
+    vote,
+    typeInForm,
+    pickFormRecord,
+    submitForm,
+    cancelForm,
+  };
 }
 
 export type AssistantChat = ReturnType<typeof useAssistantChat>;

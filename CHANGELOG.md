@@ -9,6 +9,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.217.0] - 2026-12-18
+
+### Detail Versi 1.217.0
+
+#### ✨ SmartSales Assistant: form edit di dalam chat
+
+- **Deskripsi:**
+  - **Latar belakang:** untuk mengubah kontak lewat chat, asisten bertanya 3 kali berturut-turut (kontak mana → data apa → nilai barunya). Satu alur hanya bisa mengubah satu data, Jabatan dan Alamat tidak muncul sebagai pilihan, dan alur yang panjang sering kena batas kuota AI.
+  - **Perubahan:**
+    - "update kontak afif" sekarang memunculkan form di dalam chat, sudah terisi data lama. Pengguna mengganti yang perlu (boleh beberapa sekaligus), lalu klik **Lanjut**. Setelah itu muncul kartu konfirmasi "lama → baru" seperti biasa, dan data baru tersimpan setelah klik **Ya**
+    - Kalau ada beberapa kontak yang cocok, pengguna memilihnya di atas form, dan semua kotak terisi ulang dengan data kontak itu. Kalau sudah ada yang diketik, ditanya dulu "Perubahan yang sudah diketik akan hilang. Lanjut?"
+    - Kotak yang diubah diberi garis biru di kiri. Kotak yang dikosongkan bertuliskan "akan dikosongkan", dan di kartu tampil "(dikosongkan)". Spasi di awal atau akhir tidak dihitung sebagai perubahan
+    - **Lanjut** mati selama belum ada yang diubah atau Nama kosong. Enter di kotak satu baris sama dengan Lanjut; Enter di kotak Alamat membuat baris baru; Esc tidak melakukan apa-apa
+    - Isian yang salah (format email, email/nomor yang sudah dipakai kontak lain) ditulis merah di bawah kotaknya, dan kursor pindah ke kotak itu. Form tetap terbuka
+    - **Batal** atau ✕ menutup form ("Dibatalkan"). Mengetik pesan baru juga menutupnya ("Diganti"). Setelah 10 menit form tidak bisa dikirim lagi ("Kedaluwarsa, minta lagi lewat chat ya")
+    - Isian yang sudah diketik tidak hilang saat panel chat ditutup atau pindah halaman
+    - Form dan kartu tidak lagi bergantung pada kontak: semua teks dan kotak datang dari API, jadi data lain (misalnya deal) nanti bisa memakai tampilan yang sama. Tautan di kartu yang berhasil sekarang bertuliskan "Lihat data"
+  - **Technical Notes:**
+    - Balasan `POST /assistant/chat` bisa membawa `form`. Kirim: `POST /assistant/forms/{id}/submit` dengan `record_id`, semua kotak apa adanya, dan `path`; balasannya sama dengan balasan chat (kartu baru + `user_text`). Batal: `POST /assistant/forms/{id}/cancel`
+    - Arti penolakan: 422 `fields` = pesan per kotak, 422 `no_changes` = "Belum ada yang diubah kak.", 422 `record_id` / 404 = "Tidak berlaku lagi", 409 = status dari API, selain itu "Belum berhasil diproses. Coba lagi ya."
+    - Isi kotak tidak masuk `history`; yang masuk hanya `user_text` dan jawaban asisten
+    - Aturan form ada di `lib/utils/assistantForm.ts`, tampilannya di `components/assistant/EditForm.tsx`
+    - Kartu: tautan dan muat ulang data memakai `action.result.record`. Halaman yang dimuat ulang per jenis data diatur di satu tabel (`RELOAD_AFTER_SAVE`). `action.tool` dan id pilihan kartu dianggap teks bebas. Tampilan "lama → baru" dipakai untuk kartu yang punya `target`
+  - **Rilis:** butuh API 1.178.0 atau lebih baru (sudah di DEV), termasuk untuk memuat ulang halaman Contacts setelah klik Ya.
+
+- **🧪 Testing:** 37 tes baru, termasuk form "deal" buatan untuk memastikan form tidak khusus kontak. Seluruhnya 1482 dari 1484 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. 9 kesalahan yang sengaja dimasukkan semuanya tertangkap tes. tsc bersih, build berhasil, lint tanpa error untuk file yang diubah. Tampilan dites di browser (Edge) dengan jawaban API tiruan: 44 pemeriksaan form + 151 pemeriksaan lama lulus, termasuk mode gelap dan ukuran HP. Bentuk data sudah dicocokkan dengan kode API 1.178.0. **Belum dites:** percakapan dengan AI yang asli, Safari/iPhone.
+
+---
+
 ## [1.216.0] - 2026-12-17
 
 ### Detail Versi 1.216.0

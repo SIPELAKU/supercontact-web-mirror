@@ -1,9 +1,9 @@
 // lib/api/assistant.ts
 //
-// The SmartSales assistant: questions about the app, and contact actions the
+// The SmartSales assistant: questions about the app, and changes to data the
 // user approves on a card. The server picks and runs everything; this client
-// only sends messages and the answer to a card. Nothing is written to a
-// contact before confirmAssistantAction().
+// only sends messages, forms and the answer to a card. Nothing is written to
+// the data before confirmAssistantAction().
 
 import { fetchWithTimeout } from "./api-client";
 
@@ -41,13 +41,15 @@ export type AssistantActionStatus = "pending" | "duplicate" | "done" | "cancelle
 export interface AssistantActionField {
   key: string;
   label: string;
+  // "(dikosongkan)" when the change empties it.
   value: string | null;
-  // Update only: what the contact has now; null = empty.
+  // Update only: what the record has now; null = empty.
   before: string | null;
 }
 
 // A choice under the card. The server writes the label and decides which show.
 export interface AssistantActionOption {
+  // Sent back as it is: the server decides which exist.
   id: string;
   label: string;
   description?: string | null;
@@ -55,12 +57,21 @@ export interface AssistantActionOption {
   kind: "confirm" | "cancel" | "other";
 }
 
+/** The data a card saved: a contact, later a deal and so on. */
+export interface AssistantRecordLink {
+  entity: string;
+  id: string;
+  name: string | null;
+  url: string | null;
+}
+
 export interface AssistantAction {
   id: string;
-  tool: "create_contact" | "update_contact";
+  // create_contact, update_contact, later others: the card does not depend on it.
+  tool: string;
   status: AssistantActionStatus;
   title: string;
-  // Update only: the contact being changed.
+  // Changes only: the record being changed. Missing when a new one is made.
   target?: AssistantContactLink | null;
   fields: AssistantActionField[];
   duplicate?: {
@@ -70,10 +81,56 @@ export interface AssistantAction {
     // What changes on the existing contact if the user picks "update".
     conflicts?: { field: string; label: string; existing: string | null; incoming: string | null }[];
   } | null;
-  result?: { contact?: AssistantContactLink | null; merged?: boolean } | null;
+  // Done only: what was saved (API 1.178.0 and later).
+  result?: { record?: AssistantRecordLink | null; merged?: boolean } | null;
   // Empty once the card is finished.
   options: AssistantActionOption[];
   expires_at: string;
+}
+
+export type AssistantFormStatus = "pending" | "done" | "cancelled" | "expired";
+
+/** One record the form can edit, with what it has now. */
+export interface AssistantFormRecord {
+  id: string;
+  // For the choice between records: "afif", with "afif@ex.com" under it.
+  label: string;
+  description: string | null;
+  url: string | null;
+  // By field key; null = empty.
+  values: Record<string, string | null>;
+}
+
+export interface AssistantFormField {
+  key: string;
+  label: string;
+  required: boolean;
+  max_length: number;
+  input: "text" | "email" | "tel" | "textarea";
+}
+
+/**
+ * Boxes to change a record in, filled with what it has now. The server writes
+ * every text and decides the boxes, so it works for any kind of record.
+ */
+export interface AssistantEditForm {
+  id: string;
+  // "contact", later "deal" and so on. Nothing here depends on it.
+  entity: string;
+  status: AssistantFormStatus;
+  title: string;
+  // 1–4: a choice shows when there is more than one.
+  records: AssistantFormRecord[];
+  // In the order shown.
+  fields: AssistantFormField[];
+  expires_at: string;
+}
+
+export interface AssistantFormSubmit {
+  record_id: string;
+  // Every box, as typed: an empty one clears that field.
+  values: Record<string, string>;
+  path: string;
 }
 
 export interface AssistantQuestion {
@@ -128,11 +185,13 @@ export interface AssistantChatReply {
   answer: string;
   follow_up_questions?: AssistantSuggestion[];
   contacts?: AssistantContact[];
+  // At most one of these three.
   action?: AssistantAction | null;
   questions?: AssistantQuestions | null;
-  // Answers only: what the user answered, as text for `history`.
+  form?: AssistantEditForm | null;
+  // Answers or a sent form: what the user said, as text for `history`.
   user_text?: string | null;
-  // Earlier cards and questions the server cancelled for this reply.
+  // Earlier cards, questions and forms the server cancelled for this reply.
   replaced_action_ids?: string[];
   log_id?: string | null;
   error_code?: string | null;
@@ -143,10 +202,17 @@ export interface AssistantDecisionReply {
   action: AssistantAction;
 }
 
+export interface AssistantFormCancelReply {
+  answer: string;
+  form: AssistantEditForm;
+}
+
 export class AssistantApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    // The server's `error.details`, e.g. an error per form box.
+    readonly details: unknown = null,
   ) {
     super(message);
     this.name = "AssistantApiError";
@@ -166,7 +232,11 @@ async function request<T>(
   });
   const json = await res.json().catch(() => null);
   if (!res.ok || !json || json.success === false) {
-    throw new AssistantApiError(res.status, json?.error?.message || "Assistant request failed");
+    throw new AssistantApiError(
+      res.status,
+      json?.error?.message || "Assistant request failed",
+      json?.error?.details ?? null,
+    );
   }
   return (json.data ?? json) as T;
 }
@@ -213,6 +283,23 @@ export function confirmAssistantAction(
 
 export function cancelAssistantAction(token: string, actionId: string): Promise<AssistantDecisionReply> {
   return request(token, `/actions/${actionId}/cancel`, { method: "POST" });
+}
+
+/**
+ * Sends a filled-in form. Nothing is saved yet: the reply brings a card with
+ * the changes, to approve like any other. Refused per box with a 422.
+ */
+export function submitAssistantForm(
+  token: string,
+  formId: string,
+  body: AssistantFormSubmit,
+): Promise<AssistantChatReply> {
+  return request(token, `/forms/${formId}/submit`, { method: "POST", body: JSON.stringify(body) });
+}
+
+/** A form that was already sent or ran out comes back as it is, not as an error. */
+export function cancelAssistantForm(token: string, formId: string): Promise<AssistantFormCancelReply> {
+  return request(token, `/forms/${formId}/cancel`, { method: "POST" });
 }
 
 export async function sendAssistantFeedback(token: string, logId: string, helpful: boolean): Promise<void> {

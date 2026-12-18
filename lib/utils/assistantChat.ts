@@ -3,6 +3,7 @@
 // The assistant's conversation as data: what each message is, what goes into
 // `history`, and what a card or a question box shows. No React, so it is tested on
 // its own (assistantChat.test.ts). The conversation lives in the browser only.
+// The edit form's own rules are in assistantForm.ts.
 
 import type {
   AssistantAction,
@@ -13,10 +14,12 @@ import type {
   AssistantChatReply,
   AssistantContact,
   AssistantDecisionReply,
+  AssistantFormCancelReply,
   AssistantHistoryItem,
   AssistantQuestions,
   AssistantSuggestion,
 } from "@/lib/api/assistant";
+import { newEditForm, type EditFormState } from "./assistantForm";
 
 // Limits of POST /assistant/chat.
 export const MAX_MESSAGE_LENGTH = 1000;
@@ -82,6 +85,7 @@ export interface AssistantReplyMessage {
   followUps: AssistantSuggestion[];
   card: ActionCardState | null;
   questionBox: QuestionBoxState | null;
+  editForm: EditFormState | null;
   // null hides 👍/👎.
   logId: string | null;
   vote: boolean | null;
@@ -146,9 +150,21 @@ function patchQuestionBoxes(
   );
 }
 
+function patchEditForms(
+  messages: AssistantMessage[],
+  patch: (state: EditFormState) => EditFormState,
+): AssistantMessage[] {
+  return messages.map((message) =>
+    message.role === "assistant" && message.editForm ? { ...message, editForm: patch(message.editForm) } : message,
+  );
+}
+
+/** Still waiting to be sent, as far as the server goes (the clock aside). */
+const isOpenForm = (state: EditFormState) => state.form.status === "pending" && !state.replaced && !state.gone;
+
 /**
  * Adds a message on its way to the server. Answers go into their question box;
- * any other message leaves an open box behind, as it does on the server.
+ * any other message leaves an open box or form behind, as it does on the server.
  */
 export function addUserMessage(messages: AssistantMessage[], id: string, message: NewUserMessage): AssistantMessage[] {
   const { text, suggestion, answers } = message;
@@ -156,7 +172,10 @@ export function addUserMessage(messages: AssistantMessage[], id: string, message
     if (box.questions.id === answers?.questions_id) return { ...box, answers: answers.items };
     return box.answers || box.closed || answers ? box : { ...box, closed: "skipped" };
   });
-  return [...earlier, { id, role: "user", text, suggestion, answers, state: "sending" }];
+  const left = answers
+    ? earlier
+    : patchEditForms(earlier, (state) => (isOpenForm(state) ? { ...state, replaced: true } : state));
+  return [...left, { id, role: "user", text, suggestion, answers, state: "sending" }];
 }
 
 /** The server does not take these answers: too late, or already answered. */
@@ -196,10 +215,13 @@ export function addReply(
       ? { ...message, card: { ...message.card, replaced: true } }
       : message,
   );
-  const { questions } = reply;
+  const withoutBoxes = patchQuestionBoxes(earlier, (box) =>
+    !box.answers && replaced.has(box.questions.id) ? { ...box, closed: "skipped" } : box,
+  );
+  const { questions, form } = reply;
   return [
-    ...patchQuestionBoxes(earlier, (box) =>
-      !box.answers && replaced.has(box.questions.id) ? { ...box, closed: "skipped" } : box,
+    ...patchEditForms(withoutBoxes, (state) =>
+      isOpenForm(state) && replaced.has(state.form.id) ? { ...state, replaced: true } : state,
     ),
     {
       id: replyId,
@@ -211,6 +233,7 @@ export function addReply(
       questionBox: questions?.items.length
         ? { questions, expiresAt: localExpiry(questions.expires_at, now), answers: null, closed: null }
         : null,
+      editForm: form ? newEditForm(form, localExpiry(form.expires_at, now)) : null,
       logId: reply.log_id ?? null,
       vote: null,
       unavailable,
@@ -274,18 +297,83 @@ export function applyDecision(
       requestFailed: false,
       decided: decidedBy(message.card, action),
     }),
-    {
-      id: replyId,
-      role: "assistant",
-      text: reply.answer ?? "",
-      contacts: [],
-      followUps: [],
-      card: null,
-      questionBox: null,
-      logId: null,
-      vote: null,
-      unavailable: false,
-    },
+    plainReply(replyId, reply.answer),
+  ];
+}
+
+/** A sentence from the assistant with nothing under it. */
+function plainReply(id: string, text: string | null | undefined): AssistantReplyMessage {
+  return {
+    id,
+    role: "assistant",
+    text: text ?? "",
+    contacts: [],
+    followUps: [],
+    card: null,
+    questionBox: null,
+    editForm: null,
+    logId: null,
+    vote: null,
+    unavailable: false,
+  };
+}
+
+export function patchEditForm(
+  messages: AssistantMessage[],
+  messageId: string,
+  change: (state: EditFormState) => EditFormState,
+): AssistantMessage[] {
+  return patchMessage<AssistantReplyMessage>(messages, messageId, "assistant", (message) =>
+    message.editForm ? { ...message, editForm: change(message.editForm) } : message,
+  );
+}
+
+/**
+ * A form the server took: it is done, what the user said ("Ubah kontak afif:
+ * Nomor HP, Perusahaan") follows as their message, then the reply with the
+ * card to approve. The boxes stay out of `history`; that sentence goes in.
+ */
+export function applyFormSubmit(
+  messages: AssistantMessage[],
+  messageId: string,
+  reply: AssistantChatReply,
+  userMessageId: string,
+  replyId: string,
+  now: number,
+): AssistantMessage[] {
+  // Gone with a new chat: the reply has nowhere to go.
+  const message = messages.find((item) => item.id === messageId);
+  if (message?.role !== "assistant" || !message.editForm) return messages;
+  const said = reply.user_text?.trim() ?? "";
+  const sent = patchEditForm(messages, messageId, (state) => ({
+    ...state,
+    form: reply.form ?? { ...state.form, status: "done" },
+    // A message typed meanwhile did not get there first.
+    replaced: false,
+    busy: null,
+    errors: {},
+    notice: null,
+    sentText: said || null,
+  }));
+  const withUser: AssistantMessage[] = said
+    ? [...sent, { id: userMessageId, role: "user", text: said, suggestion: null, state: "sending" }]
+    : sent;
+  // The form in this reply is the one just sent, not a new one.
+  return addReply(withUser, userMessageId, { ...reply, form: null }, replyId, now);
+}
+
+/** The server's answer to Batal: the form as it is now, and its sentence. */
+export function applyFormCancel(
+  messages: AssistantMessage[],
+  messageId: string,
+  reply: AssistantFormCancelReply,
+  replyId: string,
+): AssistantMessage[] {
+  const message = messages.find((item) => item.id === messageId);
+  if (message?.role !== "assistant" || !message.editForm) return messages;
+  return [
+    ...patchEditForm(messages, messageId, (state) => ({ ...state, form: reply.form, busy: null, notice: null })),
+    plainReply(replyId, reply.answer),
   ];
 }
 

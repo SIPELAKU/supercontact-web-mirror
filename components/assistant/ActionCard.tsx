@@ -8,12 +8,10 @@ import { ASSISTANT_TEXT as text } from "@/lib/constants/assistant";
 import { cardStatus, isAppLink, MAX_MESSAGE_LENGTH, type ActionCardState } from "@/lib/utils/assistantChat";
 import { cn } from "@/lib/utils";
 import { formatText } from "@/lib/utils/language";
-import { PRIMARY_BUTTON } from "./buttons";
+import { PRIMARY_BUTTON, TEXT_LINK } from "./buttons";
 import { Choice, FoldButton, OtherInput, PickedChoices, ShowAllButton } from "./Choice";
 import { canTakeFocus } from "./focus";
 import { useExpiryClock } from "./useExpiryClock";
-
-const LINK = "font-medium text-[#4563C3] hover:underline dark:text-[var(--dk-accent)]";
 
 interface ActionCardProps {
   card: ActionCardState;
@@ -26,10 +24,11 @@ interface ActionCardProps {
 }
 
 /**
- * A contact the assistant wants to create or change. Nothing is saved until
- * the user picks an option here: a click, or its number on the keyboard, sends
- * it at once; only "Lainnya" opens a text box first. The server sends the
- * options, labels included. Afterwards the card shows what was picked.
+ * A record the assistant wants to create or change (a contact, for now).
+ * Nothing is saved until the user picks an option here: a click, or its number
+ * on the keyboard, sends it at once; only "Lainnya" opens a text box first.
+ * The server sends the options, labels included. Afterwards the card shows
+ * what was picked.
  */
 export const ActionCard = ({ card, chatBusy, onDecide, onType, onNavigate }: ActionCardProps) => {
   const { action, decided } = card;
@@ -37,7 +36,7 @@ export const ActionCard = ({ card, chatBusy, onDecide, onType, onNavigate }: Act
   const waiting = status === "pending" || status === "duplicate";
   const dimmed = !waiting && status !== "done" && status !== "failed";
   const { target, duplicate } = action;
-  const saved = action.result?.contact;
+  const saved = action.result?.record;
 
   const options = waiting ? action.options : [];
   const primary = options.find((option) => option.kind === "confirm");
@@ -95,7 +94,7 @@ export const ActionCard = ({ card, chatBusy, onDecide, onType, onNavigate }: Act
             <>
               {" · "}
               {isAppLink(target.url) ? (
-                <Link href={target.url} onClick={onNavigate} className={cn(LINK, "font-semibold")}>
+                <Link href={target.url} onClick={onNavigate} className={cn(TEXT_LINK, "font-semibold")}>
                   {target.name || text.noName}
                 </Link>
               ) : (
@@ -129,7 +128,8 @@ export const ActionCard = ({ card, chatBusy, onDecide, onType, onNavigate }: Act
               <div key={field.key} className="contents">
                 <dt className="text-gray-500">{field.label}</dt>
                 <dd className="break-words">
-                  {action.tool === "update_contact" ? (
+                  {/* A card with a target changes it: show old → new. */}
+                  {target ? (
                     <Change from={field.before} to={field.value} />
                   ) : (
                     <span className="font-medium">{field.value || text.empty}</span>
@@ -176,8 +176,8 @@ export const ActionCard = ({ card, chatBusy, onDecide, onType, onNavigate }: Act
               <div className="flex flex-wrap justify-between gap-x-3 gap-y-1">
                 {decided && <ShowAllButton showAll={showAll} onToggle={() => setShowAll(!showAll)} />}
                 {status === "done" && saved && isAppLink(saved.url) && (
-                  <Link href={saved.url} onClick={onNavigate} className={cn(LINK, "ml-auto text-xs font-semibold")}>
-                    {text.buttons.viewContact}
+                  <Link href={saved.url} onClick={onNavigate} className={cn(TEXT_LINK, "ml-auto text-xs font-semibold")}>
+                    {text.buttons.viewRecord}
                     <ArrowRight className="ml-1 inline h-3 w-3" aria-hidden />
                   </Link>
                 )}
@@ -235,7 +235,7 @@ const DuplicateNotice = ({ duplicate: { existing, conflicts = [] }, onNavigate }
         {formatText(text.alreadyExists, { name: existing.name || text.noName })}
       </span>
       {isAppLink(existing.url) && (
-        <Link href={existing.url} onClick={onNavigate} className={LINK}>
+        <Link href={existing.url} onClick={onNavigate} className={TEXT_LINK}>
           {text.buttons.openExisting}
         </Link>
       )}

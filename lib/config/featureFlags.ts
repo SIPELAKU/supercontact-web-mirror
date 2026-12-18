@@ -27,8 +27,8 @@ export const HIDDEN_FEATURES: Partial<Record<HideableFeature, boolean>> = {
   // picked before.
   themeSwitch: false, // hidden until all pages are dark-mode ready
   // The SmartSales Assistant chat button on every app page. Its API
-  // (/assistant/*) is on DEV only (1.177.0): set this to true before a release
-  // to a server that does not have it.
+  // (/assistant/*, 1.178.0 or later for the edit form) is on DEV only: set this
+  // to true before a release to a server that does not have it.
   aiAssistant: false,
 };
 

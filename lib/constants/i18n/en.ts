@@ -10264,7 +10264,7 @@ export const en = {
     ifUpdated: "If you update it:",
     buttons: {
       openExisting: "Open existing contact",
-      viewContact: "View contact",
+      viewRecord: "View record",
     },
     cardStatus: {
       done: "Done",
@@ -10289,6 +10289,22 @@ export const en = {
       skipped: "Skipped",
       showAll: "Show all options",
       showLess: "Hide the other options",
+    },
+    form: {
+      records: "Pick a record",
+      required: "required",
+      next: "Continue",
+      cancel: "Cancel",
+      changed: "Changed",
+      willClear: "will be cleared",
+      switchRecord: "Your changes will be lost. Continue?",
+      switchYes: "Yes, switch",
+      switchNo: "No",
+      noChanges: "Nothing has changed yet.",
+      sent: "Sent",
+      cancelled: "Cancelled",
+      replaced: "Replaced",
+      expired: "Expired, ask again in the chat",
     },
   },
   // Menu names of the Sidebar and the Settings menu, keyed by their name in

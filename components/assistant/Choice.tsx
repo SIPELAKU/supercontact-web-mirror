@@ -30,7 +30,8 @@ const ChoiceText = ({ label, description }: { label: string; description?: strin
 );
 
 interface ChoiceProps {
-  number: number;
+  // Its key on the keyboard. Missing where the keys go into text boxes.
+  number?: number;
   label: string;
   description?: string | null;
   // Missing: a click acts at once, so it is a plain button.
@@ -68,9 +69,11 @@ export const Choice = ({
       disabled && !busy && "opacity-55",
     )}
   >
-    <span className="w-2.5 shrink-0 text-gray-400" aria-hidden>
-      {number}
-    </span>
+    {number !== undefined && (
+      <span className="w-2.5 shrink-0 text-gray-400" aria-hidden>
+        {number}
+      </span>
+    )}
     {busy ? (
       <Loader2 className="mt-0.5 h-4 w-4 shrink-0 animate-spin text-[#5479EE]" aria-hidden />
     ) : (

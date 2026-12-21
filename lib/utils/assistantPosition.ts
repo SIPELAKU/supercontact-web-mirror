@@ -31,6 +31,8 @@ export const DRAG_THRESHOLD = 6;
 
 // Distance to the edges of the screen, the same as the default corner.
 export const EDGE = 20;
+// How close to the middle of the bottom edge a dropped button is hidden.
+export const TRASH_REACH = 110;
 const GAP = 12;
 const STORAGE_KEY = "smartsales.assistant.position";
 
@@ -78,6 +80,13 @@ export function panelPosition(launcher: Point, viewport: Viewport): Point {
         ? above
         : below,
   };
+}
+
+/** Whether the dragged button would be hidden if it was dropped here. */
+export function isOverTrash(launcher: Point, viewport: Viewport): boolean {
+  const x = launcher.left + LAUNCHER_SIZE / 2 - viewport.width / 2;
+  const y = launcher.top + LAUNCHER_SIZE / 2 - viewport.height;
+  return Math.hypot(x, y) <= TRASH_REACH;
 }
 
 type KeyValueStore = Pick<Storage, "getItem" | "setItem">;

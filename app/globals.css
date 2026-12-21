@@ -620,6 +620,29 @@
   0%, 60%, 100% { opacity: 0.3; transform: translateY(0); }
   30% { opacity: 1; transform: translateY(-3px); }
 }
+@keyframes assistant-trash-in {
+  from { transform: scale(0); }
+}
+@keyframes assistant-trash-breathe {
+  to { transform: scale(1.07); }
+}
+@keyframes assistant-trash-wave {
+  from { transform: scale(0.6); opacity: 0.4; }
+  to { transform: scale(1.55); opacity: 0; }
+}
+@keyframes assistant-trash-burst {
+  from { transform: scale(0.8); opacity: 0.55; }
+  to { transform: scale(2.1); opacity: 0; }
+}
+@keyframes assistant-trash-taken {
+  25% { transform: scale(1.2, 1.08); }
+  45% { transform: scale(0.94, 1.02); }
+  60% { transform: scale(1); }
+  100% { transform: scale(0); }
+}
+@keyframes assistant-trash-out {
+  to { transform: scale(0); }
+}
 .assistant-halo { animation: assistant-halo 3.2s ease-out infinite; }
 .assistant-panel-in { animation: assistant-panel-in 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.1); }
 .assistant-panel-out { animation: assistant-panel-out 0.16s ease-in forwards; }
@@ -631,6 +654,13 @@
 .assistant-in-right { animation: assistant-in-right 0.34s cubic-bezier(0.2, 0.9, 0.3, 1.15); }
 .assistant-rise { animation: assistant-rise 0.34s ease-out; }
 .assistant-typing { animation: assistant-typing 1.2s ease-in-out infinite; }
+.assistant-trash-in { animation: assistant-trash-in 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) backwards; }
+.assistant-trash-breathe { animation: assistant-trash-breathe 0.9s ease-in-out infinite alternate; }
+.assistant-trash-wave { animation: assistant-trash-wave 1.2s ease-out infinite backwards; }
+.assistant-trash-burst { animation: assistant-trash-burst 0.5s ease-out forwards; }
+.assistant-trash-taken { animation: assistant-trash-taken 0.5s ease-in-out forwards; }
+.assistant-trash-out { animation: assistant-trash-out 0.22s ease-in forwards; }
 @media (prefers-reduced-motion: reduce) {
   [class*="assistant-"] { animation: none; }
+  .assistant-trash-wave, .assistant-trash-burst, .assistant-trash-taken, .assistant-trash-out { opacity: 0; }
 }

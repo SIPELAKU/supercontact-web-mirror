@@ -37,6 +37,7 @@ import {
   applyFormCancel,
   applyFormSubmit,
   buildHistory,
+  canVote,
   MAX_MESSAGE_LENGTH,
   patchCard,
   patchEditForm,
@@ -47,6 +48,7 @@ import {
   setVote,
   showStoredChat,
   skipQuestions,
+  SUGGESTIONS_TO_LOAD,
   type AssistantMessage,
   type AssistantReplyMessage,
   type NewUserMessage,
@@ -161,7 +163,7 @@ export function useAssistantChat(path: string) {
       );
       if (abort.signal.aborted) return;
       session.replied(reply.session_id);
-      update((list) => addReply(list, id, reply, newId(), Date.now()));
+      update((list) => addReply(list, id, reply, newId(), Date.now(), path));
     } catch (error) {
       if (abort.signal.aborted) return;
       // This chat was deleted on another tab or device: "Coba lagi" starts a new one.
@@ -318,14 +320,13 @@ export function useAssistantChat(path: string) {
 
   const vote = async (messageId: string, helpful: boolean) => {
     const message = latest.current.find((item) => item.id === messageId);
-    if (message?.role !== "assistant" || !message.logId || message.vote === helpful) return;
-    const before = message.vote;
+    if (!canVote(message) || !message.logId) return;
     update((list) => setVote(list, messageId, helpful));
     try {
       await sendAssistantFeedback(await token(), message.logId, helpful);
     } catch {
-      // Not saved: show what the server still has.
-      update((list) => setVote(list, messageId, before));
+      // Not saved: the user can vote again.
+      update((list) => setVote(list, messageId, null));
     }
   };
 
@@ -357,17 +358,21 @@ export function useAssistantChat(path: string) {
 
 export type AssistantChat = ReturnType<typeof useAssistantChat>;
 
-/** Questions for the page being viewed; nothing while loading or on an error. */
-export function useAssistantSuggestions(path: string): AssistantSuggestion[] {
+const NO_SUGGESTIONS: AssistantSuggestion[] = [];
+
+/** Questions for the page being viewed; none on an error. */
+export function useAssistantSuggestions(path: string): { suggestions: AssistantSuggestion[]; loading: boolean } {
   const { getToken } = useAuth();
-  const { data } = useQuery({
+  const { data, isLoading } = useQuery({
     queryKey: ["assistant-suggestions", path],
     queryFn: async () => {
       const token = await getToken();
-      return token ? getAssistantSuggestions(token, { path, locale: ASSISTANT_LANGUAGE }) : [];
+      // An empty list would be kept for five minutes.
+      if (!token) throw new Error("Not signed in");
+      return getAssistantSuggestions(token, { path, locale: ASSISTANT_LANGUAGE, limit: SUGGESTIONS_TO_LOAD });
     },
     staleTime: 5 * 60 * 1000,
-    retry: false,
+    retry: 1,
   });
-  return data ?? [];
+  return { suggestions: data ?? NO_SUGGESTIONS, loading: isLoading };
 }

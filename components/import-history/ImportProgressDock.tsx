@@ -31,11 +31,14 @@ export const ImportProgressDock = () => {
   // The assistant's button has this corner: sit above it, and beside its panel
   // while that is open (where there is no room beside it, wait until it closes).
   const assistantOpen = useAssistantPanel((state) => state.open);
+  const assistantHidden = useAssistantPanel((state) => state.hidden);
   const corner = isFeatureHidden("aiAssistant")
     ? "bottom-4 right-4"
     : assistantOpen
       ? "bottom-4 right-[476px] max-[820px]:hidden"
-      : "bottom-[88px] right-4";
+      : assistantHidden
+        ? "bottom-4 right-4"
+        : "bottom-[88px] right-4";
   const [historyItem, setHistoryItem] = useState<WatchedImport | null>(null);
   // The part whose paused row is being answered (FE-3), read live from `jobs`.
   const [review, setReview] = useState<{ module: ImportModule; jobId: string } | null>(null);

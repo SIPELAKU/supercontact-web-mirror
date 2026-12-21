@@ -1,5 +1,6 @@
 "use client"
 
+import { AssistantTopbarButton } from "@/components/assistant/TopbarButton"
 import { AppButton } from "@/components/ui/app-button"
 import { useSidebar } from "@/lib/context/SidebarContext"
 import { useNotifications } from "@/lib/context/NotificationsContext"
@@ -8,7 +9,9 @@ import Notification from "../modal/Notification"
 import ProfileDropdown from "./ProfileDropdown"
 import LanguageSwitch from "./LanguageSwitch"
 import ThemeSwitch from "./ThemeSwitch"
+import { TOPBAR_BADGE, TOPBAR_ICON_BUTTON } from "./topbarButton"
 import { useT } from "@/lib/hooks/useT"
+import { cn } from "@/lib/utils"
 import { formatText } from "@/lib/utils/language"
 import { useState } from "react"
 
@@ -45,18 +48,19 @@ export default function Header() {
         </div>
       </div>
 
-      <div className="flex items-center gap-3">
-        <ThemeSwitch />
+      <div className="flex items-center gap-1.5">
+        <ThemeSwitch className={TOPBAR_ICON_BUTTON} />
         <LanguageSwitch />
+        <AssistantTopbarButton />
         <AppButton
           onClick={(e) => setNotifAnchorEl(e.currentTarget)}
           variantStyle="text"
           aria-label={unreadCount > 0 ? formatText(t.topbar.notificationsUnread, { count: unreadCount }) : t.topbar.notifications}
-          className="relative h-9 w-9 min-w-0 p-0 text-gray-700 hover:bg-gray-100"
+          className={cn(TOPBAR_ICON_BUTTON, "text-gray-700 hover:bg-gray-100")}
         >
           <Bell className="h-5 w-5" />
           {unreadCount > 0 && (
-            <span className="absolute top-1 right-1 h-4 min-w-[16px] px-1 bg-red-500 text-white text-[10px] flex items-center justify-center rounded-full border border-white">
+            <span className={TOPBAR_BADGE}>
               {unreadCount > 99 ? '99+' : unreadCount}
             </span>
           )}

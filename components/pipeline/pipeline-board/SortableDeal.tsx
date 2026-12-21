@@ -29,7 +29,13 @@ function SortableDealComponent({ id, children, disabled = false }: SortableDealP
   }
 
   return (
-    <div ref={setNodeRef} style={style} {...attributes} {...listeners}>
+    <div
+      ref={setNodeRef}
+      style={style}
+      data-tour={disabled ? undefined : "deal-move"}
+      {...attributes}
+      {...listeners}
+    >
       {children}
     </div>
   )

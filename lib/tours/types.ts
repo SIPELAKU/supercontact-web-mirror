@@ -9,6 +9,10 @@ export interface TourStep<Id extends string = string> {
   targets?: string[];
   /** Highlight only the first few matches, for something every row has. */
   first?: number;
+  /** The same in a small window (a phone, a low laptop screen), where the card would cover part of all of them. */
+  firstWhenSmall?: number;
+  /** The picture shows something a phone cannot do, such as dragging: only the text there. */
+  noPreviewOnPhone?: boolean;
   /** Where the card goes. It moves by itself when there is no room. */
   placement?: "bottom" | "bottom-start" | "top" | "left" | "right";
 }

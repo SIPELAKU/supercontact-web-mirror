@@ -26,6 +26,7 @@ export default function MetricsCards() {
         stats.map((metric) => (
           <Card
             key={metric.id}
+            data-tour="pipeline-stat"
             className="bg-white border border-gray-200 rounded-2xl shadow-sm"
           >
             <CardContent className="p-6">

@@ -69,7 +69,15 @@ const cardRectsIn = (stageName: string) =>
 // API's sort places the card once it is dropped.
 const keepInPlace: SortingStrategy = () => null
 
-export default function PipelineBoard() {
+/** What the columns on screen hold. */
+export type BoardContent = "deals" | "empty"
+
+export interface PipelineBoardProps {
+  /** For the page's guide. null: no columns yet (loading, failed, or no stages set up). */
+  onContentChange?: (content: BoardContent | null) => void
+}
+
+export default function PipelineBoard({ onContentChange }: PipelineBoardProps) {
   const {
     listPipeline,
     salespersonFilter,
@@ -199,6 +207,13 @@ export default function PipelineBoard() {
     () => filterStagesBySelection(stages, stageFilter),
     [stages, stageFilter]
   )
+
+  const isEmpty = visibleStages.every((stage) => stage.deals.length === 0)
+  const isDrawn = !loading && !needsSetup && stages.length > 0
+  const content = !isDrawn ? null : isEmpty ? "empty" : "deals"
+  useEffect(() => {
+    onContentChange?.(content)
+  }, [content, onContentChange])
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } })
@@ -399,8 +414,8 @@ export default function PipelineBoard() {
         cancelText={text.move.cancel}
         variant="warning"
       />
-      <div className="px-6 pt-5">
-        <h2 className="font-medium pb-2">{text.filters.title}</h2>
+      <h2 className="mb-0 px-6 pb-2 pt-5 font-medium">{text.filters.title}</h2>
+      <div data-tour="pipeline-filters" className="mx-6">
         <FilterBar
           width="100%"
           filters={[
@@ -484,7 +499,7 @@ export default function PipelineBoard() {
             />
           </div>
         )}
-        <div className="lg:w-[50%] w-full">
+        <div data-tour="pipeline-search" className="lg:w-[50%] w-full">
           <AppInput
             isBgWhite
             rounded="8px"
@@ -500,6 +515,7 @@ export default function PipelineBoard() {
             <Tooltip title={text.manageStages}>
               <button
                 type="button"
+                data-tour="pipeline-stages"
                 aria-label={text.manageStages}
                 onClick={() => setManage({ mode: "manage" })}
                 className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-lg border border-gray-300 text-gray-600 transition hover:border-brand hover:text-brand focus-visible:outline-2 focus-visible:outline-brand"
@@ -510,6 +526,7 @@ export default function PipelineBoard() {
           )}
           {/* No deal can be added before the pipeline has stages. */}
           <AppButton
+            data-tour="pipeline-add"
             onClick={() => setIsModalOpen(!isModalOpen)}
             variantStyle="primary"
             color="primary"
@@ -530,7 +547,7 @@ export default function PipelineBoard() {
       ) : needsSetup ? (
         <PipelineSetupEmpty canManage={canManage} onSetUp={() => setSetupOpen(true)} />
       ) : (
-      <div className="w-full overflow-x-auto pb-6 pt-1 px-6">
+      <div data-tour-scroll className="w-full overflow-x-auto pb-6 pt-1 px-6">
 
         <DndContext
           sensors={sensors}
@@ -549,7 +566,7 @@ export default function PipelineBoard() {
 
               return (
                 <ColumnDropZone key={stage.id} id={`column-${stage.name}`}>
-                  <div className="w-80 shrink-0 flex flex-col max-h-[calc(100vh-220px)]">
+                  <div data-tour={isEmpty ? "deal-empty" : undefined} className="w-80 shrink-0 flex flex-col max-h-[calc(100vh-220px)]">
 
                     <div
                       className={`rounded-xl p-4 flex flex-col h-full flex-grow shadow-sm border border-gray-200 transition-shadow ${overStage === stage.name && overStage !== dragFromStage ? "ring-2 ring-primary ring-offset-2" : ""}`}
@@ -559,19 +576,21 @@ export default function PipelineBoard() {
                       {/* The name has the top line to itself (wrapping if it is long,
                           never cut off), with the menu beside it; the count, the
                           quotation mark and the total go on the line below. */}
-                      <div className="mb-4 flex flex-col gap-1.5 px-1">
+                      <div data-tour={isEmpty ? undefined : "stage-header"} className="mb-4 flex flex-col gap-1.5 px-1">
                         <div className="flex items-start justify-between gap-2">
                           <h3 className="min-w-0 break-words font-semibold leading-snug text-gray-900">{stage.name}</h3>
                           {/* A stage outside the catalogue (no id) has no menu. */}
                           {canManage && stage.stageId && (
-                            <StageColumnMenu
-                              stageName={stage.name}
-                              color={stage.color}
-                              isLocked={stage.isLocked}
-                              totalDeals={stage.totalDeals}
-                              onEdit={() => setManage({ mode: "single", stageId: stage.stageId! })}
-                              onDelete={() => askDeleteStage(stage)}
-                            />
+                            <div data-tour={isEmpty ? undefined : "stage-menu"} className="shrink-0">
+                              <StageColumnMenu
+                                stageName={stage.name}
+                                color={stage.color}
+                                isLocked={stage.isLocked}
+                                totalDeals={stage.totalDeals}
+                                onEdit={() => setManage({ mode: "single", stageId: stage.stageId! })}
+                                onDelete={() => askDeleteStage(stage)}
+                              />
+                            </div>
                           )}
                         </div>
                         <div className="flex items-center gap-2">
@@ -603,7 +622,7 @@ export default function PipelineBoard() {
                           {stage.deals.map((deal) => {
                             const fx = moveFx?.dealId === deal.id ? moveFx : null;
                             return (
-                              <div key={deal.id} data-deal-id={deal.id} className={`pointer-events-auto shrink-0 ${moveFeedbackClass(fx)}`}>
+                              <div key={deal.id} data-deal-id={deal.id} data-tour="deal-card" className={`pointer-events-auto shrink-0 ${moveFeedbackClass(fx)}`}>
                                 {/* Not draggable while its move is still being saved or fading out. */}
                                 <SortableDeal id={deal.id} disabled={isClosedOutcome(stage.outcome) || (fx !== null && fx.phase !== "entering")}>
                                   <DealCard

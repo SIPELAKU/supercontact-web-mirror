@@ -9,6 +9,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.222.0] - 2026-12-21
+
+### Detail Versi 1.222.0
+
+#### ✨ Pipeline: panduan langkah demi langkah
+
+- **Deskripsi:**
+  - **Latar belakang:** halaman Produk dan Calon Klien sudah punya panduan. Papan Pipeline punya aturan yang tidak terlihat di layar, misalnya deal kedaluwarsa dihapus permanen setelah 30 hari, dan deal Won atau Lost tidak bisa diubah lagi.
+  - **Perubahan:**
+    - Tombol **Panduan** di samping judul, dan panduan yang muncul sendiri untuk yang belum pernah melihatnya. Isinya: ringkasan angka, filter, cari, kelola tahapan, tambah deal, kolom, menu ⋮ kolom, klik kartu, dan memindahkan kartu. Admin 10 langkah, peran lain 8 (tanpa kelola tahapan dan menu ⋮)
+    - **Belum ada deal:** langkah tentang kolom dan kartu diganti satu langkah yang menunjuk tempat deal akan muncul, dengan gambar contoh kartunya (Admin 7 langkah, lainnya 6). Setelah ada deal, panduan muncul sekali lagi dengan langkah lengkap, kecuali untuk yang memilih **Jangan tampilkan lagi**
+    - **Belum punya tahapan:** panduan dan tombolnya menunggu sampai tahapannya dibuat
+    - Gambar di panduan tidak memuat nama, harga, atau nama tahap, hanya garis abu-abu
+    - Semua panduan: di HP, bagian yang dijelaskan selalu di atas dan kartunya di bawah, juga untuk bagian di ujung bawah halaman. Panduan juga tidak lagi muncul di atas form yang sedang terbuka, misalnya deal dari tautan notifikasi
+  - **Technical Notes:**
+    - Langkahnya di `lib/tours/pipeline.ts`, key `sales.pipeline`. Panduan tanpa deal memakai versi 1 dan yang lengkap versi 2, jadi yang sudah menyelesaikan versi 1 tetap mendapat versi 2. Kalau isinya nanti diperbarui untuk semua orang, naikkan versinya 2 angka
+    - `PipelineBoard` memberi tahu halamannya lewat `onContentChange` saat kolomnya sudah tergambar dan apakah ada deal. Panduan baru dibuka setelah itu
+    - Kerangka panduan: `data-tour-scroll` untuk papan yang digeser ke samping, `firstWhenSmall` untuk menyorot lebih sedikit di layar kecil, dan `noPreviewOnPhone` untuk gambar yang tidak berlaku di HP
+  - **Rilis:** tidak butuh perubahan BE selain API `/user-profile/page-tours` yang dipakai 1.218.0 (BE 1.181.0, sudah di DEV; staging dan PROD masih 1.174.1 per 21 Des 2026). Tanpa API itu panduan tidak muncul sendiri, tetapi tombol **Panduan** tetap berfungsi.
+
+- **🧪 Testing:** 29 tes baru: jumlah langkah per peran dan keadaan papan, muncul lagi setelah ada deal, penanda di kode halaman, nama tombol di teks (id dan en), isi gambar, dan panduan menunggu form yang terbuka. Seluruhnya 1702 dari 1704 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih. Dites di browser (Chrome) dengan data karangan dan API tiruan: Admin, Staff, tanpa deal, tanpa tahapan, deal hanya di kolom terakhir, laptop, layar pendek, HP, mode gelap bahasa Inggris, dan tautan notifikasi. Produk dan Calon Klien dicek ulang di laptop dan HP. **Belum dites:** API asli dari BE, Safari/iPhone, dan `next build`.
+
+---
+
 ## [1.221.0] - 2026-12-21
 
 ### Detail Versi 1.221.0

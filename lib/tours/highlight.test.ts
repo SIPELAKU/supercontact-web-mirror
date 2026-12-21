@@ -1,9 +1,12 @@
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { MAX_STAGES } from "@/components/pipeline/stage-editor/stageRules";
 import { DICTIONARIES } from "@/lib/constants/i18n";
-import { boxAround, sameBox, visibleSteps } from "./highlight";
+import { boxAround, findTargets, isPageBusy, sameBox, visibleSteps } from "./highlight";
 import { LEADS_TOUR } from "./leads";
+import { PIPELINE_EMPTY_TOUR, PIPELINE_TOUR } from "./pipeline";
 import { PRODUCT_TOUR } from "./products";
+import { afterEvent, shouldAutoShow } from "./rules";
 import type { TourDefinition } from "./types";
 
 const WINDOW = { width: 1440, height: 900 };
@@ -36,6 +39,61 @@ it("sameBox tells a moved box from one that stayed", () => {
   expect(sameBox(box, { ...box, y: 5 })).toBe(false);
   expect(sameBox(box, null)).toBe(false);
   expect(sameBox(null, null)).toBe(true);
+});
+
+describe("findTargets", () => {
+  const cards = ["a", "b", "c"].map((id) => ({ id, getClientRects: () => [{}] }));
+  const ids = (step: Parameters<typeof findTargets>[0], window = WINDOW) => {
+    vi.stubGlobal("document", { querySelectorAll: () => cards });
+    vi.stubGlobal("window", { innerWidth: window.width, innerHeight: window.height });
+    return findTargets(step).map((element) => element.id);
+  };
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("takes only the first few when the step says so, and fewer in a small window", () => {
+    const phone = { width: 390, height: 844 };
+    const lowLaptop = { width: 1366, height: 650 };
+    const step = { id: "stats", targets: ["pipeline-stat"] };
+    expect(ids(step)).toEqual(["a", "b", "c"]);
+    expect(ids(step, phone)).toEqual(["a", "b", "c"]);
+    expect(ids({ ...step, first: 2 }, phone)).toEqual(["a", "b"]);
+    expect(ids({ ...step, firstWhenSmall: 1 })).toEqual(["a", "b", "c"]);
+    expect(ids({ ...step, firstWhenSmall: 1 }, phone)).toEqual(["a"]);
+    expect(ids({ ...step, firstWhenSmall: 1 }, lowLaptop)).toEqual(["a"]);
+  });
+});
+
+describe("isPageBusy", () => {
+  class Field {}
+  const isBusy = (page: { overflow?: string; hidden?: boolean; focused?: unknown; dialogs?: unknown[] }) => {
+    vi.stubGlobal("HTMLInputElement", Field);
+    vi.stubGlobal("HTMLTextAreaElement", Field);
+    vi.stubGlobal("document", {
+      hidden: !!page.hidden,
+      activeElement: page.focused ?? null,
+      body: { style: { overflow: page.overflow ?? "" } },
+      querySelectorAll: () => page.dialogs ?? [],
+    });
+    return isPageBusy();
+  };
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("lets the guide open on a page nobody is busy with", () => {
+    expect(isBusy({})).toBe(false);
+    expect(isBusy({ dialogs: [{ getClientRects: () => [] }] })).toBe(false);
+  });
+
+  it("holds it back while a window is open, the tab is hidden or the user is typing", () => {
+    expect(isBusy({ dialogs: [{ getClientRects: () => [{}] }] })).toBe(true);
+    // components/ui/dialog.tsx: no dialog role, only the locked page.
+    expect(isBusy({ overflow: "hidden" })).toBe(true);
+    expect(isBusy({ hidden: true })).toBe(true);
+    expect(isBusy({ focused: new Field() })).toBe(true);
+  });
 });
 
 describe("the Products guide", () => {
@@ -131,6 +189,89 @@ describe("the Leads guide", () => {
   });
 });
 
+describe("the Pipeline guide", () => {
+  const PAGE = ["pipeline-stat", "pipeline-filters", "pipeline-search", "pipeline-add"];
+  const DEALS = ["stage-header", "deal-card", "deal-move"];
+  const stepsWith = (names: string[]) =>
+    visibleSteps(PIPELINE_TOUR.steps, (step) => step.targets!.some((name) => names.includes(name))).map((step) => step.id);
+
+  it("has 10 steps for an Admin with deals", () => {
+    expect(stepsWith([...PAGE, ...DEALS, "pipeline-stages", "stage-menu"])).toEqual([
+      "welcome", "stats", "filters", "search", "stages", "add", "column", "stageMenu", "card", "move",
+    ]);
+  });
+
+  it("leaves out managing the stages for everyone else", () => {
+    expect(stepsWith([...PAGE, ...DEALS])).toEqual([
+      "welcome", "stats", "filters", "search", "add", "column", "card", "move",
+    ]);
+  });
+
+  it("shows where the deals will appear instead of the columns and cards while there are none", () => {
+    expect(stepsWith([...PAGE, "deal-empty", "pipeline-stages"])).toEqual([
+      "welcome", "stats", "filters", "search", "stages", "add", "empty",
+    ]);
+    expect(stepsWith([...PAGE, "deal-empty"])).toHaveLength(6);
+  });
+
+  it("leaves out moving a deal when every deal is Won or Lost", () => {
+    const steps = stepsWith([...PAGE, "stage-header", "deal-card"]);
+    expect(steps).toContain("card");
+    expect(steps).not.toContain("move");
+  });
+
+  describe("after it was seen on a board without deals", () => {
+    const now = Date.parse("2026-12-21T08:00:00Z");
+    const { key } = PIPELINE_TOUR;
+    const after = (event: "completed" | "dismissed", { version }: TourDefinition) =>
+      afterEvent(undefined, event, { key, version }, now);
+
+    it("comes once more when there are deals, for the steps that were not there", () => {
+      const seen = after("completed", PIPELINE_EMPTY_TOUR);
+      expect(shouldAutoShow(seen, PIPELINE_EMPTY_TOUR.version, now)).toBe(false);
+      expect(shouldAutoShow(seen, PIPELINE_TOUR.version, now)).toBe(true);
+    });
+
+    it("stays away for who refused it, and does not come back when the board is empty again", () => {
+      expect(shouldAutoShow(after("dismissed", PIPELINE_EMPTY_TOUR), PIPELINE_TOUR.version, now)).toBe(false);
+      expect(shouldAutoShow(after("completed", PIPELINE_TOUR), PIPELINE_EMPTY_TOUR.version, now)).toBe(false);
+    });
+  });
+
+  it("points only at anchors that exist in the page's code", () => {
+    const board = "components/pipeline/pipeline-board/";
+    expectAnchorsInCode(PIPELINE_TOUR, [
+      "components/pipeline/PipelineStats.tsx",
+      `${board}PipelineBoard.tsx`,
+      `${board}SortableDeal.tsx`,
+    ]);
+  });
+
+  it.each(["id", "en"] as const)("names buttons as the page does (%s)", (language) => {
+    const { dealForm, leads, pipeline, stageEditor, tour } = DICTIONARIES[language];
+    const text = tour.pipeline;
+    expect(text.stats.body).toContain(pipeline.stats.totalValue);
+    expect(text.stats.body).toContain(pipeline.stats.averageDealSize);
+    expect(text.stats.body).toContain(pipeline.stats.winRate);
+    expect(text.filters.body).toContain(pipeline.filters.expired);
+    expect(text.stages.body).toContain(stageEditor.manage.title);
+    expect(text.stages.body).toContain(stageEditor.required);
+    expect(text.stages.body).toMatch(new RegExp(`\\b${MAX_STAGES}\\b`));
+    expect(text.add.body).toContain(pipeline.addDeal);
+    expect(text.add.preview).toContain(pipeline.addDeal);
+    expect(text.add.body).toContain(leads.statuses.Contacted);
+    expect(text.add.body).toContain(leads.statuses.Qualified);
+    expect(text.column.body).toContain(pipeline.column.loadMore);
+    expect(text.stageMenu.body).toContain(stageEditor.menu.edit);
+    expect(text.stageMenu.body).toContain(stageEditor.menu.delete);
+    expect(text.card.body).toContain(dealForm.update.title);
+    expect(text.card.body).toContain(dealForm.update.submit);
+    expect(text.card.body).toContain(pipeline.card.expired);
+    expect(text.move.bodyPhone).toContain(dealForm.fields.dealStage);
+    expect(text.move.bodyPhone).toContain(dealForm.update.submit);
+  });
+});
+
 /** A renamed or removed anchor would drop its step without any error. */
 function expectAnchorsInCode(tour: TourDefinition, pageFiles: string[]) {
   const table = "components/ui/super-table/";
@@ -143,7 +284,8 @@ function expectAnchorsInCode(tour: TourDefinition, pageFiles: string[]) {
     `${table}components/RowActionsCell.tsx`,
     `${table}hooks/useTableConfig.tsx`,
   ].map((file) => readFileSync(file, "utf8")).join("\n");
+  // As an attribute, by a condition (data-tour={isEmpty ? "deal-empty" : undefined}) or by the table's helper.
   for (const name of tour.steps.flatMap((step) => step.targets ?? [])) {
-    expect(code.includes(`data-tour="${name}"`) || code.includes(`tourAnchor('${name}')`), name).toBe(true);
+    expect(code, name).toMatch(new RegExp(`data-tour="${name}"|data-tour=\\{[^}\\n]*"${name}"|tourAnchor\\('${name}'\\)`));
   }
 }

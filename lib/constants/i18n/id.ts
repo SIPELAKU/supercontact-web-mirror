@@ -947,6 +947,65 @@ export const id: Dictionary = {
         preview: "Setelah diklik: ekspor (kiri) dan tampilan (kanan)",
       },
     },
+    pipeline: {
+      welcome: {
+        title: "Selamat datang di halaman Pipeline",
+        body: "Di sini Anda memantau setiap deal, dari tahap pertama sampai Won atau Lost. Satu kartu adalah satu produk untuk satu klien. Kita lihat fiturnya satu per satu, sekitar 1 menit.",
+      },
+      stats: {
+        title: "Ringkasan pipeline",
+        body: "Total Nilai Pipeline dan Rata-rata Nilai Deal menghitung deal aktif dan Won. Rasio Menang adalah deal Won dibanding semua deal yang sudah ditutup. Persennya dibandingkan dengan awal bulan ini, dan angkanya tidak ikut filter.",
+        bodyPhone: "Menghitung deal aktif dan Won, dibandingkan dengan awal bulan ini. Di bawahnya ada Rata-rata Nilai Deal dan Rasio Menang.",
+      },
+      filters: {
+        title: "Filter",
+        body: "Saring papan menurut tahap, perkiraan tanggal tutup, atau status deal. Admin dan Manager juga bisa memilih penanggung jawab. Kedaluwarsa berarti tanggal tutupnya sudah lewat, dan deal itu dihapus permanen 30 hari kemudian.",
+        bodyPhone: "Saring menurut tahap, perkiraan tanggal tutup, atau status. Deal Kedaluwarsa dihapus permanen setelah 30 hari.",
+        preview: "Setelah diklik: tanggal (kiri) dan status (kanan)",
+      },
+      search: {
+        title: "Cari deal",
+        body: "Ketik nama klien, perusahaan, nama produk, atau isi catatan. Papan diperbarui setelah Anda berhenti mengetik.",
+      },
+      stages: {
+        title: "Kelola tahapan",
+        body: "Klik ikon gerigi untuk membuka Kelola Tahapan: ganti nama, warna, dan urutan tahap, atau tambah tahap baru, paling banyak 8. Tahap bertanda Wajib bisa diganti nama, tetapi tidak bisa dihapus.",
+        preview: "Setelah ikon gerigi diklik",
+      },
+      add: {
+        title: "Tambah deal",
+        body: "Klik Tambah Deal, pilih klien, lalu tambahkan satu atau beberapa produk. Setiap produk menjadi kartu sendiri. Klien yang bisa dipilih adalah calon klien berstatus Sudah Dihubungi atau Memenuhi Syarat.",
+        bodyPhone: "Klik tombol +, pilih klien, lalu tambahkan satu atau beberapa produk. Setiap produk menjadi kartu sendiri. Klien yang bisa dipilih adalah calon klien berstatus Sudah Dihubungi atau Memenuhi Syarat.",
+        preview: "Setelah Tambah Deal diklik",
+      },
+      column: {
+        title: "Satu kolom, satu tahap",
+        body: "Di bawah nama tahap ada jumlah deal dan total nilainya. Deal dengan probabilitas tertinggi ada di atas. Kalau deal-nya banyak, klik Muat Lagi di bawah kolom.",
+      },
+      stageMenu: {
+        title: "Ubah satu tahap",
+        body: "Menu ⋮ di kolom berisi Ubah untuk nama dan warna, dan Hapus. Tahap yang masih berisi deal tidak bisa dihapus: pindahkan dulu semua deal-nya.",
+        preview: "Setelah menu ⋮ diklik",
+      },
+      card: {
+        title: "Klik kartu untuk mengubah deal",
+        body: "Perbarui Pipeline terbuka. Ubah tahap, tanggal tutup, jumlah, atau probabilitasnya, lalu klik Perbarui Deal. Deal Kedaluwarsa aktif lagi kalau tanggal tutupnya diganti ke hari ini atau sesudahnya.",
+        bodyPhone: "Perbarui Pipeline terbuka. Ubah tahap, tanggal tutup, jumlah, atau probabilitasnya, lalu klik Perbarui Deal.",
+        preview: "Setelah kartu diklik",
+      },
+      move: {
+        title: "Pindahkan deal ke tahap lain",
+        body: "Seret kartu ke kolom lain untuk memindah tahapnya. Kartu ditempatkan otomatis menurut probabilitas. Memindahkan ke Won atau Lost harus dikonfirmasi, karena setelah itu deal tidak bisa dipindah atau diubah lagi.",
+        bodyPhone: "Buka kartu, ganti Tahap Deal, lalu klik Perbarui Deal. Memindahkan ke Won atau Lost harus dikonfirmasi, karena setelah itu deal tidak bisa dipindah atau diubah lagi.",
+        preview: "Saat kartu diseret",
+      },
+      empty: {
+        title: "Deal Anda akan muncul di sini",
+        body: "Setelah deal ditambahkan, kartunya muncul di kolom tahapnya seperti contoh ini. Klik kartu untuk mengubah deal, atau pindahkan ke kolom lain saat tahapnya berubah.",
+        bodyPhone: "Setelah deal ditambahkan, kartunya muncul di kolom tahapnya seperti contoh ini.",
+        preview: "Contoh setelah deal ditambahkan",
+      },
+    },
   },
   products: {
     title: "Produk",

@@ -14,12 +14,12 @@ const PADDING = 7;
 /** The line stays this far inside the window. */
 const EDGE = 4;
 
-/** The part of the page that scrolls sideways when a table is too wide. */
-const TABLE_SCROLLER = ".MuiTableContainer-root";
+/** The part of the page that scrolls sideways: a table that is too wide, or a board. */
+const SCROLLER = ".MuiTableContainer-root, [data-tour-scroll]";
 
 /**
- * One box around all the rects, kept inside `visible` (the table's visible
- * part, for a row wider than the screen) and inside the window.
+ * One box around all the rects, kept inside `visible` (the visible part of the
+ * table, for a row wider than the screen, or of the board) and inside the window.
  */
 export function boxAround(
   rects: Rect[],
@@ -50,6 +50,9 @@ export function visibleSteps<Id extends string>(
   return steps.filter((step) => !step.targets || isOnPage(step));
 }
 
+/** A phone, or too low for something tall with the card above or below it. */
+const isSmallWindow = () => window.innerWidth < 640 || window.innerHeight < 800;
+
 /**
  * The step's elements on the page. Hidden ones are skipped: a button can be
  * there twice, one for desktop and one for phones (Add Product).
@@ -59,12 +62,12 @@ export function findTargets(step: TourStep): HTMLElement[] {
   const selector = step.targets.map((name) => `[data-tour="${name}"]`).join(",");
   return Array.from(document.querySelectorAll<HTMLElement>(selector))
     .filter((element) => element.getClientRects().length > 0)
-    .slice(0, step.first);
+    .slice(0, (isSmallWindow() && step.firstWhenSmall) || step.first);
 }
 
 export function measureTargets(step: TourStep): Box | null {
   const elements = findTargets(step);
-  const scroller = elements[0]?.closest(TABLE_SCROLLER);
+  const scroller = elements[0]?.closest(SCROLLER);
   return boxAround(
     elements.map((element) => element.getBoundingClientRect()),
     { width: window.innerWidth, height: window.innerHeight },
@@ -74,14 +77,18 @@ export function measureTargets(step: TourStep): Box | null {
 
 /**
  * Brings the step's elements into view: sideways too, for the row menu that a
- * wide table keeps off screen. On a phone the card covers the bottom, so they
- * go to the top. Returns how to put the table back where it was.
+ * wide table keeps off screen, or a card in the last column of a board. On a
+ * phone the card covers the bottom, so they go to the top. Returns how to put
+ * the page back as it was.
  */
 export function scrollToTargets(step: TourStep, isPhone: boolean): () => void {
   const element = findTargets(step)[0];
   if (!element) return () => {};
-  const scroller = element.closest(TABLE_SCROLLER);
+  const scroller = element.closest(SCROLLER);
   const left = scroller?.scrollLeft ?? 0;
+  // Space under the page, so that its last part can go up to the top as well.
+  const page = document.body.style;
+  if (isPhone) page.paddingBottom = `${window.innerHeight}px`;
 
   const margin = element.style.scrollMargin;
   // Clear of the top bar, which stays on screen, and with room for the line.
@@ -90,6 +97,7 @@ export function scrollToTargets(step: TourStep, isPhone: boolean): () => void {
   element.style.scrollMargin = margin;
 
   return () => {
+    page.paddingBottom = "";
     if (scroller) scroller.scrollLeft = left;
   };
 }
@@ -97,6 +105,8 @@ export function scrollToTargets(step: TourStep, isPhone: boolean): () => void {
 /** A window or the assistant is open, or the user is typing: not the moment. */
 export function isPageBusy(): boolean {
   if (document.hidden) return true;
+  // An open window stops the page from scrolling. The ones of components/ui/dialog.tsx have no dialog role.
+  if (document.body.style.overflow === "hidden") return true;
   const focused = document.activeElement;
   if (focused instanceof HTMLInputElement || focused instanceof HTMLTextAreaElement) return true;
   return Array.from(document.querySelectorAll('[role="dialog"], [role="alertdialog"], .MuiModal-root')).some(

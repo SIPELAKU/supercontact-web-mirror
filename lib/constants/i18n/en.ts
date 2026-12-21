@@ -993,6 +993,65 @@ export const en = {
         preview: "After clicking: export (left) and view (right)",
       },
     },
+    pipeline: {
+      welcome: {
+        title: "Welcome to Pipeline",
+        body: "Here you follow every deal, from the first stage to Won or Lost. Each card is one product for one client. Let's go through the features one by one. It takes about a minute.",
+      },
+      stats: {
+        title: "Pipeline summary",
+        body: "Total Pipeline Value and Average Deal Size count active and Won deals. Win Rate is Won deals out of all closed deals. The percentage compares with the start of this month, and the numbers ignore the filters.",
+        bodyPhone: "Counts active and Won deals, compared with the start of this month. Below it are Average Deal Size and Win Rate.",
+      },
+      filters: {
+        title: "Filters",
+        body: "Narrow the board by stage, expected close date or deal status. An Admin or Manager can also pick the assignee. Expired means the close date has passed, and the deal is permanently deleted 30 days later.",
+        bodyPhone: "Narrow the board by stage, expected close date or status. Expired deals are permanently deleted after 30 days.",
+        preview: "After clicking: date (left) and status (right)",
+      },
+      search: {
+        title: "Search deals",
+        body: "Type a client, company or product name, or part of a note. The board updates once you stop typing.",
+      },
+      stages: {
+        title: "Manage stages",
+        body: "Click the gear to open Manage Stages: rename, recolour and reorder stages, or add new ones, up to 8. A stage marked Required can be renamed, but not deleted.",
+        preview: "After clicking the gear",
+      },
+      add: {
+        title: "Add a deal",
+        body: "Click Add Deal, pick a client, then add one or more products. Each product becomes its own card. You can pick clients whose lead status is Contacted or Qualified.",
+        bodyPhone: "Click the + button, pick a client, then add one or more products. Each product becomes its own card. You can pick clients whose lead status is Contacted or Qualified.",
+        preview: "After clicking Add Deal",
+      },
+      column: {
+        title: "One column per stage",
+        body: "Under the stage name you see how many deals it has and their total value. Deals with the highest probability come first. When there are many, click Load More at the bottom of the column.",
+      },
+      stageMenu: {
+        title: "Change one stage",
+        body: "The ⋮ menu of a column has Edit, for the name and colour, and Delete. A stage that still has deals cannot be deleted: move its deals out first.",
+        preview: "After clicking the ⋮ menu",
+      },
+      card: {
+        title: "Click a card to edit the deal",
+        body: "Update Pipeline opens. Change the stage, close date, quantity or probability, then click Update Deal. An Expired deal becomes active again when you move its close date to today or later.",
+        bodyPhone: "Update Pipeline opens. Change the stage, close date, quantity or probability, then click Update Deal.",
+        preview: "After clicking a card",
+      },
+      move: {
+        title: "Move a deal to another stage",
+        body: "Drag a card to another column to change its stage. It is placed by probability on its own. A move to Won or Lost has to be confirmed, because the deal can no longer be moved or edited afterwards.",
+        bodyPhone: "Open the card, change the Deal Stage, then click Update Deal. A move to Won or Lost has to be confirmed, because the deal can no longer be moved or edited afterwards.",
+        preview: "While dragging a card",
+      },
+      empty: {
+        title: "Your deals will appear here",
+        body: "After you add a deal, its card appears in the column of its stage, like in this example. Click a card to edit the deal, or move it to another column when its stage changes.",
+        bodyPhone: "After you add a deal, its card appears in the column of its stage, like in this example.",
+        preview: "Example after adding deals",
+      },
+    },
   },
   // The product list (/sales/product), the Add/Update Product modal and the
   // image field.

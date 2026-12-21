@@ -1,17 +1,24 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import PipelineHeader from "@/components/pipeline/PipelineHeader";
 import PipelineStats from "@/components/pipeline/PipelineStats";
 import PipelineBoardWrapper from "@/components/pipeline/pipeline-board/PipelineBoardWrapper";
+import type { BoardContent } from "@/components/pipeline/pipeline-board/PipelineBoard";
 import { canSeeAllDeals } from "@/components/pipeline/dealAssignment";
+import { PageTour } from "@/components/tour/PageTour";
+import { TourButton } from "@/components/tour/TourButton";
+import { PIPELINE_PREVIEWS } from "@/components/tour/previews/PipelinePreviews";
 import { useAuth } from "@/lib/context/AuthContext";
+import { usePageTour } from "@/lib/hooks/usePageTour";
+import { useT } from "@/lib/hooks/useT";
 import { useGetPipelineStore } from "@/lib/store/pipeline";
 import { useSalesChanged } from "@/lib/store/salesChanges";
+import { PIPELINE_EMPTY_TOUR, PIPELINE_TOUR } from "@/lib/tours/pipeline";
 
 export default function PipelineClient() {
-  const { fetchPipeline, fetchActiveUser, dateRangeFilter, salespersonFilter, searchFilter, dealStatusFilter, setScopeUserId, setEditId, setIsModalOpen } = useGetPipelineStore();
+  const { fetchPipeline, fetchActiveUser, dateRangeFilter, salespersonFilter, searchFilter, dealStatusFilter, needsSetup, setScopeUserId, setEditId, setIsModalOpen } = useGetPipelineStore();
   const router = useRouter();
   // Deep link from a deal notification: /sales/pipeline?deal=<id>.
   const dealToOpen = useSearchParams().get("deal");
@@ -65,11 +72,22 @@ export default function PipelineClient() {
     fetchActiveUser();
   });
 
+  // The guide waits for the columns: before that there is nothing to point at,
+  // and without stages the board says what to do itself.
+  const { t } = useT();
+  const [board, setBoard] = useState<BoardContent | null>(null);
+  const tour = usePageTour(board === "empty" ? PIPELINE_EMPTY_TOUR : PIPELINE_TOUR, { ready: board !== null });
+
   return (
     <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 space-y-6">
-      <PipelineHeader />
+      <PipelineHeader
+        titleAction={
+          tour.enabled && !needsSetup && <TourButton ref={tour.buttonRef} onClick={tour.start} disabled={board === null} />
+        }
+      />
+      <PageTour tour={tour} text={t.tour.pipeline} previews={PIPELINE_PREVIEWS} />
       <PipelineStats />
-      <PipelineBoardWrapper />
+      <PipelineBoardWrapper onContentChange={setBoard} />
     </div>
   );
 }

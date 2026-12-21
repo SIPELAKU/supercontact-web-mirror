@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ThumbsDown, ThumbsUp } from "lucide-react";
-import type { AssistantSuggestion } from "@/lib/api/assistant";
+import { CheckCircle2, ThumbsDown, ThumbsUp, XCircle } from "lucide-react";
+import type { AssistantOutcome, AssistantSuggestion } from "@/lib/api/assistant";
 import { ASSISTANT_TEXT as text } from "@/lib/constants/assistant";
 import type { AssistantChat } from "@/lib/hooks/useAssistantChat";
-import type { AssistantReplyMessage, UserMessage } from "@/lib/utils/assistantChat";
+import { pageSuggestions, type AssistantReplyMessage, type UserMessage } from "@/lib/utils/assistantChat";
 import { cn } from "@/lib/utils";
 import { ActionCard } from "./ActionCard";
 import { AssistantMarkdown } from "./AssistantMarkdown";
@@ -52,10 +52,10 @@ export const AssistantMessages = ({ chat, suggestions, onNavigate }: AssistantMe
       )}
     >
       <Bubble>{text.greeting}</Bubble>
-      {messages.length === 0 && <Questions questions={suggestions} onAsk={ask} />}
 
       {messages.map((message, index) => {
         const isLast = index === messages.length - 1;
+        const isNew = !alreadyThere.has(message.id) && !message.restored;
         // Answers are shown in their question box; only a problem shows here.
         const answers = message.role === "user" && message.answers;
         if (answers && message.state !== "stopped" && message.state !== "failed") return null;
@@ -64,7 +64,7 @@ export const AssistantMessages = ({ chat, suggestions, onNavigate }: AssistantMe
             key={message.id}
             ref={isLast ? newest : undefined}
             className={cn(
-              !alreadyThere.has(message.id) && (message.role === "user" ? "assistant-in-right" : "assistant-in-left"),
+              isNew && (message.role === "user" ? "assistant-in-right" : "assistant-in-left"),
             )}
           >
             {message.role === "user" ? (
@@ -76,7 +76,7 @@ export const AssistantMessages = ({ chat, suggestions, onNavigate }: AssistantMe
               <Reply
                 message={message}
                 chat={chat}
-                fresh={!alreadyThere.has(message.id)}
+                fresh={isNew}
                 onAsk={waiting ? undefined : ask}
                 // The question this reply could not answer is right above it.
                 onRetry={isLast && message.unavailable ? () => chat.retry(messages[index - 1].id) : undefined}
@@ -86,6 +86,8 @@ export const AssistantMessages = ({ chat, suggestions, onNavigate }: AssistantMe
           </div>
         );
       })}
+
+      {!waiting && <Questions questions={pageSuggestions(messages, suggestions)} onAsk={ask} />}
 
       {waiting && (
         <div className="assistant-rise">
@@ -106,16 +108,43 @@ export const AssistantMessages = ({ chat, suggestions, onNavigate }: AssistantMe
   );
 };
 
-const Bubble = ({ children }: { children: ReactNode }) => (
+const OUTCOMES: Record<AssistantOutcome, { icon: typeof CheckCircle2; iconClass: string; bubbleClass: string }> = {
+  done: { icon: CheckCircle2, iconClass: "text-green-700", bubbleClass: "border-green-200 bg-green-50" },
+  failed: { icon: XCircle, iconClass: "text-red-600", bubbleClass: "border-red-200 bg-red-50" },
+};
+
+const Bubble = ({ children, className }: { children: ReactNode; className?: string }) => (
   <div className="flex items-start gap-[7px]">
     <span className="flex h-[25px] w-[25px] shrink-0 items-center justify-center rounded-lg bg-[#5479EE] text-white">
       <RobotIcon className="h-[15px] w-[15px]" />
     </span>
-    <div className="min-w-0 max-w-[85%] rounded-2xl rounded-tl-md border border-gray-200 bg-white px-3 py-2 text-gray-900 shadow-sm">
+    <div
+      className={cn(
+        "min-w-0 max-w-[85%] rounded-2xl rounded-tl-md border border-gray-200 bg-white px-3 py-2 text-gray-900 shadow-sm",
+        className,
+      )}
+    >
       {children}
     </div>
   </div>
 );
+
+/** The assistant's sentence; after a card ran, with a ✓ or ✕ in front. */
+const ReplyBubble = ({ message, onNavigate }: { message: AssistantReplyMessage; onNavigate: () => void }) => {
+  const answer = <AssistantMarkdown onNavigate={onNavigate}>{message.text}</AssistantMarkdown>;
+  const outcome = message.outcome && OUTCOMES[message.outcome];
+  if (!outcome) return <Bubble>{answer}</Bubble>;
+  const { icon: Icon, iconClass, bubbleClass } = outcome;
+  return (
+    <Bubble className={bubbleClass}>
+      <div className="flex items-start gap-2">
+        <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", iconClass)} aria-hidden />
+        <span className="sr-only">{text.cardStatus[message.outcome!]}</span>
+        <div className="min-w-0">{answer}</div>
+      </div>
+    </Bubble>
+  );
+};
 
 const RetryButton = ({ onClick }: { onClick: () => void }) => (
   <button
@@ -185,9 +214,7 @@ interface ReplyProps {
 /** One answer with everything that can hang under it. */
 const Reply = ({ message, chat, fresh, onAsk, onRetry, onNavigate }: ReplyProps) => (
   <div className="space-y-2">
-    <Bubble>
-      <AssistantMarkdown onNavigate={onNavigate}>{message.text}</AssistantMarkdown>
-    </Bubble>
+    <ReplyBubble message={message} onNavigate={onNavigate} />
     {message.contacts.length > 0 && (
       <div className="ml-8">
         <ContactCards contacts={message.contacts} onNavigate={onNavigate} />
@@ -224,7 +251,7 @@ const Reply = ({ message, chat, fresh, onAsk, onRetry, onNavigate }: ReplyProps)
       />
     )}
     {message.logId && !message.unavailable && (
-      <div className="ml-8 flex gap-1.5">
+      <div className="ml-8 flex flex-wrap items-center gap-1.5">
         <VoteButton
           label={text.helpful}
           icon={ThumbsUp}
@@ -237,6 +264,9 @@ const Reply = ({ message, chat, fresh, onAsk, onRetry, onNavigate }: ReplyProps)
           picked={message.vote === false}
           onClick={() => void chat.vote(message.id, false)}
         />
+        <span role="status" className="text-xs text-gray-500">
+          {message.vote !== null && text.feedbackThanks}
+        </span>
       </div>
     )}
     <Questions questions={message.followUps} onAsk={onAsk} />

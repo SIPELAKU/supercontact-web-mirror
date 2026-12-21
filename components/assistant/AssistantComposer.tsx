@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState, type RefObject } from "react";
-import { Send, Square } from "lucide-react";
+import { useEffect, type RefObject } from "react";
+import { SendHorizontal, Square } from "lucide-react";
 import { ASSISTANT_TEXT as text } from "@/lib/constants/assistant";
 import { MAX_MESSAGE_LENGTH } from "@/lib/utils/assistantChat";
+import { useUnsent } from "./unsent";
 
 // About four lines; a longer message scrolls.
 const MAX_HEIGHT = 96;
@@ -17,7 +18,7 @@ interface AssistantComposerProps {
 
 /** The message box. While a reply is on its way, Send is a Stop button. */
 export const AssistantComposer = ({ input, waiting, onSend, onStop }: AssistantComposerProps) => {
-  const [draft, setDraft] = useState("");
+  const [draft, setDraft] = useUnsent("message", () => "");
 
   useEffect(() => input.current?.focus({ preventScroll: true }), [input]);
 
@@ -66,7 +67,7 @@ export const AssistantComposer = ({ input, waiting, onSend, onStop }: AssistantC
           {waiting ? (
             <Square className="h-3.5 w-3.5 fill-current" aria-hidden />
           ) : (
-            <Send className="-ml-px h-[17px] w-[17px]" aria-hidden />
+            <SendHorizontal className="h-[18px] w-[18px]" aria-hidden />
           )}
         </button>
       </div>

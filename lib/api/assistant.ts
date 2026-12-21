@@ -12,6 +12,9 @@ const API_BASE = `${process.env.NEXT_PUBLIC_API_URL}/assistant`;
 // One message can take the server several AI calls, so longer than the default.
 export const ASSISTANT_CHAT_TIMEOUT = 60000;
 
+// A message waits for these, so a slow one must not hold it up for long.
+const SESSION_TIMEOUT = 10000;
+
 // ---- Types -------------------------------------------------------------------
 
 export interface AssistantSuggestion {
@@ -172,6 +175,8 @@ export type AssistantChatRequest = {
   path: string;
   locale: string;
   history: AssistantHistoryItem[];
+  // The chat on screen; null for one that has no message yet.
+  session_id: string | null;
 } & (
   | {
       message: string;
@@ -194,12 +199,48 @@ export interface AssistantChatReply {
   // Earlier cards, questions and forms the server cancelled for this reply.
   replaced_action_ids?: string[];
   log_id?: string | null;
+  session_id?: string | null;
   error_code?: string | null;
 }
 
+export type AssistantOutcome = "done" | "failed";
+
 export interface AssistantDecisionReply {
   answer: string;
+  outcome?: AssistantOutcome | null;
   action: AssistantAction;
+}
+
+/** One message of the user in the stored chat, with its reply. */
+export interface AssistantSessionTurn {
+  user_text: string;
+  from_answers?: boolean;
+  reply: AssistantChatReply;
+  helpful?: boolean | null;
+  question_answers?: AssistantAnswer[] | null;
+  superseded?: boolean;
+  decision?: { answer: string; outcome?: AssistantOutcome | null } | null;
+}
+
+/** A stored chat, oldest message first; no id when there is none. */
+export interface AssistantSession {
+  session_id: string | null;
+  turns: AssistantSessionTurn[];
+}
+
+export interface AssistantChatItem {
+  id: string;
+  title: string | null;
+  last_message_at: string | null;
+  is_open: boolean;
+}
+
+export interface AssistantChatPage {
+  sessions: AssistantChatItem[];
+  total: number;
+  page: number;
+  limit: number;
+  total_pages: number;
 }
 
 export interface AssistantFormCancelReply {
@@ -267,6 +308,45 @@ export function sendAssistantMessage(
     signal,
     timeout: ASSISTANT_CHAT_TIMEOUT,
   });
+}
+
+async function requestSession(token: string, path: string, options: RequestInit): Promise<AssistantSession> {
+  const data = await request<Partial<AssistantSession>>(token, path, { ...options, timeout: SESSION_TIMEOUT });
+  return { session_id: data.session_id ?? null, turns: data.turns ?? [] };
+}
+
+/** The user's open chat. */
+export function getAssistantSession(token: string, signal: AbortSignal): Promise<AssistantSession> {
+  return requestSession(token, "/session", { signal });
+}
+
+/** Goes on with an older chat; the one that was open is ended. */
+export function openAssistantChat(token: string, chatId: string, signal: AbortSignal): Promise<AssistantSession> {
+  return requestSession(token, `/sessions/${chatId}/open`, { method: "POST", signal });
+}
+
+/** Ends the open chat. The next message starts a new one. */
+export async function startNewAssistantSession(token: string): Promise<void> {
+  await request(token, "/session/new", { method: "POST", timeout: SESSION_TIMEOUT });
+}
+
+/** The user's chats, last used first. `search` looks in their titles. */
+export function getAssistantChats(
+  token: string,
+  query: { search: string; page: number },
+  signal: AbortSignal,
+): Promise<AssistantChatPage> {
+  const params = new URLSearchParams({ page: String(query.page), limit: "20" });
+  if (query.search) params.set("search", query.search);
+  return request(token, `/sessions?${params}`, { signal });
+}
+
+export async function renameAssistantChat(token: string, chatId: string, title: string): Promise<void> {
+  await request(token, `/sessions/${chatId}`, { method: "PATCH", body: JSON.stringify({ title }) });
+}
+
+export async function deleteAssistantChat(token: string, chatId: string): Promise<void> {
+  await request(token, `/sessions/${chatId}`, { method: "DELETE" });
 }
 
 /** Runs the action on a card, the way the clicked option says. */

@@ -34,7 +34,7 @@ export const ImportProgressDock = () => {
   const corner = isFeatureHidden("aiAssistant")
     ? "bottom-4 right-4"
     : assistantOpen
-      ? "bottom-4 right-[416px] max-[760px]:hidden"
+      ? "bottom-4 right-[476px] max-[820px]:hidden"
       : "bottom-[88px] right-4";
   const [historyItem, setHistoryItem] = useState<WatchedImport | null>(null);
   // The part whose paused row is being answered (FE-3), read live from `jobs`.

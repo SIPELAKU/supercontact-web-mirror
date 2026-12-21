@@ -15,6 +15,7 @@ import { fetchProductsPage } from "@/lib/api/products";
 import { useProductCategoryTree } from "@/lib/hooks/useProductCategories";
 import { flattenTree } from "@/lib/utils/categoryTree";
 import { useAuth } from "@/lib/context/AuthContext";
+import { useSalesChanged } from "@/lib/store/salesChanges";
 import { SuperTableState } from "@/components/ui/super-table";
 import { AppButton } from "@/components/ui/app-button";
 import { Plus } from "lucide-react";
@@ -165,6 +166,12 @@ export default function ProductClient() {
     prevStateRef.current = { ...prevStateRef.current, page: 1 };
     setMutationSeq((seq) => seq + 1);
   }, []);
+
+  // The assistant created or changed a product.
+  useSalesChanged(["product"], async () => {
+    await fetchProduct(toFetchParams({ ...prevStateRef.current, page: 1 }));
+    afterMutation();
+  });
 
   const openCreate = () => {
     setEditProduct(null);

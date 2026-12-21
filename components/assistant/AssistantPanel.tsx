@@ -1,17 +1,21 @@
 "use client";
 
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
-import { EllipsisVertical, X } from "lucide-react";
+import { EllipsisVertical, Menu, X } from "lucide-react";
 import { ASSISTANT_TEXT as text } from "@/lib/constants/assistant";
 import { useAssistantSuggestions, type AssistantChat } from "@/lib/hooks/useAssistantChat";
 import { cn } from "@/lib/utils";
 import { FULL_SCREEN_WIDTH, type Point } from "@/lib/utils/assistantPosition";
 import { AssistantComposer } from "./AssistantComposer";
 import { AssistantMessages } from "./AssistantMessages";
+import { ChatList } from "./ChatList";
 import { RobotIcon } from "./icons";
 
 const HEADER_BUTTON =
   "flex h-8 w-8 items-center justify-center rounded-[10px] transition hover:bg-white/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/85";
+
+// How long the chat list's closing animation runs (assistant-list-out).
+const LIST_CLOSE_MS = 200;
 
 interface AssistantPanelProps {
   chat: AssistantChat;
@@ -19,12 +23,33 @@ interface AssistantPanelProps {
   closing: boolean;
   // null: the default corner.
   position: Point | null;
+  // Any press in the panel, or in a dialog it opened.
+  onPress: () => void;
   onClose: () => void;
 }
 
-export const AssistantPanel = ({ chat, path, closing, position, onClose }: AssistantPanelProps) => {
-  const suggestions = useAssistantSuggestions(path, chat.messages.length === 0);
+export const AssistantPanel = ({ chat, path, closing, position, onPress, onClose }: AssistantPanelProps) => {
+  const suggestions = useAssistantSuggestions(path);
   const composer = useRef<HTMLTextAreaElement>(null);
+  const [listOpen, setListOpen] = useState(false);
+  const listButton = useRef<HTMLButtonElement>(null);
+
+  // Stays rendered while it closes, for the animation.
+  const [listRendered, setListRendered] = useState(false);
+  useEffect(() => {
+    if (listOpen) {
+      setListRendered(true);
+      return;
+    }
+    const timer = setTimeout(() => setListRendered(false), LIST_CLOSE_MS);
+    return () => clearTimeout(timer);
+  }, [listOpen]);
+
+  // The list had the focus: give it back, so the keyboard keeps its place.
+  const closeList = () => {
+    setListOpen(false);
+    listButton.current?.focus({ preventScroll: true });
+  };
 
   // On a phone the panel covers the page a link just opened.
   const closeIfFullScreen = () => {
@@ -36,22 +61,38 @@ export const AssistantPanel = ({ chat, path, closing, position, onClose }: Assis
       role="dialog"
       aria-label={text.name}
       tabIndex={-1}
+      onPointerDownCapture={onPress}
       onKeyDown={(event) => {
-        if (event.key === "Escape") onClose();
+        if (event.key === "Escape") {
+          if (listOpen) closeList();
+          else onClose();
+        }
         // A card may have the keyboard; what the user types is still a message.
-        else if (isTyping(event)) composer.current?.focus({ preventScroll: true });
+        else if (!listOpen && isTyping(event)) composer.current?.focus({ preventScroll: true });
       }}
       style={position ?? undefined}
       className={cn(
-        "fixed z-[46] flex h-[560px] max-h-[calc(100dvh-120px)] w-[380px] max-w-[calc(100vw-40px)] flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white outline-none",
+        "fixed z-[46] flex h-[720px] max-h-[calc(100dvh-108px)] w-[440px] max-w-[calc(100vw-40px)] flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white outline-none",
         "shadow-[0_24px_64px_-16px_rgba(15,23,42,.34),0_8px_24px_-8px_rgba(15,23,42,.12)]",
         "max-[480px]:inset-0 max-[480px]:h-full max-[480px]:max-h-none max-[480px]:w-full max-[480px]:max-w-none max-[480px]:rounded-none max-[480px]:border-0",
         !position && "bottom-[88px] right-5",
         closing ? "assistant-panel-out pointer-events-none" : "assistant-panel-in",
       )}
     >
-      <header className="flex items-center gap-[11px] bg-[#5479EE] py-3.5 pl-4 pr-3 text-white">
-        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/35 bg-white/20">
+      <header className="flex items-center gap-2 bg-[#5479EE] py-3.5 pl-2.5 pr-3 text-white">
+        <button
+          ref={listButton}
+          type="button"
+          onClick={() => (listOpen ? closeList() : setListOpen(true))}
+          aria-label={text.chats.title}
+          title={text.chats.title}
+          aria-expanded={listOpen}
+          aria-controls={listOpen ? "assistant-chat-list" : undefined}
+          className={cn(HEADER_BUTTON, "shrink-0")}
+        >
+          <Menu className="h-[18px] w-[18px]" aria-hidden />
+        </button>
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-white/35 bg-white/20 max-[400px]:hidden">
           <RobotIcon className="h-[22px] w-[22px]" />
         </span>
         <div className="min-w-0 flex-1">
@@ -67,20 +108,34 @@ export const AssistantPanel = ({ chat, path, closing, position, onClose }: Assis
           </p>
         </div>
         <div className="flex gap-0.5">
-          <HeaderMenu onNewChat={chat.newChat} />
+          <HeaderMenu
+            onNewChat={() => {
+              chat.newChat();
+              setListOpen(false);
+            }}
+          />
           <button type="button" onClick={onClose} aria-label={text.close} title={text.close} className={HEADER_BUTTON}>
             <X className="h-[18px] w-[18px]" aria-hidden />
           </button>
         </div>
       </header>
 
-      <AssistantMessages chat={chat} suggestions={suggestions} onNavigate={closeIfFullScreen} />
-      <AssistantComposer
-        input={composer}
-        waiting={chat.waiting}
-        onSend={(message) => void chat.send(message)}
-        onStop={chat.stop}
-      />
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        {/* Another chat opened: it starts at its newest message, without sliding in. */}
+        <AssistantMessages
+          key={chat.openedCount}
+          chat={chat}
+          suggestions={suggestions}
+          onNavigate={closeIfFullScreen}
+        />
+        <AssistantComposer
+          input={composer}
+          waiting={chat.waiting}
+          onSend={(message) => void chat.send(message)}
+          onStop={chat.stop}
+        />
+        {listRendered && <ChatList chat={chat} closing={!listOpen} onClose={closeList} />}
+      </div>
     </div>
   );
 };
@@ -131,7 +186,7 @@ const HeaderMenu = ({ onNewChat }: { onNewChat: () => void }) => {
       {open && (
         <div
           role="menu"
-          className="assistant-rise absolute right-0 top-[38px] z-10 min-w-[170px] rounded-xl border border-gray-200 bg-white p-[5px] shadow-lg"
+          className="assistant-rise absolute right-0 top-[38px] z-20 min-w-[170px] rounded-xl border border-gray-200 bg-white p-[5px] shadow-lg"
         >
           <button
             type="button"

@@ -5,6 +5,7 @@ import type {
   AssistantChatReply,
   AssistantEditForm,
   AssistantQuestions,
+  AssistantSessionTurn,
 } from "@/lib/api/assistant";
 import {
   ACTION_LIFETIME_MS,
@@ -15,15 +16,20 @@ import {
   applyFormSubmit,
   buildHistory,
   cardStatus,
+  countNewReplies,
   isAppLink,
   localExpiry,
+  pageSuggestions,
   patchCard,
   patchEditForm,
   questionBoxStatus,
   refuseAnswers,
   removeForRetry,
+  restoreMessages,
   retryMessage,
   setUserState,
+  setVote,
+  showStoredChat,
   skipQuestions,
   type AssistantMessage,
   type AssistantReplyMessage,
@@ -152,6 +158,18 @@ describe("cards", () => {
     const list = applyDecision(busy, "r1", { answer: "Sudah dibuat kak!", action: action({ status: "done" }) }, "r2");
     expect(card(list, "r1")).toMatchObject({ busy: null, action: { status: "done" } });
     expect(list.at(-1)).toMatchObject({ id: "r2", role: "assistant", text: "Sudah dibuat kak!" });
+  });
+
+  it("the sentence says whether the command ran", () => {
+    const outcomeOf = (outcome?: "done" | "failed" | null) => {
+      const decided = applyDecision(withCard(), "r1", { answer: "x", outcome, action: action() }, "r2");
+      return (decided.at(-1) as AssistantReplyMessage).outcome;
+    };
+    expect(outcomeOf("done")).toBe("done");
+    expect(outcomeOf("failed")).toBe("failed");
+    // Cancelled, and an API that does not send it yet.
+    expect(outcomeOf(null)).toBeNull();
+    expect(outcomeOf()).toBeNull();
   });
 
   it("an answer that comes after 'Mulai chat baru' adds nothing", () => {
@@ -415,5 +433,252 @@ describe("edit forms", () => {
 
   it("cancelled after a new chat: nothing happens", () => {
     expect(applyFormCancel([], "r1", { answer: "x", form: form() }, "r2")).toEqual([]);
+  });
+});
+
+describe("restoreMessages", () => {
+  const EXPIRES = Date.parse("2026-12-17T03:10:00Z");
+  const turn = (over: Partial<AssistantSessionTurn> = {}): AssistantSessionTurn => ({
+    user_text: "cari Budi",
+    from_answers: false,
+    reply: reply(),
+    helpful: null,
+    question_answers: null,
+    superseded: false,
+    decision: null,
+    ...over,
+  });
+  const restore = (...turns: AssistantSessionTurn[]) => {
+    let id = 0;
+    return restoreMessages(turns, () => `s${++id}`);
+  };
+  const replies = (list: AssistantMessage[]) =>
+    list.filter((message): message is AssistantReplyMessage => message.role === "assistant");
+  const questions: AssistantQuestions = {
+    id: "q",
+    items: [{ id: "q1", header: "Kontak", question: "Budi yang mana?", multi_select: false, options: [], other_label: "Lainnya" }],
+    expires_at: "2026-12-17T03:10:00Z",
+  };
+  const form = (over: Partial<AssistantEditForm> = {}): AssistantEditForm => ({
+    id: "f1",
+    entity: "contact",
+    status: "pending",
+    title: "Ubah kontak",
+    records: [{ id: "c1", label: "afif", description: null, url: null, values: { name: "afif" } }],
+    fields: [{ key: "name", label: "Nama", required: true, max_length: 255, input: "text" }],
+    expires_at: "2026-12-17T03:10:00Z",
+    ...over,
+  });
+
+  it("no stored chat, no messages", () => {
+    expect(restore()).toEqual([]);
+  });
+
+  it("brings back both sides, in order, each with its own id", () => {
+    const contact = { id: "c1", name: "Budi", url: "/contact/detail/c1" };
+    const list = restore(
+      turn({ reply: reply({ answer: "Ketemu kak.", contacts: [contact], log_id: "log-1" }), helpful: true }),
+      turn({ user_text: "makasih", reply: reply({ answer: "Sama-sama kak." }) }),
+    );
+    expect(list.map((message) => message.text)).toEqual(["cari Budi", "Ketemu kak.", "makasih", "Sama-sama kak."]);
+    expect(list[0]).toMatchObject({ role: "user", state: "answered" });
+    expect(list[1]).toMatchObject({ contacts: [contact], logId: "log-1", vote: true, followUps: [] });
+    expect(new Set(list.map((message) => message.id)).size).toBe(list.length);
+  });
+
+  it("the AI still knows what was said before the reload", () => {
+    expect(buildHistory(restore(turn()))).toEqual([
+      { role: "user", content: "cari Budi" },
+      { role: "assistant", content: "Oke kak." },
+    ]);
+  });
+
+  it("keeps 👍 / 👎 apart from no vote", () => {
+    const votes = replies(restore(turn({ helpful: true }), turn({ helpful: false }), turn())).map(({ vote }) => vote);
+    expect(votes).toEqual([true, false, null]);
+  });
+
+  it("a card has only the time the server gives it, not ten minutes from now", () => {
+    const [reopened] = replies(restore(turn({ reply: reply({ action: action() }) })));
+    expect(cardStatus(reopened.card!, EXPIRES - 1)).toBe("pending");
+    expect(cardStatus(reopened.card!, EXPIRES)).toBe("expired");
+  });
+
+  it("a card without a readable time is expired, not open for ever", () => {
+    const [reopened] = replies(restore(turn({ reply: reply({ action: action({ expires_at: "" }) }) })));
+    expect(cardStatus(reopened.card!, NOW)).toBe("expired");
+  });
+
+  it("the sentence after Ya or Batal follows its card, before the next message", () => {
+    const list = restore(
+      turn({
+        reply: reply({ answer: "Udah pas?", action: action({ status: "done" }) }),
+        decision: { answer: "Beres kak!", outcome: "done" },
+      }),
+      turn({
+        reply: reply({ answer: "Hapus?", action: action({ status: "cancelled" }) }),
+        decision: { answer: "Oke, nggak jadi.", outcome: null },
+      }),
+    );
+    expect(list.map((message) => message.text)).toEqual([
+      "cari Budi",
+      "Udah pas?",
+      "Beres kak!",
+      "cari Budi",
+      "Hapus?",
+      "Oke, nggak jadi.",
+    ]);
+    const [asked, done, , cancelled] = replies(list);
+    expect(cardStatus(asked.card!, EXPIRES + 1)).toBe("done");
+    expect(done).toMatchObject({ outcome: "done", card: null });
+    expect(cancelled.outcome).toBeNull();
+  });
+
+  it("a card, box or form a later message closed is not open again", () => {
+    const [withCard, withBox, withForm] = replies(
+      restore(
+        turn({ reply: reply({ action: action({ status: "cancelled" }) }), superseded: true }),
+        turn({ reply: reply({ questions }), superseded: true }),
+        turn({ reply: reply({ form: form({ status: "cancelled" }) }), superseded: true }),
+      ),
+    );
+    expect(cardStatus(withCard.card!, NOW)).toBe("replaced");
+    expect(questionBoxStatus(withBox.questionBox!, NOW)).toBe("skipped");
+    expect(editFormStatus(withForm.editForm!, NOW)).toBe("replaced");
+  });
+
+  it("an answered question box shows its answers, and they have no bubble", () => {
+    const picked = [{ question_id: "q1", option_ids: ["o1"], other_text: null }];
+    const list = restore(
+      turn({ reply: reply({ questions }), question_answers: picked }),
+      turn({ user_text: "Budi yang mana? → Budi Santoso", from_answers: true }),
+    );
+    const [asked] = replies(list);
+    expect(asked.questionBox!.answers).toEqual(picked);
+    expect(questionBoxStatus(asked.questionBox!, EXPIRES + 1)).toBe("answered");
+    // The list hides a user message that has `answers`; the history keeps its text.
+    expect((list[2] as UserMessage).answers).toBeDefined();
+    expect(buildHistory(list)[2]).toEqual({ role: "user", content: "Budi yang mana? → Budi Santoso" });
+  });
+
+  it("an open question box or form can still be answered", () => {
+    const [withBox, withForm] = replies(
+      restore(turn({ reply: reply({ questions }) }), turn({ reply: reply({ form: form() }) })),
+    );
+    expect(questionBoxStatus(withBox.questionBox!, NOW)).toBe("open");
+    expect(editFormStatus(withForm.editForm!, NOW)).toBe("open");
+    expect(withForm.editForm!.values).toEqual({ name: "afif" });
+  });
+
+  it("each sent form says what was sent with it, not with another one", () => {
+    const sent = (text: string) => turn({ user_text: text, reply: reply({ user_text: text, action: action() }) });
+    const list = restore(
+      turn({ reply: reply({ form: form({ id: "f1", status: "done" }) }) }),
+      sent("Ubah kontak afif: Nama"),
+      turn({ reply: reply({ form: form({ id: "f2", status: "done" }) }) }),
+      sent("Ubah kontak Budi: Email"),
+    );
+    const texts = replies(list).flatMap(({ editForm }) => (editForm ? [editForm.sentText] : []));
+    expect(texts).toEqual(["Ubah kontak afif: Nama", "Ubah kontak Budi: Email"]);
+  });
+
+  it("answers to a question box are not taken for a sent form", () => {
+    const list = restore(
+      turn({ reply: reply({ form: form({ status: "done" }) }) }),
+      turn({ user_text: "Budi", from_answers: true, reply: reply({ user_text: "Budi" }) }),
+    );
+    expect(replies(list)[0].editForm!.sentText).toBeUndefined();
+  });
+
+  it("fields the API left out change nothing", () => {
+    const [question, answer] = restore({ user_text: "halo", reply: reply() });
+    expect(question).toMatchObject({ role: "user", text: "halo", answers: undefined });
+    expect(answer).toMatchObject({ vote: null, card: null, questionBox: null, editForm: null });
+  });
+
+  it("restored replies are not new; one that comes after them is", () => {
+    const list = restore(turn(), turn({ decision: { answer: "Beres kak!", outcome: "done" } }));
+    expect(countNewReplies(list)).toBe(0);
+    expect(countNewReplies(exchange(list, 9, "halo"))).toBe(1);
+    expect(countNewReplies([])).toBe(0);
+  });
+
+  it("a restored card can be answered like any other", () => {
+    const list = restore(turn({ reply: reply({ action: action() }) }));
+    const [asked] = replies(list);
+    const after = applyDecision(list, asked.id, { answer: "Beres kak!", outcome: "done", action: action({ status: "done" }) }, "n1");
+    expect(cardStatus(card(after, asked.id), NOW)).toBe("done");
+    expect(countNewReplies(after)).toBe(1);
+  });
+
+  it("a restored reply can be voted on", () => {
+    const list = restore(turn({ reply: reply({ log_id: "log-1" }) }));
+    const [answer] = replies(list);
+    expect(replies(setVote(list, answer.id, false))[0].vote).toBe(false);
+  });
+});
+
+describe("pageSuggestions", () => {
+  const page = ["Cara tambah kontak?", "Cara import?", "Cara hapus?", "Cara cari?"].map((question, index) => ({
+    id: `q${index}`,
+    question,
+    article_id: "g1",
+  }));
+  const after = (over: Partial<AssistantChatReply> = {}, text = "halo") =>
+    addReply([user("u1", text, "sending")], "u1", reply(over), "r1", NOW);
+  const questions = (messages: AssistantMessage[]) =>
+    pageSuggestions(messages, page).map((suggestion) => suggestion.question);
+
+  it("all of them while the chat is empty", () => {
+    expect(pageSuggestions([], page)).toEqual(page);
+  });
+
+  it("the first three under a reply without its own, also after a reload", () => {
+    const first = ["Cara tambah kontak?", "Cara import?", "Cara hapus?"];
+    expect(questions(after())).toEqual(first);
+    expect(questions(restoreMessages([{ user_text: "halo", reply: reply() }], () => "s1"))).toEqual(first);
+  });
+
+  it("leaves out what was already asked", () => {
+    expect(questions(after({}, " cara IMPORT? "))).toEqual(["Cara tambah kontak?", "Cara hapus?", "Cara cari?"]);
+  });
+
+  it("none when the reply has its own, or the AI is down", () => {
+    expect(questions(after({ follow_up_questions: [page[0]] }))).toEqual([]);
+    expect(questions(after({ error_code: "AI_UNAVAILABLE" }))).toEqual([]);
+  });
+
+  it("none while a card is there, or the last message is the user's", () => {
+    expect(questions(after({ action: action() }))).toEqual([]);
+    expect(questions([user("u1", "halo", "failed")])).toEqual([]);
+  });
+
+  it("a page without questions shows none", () => {
+    expect(pageSuggestions(after(), [])).toEqual([]);
+  });
+});
+
+describe("showStoredChat", () => {
+  const turns: AssistantSessionTurn[] = [{ user_text: "lama", reply: reply() }];
+  const texts = (messages: AssistantMessage[]) => messages.map((message) => message.text);
+  const ids = () => {
+    let id = 0;
+    return () => `s${++id}`;
+  };
+
+  it("takes the place of the chat that was left", () => {
+    const shown = showStoredChat([user("u1", "sebelumnya")], turns, new Set(["u1"]), ids());
+    expect(texts(shown)).toEqual(["lama", "Oke kak."]);
+  });
+
+  it("a message sent while it was loading stays, at the end", () => {
+    const list = [user("u1", "sebelumnya"), user("u2", "lanjut", "sending")];
+    const shown = showStoredChat(list, turns, new Set(["u1"]), ids());
+    expect(texts(shown)).toEqual(["lama", "Oke kak.", "lanjut"]);
+    expect(shown[2]).toBe(list[1]);
+  });
+
+  it("does not count as new replies", () => {
+    expect(countNewReplies(showStoredChat([], turns, new Set(), ids()))).toBe(0);
   });
 });

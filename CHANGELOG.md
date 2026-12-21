@@ -9,6 +9,72 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.219.0] - 2026-12-21
+
+### Detail Versi 1.219.0
+
+#### ✨ SmartSales Assistant: klik di luar chat menutup chat
+
+- **Deskripsi:**
+  - **Perubahan:**
+    - Klik di mana pun di luar panel chat menutup chat, dan tombol atau baris yang diklik tetap berjalan seperti biasa. Menggulir halaman atau menggeser tombol asisten tidak menutupnya
+    - Pesan yang belum dikirim, jawaban pertanyaan yang belum selesai, dan isian "Lainnya" di kartu tetap ada saat chat dibuka lagi. Sebelumnya hilang setiap kali chat ditutup
+  - **Technical Notes:**
+    - Aturan kliknya ada di `lib/utils/assistantOutsideClick.ts`. Isian yang belum dikirim disimpan di widget lewat `useUnsent` (`components/assistant/unsent.ts`), dan hilang saat halaman di-refresh
+    - Klik di dalam iframe (misalnya preview PDF) tidak menutup chat, karena halaman tidak menerima kliknya
+
+#### ✨ SmartSales Assistant: data Sales langsung berubah setelah klik Ya
+
+- **Deskripsi:**
+  - **Latar belakang:** lead, deal, produk, atau penawaran yang disimpan lewat chat baru terlihat di halamannya setelah di-refresh.
+  - **Perubahan:**
+    - Leads, Pipeline, Products, Quotations, antrean persetujuan, dan Dashboard langsung menampilkan data baru setelah klik **Ya**. Pencarian dan filter yang sedang dipakai tetap
+    - Detail produk dan detail penawaran yang sedang dibuka ikut berubah. Isian di halaman penawaran yang belum disimpan diganti dengan data terbaru, hanya kalau penawaran itu sendiri yang diubah lewat chat
+    - Harga produk yang berubah juga memperbarui nilai deal di Pipeline dan Dashboard. Lead baru juga memperbarui daftar Contacts
+  - **Technical Notes:**
+    - Daftar yang dimuat ulang per jenis data ada di `lib/utils/assistantSalesReload.ts`. Halaman yang tidak memakai React Query mendengarkan `useSalesChanged` (`lib/store/salesChanges.ts`), sama seperti `useContactChanged` untuk kontak
+  - **Rilis:** butuh API 1.181.0 atau lebih baru. Dengan API yang lebih lama tidak ada yang berubah.
+
+#### ✨ SmartSales Assistant: daftar chat (buka lagi, ganti nama, hapus)
+
+- **Deskripsi:**
+  - **Perubahan:**
+    - Tombol **☰** di kiri judul panel membuka daftar chat, yang terakhir dipakai di atas. Bisa dicari lewat judulnya, dan dimuat 20 per kali
+    - Klik satu chat untuk membukanya dan melanjutkan. Kartu yang dulu sudah batal tetap batal
+    - ✏️ atau klik dua kali di namanya mengganti nama langsung di barisnya. 🗑️ menghapus chat dari daftar, dengan konfirmasi. Kalau yang dihapus chat yang sedang dibuka, layar mulai kosong
+    - Tombol **+ Mulai chat baru** juga ada di atas daftar. Menu ⋮ tidak berubah
+    - Daftar geser masuk dari kiri dan geser balik saat ditutup, dengan isi chat di belakangnya dibuat blur
+    - Panel chat lebih besar: lebar 440px (sebelumnya 380px) dan tinggi 720px (sebelumnya 560px), mengikuti tinggi layar kalau layarnya lebih pendek. Di HP tetap selayar penuh
+    - Tombol asisten selalu menempel di sisi kiri atau kanan, 20px dari tepi. Digeser lalu dilepas di mana pun, tombolnya pindah ke sisi terdekat. Posisi lama yang tersimpan di tengah ikut dipindahkan
+    - Ikon robot sekarang tepat di tengah tombolnya, dan ikon kirim lurus menghadap ke kanan
+    - Pertanyaan saran halaman yang sedang dibuka juga muncul di bawah pesan terakhir (paling banyak 3), bukan hanya saat chat kosong
+  - **Technical Notes:**
+    - Setiap pesan membawa `session_id` chat yang tampil, jadi dua tab dengan chat berbeda tidak tertukar
+    - Pindah chat memakai urutan tunggu yang sama dengan chat baru (`lib/utils/assistantSession.ts`). Klik dua chat dengan cepat: yang tampil yang terakhir
+    - Chat yang ternyata sudah dihapus di tab lain: pesannya gagal terkirim, lalu "Coba lagi" memulai chat baru
+    - Daftar tidak disimpan di cache, supaya pengguna berikutnya di komputer yang sama tidak melihatnya
+  - **Rilis:** butuh API 1.181.0 atau lebih baru, dengan migration `assistantsess02`.
+
+#### ✨ SmartSales Assistant: chat tidak hilang saat refresh, tanda perintah berhasil, dan ucapan setelah 👍/👎
+
+- **Deskripsi:**
+  - **Latar belakang:** isi chat hanya ada di halaman yang sedang terbuka, jadi hilang setiap kali halaman di-refresh atau pengguna login lagi. Balasan "sudah dihapus" juga terlihat sama dengan jawaban biasa.
+  - **Perubahan:**
+    - Setelah refresh, login lagi, atau pindah perangkat, chat muncul lagi: pesan, kartu, pertanyaan, form, dan 👍/👎. Kartu yang belum 10 menit masih bisa diklik; yang sudah lewat tampil "Kedaluwarsa". Pertanyaan saran di bawah jawaban lama diganti dengan saran halaman yang sedang dibuka
+    - **Mulai chat baru** menutup chat lama di server, jadi setelah refresh tetap kosong. Pengguna lain di komputer yang sama tidak melihat chat ini
+    - Balasan yang dipulihkan tidak dihitung sebagai pesan baru di tombol chat
+    - Setelah klik **Ya**, balasannya diberi ✓ dengan latar hijau muda kalau berhasil, atau ✕ dengan latar merah muda kalau gagal. Batal dan kedaluwarsa tetap gelembung biasa
+    - Setelah klik 👍 atau 👎 muncul "Terima kasih atas masukannya"
+    - Label di judul panel berubah dari "Bot" menjadi "AI"
+  - **Technical Notes:**
+    - `GET /assistant/session` dibaca sekali saat halaman dimuat, `POST /assistant/session/new` dipanggil saat mulai chat baru. Pesan menunggu keduanya selesai (paling lama 10 detik), supaya tidak masuk ke chat yang salah. Kalau penutupan chat lama gagal, dicoba lagi sebelum pesan berikutnya
+    - Chat gagal dimuat: mulai kosong seperti sebelumnya, tanpa pesan error
+    - Tanda ✓ / ✕ memakai `outcome` dari balasan `confirm` dan `cancel`, bukan menebak dari kalimatnya, jadi berlaku untuk semua jenis data
+    - `restoreMessages` ada di `lib/utils/assistantChat.ts`, urutan muat / tutup / kirim di `lib/utils/assistantSession.ts`
+  - **Rilis:** butuh API 1.181.0 atau lebih baru. Dengan API yang lebih lama chat tetap jalan, tetapi hilang saat refresh dan tanpa tanda ✓ / ✕.
+
+---
+
 ## [1.218.0] - 2026-12-21
 
 ### Detail Versi 1.218.0

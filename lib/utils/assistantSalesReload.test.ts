@@ -1,0 +1,38 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { useContactChanges } from "@/lib/store/contactChanges";
+import { useSalesChanges, type SalesRecordKind } from "@/lib/store/salesChanges";
+import { SALES_RELOADS } from "./assistantSalesReload";
+
+beforeEach(() => {
+  useSalesChanges.setState({ version: 0, kind: null, recordId: null });
+  useContactChanges.setState({ version: 0, contactId: null });
+});
+
+describe("SALES_RELOADS", () => {
+  it.each<[SalesRecordKind, string[]]>([
+    ["lead", ["leads", "deal-leads", "quotation-leads", "pipelines", "contacts", "all-contacts"]],
+    ["deal", ["pipelines", "leads", "sales-dashboard"]],
+    ["product", ["products", "product", "product-variants", "pipelines", "sales-dashboard"]],
+    ["quotation", []],
+  ])("a saved %s reloads the lists that show it", (kind, keys) => {
+    expect(SALES_RELOADS[kind].queryKeys).toEqual(keys);
+  });
+
+  it.each<SalesRecordKind>(["lead", "deal", "product", "quotation"])("a saved %s tells its open pages", (kind) => {
+    SALES_RELOADS[kind].markChanged("id-1");
+
+    expect(useSalesChanges.getState()).toMatchObject({ version: 1, kind, recordId: "id-1" });
+  });
+
+  it("a saved lead reloads the contact list, but no single contact's page", () => {
+    SALES_RELOADS.lead.markChanged("lead-1");
+
+    expect(useContactChanges.getState()).toMatchObject({ version: 1, contactId: null });
+  });
+
+  it.each<SalesRecordKind>(["deal", "product", "quotation"])("a saved %s leaves the contacts alone", (kind) => {
+    SALES_RELOADS[kind].markChanged("id-1");
+
+    expect(useContactChanges.getState().version).toBe(0);
+  });
+});

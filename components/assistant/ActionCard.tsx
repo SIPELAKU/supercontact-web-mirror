@@ -11,6 +11,7 @@ import { formatText } from "@/lib/utils/language";
 import { PRIMARY_BUTTON, TEXT_LINK } from "./buttons";
 import { Choice, FoldButton, OtherInput, PickedChoices, ShowAllButton } from "./Choice";
 import { canTakeFocus } from "./focus";
+import { useUnsent } from "./unsent";
 import { useExpiryClock } from "./useExpiryClock";
 
 interface ActionCardProps {
@@ -42,7 +43,7 @@ export const ActionCard = ({ card, chatBusy, onDecide, onType, onNavigate }: Act
   const primary = options.find((option) => option.kind === "confirm");
   const other = options.find((option) => option.kind === "other");
 
-  const [typing, setTyping] = useState(false);
+  const [typing, setTyping] = useUnsent(`correcting:${action.id}`, () => false);
   const [folded, setFolded] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const box = useRef<HTMLElement>(null);
@@ -161,7 +162,7 @@ export const ActionCard = ({ card, chatBusy, onDecide, onType, onNavigate }: Act
                   onPick={() => pick(option)}
                 />
               ))}
-              {typing && other && <OtherForm label={other.label} disabled={chatBusy} onSend={sendTyped} />}
+              {typing && other && <OtherForm id={action.id} label={other.label} disabled={chatBusy} onSend={sendTyped} />}
             </div>
           )}
 
@@ -191,13 +192,14 @@ export const ActionCard = ({ card, chatBusy, onDecide, onType, onNavigate }: Act
 };
 
 interface OtherFormProps {
+  id: string;
   label: string;
   disabled: boolean;
   onSend: (message: string) => void;
 }
 
-const OtherForm = ({ label, disabled, onSend }: OtherFormProps) => {
-  const [draft, setDraft] = useState("");
+const OtherForm = ({ id, label, disabled, onSend }: OtherFormProps) => {
+  const [draft, setDraft] = useUnsent(`correction:${id}`, () => "");
   const input = useRef<HTMLInputElement>(null);
   const ready = !disabled && draft.trim() !== "";
 

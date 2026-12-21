@@ -4,8 +4,8 @@
 // The assistant's conversation: sending, stopping, answering a card, and
 // sending or cancelling an edit form.
 // Mounted once for the whole app (AssistantWidget), so moving between pages
-// keeps the chat; a reload or logout clears it. What each step does to the
-// messages is in lib/utils/assistantChat.ts.
+// keeps the chat; after a reload or a new login it comes back from the server.
+// What each step does to the messages is in lib/utils/assistantChat.ts.
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -14,9 +14,13 @@ import {
   cancelAssistantAction,
   cancelAssistantForm,
   confirmAssistantAction,
+  deleteAssistantChat,
+  getAssistantSession,
   getAssistantSuggestions,
+  openAssistantChat,
   sendAssistantFeedback,
   sendAssistantMessage,
+  startNewAssistantSession,
   submitAssistantForm,
   type AssistantActionOption,
   type AssistantAnswers,
@@ -41,6 +45,7 @@ import {
   retryMessage,
   setUserState,
   setVote,
+  showStoredChat,
   skipQuestions,
   type AssistantMessage,
   type AssistantReplyMessage,
@@ -56,6 +61,8 @@ import {
   typeValue,
   type EditFormState,
 } from "@/lib/utils/assistantForm";
+import { SALES_RELOADS } from "@/lib/utils/assistantSalesReload";
+import { createSessionSync } from "@/lib/utils/assistantSession";
 
 function sendFailure(error: unknown): SendFailure {
   if (error instanceof AssistantApiError && error.status === 401) return "session";
@@ -69,6 +76,7 @@ const RELOAD_AFTER_SAVE: Record<string, { queryKeys: string[]; markChanged?: (id
     queryKeys: ["contacts", "all-contacts"],
     markChanged: (id) => useContactChanges.getState().markContactChanged(id),
   },
+  ...SALES_RELOADS,
 };
 
 /** A refused request as the form understands it: the HTTP status and details. */
@@ -100,26 +108,64 @@ export function useAssistantChat(path: string) {
     return value;
   }, [getToken]);
 
+  // The stored chat on screen, the one being opened, and how many were opened.
+  const [chatId, setChatId] = useState<string | null>(null);
+  const [openingId, setOpeningId] = useState<string | null>(null);
+  const [openedCount, setOpenedCount] = useState(0);
+  // The messages an opened chat takes the place of.
+  const left = useRef<ReadonlySet<string>>(new Set());
+
+  const latestToken = useRef(token);
+  latestToken.current = token;
+  const [session] = useState(() =>
+    createSessionSync({
+      load: async (signal) => getAssistantSession(await latestToken.current(), signal),
+      open: async (id, signal) => openAssistantChat(await latestToken.current(), id, signal),
+      show: (turns) => update((list) => showStoredChat(list, turns, left.current, newId)),
+      changed: setChatId,
+      end: async () => {
+        try {
+          await startNewAssistantSession(await latestToken.current());
+        } catch (error) {
+          // An API without sessions has nothing to end.
+          if (!(error instanceof AssistantApiError && error.status === 404)) throw error;
+        }
+      },
+    }),
+  );
+  useEffect(() => session.restore(), [session]);
+
   // One at a time: a message, or the answers to a question box.
   const submit = async (message: NewUserMessage) => {
     if (current.current) return;
     const { text, suggestion, answers } = message;
     const id = newId();
     const abort = new AbortController();
-    const history = buildHistory(latest.current);
     current.current = { id, abort };
     update((list) => addUserMessage(list, id, message));
     setWaiting(true);
     try {
+      const session_id = await session.beforeSend();
+      if (abort.signal.aborted) return;
+      const history = buildHistory(latest.current);
       const reply = await sendAssistantMessage(
         await token(),
-        { path, locale: ASSISTANT_LANGUAGE, history, ...(answers ? { answers } : { message: text, suggestion }) },
+        {
+          path,
+          locale: ASSISTANT_LANGUAGE,
+          history,
+          session_id,
+          ...(answers ? { answers } : { message: text, suggestion }),
+        },
         abort.signal,
       );
       if (abort.signal.aborted) return;
+      session.replied(reply.session_id);
       update((list) => addReply(list, id, reply, newId(), Date.now()));
     } catch (error) {
       if (abort.signal.aborted) return;
+      // This chat was deleted on another tab or device: "Coba lagi" starts a new one.
+      if (!answers && error instanceof AssistantApiError && error.status === 404) void session.startNew();
       const refused = answers && error instanceof AssistantApiError && [404, 409].includes(error.status);
       update((list) => (refused ? refuseAnswers(list, id) : setUserState(list, id, "failed", sendFailure(error))));
     } finally {
@@ -172,6 +218,32 @@ export function useAssistantChat(path: string) {
   const newChat = () => {
     cancelRequest();
     update(() => []);
+    void session.startNew();
+  };
+
+  /** True once the chat is on screen; false when another was picked meanwhile. */
+  const openChat = async (id: string): Promise<boolean> => {
+    if (id === session.current() && !openingId) return true;
+    stop();
+    left.current = new Set(latest.current.map((message) => message.id));
+    setOpeningId(id);
+    try {
+      const opened = await session.open(id);
+      if (opened) setOpenedCount((count) => count + 1);
+      return opened;
+    } finally {
+      setOpeningId((opening) => (opening === id ? null : opening));
+    }
+  };
+
+  const deleteChat = async (id: string) => {
+    try {
+      await deleteAssistantChat(await token(), id);
+    } catch (error) {
+      // Already deleted on another tab or device.
+      if (!(error instanceof AssistantApiError && error.status === 404)) throw error;
+    }
+    if (id === session.current()) newChat();
   };
 
   const decide = async (messageId: string, option: AssistantActionOption) => {
@@ -269,6 +341,11 @@ export function useAssistantChat(path: string) {
     stop,
     retry,
     newChat,
+    chatId,
+    openingId,
+    openedCount,
+    openChat,
+    deleteChat,
     decide,
     vote,
     typeInForm,
@@ -281,7 +358,7 @@ export function useAssistantChat(path: string) {
 export type AssistantChat = ReturnType<typeof useAssistantChat>;
 
 /** Questions for the page being viewed; nothing while loading or on an error. */
-export function useAssistantSuggestions(path: string, enabled: boolean): AssistantSuggestion[] {
+export function useAssistantSuggestions(path: string): AssistantSuggestion[] {
   const { getToken } = useAuth();
   const { data } = useQuery({
     queryKey: ["assistant-suggestions", path],
@@ -289,7 +366,6 @@ export function useAssistantSuggestions(path: string, enabled: boolean): Assista
       const token = await getToken();
       return token ? getAssistantSuggestions(token, { path, locale: ASSISTANT_LANGUAGE }) : [];
     },
-    enabled,
     staleTime: 5 * 60 * 1000,
     retry: false,
   });

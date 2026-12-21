@@ -841,8 +841,6 @@ export const id: Dictionary = {
     dismissed: "Panduan tidak akan muncul lagi",
     finished: "Panduan selesai",
     reopenHint: "Buka kapan saja lewat tombol Panduan.",
-    sampleProduct: "Kaos Polos",
-    sampleSimpleProduct: "Tas Kanvas",
     products: {
       welcome: {
         title: "Selamat datang di halaman Produk",

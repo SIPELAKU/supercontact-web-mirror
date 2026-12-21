@@ -2,11 +2,10 @@
 
 import { Archive, ChevronUp, Copy, Layers, Package, Pencil } from "lucide-react";
 import { productTypeOptions } from "@/lib/constants/product-type";
-import { formatMoney } from "@/lib/helper/currency";
 import { useT } from "@/lib/hooks/useT";
 import { PRODUCT_TABLE, type ProductTourStepId } from "@/lib/tours/products";
 import { formatText } from "@/lib/utils/language";
-import { FormButtons, FormPanel, Panel } from "./parts";
+import { FormButtons, FormPanel, HiddenValue, Panel } from "./parts";
 import {
   BulkPreview,
   DropdownPreview,
@@ -39,24 +38,22 @@ const AddForm = () => {
   );
 };
 
-/** A product without variants: its row opens the form (one with variants opens its page). */
-const SIMPLE_PRODUCT = { price: 125000, sku: "TK-001", unit: "Pcs" };
-
-/** What a click on a row opens: the same form, filled in, with Status and a way to the product page. */
+/**
+ * What a click on a row opens: the same form, filled in, with Status and a way to the product page.
+ * That is a product without variants; one with variants opens its page.
+ */
 const UpdateForm = () => {
   const { t } = useT();
   const text = t.products.form;
-  const { price, sku, unit } = SIMPLE_PRODUCT;
-
   return (
     <FormPanel
       title={text.editTitle}
       fields={[
-        { label: text.name, value: t.tour.sampleSimpleProduct, filled: true },
-        { label: text.price, value: price.toLocaleString("id-ID"), filled: true },
-        { label: text.sku, value: sku, filled: true },
+        { label: text.name },
+        { label: text.price },
+        { label: text.sku },
         { label: text.type, value: t.products.types.goods, filled: true, dropdown: true },
-        { label: text.unit, value: unit, filled: true, dropdown: true },
+        { label: text.unit, dropdown: true },
         { label: text.status, value: t.products.statuses.active, filled: true, dropdown: true },
       ]}
     >
@@ -100,17 +97,13 @@ const Sort = () => {
   return <SortPreview columns={PRODUCT_TABLE.sortable.map((id) => columns[id])} />;
 };
 
-const VARIANTS = [
-  { size: "S", price: 75000 },
-  { size: "M", price: 75000 },
-  { size: "L", price: 80000 },
-];
+/** How long the bar for each variant's name is. */
+const VARIANTS = ["62%", "74%", "56%"];
 
 /** A product with its variants listed under it. */
 const Variants = () => {
-  const { t } = useT();
-  const text = t.products;
-  const name = t.tour.sampleProduct;
+  const text = useT().t.products;
+  const [beforeName, afterName] = text.variantPanel.heading.split("{name}");
 
   return (
     <Panel className="flex-1 py-0">
@@ -119,21 +112,23 @@ const Variants = () => {
         <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-white text-gray-400">
           <Package size={12} />
         </span>
-        <span className="truncate font-medium">{name}</span>
+        <HiddenValue width="60%" />
         <span className="ml-auto flex shrink-0 items-center gap-1 rounded-full border border-sky-500 px-1.5 text-[10px] text-sky-600">
           <Layers size={10} />
           {formatText(text.variantCount, { count: VARIANTS.length })}
         </span>
       </div>
       <div className="px-3 py-2.5">
-        <div className="text-[10px] leading-[14px] text-gray-500">{formatText(text.variantPanel.heading, { name })}</div>
-        {VARIANTS.map(({ size, price }) => (
-          <div key={size} className="flex items-center gap-2.5 border-b border-gray-100 py-1.5 last:border-0">
-            <span className="w-7 shrink-0 font-mono text-[10px] text-gray-500">TS-{size}</span>
-            <span className="truncate">
-              {name} {size}
-            </span>
-            <span className="ml-auto shrink-0 font-medium">{formatMoney(price)}</span>
+        <div className="text-[10px] leading-[14px] text-gray-500">
+          {beforeName}
+          <HiddenValue width="100%" className="inline-flex h-2 w-12 align-middle" />
+          {afterName}
+        </div>
+        {VARIANTS.map((width) => (
+          <div key={width} className="flex items-center gap-2.5 border-b border-gray-100 py-1.5 last:border-0">
+            <HiddenValue width="100%" className="w-7 flex-none" />
+            <HiddenValue width={width} />
+            <HiddenValue width="100%" className="w-14 flex-none" />
           </div>
         ))}
       </div>

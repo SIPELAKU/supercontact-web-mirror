@@ -7,6 +7,9 @@ import { LanguageProvider } from "@/lib/context/LanguageContext";
 /** The guides in `t.tour` that have steps, such as "products". */
 type GuideName = "products" | "leads";
 
+const render = (Preview: React.ComponentType) =>
+  renderToStaticMarkup(React.createElement(LanguageProvider, null, React.createElement(Preview)));
+
 /**
  * The checks every page's pictures need, for a test file to call inside its
  * `describe`: a caption above each picture, in both languages, and nothing in
@@ -20,8 +23,36 @@ export function checkPreviews(guide: GuideName, previews: Partial<Record<string,
   });
 
   it.each(Object.entries(previews))("have nothing to click or focus (%s)", (_, Preview) => {
-    const html = renderToStaticMarkup(React.createElement(LanguageProvider, null, React.createElement(Preview!)));
+    const html = render(Preview!);
     expect(html.length).toBeGreaterThan(200);
     expect(html).not.toMatch(/<(button|input|select|a)\b|tabindex/i);
+  });
+}
+
+const ENTITIES: Record<string, string> = { "&amp;": "&", "&#x27;": "'", "&quot;": '"', "&lt;": "<", "&gt;": ">" };
+
+/** Every text in the dictionaries, and the parts around a {name} that a picture shows as a bar. */
+const APP_WORDS = new Set<string>();
+JSON.stringify(DICTIONARIES, (_, value) => {
+  if (typeof value === "string") [value, ...value.split("{name}")].forEach((text) => APP_WORDS.add(text.trim()));
+  return value;
+});
+
+/** A small number is a count ("3 variants"), not data. */
+const isAppText = (text: string) => APP_WORDS.has(text) || APP_WORDS.has(text.replace(/^\d{1,2}(?= )/, "{count}"));
+
+/**
+ * For the pictures of the user's own records: they may show the app's words
+ * (labels, statuses, buttons) but no name, phone number or price, not even an
+ * invented one. Users took those for real data.
+ */
+export function checkNoRecordData(previews: Partial<Record<string, React.ComponentType>>, ids: string[]) {
+  it.each(ids)("show no data of a record (%s)", (id) => {
+    const texts = render(previews[id]!)
+      .split(/<[^>]*>/)
+      .map((text) => text.replace(/&[#\w]+;/g, (entity) => ENTITIES[entity] ?? entity).trim())
+      .filter(Boolean);
+    expect(texts).not.toEqual([]);
+    expect(texts.filter((text) => !isAppText(text))).toEqual([]);
   });
 }

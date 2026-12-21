@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import * as React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { PRODUCT_TABLE } from "@/lib/tours/products";
-import { checkPreviews } from "./previewChecks";
+import { checkNoRecordData, checkPreviews } from "./previewChecks";
 import { PRODUCT_PREVIEWS } from "./ProductPreviews";
 
 // Vitest compiles JSX to React.createElement, and the components do not import React.
@@ -29,4 +29,5 @@ describe("the pictures of the Products guide", () => {
   });
 
   checkPreviews("products", PRODUCT_PREVIEWS);
+  checkNoRecordData(PRODUCT_PREVIEWS, ["add", "row", "variants"]);
 });

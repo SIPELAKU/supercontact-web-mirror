@@ -29,7 +29,7 @@ interface AssistantPanelProps {
 }
 
 export const AssistantPanel = ({ chat, path, closing, position, onPress, onClose }: AssistantPanelProps) => {
-  const suggestions = useAssistantSuggestions(path);
+  const { suggestions, loading } = useAssistantSuggestions(path);
   const composer = useRef<HTMLTextAreaElement>(null);
   const [listOpen, setListOpen] = useState(false);
   const listButton = useRef<HTMLButtonElement>(null);
@@ -125,7 +125,9 @@ export const AssistantPanel = ({ chat, path, closing, position, onPress, onClose
         <AssistantMessages
           key={chat.openedCount}
           chat={chat}
+          path={path}
           suggestions={suggestions}
+          suggestionsLoading={loading}
           onNavigate={closeIfFullScreen}
         />
         <AssistantComposer

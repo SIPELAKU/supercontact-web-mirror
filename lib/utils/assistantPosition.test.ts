@@ -4,11 +4,13 @@ import {
   dockAt,
   dockedPoint,
   EDGE,
+  isOverTrash,
   LAUNCHER_SIZE,
   PANEL_HEIGHT,
   PANEL_WIDTH,
   panelPosition,
   readLauncherPosition,
+  TRASH_REACH,
   writeLauncherPosition,
   type Point,
 } from "./assistantPosition";
@@ -105,6 +107,32 @@ describe("panelPosition", () => {
 
   it("a window shorter than the panel still shows its top", () => {
     expect(panelPosition({ left: 700, top: 200 }, { width: 1000, height: 400 }).top).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe("the trash at the bottom of the screen", () => {
+  const middle = (DESKTOP.width - LAUNCHER_SIZE) / 2;
+  const highest = DESKTOP.height - TRASH_REACH - LAUNCHER_SIZE / 2;
+
+  it("takes a button close to the middle of the bottom edge", () => {
+    expect(isOverTrash({ left: middle, top: highest }, DESKTOP)).toBe(true);
+    expect(isOverTrash({ left: middle, top: highest - 1 }, DESKTOP)).toBe(false);
+    expect(isOverTrash({ left: middle + 30, top: highest }, DESKTOP)).toBe(false);
+  });
+
+  it("can be reached at the lowest place the button goes", () => {
+    expect(isOverTrash(clampLauncher({ left: middle, top: 9999 }, DESKTOP), DESKTOP)).toBe(true);
+  });
+
+  it("never takes a button resting at a side, also on a phone", () => {
+    const phone = { width: 360, height: 640 };
+    for (const viewport of [DESKTOP, phone]) {
+      for (const side of ["left", "right"] as const) {
+        for (const top of [viewport.height / 2, viewport.height]) {
+          expect(isOverTrash(dockedPoint({ side, top }, viewport), viewport)).toBe(false);
+        }
+      }
+    }
   });
 });
 

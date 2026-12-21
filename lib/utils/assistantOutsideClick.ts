@@ -32,3 +32,6 @@ export function createOutsideClick(): OutsideClick {
     },
   };
 }
+
+/** One for the app: the button in the top bar counts as inside as well. */
+export const assistantOutsideClick = createOutsideClick();

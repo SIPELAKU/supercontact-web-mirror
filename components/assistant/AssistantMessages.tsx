@@ -5,7 +5,7 @@ import { CheckCircle2, ThumbsDown, ThumbsUp, XCircle } from "lucide-react";
 import type { AssistantOutcome, AssistantSuggestion } from "@/lib/api/assistant";
 import { ASSISTANT_TEXT as text } from "@/lib/constants/assistant";
 import type { AssistantChat } from "@/lib/hooks/useAssistantChat";
-import { pageSuggestions, type AssistantReplyMessage, type UserMessage } from "@/lib/utils/assistantChat";
+import { canVote, pageSuggestions, type AssistantReplyMessage, type UserMessage } from "@/lib/utils/assistantChat";
 import { cn } from "@/lib/utils";
 import { ActionCard } from "./ActionCard";
 import { AssistantMarkdown } from "./AssistantMarkdown";
@@ -14,36 +14,56 @@ import { EditForm } from "./EditForm";
 import { QuestionBox } from "./QuestionBox";
 import { RobotIcon } from "./icons";
 
+// Where the page's questions will be, while they load.
+const PLACEHOLDERS: AssistantSuggestion[] = ["w-44", "w-56", "w-36"].map((id) => ({ id, question: id, article_id: "" }));
+
 interface AssistantMessagesProps {
   chat: AssistantChat;
+  path: string;
   suggestions: AssistantSuggestion[];
+  suggestionsLoading: boolean;
   onNavigate: () => void;
 }
 
 /** The conversation: greeting and suggestions, messages, cards, questions, forms, typing dots. */
-export const AssistantMessages = ({ chat, suggestions, onNavigate }: AssistantMessagesProps) => {
+export const AssistantMessages = ({ chat, path, suggestions, suggestionsLoading, onNavigate }: AssistantMessagesProps) => {
   const { messages, waiting } = chat;
+  const pageQuestions = waiting ? [] : pageSuggestions(messages, suggestionsLoading ? PLACEHOLDERS : suggestions, path);
   const ask = (question: AssistantSuggestion) =>
     void chat.send(question.question, { article_id: question.article_id, id: question.id });
 
   // Only new messages slide in, not the whole chat each time the panel opens.
   const [alreadyThere] = useState(() => new Set(messages.map((message) => message.id)));
 
-  // Follow the chat down, but start a long answer at its first line.
+  // Follow the chat down, but start a long new answer at its first line.
   const list = useRef<HTMLDivElement>(null);
   const newest = useRef<HTMLDivElement>(null);
   const firstScroll = useRef(true);
+  const atEnd = useRef(true);
+  const last = messages[messages.length - 1];
+  const lastIsNew = Boolean(last && !alreadyThere.has(last.id) && !last.restored);
   useEffect(() => {
     const box = list.current;
     if (!box) return;
-    const top = newest.current && !waiting ? newest.current.offsetTop - 12 : box.scrollHeight;
+    const top = newest.current && lastIsNew && !waiting ? newest.current.offsetTop - 12 : box.scrollHeight;
     box.scrollTo({ top, behavior: firstScroll.current ? "auto" : "smooth" });
     firstScroll.current = false;
-  }, [messages.length, waiting]);
+  }, [messages.length, waiting, lastIsNew]);
+
+  // Another page brings its own questions: show them, unless the user is reading further up.
+  const questionsKey = suggestionsLoading ? "loading" : suggestions.map(({ id }) => id).join();
+  const chatIsEmpty = messages.length === 0;
+  useEffect(() => {
+    const box = list.current;
+    if (box && atEnd.current && questionsKey && !chatIsEmpty) box.scrollTo({ top: box.scrollHeight, behavior: "smooth" });
+  }, [questionsKey, chatIsEmpty]);
 
   return (
     <div
       ref={list}
+      onScroll={({ currentTarget: box }) => {
+        atEnd.current = box.scrollHeight - box.scrollTop - box.clientHeight < 24;
+      }}
       role="log"
       aria-live="polite"
       className={cn(
@@ -75,6 +95,8 @@ export const AssistantMessages = ({ chat, suggestions, onNavigate }: AssistantMe
             ) : (
               <Reply
                 message={message}
+                // Asked on another page: this page's questions take their place.
+                followUps={isLast && pageQuestions.length > 0 ? [] : message.followUps}
                 chat={chat}
                 fresh={isNew}
                 onAsk={waiting ? undefined : ask}
@@ -87,7 +109,15 @@ export const AssistantMessages = ({ chat, suggestions, onNavigate }: AssistantMe
         );
       })}
 
-      {!waiting && <Questions questions={pageSuggestions(messages, suggestions)} onAsk={ask} />}
+      {suggestionsLoading ? (
+        <div className="ml-8 flex flex-wrap gap-1.5" aria-hidden>
+          {pageQuestions.map(({ id }) => (
+            <span key={id} className={cn("h-7 animate-pulse rounded-full bg-gray-200 motion-reduce:animate-none", id)} />
+          ))}
+        </div>
+      ) : (
+        <Questions questions={pageQuestions} onAsk={ask} />
+      )}
 
       {waiting && (
         <div className="assistant-rise">
@@ -203,6 +233,7 @@ const UserBubble = ({ message, onRetry }: { message: UserMessage; onRetry?: () =
 
 interface ReplyProps {
   message: AssistantReplyMessage;
+  followUps: AssistantSuggestion[];
   chat: AssistantChat;
   // Came in while the chat is open.
   fresh: boolean;
@@ -212,7 +243,7 @@ interface ReplyProps {
 }
 
 /** One answer with everything that can hang under it. */
-const Reply = ({ message, chat, fresh, onAsk, onRetry, onNavigate }: ReplyProps) => (
+const Reply = ({ message, followUps, chat, fresh, onAsk, onRetry, onNavigate }: ReplyProps) => (
   <div className="space-y-2">
     <ReplyBubble message={message} onNavigate={onNavigate} />
     {message.contacts.length > 0 && (
@@ -256,12 +287,14 @@ const Reply = ({ message, chat, fresh, onAsk, onRetry, onNavigate }: ReplyProps)
           label={text.helpful}
           icon={ThumbsUp}
           picked={message.vote === true}
+          locked={!canVote(message)}
           onClick={() => void chat.vote(message.id, true)}
         />
         <VoteButton
           label={text.notHelpful}
           icon={ThumbsDown}
           picked={message.vote === false}
+          locked={!canVote(message)}
           onClick={() => void chat.vote(message.id, false)}
         />
         <span role="status" className="text-xs text-gray-500">
@@ -269,7 +302,7 @@ const Reply = ({ message, chat, fresh, onAsk, onRetry, onNavigate }: ReplyProps)
         </span>
       </div>
     )}
-    <Questions questions={message.followUps} onAsk={onAsk} />
+    <Questions questions={followUps} onAsk={onAsk} />
     {onRetry && (
       <div className="ml-8 text-[12.5px]">
         <RetryButton onClick={onRetry} />
@@ -282,22 +315,27 @@ interface VoteButtonProps {
   label: string;
   icon: typeof ThumbsUp;
   picked: boolean;
+  // Not `disabled`: the button keeps the keyboard focus, so Escape still closes the panel.
+  locked: boolean;
   onClick: () => void;
 }
 
-const VoteButton = ({ label, icon: Icon, picked, onClick }: VoteButtonProps) => (
+const VoteButton = ({ label, icon: Icon, picked, locked, onClick }: VoteButtonProps) => (
   <button
     type="button"
     aria-label={label}
     title={label}
     aria-pressed={picked}
-    onClick={onClick}
+    aria-disabled={locked}
+    onClick={locked ? undefined : onClick}
     className={cn(
       "flex h-[26px] w-[30px] items-center justify-center rounded-full border transition",
       "focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5479EE]",
       picked
         ? "border-[#5479EE]/40 bg-[#5479EE]/10 text-[#5479EE] dark:text-[var(--dk-accent)]"
-        : "border-gray-200 bg-white text-gray-400 hover:border-[#5479EE]/40 hover:text-[#5479EE]",
+        : "border-gray-200 bg-white text-gray-400",
+      locked ? "cursor-default" : "hover:border-[#5479EE]/40 hover:text-[#5479EE]",
+      locked && !picked && "opacity-50",
     )}
   >
     <Icon className="h-3.5 w-3.5" aria-hidden />

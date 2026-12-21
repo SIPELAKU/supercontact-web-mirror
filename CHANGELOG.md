@@ -9,6 +9,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.221.0] - 2026-12-21
+
+### Detail Versi 1.221.0
+
+#### ✨ SmartSales Assistant: tombol chat bisa disembunyikan, dan ikon chat di bar atas
+
+- **Deskripsi:**
+  - **Perubahan:**
+    - Saat tombol asisten digeser, muncul setengah lingkaran merah dengan tanda X di bawah tengah layar, dan tombolnya tersedot ke sana saat didekatkan. Tombol yang dilepas di sana disembunyikan, dan tetap tersembunyi setelah refresh (per browser)
+    - Pindah jendela atau tab saat tombolnya masih digeser (misalnya Alt+Tab) tidak lagi membuatnya tersangkut di tengah layar: tombolnya kembali ke sisi terdekat
+    - Tombol ikon di bar atas (tema, bahasa, robot, lonceng) sekarang bulat dan lebih rapat
+    - Ikon robot di bar atas, di samping lonceng, membuka dan menutup chat. Kalau tombolnya sedang disembunyikan, klik ikon ini memunculkan tombolnya lagi di posisi terakhir dan membuka chatnya. Pesan baru selama tersembunyi ditandai angka merah di ikon ini
+  - **Technical Notes:**
+    - Area sampah dihitung `isOverTrash` di `lib/utils/assistantPosition.ts`. Status tersembunyi disimpan di `useAssistantPanel` (localStorage `smartsales.assistant.panel`)
+
+#### 🔧 SmartSales Assistant: pertanyaan saran dan penilaian jawaban
+
+- **Deskripsi:**
+  - **Perubahan:**
+    - Pertanyaan saran di bawah pesan terakhir tidak lagi habis: yang belum pernah ditanya tampil duluan, dan kalau sudah ditanya semua, tetap ditampilkan lagi
+    - Pindah halaman mengganti pertanyaan saran dengan milik halaman yang baru, dan chat menggulir ke sana kalau pengguna sedang di bagian paling bawah
+    - Saran dimuat begitu halaman dibuka, jadi biasanya sudah siap saat chat dibuka. Selama belum siap tampil tanda sedang memuat
+    - Pilihan 👍 atau 👎 tidak bisa diganti lagi. Kalau gagal tersimpan, bisa dipilih ulang
+  - **Technical Notes:**
+    - Urutan saran ada di `pageSuggestions` dan aturan penilaian di `canVote` (`lib/utils/assistantChat.ts`)
+
+---
+
 ## [1.220.0] - 2026-12-21
 
 ### Detail Versi 1.220.0

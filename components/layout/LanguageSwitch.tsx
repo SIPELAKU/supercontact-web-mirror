@@ -29,7 +29,7 @@ export default function LanguageSwitch() {
         aria-haspopup="menu"
         aria-expanded={Boolean(anchorEl)}
         onClick={(event) => setAnchorEl(event.currentTarget)}
-        className="h-9 min-w-0 gap-1.5 px-2 text-sm font-medium text-gray-700 hover:bg-gray-100"
+        className="h-10! min-w-0! gap-1.5 rounded-full! px-3! text-sm font-medium text-gray-700 hover:bg-gray-100"
       >
         <Languages className="h-5 w-5" />
         {current?.short}

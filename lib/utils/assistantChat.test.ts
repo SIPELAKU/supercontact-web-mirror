@@ -15,6 +15,7 @@ import {
   applyFormCancel,
   applyFormSubmit,
   buildHistory,
+  canVote,
   cardStatus,
   countNewReplies,
   isAppLink,
@@ -611,6 +612,18 @@ describe("restoreMessages", () => {
     expect(countNewReplies(after)).toBe(1);
   });
 
+  it("a vote cannot be changed, only given again when it was not saved", () => {
+    const list = restore(turn({ reply: reply({ log_id: "log-1" }) }));
+    const [answer] = replies(list);
+    expect(canVote(answer)).toBe(true);
+    for (const vote of [true, false]) {
+      expect(canVote(replies(setVote(list, answer.id, vote))[0])).toBe(false);
+    }
+    expect(canVote(replies(setVote(setVote(list, answer.id, true), answer.id, null))[0])).toBe(true);
+    expect(canVote(replies(restore(turn({ helpful: false, reply: reply({ log_id: "log-1" }) })))[0])).toBe(false);
+    expect(canVote(undefined)).toBe(false);
+  });
+
   it("a restored reply can be voted on", () => {
     const list = restore(turn({ reply: reply({ log_id: "log-1" }) }));
     const [answer] = replies(list);
@@ -643,9 +656,31 @@ describe("pageSuggestions", () => {
     expect(questions(after({}, " cara IMPORT? "))).toEqual(["Cara tambah kontak?", "Cara hapus?", "Cara cari?"]);
   });
 
+  it("asked ones come back when nothing else is left, never an empty place", () => {
+    const asked = page.slice(0, 3).reduce<AssistantMessage[]>(
+      (list, { question }, index) =>
+        addReply([...list, user(`u${index}`, question, "sending")], `u${index}`, reply(), `r${index}`, NOW),
+      [],
+    );
+    expect(questions(asked)).toEqual(["Cara cari?", "Cara tambah kontak?", "Cara import?"]);
+    expect(pageSuggestions(asked, page.slice(0, 3))).toEqual(page.slice(0, 3));
+  });
+
+  it("five at most while the chat is empty", () => {
+    const many = Array.from({ length: 10 }, (_, index) => ({ ...page[0], id: `m${index}` }));
+    expect(pageSuggestions([], many)).toHaveLength(5);
+  });
+
   it("none when the reply has its own, or the AI is down", () => {
     expect(questions(after({ follow_up_questions: [page[0]] }))).toEqual([]);
     expect(questions(after({ error_code: "AI_UNAVAILABLE" }))).toEqual([]);
+  });
+
+  it("another page's questions take the place of the reply's own", () => {
+    const own = reply({ follow_up_questions: [page[3]] });
+    const asked = addReply([user("u1", "halo", "sending")], "u1", own, "r1", NOW, "/contact");
+    expect(pageSuggestions(asked, page, "/contact")).toEqual([]);
+    expect(pageSuggestions(asked, page, "/sales/product")).toEqual(page.slice(0, 3));
   });
 
   it("none while a card is there, or the last message is the user's", () => {

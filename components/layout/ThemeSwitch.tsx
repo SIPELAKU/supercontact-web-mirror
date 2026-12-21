@@ -11,10 +11,11 @@ import { isFeatureHidden } from "@/lib/config/featureFlags";
 import { SHARED_TEXT } from "@/lib/constants/i18n/shared";
 import { useLanguage } from "@/lib/context/LanguageContext";
 import { useThemeMode } from "@/lib/context/ThemeModeContext";
+import { cn } from "@/lib/utils";
 import { usePathname } from "next/navigation";
 import { isDarkReadyPath } from "@/lib/config/appRoutes";
 
-export default function ThemeSwitch() {
+export default function ThemeSwitch({ className }: { className?: string }) {
   const { mode, setTheme } = useThemeMode();
   const pathname = usePathname();
   const text = SHARED_TEXT[useLanguage().appLanguage].themeSwitch;
@@ -29,7 +30,7 @@ export default function ThemeSwitch() {
         aria-label={label}
         aria-pressed={dark}
         onClick={() => setTheme(dark ? "light" : "dark")}
-        className="h-9 w-9 min-w-0 p-0 text-gray-700 hover:bg-gray-100"
+        className={cn("h-9 w-9 min-w-0 p-0 text-gray-700 hover:bg-gray-100", className)}
       >
         {dark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
       </AppButton>

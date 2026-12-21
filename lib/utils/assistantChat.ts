@@ -34,6 +34,9 @@ export const ACTION_LIFETIME_MS = 10 * 60 * 1000;
 
 // Under a chat that has messages; as many as the server sends with a reply.
 const MAX_PAGE_SUGGESTIONS = 3;
+const MAX_FIRST_SUGGESTIONS = 5;
+// More than are shown, so some are left once the first ones were asked.
+export const SUGGESTIONS_TO_LOAD = 10;
 
 export type SuggestionRef = { article_id: string; id: string };
 
@@ -90,6 +93,8 @@ export interface AssistantReplyMessage {
   text: string;
   contacts: AssistantContact[];
   followUps: AssistantSuggestion[];
+  // The page it was asked on.
+  path?: string;
   card: ActionCardState | null;
   questionBox: QuestionBoxState | null;
   editForm: EditFormState | null;
@@ -211,6 +216,7 @@ export function addReply(
   reply: AssistantChatReply,
   replyId: string,
   now: number,
+  path?: string,
 ): AssistantMessage[] {
   const unavailable = reply.error_code === "AI_UNAVAILABLE";
   const replaced = new Set(reply.replaced_action_ids ?? []);
@@ -238,6 +244,7 @@ export function addReply(
       text: reply.answer ?? "",
       contacts: reply.contacts ?? [],
       followUps: reply.follow_up_questions ?? [],
+      path,
       card: reply.action ? { action: reply.action, expiresAt: localExpiry(reply.action.expires_at, now) } : null,
       questionBox: questions?.items.length
         ? { questions, expiresAt: localExpiry(questions.expires_at, now), answers: null, closed: null }
@@ -386,6 +393,11 @@ export function applyFormCancel(
   ];
 }
 
+/** One 👍 or 👎 per reply, and it stays. A vote that was not saved is null again. */
+export function canVote(message: AssistantMessage | undefined): message is AssistantReplyMessage {
+  return message?.role === "assistant" && !!message.logId && message.vote === null;
+}
+
 export function setVote(messages: AssistantMessage[], messageId: string, vote: boolean | null): AssistantMessage[] {
   return patchMessage<AssistantReplyMessage>(messages, messageId, "assistant", (message) => ({ ...message, vote }));
 }
@@ -447,22 +459,26 @@ export function showStoredChat(
 }
 
 /**
- * The page's own questions, shown under the chat: all of them while it is
- * empty, later a few that were not asked yet, unless the last reply brought its
- * own or waits for something.
+ * The page's own questions, shown under the chat: more of them while it is
+ * empty, later a few, the ones not asked yet first. None when the last reply
+ * brought its own on this same page or waits for something.
  */
 export function pageSuggestions(
   messages: AssistantMessage[],
   suggestions: AssistantSuggestion[],
+  path?: string,
 ): AssistantSuggestion[] {
   const last = messages[messages.length - 1];
-  if (!last) return suggestions;
-  if (last.role === "user" || last.unavailable || last.followUps.length > 0) return [];
+  if (!last) return suggestions.slice(0, MAX_FIRST_SUGGESTIONS);
+  if (last.role === "user" || last.unavailable) return [];
+  if (last.followUps.length > 0 && last.path === path) return [];
   if (last.card || last.questionBox || last.editForm) return [];
   const asked = new Set(messages.map((message) => message.text.trim().toLowerCase()));
-  return suggestions
-    .filter(({ question }) => !asked.has(question.trim().toLowerCase()))
-    .slice(0, MAX_PAGE_SUGGESTIONS);
+  const wasAsked = ({ question }: AssistantSuggestion) => asked.has(question.trim().toLowerCase());
+  return [...suggestions.filter((item) => !wasAsked(item)), ...suggestions.filter(wasAsked)].slice(
+    0,
+    MAX_PAGE_SUGGESTIONS,
+  );
 }
 
 /** Replies that came in on this page, not the ones shown again after a reload. */

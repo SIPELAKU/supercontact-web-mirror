@@ -1,4 +1,4 @@
-import { Check } from "lucide-react";
+import { Check, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
@@ -56,5 +56,56 @@ export const Option = ({ label, mark, checked }: OptionProps) => (
   <div className="flex items-center gap-1.5 px-2.5 py-[3px]">
     {mark === "radio" ? <RadioDot checked={checked} /> : <CheckBox checked={checked} />}
     <span className="truncate">{label}</span>
+  </div>
+);
+
+export interface FormField {
+  label: string;
+  value: string;
+  /** Typed in or chosen; otherwise the value is a grey placeholder. */
+  filled?: boolean;
+  dropdown?: boolean;
+  /** Read-only, filled from somewhere else (a lead's contact fields). */
+  locked?: boolean;
+}
+
+/** A form window drawn small: its title, fields in two columns, then `children` (links, buttons). */
+export const FormPanel = ({ title, fields, children }: { title: string; fields: FormField[]; children?: React.ReactNode }) => (
+  <Panel className="flex-1 px-3.5 py-3">
+    <div className="text-[14px] font-semibold text-[#5479EE]">{title}</div>
+    <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2">
+      {fields.map(({ label, value, filled, dropdown, locked }) => (
+        <div key={label} className="min-w-0">
+          <div className="truncate text-[10.5px] font-semibold">{label}</div>
+          <div
+            className={cn(
+              "mt-0.5 flex items-center rounded border border-gray-300 px-2 py-1 text-[10.5px]",
+              locked && "bg-gray-100",
+            )}
+          >
+            <span className={filled ? "truncate" : "truncate text-gray-400"}>{value}</span>
+            {dropdown && <ChevronDown size={11} className="ml-auto shrink-0 text-gray-500" />}
+          </div>
+        </div>
+      ))}
+    </div>
+    {children}
+  </Panel>
+);
+
+/** A form's buttons, right-aligned; the last one is the main one. */
+export const FormButtons = ({ labels, className }: { labels: string[]; className?: string }) => (
+  <div className={cn("flex items-center justify-end gap-1.5", className)}>
+    {labels.map((label, i) => (
+      <span
+        key={label}
+        className={cn(
+          "shrink-0 rounded px-2 py-1 text-[10.5px] font-medium",
+          i === labels.length - 1 ? "bg-[#5479EE] text-white" : "border border-[#5479EE] text-[#5479EE]",
+        )}
+      >
+        {label}
+      </span>
+    ))}
   </div>
 );

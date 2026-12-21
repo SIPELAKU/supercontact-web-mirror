@@ -842,6 +842,7 @@ export const id: Dictionary = {
     finished: "Panduan selesai",
     reopenHint: "Buka kapan saja lewat tombol Panduan.",
     sampleProduct: "Kaos Polos",
+    sampleSimpleProduct: "Tas Kanvas",
     products: {
       welcome: {
         title: "Selamat datang di halaman Produk",
@@ -868,8 +869,13 @@ export const id: Dictionary = {
         preview: "Setelah Urutkan diklik",
       },
       row: {
-        title: "Klik baris untuk membuka produk",
-        body: "Klik baris untuk mengubah datanya. Produk yang punya varian membuka halaman detail, dan panah di kiri menampilkan daftar variannya.",
+        title: "Klik baris untuk mengubah produk",
+        body: "Form Perbarui Produk terbuka dengan datanya. Ubah nama, harga, atau status, lalu klik Perbarui Produk. Produk yang punya varian membuka halaman detailnya.",
+        preview: "Setelah baris diklik",
+      },
+      variants: {
+        title: "Lihat daftar varian",
+        body: "Produk yang punya varian ditandai jumlah variannya. Klik panah di kiri untuk membuka daftar varian di bawah barisnya, tanpa pindah halaman.",
         preview: "Setelah panah di kiri diklik",
       },
       select: {
@@ -889,6 +895,57 @@ export const id: Dictionary = {
       view: {
         title: "Ekspor dan atur tampilan",
         body: "Unduh daftar produk ke Excel atau CSV. Di sebelahnya, pilih kolom yang ditampilkan, kerapatan baris, dan layar penuh.",
+        preview: "Setelah diklik: ekspor (kiri) dan tampilan (kanan)",
+      },
+    },
+    leads: {
+      welcome: {
+        title: "Selamat datang di halaman Calon Klien",
+        body: "Di sini Anda mencatat calon klien, menugaskannya ke tim, dan memantau statusnya dari Baru sampai Memenuhi Syarat. Kita lihat fiturnya satu per satu, sekitar 1 menit.",
+      },
+      views: {
+        title: "Tampilan Tabel dan Kanban",
+        body: "Tampilan Tabel untuk mencari, menyaring, dan memproses banyak calon klien. Tampilan Kanban mengelompokkan calon klien per status, dan statusnya diubah dengan menyeret kartu ke kolom lain.",
+        preview: "Setelah Tampilan Kanban diklik",
+      },
+      add: {
+        title: "Tambah calon klien",
+        body: "Pilih kontak yang sudah ada: email, telepon, dan perusahaan diambil dari kontak itu. Lalu lengkapi data perusahaan, status, sumber, dan siapa yang menanganinya.",
+        preview: "Setelah Tambah Calon Klien diklik",
+      },
+      filters: {
+        title: "Filter",
+        body: "Buka Filter untuk menyaring daftar berdasarkan status atau sumber calon klien. Filter Kanal ikut muncul kalau ada calon klien yang punya kanal penjualan.",
+        preview: "Setelah Filter diklik",
+      },
+      search: {
+        title: "Cari dan urutkan",
+        body: "Ketik nama calon klien, sumber, atau penanggung jawab. Tekan / di keyboard untuk langsung ke kolom cari. Pakai Urutkan untuk menyusun daftar, misalnya dari yang terakhir dihubungi.",
+        bodyPhone: "Ketik nama calon klien, sumber, atau penanggung jawab. Pakai Urutkan untuk menyusun daftar, misalnya dari yang terakhir dihubungi.",
+        preview: "Setelah Urutkan diklik",
+      },
+      row: {
+        title: "Klik baris untuk membuka detail",
+        body: "Detail Calon Klien terbuka. Ubah status, sumber, penanggung jawab, tag, catatan, atau data lainnya, lalu klik Perbarui. Nama, email, telepon, dan perusahaan diubah lewat halaman Kontak.",
+        preview: "Setelah baris diklik",
+      },
+      select: {
+        title: "Hapus beberapa sekaligus",
+        body: "Centang calon klien yang ingin dihapus, lalu klik Hapus. Semua yang dicentang dihapus bersama, dan tidak bisa dikembalikan.",
+        preview: "Setelah dua calon klien dicentang",
+      },
+      actions: {
+        title: "Hapus satu calon klien",
+        body: "Menu ⋮ di ujung baris berisi Hapus. Calon klien yang dihapus tidak bisa dikembalikan.",
+        preview: "Setelah menu ⋮ diklik",
+      },
+      empty: {
+        title: "Calon klien Anda akan muncul di sini",
+        body: "Setelah calon klien ditambahkan, klik barisnya untuk membuka detail, centang beberapa untuk menghapus sekaligus, atau pakai menu ⋮.",
+      },
+      view: {
+        title: "Ekspor dan atur tampilan",
+        body: "Unduh daftar calon klien ke Excel atau CSV. Di sebelahnya, pilih kolom yang ditampilkan, kerapatan baris, dan layar penuh.",
         preview: "Setelah diklik: ekspor (kiri) dan tampilan (kanan)",
       },
     },

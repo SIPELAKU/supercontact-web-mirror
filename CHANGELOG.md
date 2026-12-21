@@ -9,6 +9,32 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.220.0] - 2026-12-21
+
+### Detail Versi 1.220.0
+
+#### ✨ Calon Klien: panduan langkah demi langkah
+
+- **Deskripsi:**
+  - **Latar belakang:** setelah halaman Produk, halaman Calon Klien juga perlu panduan untuk pengguna baru, dengan cara yang sama.
+  - **Perubahan:**
+    - Panduan di Penjualan › Calon Klien, dengan aturan muncul, tombol **Panduan**, dan **Jangan tampilkan lagi** yang sama seperti Produk. Statusnya disimpan terpisah dari Produk
+    - 9 langkah: sambutan, Tampilan Tabel dan Kanban, Tambah Calon Klien, Filter, cari dan Urutkan, klik baris (Detail Calon Klien), centang beberapa untuk dihapus, menu ⋮, lalu ekspor dan tampilan. Kalau belum ada calon klien, tiga langkah tentang baris diganti satu langkah, jadi 7. Admin dan Staff sama
+    - Panduan hanya untuk Tampilan Tabel. Kalau Tampilan Kanban sedang terbuka lalu **Panduan** diklik, halaman pindah ke Tampilan Tabel dulu
+    - Delapan langkah punya gambar isi yang baru terlihat setelah diklik: papan Kanban, form Tambah Calon Klien, isi Filter, menu Urutkan, form Detail Calon Klien, tombol Hapus setelah mencentang, menu ⋮, serta Ekspor dan Opsi tampilan
+    - Di HP, kartu panduan pindah ke atas layar kalau daftarnya pendek dan bagian yang disorot tetap di bawah, supaya tidak tertutup. Berlaku juga di Produk
+  - **Technical Notes:**
+    - Langkah di `lib/tours/leads.ts` (`key: "sales.leads"`, `version: 1`), teks di `t.tour.leads`, gambar di `components/tour/previews/LeadPreviews.tsx`. Kolom dan aksi per baris di `LEADS_TABLE`, dicek tes terhadap tabel asli
+    - `usePageTour` punya pilihan baru `prepare`, dipanggil sebelum langkah dihitung. Calon Klien memakainya untuk pindah ke Tampilan Tabel. Produk tidak memakainya
+    - Penanda baru `lead-views` (tab tampilan) dan `lead-add` (Tambah Calon Klien). Penanda tabel sudah ada di SuperTable
+    - Gambar form (`FormPanel`, `FormButtons` di `parts.tsx`) dan cek gambar (`previewChecks.ts`) sekarang dipakai bersama oleh Produk dan Calon Klien. Gambar Produk tidak berubah
+    - Daftar calon klien memakai query yang sama dengan tabel, jadi tidak ada panggilan API tambahan
+  - **Rilis:** tidak butuh perubahan BE selain API `/user-profile/page-tours` yang dipakai 1.218.0 (BE 1.181.0, sudah di DEV; staging dan PROD masih 1.174.1 per 21 Des 2026), karena BE tidak menyimpan daftar key. Tanpa API itu panduan tidak muncul sendiri, tetapi tombol **Panduan** tetap berfungsi.
+
+- **🧪 Testing:** 17 tes baru: jumlah langkah dengan data dan tanpa data, penanda di kode halaman, nama tombol di teks (id dan en), kolom dan aksi di gambar sama dengan tabel asli, urutan pilihan Filter, dan isi gambar. Seluruhnya 1660 dari 1662 lulus (setelah digabung dengan 1.219.0), 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih. Dites di browser (Chrome) dengan data karangan dan API tiruan: laptop, layar pendek, HP, mode gelap bahasa Inggris, daftar kosong, dan Kanban lalu Panduan. Produk dicek ulang di laptop dan HP. **Belum dites:** API asli dari BE, Safari/iPhone, dan `next build`.
+
+---
+
 ## [1.219.0] - 2026-12-21
 
 ### Detail Versi 1.219.0

@@ -24,9 +24,11 @@ export const PRODUCT_TOUR: TourDefinition<ProductTourStepId> = {
     { id: "filters", targets: ["table-filters"], placement: "bottom-start" },
     { id: "search", targets: ["table-search", "table-sort"] },
     { id: "row", targets: ["table-row"], first: 1, placement: "bottom-start" },
+    // Left out when no product on the page has variants: only those rows have an arrow to click.
+    { id: "variants", targets: ["row-expand"], first: 1, placement: "right" },
     { id: "select", targets: ["row-select"], first: 2, placement: "right" },
     { id: "actions", targets: ["row-actions"], first: 1, placement: "left" },
-    // Takes the place of the three steps above while there are no products.
+    // Takes the place of the four steps above while there are no products.
     { id: "empty", targets: ["table-empty"], placement: "top" },
     { id: "view", targets: ["table-view"] },
   ],

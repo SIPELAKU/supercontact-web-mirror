@@ -1,10 +1,8 @@
 import { readFileSync } from "node:fs";
 import * as React from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { DICTIONARIES } from "@/lib/constants/i18n";
-import { LanguageProvider } from "@/lib/context/LanguageContext";
 import { PRODUCT_TABLE } from "@/lib/tours/products";
+import { checkPreviews } from "./previewChecks";
 import { PRODUCT_PREVIEWS } from "./ProductPreviews";
 
 // Vitest compiles JSX to React.createElement, and the components do not import React.
@@ -30,15 +28,5 @@ describe("the pictures of the Products guide", () => {
     expect(sortable).toEqual(PRODUCT_TABLE.sortable);
   });
 
-  it.each(["id", "en"] as const)("each have a caption (%s)", (language) => {
-    const steps = Object.entries(DICTIONARIES[language].tour.products);
-    const captioned = steps.filter(([, step]) => "preview" in step).map(([id]) => id);
-    expect(captioned.sort()).toEqual(Object.keys(PRODUCT_PREVIEWS).sort());
-  });
-
-  it.each(Object.entries(PRODUCT_PREVIEWS))("have nothing to click or focus (%s)", (_, Preview) => {
-    const html = renderToStaticMarkup(React.createElement(LanguageProvider, null, React.createElement(Preview)));
-    expect(html.length).toBeGreaterThan(200);
-    expect(html).not.toMatch(/<(button|input|select|a)\b|tabindex/i);
-  });
+  checkPreviews("products", PRODUCT_PREVIEWS);
 });

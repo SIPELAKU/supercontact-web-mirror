@@ -1,12 +1,12 @@
 "use client";
 
-import { Archive, ChevronDown, ChevronUp, Copy, Layers, Package, Pencil } from "lucide-react";
+import { Archive, ChevronUp, Copy, Layers, Package, Pencil } from "lucide-react";
 import { productTypeOptions } from "@/lib/constants/product-type";
 import { formatMoney } from "@/lib/helper/currency";
 import { useT } from "@/lib/hooks/useT";
 import { PRODUCT_TABLE, type ProductTourStepId } from "@/lib/tours/products";
 import { formatText } from "@/lib/utils/language";
-import { Panel } from "./parts";
+import { FormButtons, FormPanel, Panel } from "./parts";
 import {
   BulkPreview,
   DropdownPreview,
@@ -23,31 +23,48 @@ const EXPORTED = 25;
 const AddForm = () => {
   const { t } = useT();
   const text = t.products.form;
-  const fields = [
-    { label: text.name, value: text.namePlaceholder },
-    { label: text.price, value: text.pricePlaceholder },
-    { label: text.sku, value: text.skuPlaceholder },
-    { label: text.type, value: t.products.types.goods, chosen: true },
-    { label: text.category, value: text.noCategory, dropdown: true },
-    { label: text.unit, value: text.noUnit, dropdown: true },
-    { label: text.cost, value: text.costPlaceholder },
-  ];
+  return (
+    <FormPanel
+      title={text.addTitle}
+      fields={[
+        { label: text.name, value: text.namePlaceholder },
+        { label: text.price, value: text.pricePlaceholder },
+        { label: text.sku, value: text.skuPlaceholder },
+        { label: text.type, value: t.products.types.goods, filled: true, dropdown: true },
+        { label: text.category, value: text.noCategory, dropdown: true },
+        { label: text.unit, value: text.noUnit, dropdown: true },
+        { label: text.cost, value: text.costPlaceholder },
+      ]}
+    />
+  );
+};
+
+/** A product without variants: its row opens the form (one with variants opens its page). */
+const SIMPLE_PRODUCT = { price: 125000, sku: "TK-001", unit: "Pcs" };
+
+/** What a click on a row opens: the same form, filled in, with Status and a way to the product page. */
+const UpdateForm = () => {
+  const { t } = useT();
+  const text = t.products.form;
+  const { price, sku, unit } = SIMPLE_PRODUCT;
 
   return (
-    <Panel className="flex-1 px-3.5 py-3">
-      <div className="text-[14px] font-semibold text-[#5479EE]">{text.addTitle}</div>
-      <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2">
-        {fields.map(({ label, value, chosen, dropdown }) => (
-          <div key={label} className="min-w-0">
-            <div className="truncate text-[10.5px] font-semibold">{label}</div>
-            <div className="mt-0.5 flex items-center rounded border border-gray-300 px-2 py-1 text-[10.5px]">
-              <span className={chosen ? "truncate" : "truncate text-gray-400"}>{value}</span>
-              {(chosen || dropdown) && <ChevronDown size={11} className="ml-auto shrink-0 text-gray-500" />}
-            </div>
-          </div>
-        ))}
+    <FormPanel
+      title={text.editTitle}
+      fields={[
+        { label: text.name, value: t.tour.sampleSimpleProduct, filled: true },
+        { label: text.price, value: price.toLocaleString("id-ID"), filled: true },
+        { label: text.sku, value: sku, filled: true },
+        { label: text.type, value: t.products.types.goods, filled: true, dropdown: true },
+        { label: text.unit, value: unit, filled: true, dropdown: true },
+        { label: text.status, value: t.products.statuses.active, filled: true, dropdown: true },
+      ]}
+    >
+      <div className="mt-2.5 flex items-center gap-3">
+        <span className="min-w-0 flex-1 truncate text-[10.5px] font-medium text-[#5479EE]">{text.openDetail}</span>
+        <FormButtons labels={[text.update]} />
       </div>
-    </Panel>
+    </FormPanel>
   );
 };
 
@@ -168,7 +185,8 @@ export const PRODUCT_PREVIEWS: Partial<Record<ProductTourStepId, React.Component
   add: AddForm,
   filters: Filters,
   search: Sort,
-  row: Variants,
+  row: UpdateForm,
+  variants: Variants,
   select: Bulk,
   actions: RowMenu,
   view: ExportAndView,

@@ -27,16 +27,27 @@ export interface PageTourState<Id extends string = string> {
   end: (how: TourEnd) => void;
 }
 
+interface PageTourOptions {
+  /** The page has its data, so there is something to point at. */
+  ready: boolean;
+  /**
+   * Puts the page in the state its steps are written for, such as the table
+   * view of a page that also has a board. Returns true when it changed
+   * something: the steps are then looked up once the page has drawn it.
+   */
+  prepare?: () => boolean;
+}
+
 /**
  * The step-by-step guide of one page.
  *
  * It opens by itself for who has not seen it (lib/tours/rules.ts), as soon as
- * `ready` is true: the page has its data, so there is something to point at.
- * The Guide button opens it any time, which does not count as shown.
+ * `ready` is true. The Guide button opens it any time, which does not count as
+ * shown.
  */
 export function usePageTour<Id extends string>(
   tour: TourDefinition<Id>,
-  { ready }: { ready: boolean },
+  { ready, prepare }: PageTourOptions,
 ): PageTourState<Id> {
   const { t } = useT();
   const enabled = !isFeatureHidden("pageTour");
@@ -44,6 +55,8 @@ export function usePageTour<Id extends string>(
   const { autoShow, record } = usePageTourStatus(tour, enabled);
   const latestRecord = useRef(record);
   latestRecord.current = record;
+  const latestPrepare = useRef(prepare);
+  latestPrepare.current = prepare;
   const [waiting, setWaiting] = useState(enabled);
   const [shown, setShown] = useState<TourStep<Id>[]>([]);
   const [index, setIndex] = useState(0);
@@ -51,8 +64,13 @@ export function usePageTour<Id extends string>(
 
   const start = useCallback(() => {
     setWaiting(false);
-    setShown(visibleSteps(steps, (step) => findTargets(step).length > 0));
-    setIndex(0);
+    const open = () => {
+      setShown(visibleSteps(steps, (step) => findTargets(step).length > 0));
+      setIndex(0);
+    };
+    // Two frames: React draws the change before the first, the browser lays it out before the second.
+    if (latestPrepare.current?.()) requestAnimationFrame(() => requestAnimationFrame(open));
+    else open();
   }, [steps]);
 
   useEffect(() => {

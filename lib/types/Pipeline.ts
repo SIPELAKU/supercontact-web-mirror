@@ -106,6 +106,8 @@ export interface BreadcrumbItem {
 
 export interface PageHeaderProps {
   title: React.ReactNode;
+  /** A small button right beside the title, such as the page's guide. */
+  titleAction?: React.ReactNode;
   description?: string;
   breadcrumbs: BreadcrumbItem[];
   image?: string | StaticImageData;

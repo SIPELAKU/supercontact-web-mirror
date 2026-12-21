@@ -94,6 +94,7 @@ export function SortControl<TData extends object>({
           }
           onClick={(e) => setAnchorEl(e.currentTarget)}
           aria-haspopup="menu"
+          data-tour="table-sort"
           aria-expanded={Boolean(anchorEl)}
           aria-label={
             currentCol

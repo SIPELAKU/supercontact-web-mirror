@@ -9,6 +9,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.218.0] - 2026-12-21
+
+### Detail Versi 1.218.0
+
+#### ✨ Produk: panduan langkah demi langkah
+
+- **Deskripsi:**
+  - **Latar belakang:** pengguna baru yang membuka halaman Produk tidak tahu fungsi setiap tombol, dan tidak ada penjelasan di halamannya.
+  - **Perubahan:**
+    - Saat halaman Produk dibuka dan daftarnya sudah tampil, muncul panduan. Layar digelapkan, fitur yang dibahas disorot, dan di sebelahnya ada kartu penjelasan dengan tombol **Kembali**, **Lanjut**, dan **Jangan tampilkan lagi**
+    - 9 langkah: sambutan, tombol pintas (Kategori Produk, Satuan, Daftar Harga), Tambah Produk, Filter dan tipe, cari dan Urutkan, klik baris, centang beberapa produk, menu ⋮, lalu ekspor dan tampilan. Staff melihat 8 langkah karena tidak punya tombol pintas. Kalau belum ada produk, tiga langkah tentang baris diganti satu langkah, jadi 7
+    - Tujuh langkah punya **gambar isi yang baru terlihat setelah diklik**, karena halaman tidak bisa diklik selama panduan terbuka: form Tambah Produk, isi Filter dan daftar tipe, menu Urutkan, daftar varian, tombol yang muncul setelah mencentang, menu ⋮, serta Ekspor dan Opsi tampilan. Di HP gambarnya ada di bawah penjelasan, dan tidak ditampilkan kalau layarnya terlalu pendek
+    - Tombol **Panduan** di samping judul halaman membuka panduan lagi kapan saja
+    - **Kapan muncul sendiri:** hanya untuk yang belum pernah melihatnya. Setelah **Selesai** atau **Jangan tampilkan lagi**, panduan tidak muncul sendiri lagi, juga di browser atau HP lain. Kalau hanya ditutup dengan ✕, panduan muncul lagi paling cepat 24 jam kemudian, paling banyak 3 kali. Pilihan di dalam panduan yang dibuka lewat tombol **Panduan** juga disimpan, tetapi membukanya tidak dihitung
+    - Tidak muncul selama daftar masih dimuat atau gagal dimuat, ada jendela atau asisten yang terbuka, atau pengguna sedang mengetik
+    - Tabel digeser otomatis supaya tombol ⋮ terlihat, lalu dikembalikan. Di HP kartunya menempel di bawah layar
+    - Keyboard: Esc menutup, panah kiri dan kanan pindah langkah. Tersedia dalam bahasa Indonesia dan Inggris, serta mode gelap
+  - **Technical Notes:**
+    - Langkah ditulis di `lib/tours/products.ts` (dengan `key: "sales.products"` dan `version: 1`), teksnya di `t.tour` (`en.ts` dan `id.ts`), tampilannya di `components/tour/`, dan alurnya di `lib/hooks/usePageTour.ts`
+    - Status disimpan per akun lewat `GET /user-profile/page-tours` dan `POST /user-profile/page-tours/{tour_key}/events` (`lib/api/page-tours.ts`). Aturan kapan muncul ada di satu tempat, `lib/tours/rules.ts`. `GET` hanya sekali per sesi, dan semua halaman sekaligus
+    - Browser menyimpan salinan status akhir di localStorage (`smartsales.page-tours.<id pengguna>`), jadi setelah selesai, ditolak, atau 3 kali, API tidak dipanggil lagi di browser itu. Pilihan yang gagal terkirim dikirim ulang saat halaman dibuka lagi (`lib/tours/savedChoice.ts`, `lib/hooks/usePageTourStatus.ts`). Hitungan dan jam terakhir hanya ada di server
+    - Target ditandai dengan atribut `data-tour`. Penanda tabel dipasang di SuperTable, jadi halaman lain cukup menulis daftar langkahnya. Langkah yang targetnya tidak ada di layar dilewati
+    - Gambar di kartu adalah komponen (`components/tour/previews/`), bukan berkas foto, jadi ikut bahasa dan mode gelap. Teksnya diambil dari kamus menu aslinya. Kolom dan aksi per baris ditulis di `PRODUCT_TABLE` (`lib/tours/products.ts`), dan tes akan gagal kalau tidak sama dengan `ProductTable`. Gambar untuk SuperTable (`TablePreviews.tsx`) bisa dipakai halaman lain
+    - `PageHeader` punya prop baru `titleAction`. Halaman yang tidak memakainya tidak berubah
+    - Tidak ada library baru
+  - **Rilis:** butuh API `/user-profile/page-tours` dari BE, yang belum ada di DEV per 21 Des 2026. Tanpa API itu panduan **tidak muncul sendiri**, tetapi tombol **Panduan** tetap berfungsi, dan pilihan **Selesai** atau **Jangan tampilkan lagi** dikirim begitu API-nya ada. Jadi aman dirilis sebelum BE. Flag `pageTour` di `lib/config/featureFlags.ts` hanya untuk menyembunyikan semuanya.
+
+- **🧪 Testing:** 57 tes baru: aturan kapan muncul, tabel perubahan status yang sama dengan BE, salinan di localStorage, panggilan API, penanda di halaman, teks tombol, dan isi gambar. Seluruhnya 1539 dari 1541 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, dan `next build` berhasil. Dites di browser (Chrome) dengan API tiruan yang dibuat dari md BE: pengguna baru, tutup ✕ lalu 24 jam dan 3 kali, Selesai lalu browser kedua, Jangan tampilkan lagi dari tombol Panduan, koneksi putus, API belum ada, dua pengguna di satu browser, dan API lambat. Tampilan dites untuk Admin, Staff, katalog kosong, HP, tablet, laptop kecil, mode gelap, bahasa Inggris, API error, data lambat, dan ubah ukuran jendela. API DEV yang belum punya alamat ini menjawab 404, dan itu sama dengan skenario "API belum ada" di atas. **Belum dites:** API asli dari BE, dan Safari/iPhone.
+
+---
+
 ## [1.217.0] - 2026-12-18
 
 ### Detail Versi 1.217.0

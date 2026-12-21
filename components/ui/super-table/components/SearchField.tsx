@@ -80,6 +80,7 @@ export function SearchField({
 
   return (
     <TextField
+      data-tour="table-search"
       inputRef={inputRef}
       size="small"
       value={text}

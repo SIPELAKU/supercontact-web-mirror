@@ -21,6 +21,7 @@ function BreadcrumbLink({ href, label }: { href: string; label: React.ReactNode 
 
 export default function PageHeader({
   title,
+  titleAction,
   description,
   breadcrumbs,
   image,
@@ -38,6 +39,12 @@ export default function PageHeader({
   ) : backHref ? (
     <BackButton href={backHref} label={backLabel} />
   ) : null;
+
+  const heading = (
+    <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
+      {title}
+    </h1>
+  );
 
   return (
     <div
@@ -72,9 +79,14 @@ export default function PageHeader({
               </nav>
             )}
 
-            <h1 className="text-2xl font-bold text-gray-900 tracking-tight">
-              {title}
-            </h1>
+            {titleAction ? (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                {heading}
+                {titleAction}
+              </div>
+            ) : (
+              heading
+            )}
             {description && (
               <p className="text-muted-foreground text-sm mt-1">
                 {description}

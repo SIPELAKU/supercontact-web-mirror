@@ -54,6 +54,12 @@ export interface TableLazyConfig<TData extends object> {
   clientVisibleCount: number;
 }
 
+/**
+ * Marks an element a page guide can point at (lib/tours). Typed as `object`,
+ * because MRT's prop types do not know `data-*` keys.
+ */
+const tourAnchor = (name: string): object => ({ 'data-tour': name });
+
 export function useTableConfig<TData extends object>(
   props: SuperTableProps<TData>,
   tableState: ReturnType<typeof useTableState>,
@@ -251,6 +257,7 @@ export function useTableConfig<TData extends object>(
     enableStickyHeader: stickyHeader,
     enableRowSelection: rowSelection !== 'none',
     enableSelectAll: rowSelection === 'multi',
+    muiSelectCheckboxProps: tourAnchor('row-select'),
 
     // Opt-in, and read once at mount - MRT memoises it with an empty dep
     // array, so it cannot be flipped later based on how many rows piled up.
@@ -594,13 +601,13 @@ export function useTableConfig<TData extends object>(
     }
     if (props.renderEmptyState) {
       return (
-        <>
+        <div data-tour="table-empty">
           {props.renderEmptyState({
             clearFilters: () => tableState.setFilterValues({}),
             hasActiveFilters: tableState.columnFilters.length > 0,
             hasSearch: Boolean(tableState.globalFilter),
           })}
-        </>
+        </div>
       );
     }
     // Jika tidak didefine renderEmptyState, MRT akan secara otomatis meren-der fallback loc default (noRecordsToDisplay)
@@ -692,6 +699,7 @@ export function useTableConfig<TData extends object>(
     if (isDetailPanel) return {};
 
     return {
+      ...tourAnchor('table-row'),
       onClick: (e) => {
         if (isClickFromPortal(e)) return;
         // ONE guard, here, instead of every caller inventing its own. Before

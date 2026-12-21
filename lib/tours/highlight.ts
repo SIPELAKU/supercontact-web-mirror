@@ -1,0 +1,105 @@
+import type { TourStep } from "./types";
+
+export interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+type Rect = Pick<DOMRect, "left" | "top" | "right" | "bottom">;
+
+/** Space between the highlighted element and the line around it. */
+const PADDING = 7;
+/** The line stays this far inside the window. */
+const EDGE = 4;
+
+/** The part of the page that scrolls sideways when a table is too wide. */
+const TABLE_SCROLLER = ".MuiTableContainer-root";
+
+/**
+ * One box around all the rects, kept inside `visible` (the table's visible
+ * part, for a row wider than the screen) and inside the window.
+ */
+export function boxAround(
+  rects: Rect[],
+  window: { width: number; height: number },
+  visible?: Rect,
+): Box | null {
+  if (rects.length === 0) return null;
+  const left = Math.max(Math.min(...rects.map((r) => r.left)) - PADDING, visible?.left ?? EDGE, EDGE);
+  const top = Math.max(Math.min(...rects.map((r) => r.top)) - PADDING, EDGE);
+  const right = Math.min(
+    Math.max(...rects.map((r) => r.right)) + PADDING,
+    visible?.right ?? window.width - EDGE,
+    window.width - EDGE,
+  );
+  const bottom = Math.min(Math.max(...rects.map((r) => r.bottom)) + PADDING, window.height - EDGE);
+  if (right <= left || bottom <= top) return null;
+  return { x: left, y: top, width: right - left, height: bottom - top };
+}
+
+export const sameBox = (a: Box | null, b: Box | null) =>
+  a === b || (!!a && !!b && a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height);
+
+/** The steps to show now: those without targets, and those found on the page. */
+export function visibleSteps<Id extends string>(
+  steps: TourStep<Id>[],
+  isOnPage: (step: TourStep<Id>) => boolean,
+): TourStep<Id>[] {
+  return steps.filter((step) => !step.targets || isOnPage(step));
+}
+
+/**
+ * The step's elements on the page. Hidden ones are skipped: a button can be
+ * there twice, one for desktop and one for phones (Add Product).
+ */
+export function findTargets(step: TourStep): HTMLElement[] {
+  if (!step.targets) return [];
+  const selector = step.targets.map((name) => `[data-tour="${name}"]`).join(",");
+  return Array.from(document.querySelectorAll<HTMLElement>(selector))
+    .filter((element) => element.getClientRects().length > 0)
+    .slice(0, step.first);
+}
+
+export function measureTargets(step: TourStep): Box | null {
+  const elements = findTargets(step);
+  const scroller = elements[0]?.closest(TABLE_SCROLLER);
+  return boxAround(
+    elements.map((element) => element.getBoundingClientRect()),
+    { width: window.innerWidth, height: window.innerHeight },
+    scroller?.getBoundingClientRect(),
+  );
+}
+
+/**
+ * Brings the step's elements into view: sideways too, for the row menu that a
+ * wide table keeps off screen. On a phone the card covers the bottom, so they
+ * go to the top. Returns how to put the table back where it was.
+ */
+export function scrollToTargets(step: TourStep, isPhone: boolean): () => void {
+  const element = findTargets(step)[0];
+  if (!element) return () => {};
+  const scroller = element.closest(TABLE_SCROLLER);
+  const left = scroller?.scrollLeft ?? 0;
+
+  const margin = element.style.scrollMargin;
+  // Clear of the top bar, which stays on screen, and with room for the line.
+  element.style.scrollMargin = "88px 16px 16px";
+  element.scrollIntoView({ block: isPhone ? "start" : "nearest", inline: "nearest" });
+  element.style.scrollMargin = margin;
+
+  return () => {
+    if (scroller) scroller.scrollLeft = left;
+  };
+}
+
+/** A window or the assistant is open, or the user is typing: not the moment. */
+export function isPageBusy(): boolean {
+  if (document.hidden) return true;
+  const focused = document.activeElement;
+  if (focused instanceof HTMLInputElement || focused instanceof HTMLTextAreaElement) return true;
+  return Array.from(document.querySelectorAll('[role="dialog"], [role="alertdialog"], .MuiModal-root')).some(
+    (element) => element.getClientRects().length > 0,
+  );
+}

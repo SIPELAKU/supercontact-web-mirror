@@ -871,6 +871,74 @@ export const en = {
       failed: "Failed to set up pipeline stages",
     },
   },
+  // The step-by-step guide of a page (components/tour).
+  tour: {
+    button: "Guide",
+    progress: "{current} of {total}",
+    close: "Close guide",
+    start: "Start",
+    next: "Next",
+    back: "Back",
+    finish: "Finish",
+    dismiss: "Don't show again",
+    dismissed: "The guide won't show again",
+    finished: "Guide finished",
+    reopenHint: "Open it any time with the Guide button.",
+    // Stands in for a product name in the pictures.
+    sampleProduct: "Plain T-shirt",
+    // /sales/product, keyed by step id (lib/tours/products.ts). `bodyPhone`
+    // replaces `body` on a phone.
+    products: {
+      welcome: {
+        title: "Welcome to Products",
+        body: "Every product and service you sell is here, and is used when you create a quotation. Let's go through the features one by one. It takes about a minute.",
+      },
+      shortcuts: {
+        title: "Categories, units and price lists",
+        body: "Group your products, set units such as Pcs or Box, and create special prices per customer. It is easier to fill in categories and units before adding products.",
+      },
+      add: {
+        title: "Add a product",
+        body: "Fill in the name, price, type, category and unit. The product code (SKU) is generated for you if you leave it empty.",
+        preview: "After clicking Add Product",
+      },
+      filters: {
+        title: "Filters and product type",
+        body: "This list starts with Active products only. Open Filters to see archived products, pick a category or show variants. Choose the product type next to it.",
+        preview: "After clicking: Filters (left) and type (right)",
+      },
+      search: {
+        title: "Search and sort",
+        body: "Type a product name or code. Press / on your keyboard to jump to the search box. Use Sort to order the list, for example by lowest price.",
+        bodyPhone: "Type a product name or code. Use Sort to order the list, for example by lowest price.",
+        preview: "After clicking Sort",
+      },
+      row: {
+        title: "Click a row to open a product",
+        body: "Click a row to edit it. A product with variants opens its detail page, and the arrow on the left lists its variants.",
+        preview: "After clicking the arrow on the left",
+      },
+      select: {
+        title: "Select several products",
+        body: "Tick the products you want, then choose Duplicate or Archive. All selected products are processed together.",
+        preview: "After ticking two products",
+      },
+      actions: {
+        title: "Actions for one product",
+        body: "Open details, edit, duplicate or archive. Archived products do not appear in new quotations, and can be made active again through Edit.",
+        preview: "After clicking the ⋮ menu",
+      },
+      empty: {
+        title: "Your products will appear here",
+        body: "After you add a product, click its row to edit it, tick rows to process several at once, or use the ⋮ menu for more actions.",
+      },
+      view: {
+        title: "Export and view options",
+        body: "Download the product list as Excel or CSV. Next to it, choose the visible columns, row density and full screen.",
+        preview: "After clicking: export (left) and view (right)",
+      },
+    },
+  },
   // The product list (/sales/product), the Add/Update Product modal and the
   // image field.
   products: {

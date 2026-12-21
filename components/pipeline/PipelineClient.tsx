@@ -8,6 +8,7 @@ import PipelineBoardWrapper from "@/components/pipeline/pipeline-board/PipelineB
 import { canSeeAllDeals } from "@/components/pipeline/dealAssignment";
 import { useAuth } from "@/lib/context/AuthContext";
 import { useGetPipelineStore } from "@/lib/store/pipeline";
+import { useSalesChanged } from "@/lib/store/salesChanges";
 
 export default function PipelineClient() {
   const { fetchPipeline, fetchActiveUser, dateRangeFilter, salespersonFilter, searchFilter, dealStatusFilter, setScopeUserId, setEditId, setIsModalOpen } = useGetPipelineStore();
@@ -56,6 +57,13 @@ export default function PipelineClient() {
     if (!readyRef.current) return;
     fetchPipeline({ isSilent: true });
   }, [filterKey, fetchPipeline]);
+
+  // The assistant saved something the cards show: the deal, its client or its price.
+  useSalesChanged(["deal", "lead", "product"], () => {
+    if (!readyRef.current) return;
+    fetchPipeline({ isSilent: true });
+    fetchActiveUser();
+  });
 
   return (
     <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 space-y-6">

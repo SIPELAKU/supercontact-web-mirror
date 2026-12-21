@@ -40,6 +40,7 @@ import { usePermission } from "@/lib/hooks/usePermission";
 import { decideQuotationApproval, fetchApprovalQueue } from "@/lib/api/quotations";
 import { formatMoney, formatPercent } from "@/lib/helper/currency";
 import { notify } from "@/lib/notifications";
+import { useSalesChanged } from "@/lib/store/salesChanges";
 import { mapQuotationException } from "@/lib/utils/quotation-errors";
 import type {
   QuotationApprovalQueueItem,
@@ -104,6 +105,8 @@ export default function QuotationApprovalsClient() {
   // decided row leaves the `pending` queue, and leaving it on screen would
   // invite a second decision the server answers 409 APPROVAL_ALREADY_DECIDED.
   const [mutationSeq, setMutationSeq] = useState(0);
+  // The assistant submitted or recalled a quotation.
+  useSalesChanged(["quotation"], () => setMutationSeq((n) => n + 1));
   // The decision in flight, and the comment it will be recorded with.
   //
   // Deliberately the plain <ConfirmationPopup> and NOT `useConfirmationPopup`:

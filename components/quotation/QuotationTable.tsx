@@ -52,6 +52,7 @@ interface QuotationTableProps {
   onRetry?: () => void;
   onAdd?: () => void;
   rowCount?: number;
+  restartKey?: number;
   onStateChange?: (state: SuperTableState) => void;
   onExportRequest?: (params: any) => Promise<Quotation[]>;
   onView: (quotation: Quotation) => void;
@@ -107,6 +108,7 @@ export default function QuotationTable({
   onRetry,
   onAdd,
   rowCount = 0,
+  restartKey,
   onStateChange,
   onExportRequest,
   onView,
@@ -253,6 +255,7 @@ export default function QuotationTable({
         data={quotations}
         columns={columns}
         rowCount={rowCount}
+        restartKey={restartKey}
         manualFiltering={true}
         manualPagination={true}
         manualSorting={true}

@@ -595,6 +595,18 @@
 @keyframes assistant-panel-out {
   to { opacity: 0; transform: translateY(10px) scale(0.97); }
 }
+@keyframes assistant-list-in {
+  from { transform: translateX(-100%); }
+}
+@keyframes assistant-list-out {
+  to { transform: translateX(-100%); }
+}
+@keyframes assistant-fade-in {
+  from { opacity: 0; }
+}
+@keyframes assistant-fade-out {
+  to { opacity: 0; }
+}
 @keyframes assistant-in-left {
   from { opacity: 0; transform: translate(-10px, 6px) scale(0.97); }
 }
@@ -611,6 +623,10 @@
 .assistant-halo { animation: assistant-halo 3.2s ease-out infinite; }
 .assistant-panel-in { animation: assistant-panel-in 0.24s cubic-bezier(0.2, 0.9, 0.3, 1.1); }
 .assistant-panel-out { animation: assistant-panel-out 0.16s ease-in forwards; }
+.assistant-list-in { animation: assistant-list-in 0.26s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.assistant-list-out { animation: assistant-list-out 0.2s ease-in forwards; }
+.assistant-fade-in { animation: assistant-fade-in 0.26s ease-out; }
+.assistant-fade-out { animation: assistant-fade-out 0.2s ease-in forwards; }
 .assistant-in-left { animation: assistant-in-left 0.34s cubic-bezier(0.2, 0.9, 0.3, 1.15); }
 .assistant-in-right { animation: assistant-in-right 0.34s cubic-bezier(0.2, 0.9, 0.3, 1.15); }
 .assistant-rise { animation: assistant-rise 0.34s ease-out; }

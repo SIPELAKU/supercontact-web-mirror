@@ -2,7 +2,8 @@
 //
 // The assistant's conversation as data: what each message is, what goes into
 // `history`, and what a card or a question box shows. No React, so it is tested on
-// its own (assistantChat.test.ts). The conversation lives in the browser only.
+// its own (assistantChat.test.ts). The server keeps the conversation too:
+// restoreMessages() rebuilds it after a reload.
 // The edit form's own rules are in assistantForm.ts.
 
 import type {
@@ -16,7 +17,9 @@ import type {
   AssistantDecisionReply,
   AssistantFormCancelReply,
   AssistantHistoryItem,
+  AssistantOutcome,
   AssistantQuestions,
+  AssistantSessionTurn,
   AssistantSuggestion,
 } from "@/lib/api/assistant";
 import { newEditForm, type EditFormState } from "./assistantForm";
@@ -28,6 +31,9 @@ export const MAX_HISTORY_CONTENT = 2000;
 
 // How long the server keeps a card or a question box waiting for an answer.
 export const ACTION_LIFETIME_MS = 10 * 60 * 1000;
+
+// Under a chat that has messages; as many as the server sends with a reply.
+const MAX_PAGE_SUGGESTIONS = 3;
 
 export type SuggestionRef = { article_id: string; id: string };
 
@@ -46,6 +52,7 @@ export interface UserMessage {
   suggestion: SuggestionRef | null;
   // Answers to a question box. The box shows them, so this has no bubble.
   answers?: AssistantAnswers;
+  restored?: boolean;
 }
 
 export type NewUserMessage = Pick<UserMessage, "text" | "suggestion" | "answers">;
@@ -91,6 +98,8 @@ export interface AssistantReplyMessage {
   vote: boolean | null;
   // "The AI is down": shown, but not part of the conversation.
   unavailable: boolean;
+  outcome?: AssistantOutcome | null;
+  restored?: boolean;
 }
 
 export type AssistantMessage = UserMessage | AssistantReplyMessage;
@@ -297,7 +306,7 @@ export function applyDecision(
       requestFailed: false,
       decided: decidedBy(message.card, action),
     }),
-    plainReply(replyId, reply.answer),
+    { ...plainReply(replyId, reply.answer), outcome: reply.outcome ?? null },
   ];
 }
 
@@ -379,6 +388,86 @@ export function applyFormCancel(
 
 export function setVote(messages: AssistantMessage[], messageId: string, vote: boolean | null): AssistantMessage[] {
   return patchMessage<AssistantReplyMessage>(messages, messageId, "assistant", (message) => ({ ...message, vote }));
+}
+
+/** What the user sent with a form, on the last sent form that does not show it yet. */
+function setSentText(messages: AssistantMessage[], sentText: string): AssistantMessage[] {
+  const sent = messages.filter(
+    (message) =>
+      message.role === "assistant" && message.editForm?.form.status === "done" && !message.editForm.sentText,
+  );
+  const last = sent[sent.length - 1];
+  return last ? patchEditForm(messages, last.id, (state) => ({ ...state, sentText })) : messages;
+}
+
+/** The stored chat as messages, the way they looked before the reload. */
+export function restoreMessages(turns: AssistantSessionTurn[], newId: () => string): AssistantMessage[] {
+  let messages: AssistantMessage[] = [];
+  for (const turn of turns) {
+    const { user_text: text, from_answers: fromAnswers, reply, superseded, decision } = turn;
+    if (reply.user_text && !fromAnswers) messages = setSentText(messages, reply.user_text);
+    const userId = newId();
+    if (text) {
+      const answers = fromAnswers ? { questions_id: "", items: [] } : undefined;
+      messages = [...messages, { id: userId, role: "user", text, suggestion: null, answers, state: "sending" }];
+    }
+    const replyId = newId();
+    // Received at 0: what is left of the card's time is what the server says,
+    // not another ten minutes from now.
+    messages = addReply(messages, userId, reply, replyId, 0);
+    messages = patchMessage<AssistantReplyMessage>(messages, replyId, "assistant", (message) => ({
+      ...message,
+      vote: turn.helpful ?? null,
+      card: message.card && { ...message.card, replaced: superseded },
+      questionBox: message.questionBox && {
+        ...message.questionBox,
+        answers: turn.question_answers ?? null,
+        closed: superseded ? "skipped" : null,
+      },
+      editForm: message.editForm && { ...message.editForm, replaced: superseded },
+    }));
+    if (decision) {
+      messages = [...messages, { ...plainReply(newId(), decision.answer), outcome: decision.outcome ?? null }];
+    }
+  }
+  return messages.map((message) => ({ ...message, restored: true }));
+}
+
+/**
+ * A stored chat takes the place of the messages in `left`. One sent while it
+ * was being loaded belongs to it, so it stays, below the stored ones.
+ */
+export function showStoredChat(
+  messages: AssistantMessage[],
+  turns: AssistantSessionTurn[],
+  left: ReadonlySet<string>,
+  newId: () => string,
+): AssistantMessage[] {
+  return [...restoreMessages(turns, newId), ...messages.filter((message) => !left.has(message.id))];
+}
+
+/**
+ * The page's own questions, shown under the chat: all of them while it is
+ * empty, later a few that were not asked yet, unless the last reply brought its
+ * own or waits for something.
+ */
+export function pageSuggestions(
+  messages: AssistantMessage[],
+  suggestions: AssistantSuggestion[],
+): AssistantSuggestion[] {
+  const last = messages[messages.length - 1];
+  if (!last) return suggestions;
+  if (last.role === "user" || last.unavailable || last.followUps.length > 0) return [];
+  if (last.card || last.questionBox || last.editForm) return [];
+  const asked = new Set(messages.map((message) => message.text.trim().toLowerCase()));
+  return suggestions
+    .filter(({ question }) => !asked.has(question.trim().toLowerCase()))
+    .slice(0, MAX_PAGE_SUGGESTIONS);
+}
+
+/** Replies that came in on this page, not the ones shown again after a reload. */
+export function countNewReplies(messages: AssistantMessage[]): number {
+  return messages.filter((message) => message.role === "assistant" && !message.restored).length;
 }
 
 export type ActionCardStatus = AssistantActionStatus | "replaced" | "gone";

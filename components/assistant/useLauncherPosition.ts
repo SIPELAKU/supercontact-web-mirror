@@ -3,16 +3,23 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import {
   clampLauncher,
+  dockAt,
+  dockedPoint,
   DRAG_THRESHOLD,
   FULL_SCREEN_WIDTH,
   panelPosition,
   readLauncherPosition,
   writeLauncherPosition,
+  type Dock,
   type Point,
   type Viewport,
 } from "@/lib/utils/assistantPosition";
 
-const browserViewport = (): Viewport => ({ width: window.innerWidth, height: window.innerHeight });
+// Without the page's scrollbar, like the CSS that places the default corner.
+const browserViewport = (): Viewport => ({
+  width: document.documentElement.clientWidth,
+  height: document.documentElement.clientHeight,
+});
 
 function browserStorage(): Storage | null {
   try {
@@ -23,20 +30,23 @@ function browserStorage(): Storage | null {
 }
 
 /**
- * The assistant's button can be dragged, and stays where it was dropped (this
- * browser). `launcher` / `panel` are null in the default corner, where the
- * CSS places them. Call `wasDragged()` in onClick: a drag ends in a click too.
+ * The assistant's button can be dragged; dropped, it goes to the nearest side
+ * and stays there (this browser). `launcher` / `panel` are null in the default
+ * corner, where the CSS places them. Call `wasDragged()` in onClick: a drag ends
+ * in a click too.
  */
 export function useLauncherPosition() {
-  const [chosen, setChosen] = useState<Point | null>(null);
+  const [dock, setDock] = useState<Dock | null>(null);
+  // Where the button is while it is being dragged.
+  const [drag, setDrag] = useState<Point | null>(null);
   const [viewport, setViewport] = useState<Viewport | null>(null);
-  const [dragging, setDragging] = useState(false);
   const press = useRef<{ x: number; y: number; grab: Point } | null>(null);
   const moved = useRef(false);
+  const lastPoint = useRef<Point | null>(null);
 
   useEffect(() => {
     const measure = () => setViewport(browserViewport());
-    setChosen(readLauncherPosition(browserStorage()));
+    setDock(readLauncherPosition(browserStorage(), browserViewport()));
     measure();
     window.addEventListener("resize", measure);
     return () => window.removeEventListener("resize", measure);
@@ -59,28 +69,30 @@ export function useLauncherPosition() {
     if (!start) return;
     if (!moved.current && Math.hypot(event.clientX - start.x, event.clientY - start.y) < DRAG_THRESHOLD) return;
     moved.current = true;
-    setDragging(true);
-    setChosen(
-      clampLauncher(
-        { left: event.clientX - start.grab.left, top: event.clientY - start.grab.top },
-        browserViewport(),
-      ),
+    lastPoint.current = clampLauncher(
+      { left: event.clientX - start.grab.left, top: event.clientY - start.grab.top },
+      browserViewport(),
     );
+    setDrag(lastPoint.current);
   };
 
   const onPointerEnd = () => {
-    if (press.current && moved.current && chosen) writeLauncherPosition(browserStorage(), chosen);
+    if (press.current && moved.current && lastPoint.current) {
+      const dropped = dockAt(lastPoint.current, browserViewport());
+      setDock(dropped);
+      writeLauncherPosition(browserStorage(), dropped);
+    }
     press.current = null;
-    setDragging(false);
+    setDrag(null);
   };
 
-  const launcher = chosen && viewport ? clampLauncher(chosen, viewport) : null;
+  const launcher = drag ?? (dock && viewport ? dockedPoint(dock, viewport) : null);
   const panel = launcher && viewport && viewport.width > FULL_SCREEN_WIDTH ? panelPosition(launcher, viewport) : null;
 
   return {
     launcher,
     panel,
-    dragging,
+    dragging: drag !== null,
     wasDragged: () => moved.current,
     handlers: { onPointerDown, onPointerMove, onPointerUp: onPointerEnd, onPointerCancel: onPointerEnd },
   };

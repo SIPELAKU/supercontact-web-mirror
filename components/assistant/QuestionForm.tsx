@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 import { ICON_BUTTON, OUTLINE_BUTTON, PRIMARY_BUTTON } from "./buttons";
 import { Choice, FoldButton, OtherInput } from "./Choice";
 import { canTakeFocus } from "./focus";
+import { useUnsent } from "./unsent";
 
 interface QuestionFormProps {
   questions: AssistantQuestions;
@@ -32,8 +33,8 @@ interface QuestionFormProps {
  */
 export const QuestionForm = ({ questions, onAnswer, onSkip }: QuestionFormProps) => {
   const { items } = questions;
-  const [index, setIndex] = useState(0);
-  const [drafts, setDrafts] = useState(() => items.map(emptyDraft));
+  const [index, setIndex] = useUnsent(`question:${questions.id}`, () => 0);
+  const [drafts, setDrafts] = useUnsent(`answers:${questions.id}`, () => items.map(emptyDraft));
   const [folded, setFolded] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const otherInput = useRef<HTMLInputElement>(null);

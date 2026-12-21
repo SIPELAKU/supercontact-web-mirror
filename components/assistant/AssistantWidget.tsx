@@ -8,9 +8,12 @@ import { isFeatureHidden } from "@/lib/config/featureFlags";
 import { ASSISTANT_TEXT as text } from "@/lib/constants/assistant";
 import { useAssistantChat } from "@/lib/hooks/useAssistantChat";
 import { useAssistantPanel } from "@/lib/store/assistantPanel";
+import { countNewReplies } from "@/lib/utils/assistantChat";
+import { createOutsideClick } from "@/lib/utils/assistantOutsideClick";
 import { cn } from "@/lib/utils";
 import { formatText } from "@/lib/utils/language";
 import { RobotIcon } from "./icons";
+import { UnsentContext } from "./unsent";
 import { useLauncherPosition } from "./useLauncherPosition";
 
 // Loaded on the first click, so pages do not get heavier for a chat nobody opened.
@@ -40,6 +43,24 @@ const Assistant = () => {
     button.current?.focus({ preventScroll: true });
   };
 
+  // A click anywhere else closes it too, and still does its own work there: the
+  // focus stays with what was clicked.
+  const [outsideClick] = useState(createOutsideClick);
+  useEffect(() => {
+    if (!open) return;
+    const handleClick = (event: MouseEvent) => {
+      if (outsideClick.click(event.detail)) setOpen(false);
+    };
+    window.addEventListener("pointerdown", outsideClick.press, true);
+    window.addEventListener("click", handleClick, true);
+    return () => {
+      window.removeEventListener("pointerdown", outsideClick.press, true);
+      window.removeEventListener("click", handleClick, true);
+    };
+  }, [open, outsideClick, setOpen]);
+
+  const [unsent] = useState(() => new Map<string, unknown>());
+
   // Stays rendered while it closes, for the animation.
   const [rendered, setRendered] = useState(open);
   useEffect(() => {
@@ -52,7 +73,7 @@ const Assistant = () => {
   }, [open]);
 
   // Replies that came in while the panel was closed.
-  const replies = chat.messages.filter((message) => message.role === "assistant").length;
+  const replies = countNewReplies(chat.messages);
   const [seenReplies, setSeenReplies] = useState(0);
   useEffect(() => {
     if (open || replies === 0) setSeenReplies(replies);
@@ -64,7 +85,16 @@ const Assistant = () => {
   return (
     <>
       {rendered && (
-        <AssistantPanel chat={chat} path={pathname} closing={!open} position={panel} onClose={close} />
+        <UnsentContext.Provider value={unsent}>
+          <AssistantPanel
+            chat={chat}
+            path={pathname}
+            closing={!open}
+            position={panel}
+            onPress={outsideClick.pressInside}
+            onClose={close}
+          />
+        </UnsentContext.Provider>
       )}
 
       {/* Above the page and the sidebar (z-40), below every dialog (z-50 and up). */}
@@ -74,17 +104,19 @@ const Assistant = () => {
         aria-label={label}
         title={label}
         aria-expanded={open}
+        onPointerDownCapture={outsideClick.pressInside}
         onClick={() => {
           if (!wasDragged()) setOpen(!open);
         }}
         {...handlers}
         style={launcher ? { left: launcher.left, top: launcher.top } : undefined}
+        // No scaling on hover: at 125% zoom it nudges the icon a pixel sideways.
         className={cn(
           "fixed z-[45] flex h-14 w-14 touch-none items-center justify-center rounded-full bg-[#5479EE] text-white",
           "shadow-[0_10px_26px_-6px_rgba(84,121,238,.45),0_2px_6px_rgba(15,23,42,.16),inset_0_1px_0_rgba(255,255,255,.28)]",
           "focus:outline-none focus-visible:ring-[3px] focus-visible:ring-[#5479EE]/40 focus-visible:ring-offset-2",
           !launcher && "bottom-5 right-5",
-          dragging ? "cursor-grabbing" : "cursor-pointer transition-transform hover:scale-105 active:scale-95",
+          dragging ? "cursor-grabbing" : "cursor-pointer transition-[left,top,background-color] duration-200 ease-out hover:bg-[#4368d9] motion-reduce:transition-none",
         )}
       >
         {!open && <span className="assistant-halo absolute inset-0 -z-10 rounded-full bg-[#5479EE]" aria-hidden />}

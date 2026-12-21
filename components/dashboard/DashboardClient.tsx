@@ -17,6 +17,7 @@ import {
 } from "@/lib/api/sales-dashboard";
 import { formatRupiah } from "@/lib/helper/currency";
 import { useT } from "@/lib/hooks/useT";
+import { useSalesChanged } from "@/lib/store/salesChanges";
 import { dateLocale, formatText } from "@/lib/utils/language";
 import type { Language } from "@/lib/constants/i18n";
 import { darkChip, darkTint, themed } from "@/lib/constants/theme";
@@ -248,6 +249,9 @@ export default function DashboardClient() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // The assistant saved a deal, or a product whose price the totals use.
+  useSalesChanged(["deal", "product"], fetchAll);
 
   // Re-fetch when quick filter changes (ignore initial)
   const quickFilterInit = useRef(true);

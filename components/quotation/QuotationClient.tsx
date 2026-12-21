@@ -4,6 +4,7 @@ import { useCallback, useRef, useState } from "react";
 import QuotationHeader from "@/components/quotation/QuotationHeader";
 import QuotationTable from "@/components/quotation/QuotationTable";
 import { useGetQuotationstore, Quotation, type FetchQuotationParams } from "@/lib/store/quotation";
+import { useSalesChanged } from "@/lib/store/salesChanges";
 import { SuperTableState } from "@/components/ui/super-table";
 import { useAuth } from "@/lib/context/AuthContext";
 import { usePermission } from "@/lib/hooks/usePermission";
@@ -175,6 +176,16 @@ export default function QuotationClient() {
     [fetchQuotations, pagination.page, pagination.limit]
   );
 
+  // The assistant created or changed a quotation: the first batch is fetched,
+  // and only then the table restarts from it, so it shows the new rows.
+  const [listVersion, setListVersion] = useState(0);
+  useSalesChanged(["quotation"], async () => {
+    if (!lastQueryRef.current) return;
+    lastQueryRef.current = { ...lastQueryRef.current, page: 1 };
+    await fetchQuotations(lastQueryRef.current, { force: true });
+    setListVersion((version) => version + 1);
+  });
+
   const [deleteTarget, setDeleteTarget] = useState<Quotation | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -300,6 +311,7 @@ export default function QuotationClient() {
          onRetry={refetchCurrentPage}
          onAdd={handleOpenAddForm}
          rowCount={pagination.total}
+         restartKey={listVersion}
          onStateChange={handleTableStateChange}
          onExportRequest={handleExportRequest}
          onView={handleView}

@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useParams } from "next/navigation";
 import { useAuth } from "@/lib/context/AuthContext";
 import { fetchQuotationById } from "@/lib/api/quotations";
+import { useSalesChanged } from "@/lib/store/salesChanges";
 import type { QuotationDetail } from "@/lib/types/Quotation";
 import { AppButton } from "@/components/ui/app-button";
 import PageHeader from "@/components/ui/page-header";
@@ -31,11 +32,15 @@ export default function QuotationDetailPage() {
     // The API message, or "" when it gave none: the fallback is shown in the
     // language of the moment, not the one of the failed request.
     const [error, setError] = useState<string | null>(null);
+    // The assistant changed this quotation: load it again.
+    const [reloadCount, setReloadCount] = useState(0);
+    useSalesChanged(["quotation"], () => setReloadCount((count) => count + 1), quotationId);
 
     useEffect(() => {
         const loadQuotation = async () => {
             try {
                 setLoading(true);
+                setError(null);
                 const token = await getToken();
                 const response = await fetchQuotationById(token, quotationId);
                 setQuotation(response.data ?? null);
@@ -50,7 +55,7 @@ export default function QuotationDetailPage() {
         if (quotationId) {
             loadQuotation();
         }
-    }, [quotationId, getToken]);
+    }, [quotationId, getToken, reloadCount]);
 
     if (loading) {
         return (

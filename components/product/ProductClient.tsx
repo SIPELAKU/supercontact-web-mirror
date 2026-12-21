@@ -19,6 +19,11 @@ import { SuperTableState } from "@/components/ui/super-table";
 import { AppButton } from "@/components/ui/app-button";
 import { Plus } from "lucide-react";
 import { AddProductModal } from "@/components/product/AddProductModal";
+import { PageTour } from "@/components/tour/PageTour";
+import { PRODUCT_PREVIEWS } from "@/components/tour/previews/ProductPreviews";
+import { TourButton } from "@/components/tour/TourButton";
+import { usePageTour } from "@/lib/hooks/usePageTour";
+import { PRODUCT_TOUR } from "@/lib/tours/products";
 import { notify } from "@/lib/notifications";
 import { ConfirmationPopup } from "@/components/ui/confirmation-popup";
 import { useT } from "@/lib/hooks/useT";
@@ -108,8 +113,13 @@ export default function ProductClient() {
 
   const prevStateRef = useRef<ListState>(INITIAL_LIST);
 
+  // The store keeps the list of an earlier visit, so `loading` alone does not
+  // say whether this visit has its rows.
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const tour = usePageTour(PRODUCT_TOUR, { ready: hasLoaded && !loading && !error });
+
   useEffect(() => {
-    fetchProduct(toFetchParams(INITIAL_LIST));
+    fetchProduct(toFetchParams(INITIAL_LIST)).finally(() => setHasLoaded(true));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -291,14 +301,14 @@ export default function ProductClient() {
   const renderTopLeftToolbar = () => (
     <>
       {/* Desktop */}
-      <div className="hidden md:flex gap-2">
+      <div className="hidden md:flex gap-2" data-tour="product-add">
         <AppButton onClick={openCreate} startIcon={<Plus size={16} />}>
           {text.add}
         </AppButton>
       </div>
 
       {/* Mobile — icon only, ukuran w-9 h-9 */}
-      <div className="flex md:hidden gap-2">
+      <div className="flex md:hidden gap-2" data-tour="product-add">
         <button
           onClick={openCreate}
           aria-label={text.add}
@@ -312,7 +322,12 @@ export default function ProductClient() {
 
   return (
     <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 space-y-6">
-      <ProductHeader />
+      <ProductHeader
+        titleAction={
+          tour.enabled && <TourButton ref={tour.buttonRef} onClick={tour.start} disabled={!hasLoaded || loading} />
+        }
+      />
+      <PageTour tour={tour} text={t.tour.products} previews={PRODUCT_PREVIEWS} />
       <AddProductModal
         open={isModalOpen}
         onOpenChange={(open) => {

@@ -74,7 +74,7 @@ export function TableToolbarActions<TData extends object>({
   const isFullScreen = table.getState().isFullScreen;
 
   return (
-    <Box sx={{ display: "flex", gap: 0.5, alignItems: "center" }}>
+    <Box data-tour="table-view" sx={{ display: "flex", gap: 0.5, alignItems: "center" }}>
       {/* Search is no longer a toggle: it is a permanent field rendered by
           SuperTable's own SearchField, one control to the left of this group.
           A search box you have to reveal first is a search box people stop

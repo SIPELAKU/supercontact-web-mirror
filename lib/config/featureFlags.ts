@@ -15,7 +15,7 @@ export const SHOW_DATA_INTEL_PREVIEW =
 // Finished-in-part features that stay hidden on every environment (dev too)
 // until they are ready. This is a plain constant, not an env variable: to show
 // a feature, delete its line below (a missing or false entry shows it).
-export type HideableFeature = "languageSwitch" | "themeSwitch" | "aiAssistant";
+export type HideableFeature = "languageSwitch" | "themeSwitch" | "aiAssistant" | "pageTour";
 
 export const HIDDEN_FEATURES: Partial<Record<HideableFeature, boolean>> = {
   // ID/EN switch in the app Topbar. The app is still being translated, so
@@ -30,6 +30,10 @@ export const HIDDEN_FEATURES: Partial<Record<HideableFeature, boolean>> = {
   // (/assistant/*, 1.178.0 or later for the edit form) is on DEV only: set this
   // to true before a release to a server that does not have it.
   aiAssistant: false,
+  // The step-by-step guide of a page (Products for now). On a server without
+  // its API (/user-profile/page-tours) it does not open by itself; the Guide
+  // button still works.
+  pageTour: false,
 };
 
 export function isFeatureHidden(

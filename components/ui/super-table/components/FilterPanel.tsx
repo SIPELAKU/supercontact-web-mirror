@@ -167,6 +167,7 @@ export function FilterPanel({ filters, values, onChange }: FilterPanelProps) {
           onClick={(e) => setAnchorEl(e.currentTarget)}
           aria-haspopup="dialog"
           aria-expanded={open}
+          data-tour="table-filters"
           // Extends the visible label rather than replacing it (WCAG 2.5.3
           // Label in Name), so voice control still matches on "Filters".
           aria-label={
@@ -429,6 +430,8 @@ function FilterControl({
   return (
     <Select
       id={id}
+      // In the toolbar the guide points at it together with the Filters button.
+      data-tour={compact ? "table-filters" : undefined}
       displayEmpty
       size={size}
       fullWidth={fullWidth}

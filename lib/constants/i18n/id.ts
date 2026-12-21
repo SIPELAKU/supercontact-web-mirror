@@ -829,6 +829,70 @@ export const id: Dictionary = {
       failed: "Gagal mengatur tahapan pipeline",
     },
   },
+  tour: {
+    button: "Panduan",
+    progress: "{current} dari {total}",
+    close: "Tutup panduan",
+    start: "Mulai",
+    next: "Lanjut",
+    back: "Kembali",
+    finish: "Selesai",
+    dismiss: "Jangan tampilkan lagi",
+    dismissed: "Panduan tidak akan muncul lagi",
+    finished: "Panduan selesai",
+    reopenHint: "Buka kapan saja lewat tombol Panduan.",
+    sampleProduct: "Kaos Polos",
+    products: {
+      welcome: {
+        title: "Selamat datang di halaman Produk",
+        body: "Semua barang dan jasa yang Anda jual ada di sini, dan dipakai saat membuat penawaran. Kita lihat fiturnya satu per satu, sekitar 1 menit.",
+      },
+      shortcuts: {
+        title: "Kategori, satuan, dan daftar harga",
+        body: "Kelompokkan produk, atur satuan seperti Pcs atau Dus, dan buat harga khusus per pelanggan. Lebih mudah kalau kategori dan satuan diisi sebelum menambah produk.",
+      },
+      add: {
+        title: "Tambah produk",
+        body: "Isi nama, harga, tipe, kategori, dan satuan. Kode produk (SKU) dibuat otomatis kalau Anda kosongkan.",
+        preview: "Setelah Tambah Produk diklik",
+      },
+      filters: {
+        title: "Filter dan tipe produk",
+        body: "Daftar ini awalnya hanya menampilkan produk Aktif. Buka Filter untuk melihat yang diarsipkan, memilih kategori, atau menampilkan varian. Tipe produk dipilih di sebelahnya.",
+        preview: "Setelah diklik: Filter (kiri) dan tipe (kanan)",
+      },
+      search: {
+        title: "Cari dan urutkan",
+        body: "Ketik nama atau kode produk. Tekan / di keyboard untuk langsung ke kolom cari. Pakai Urutkan untuk menyusun daftar, misalnya dari harga termurah.",
+        bodyPhone: "Ketik nama atau kode produk. Pakai Urutkan untuk menyusun daftar, misalnya dari harga termurah.",
+        preview: "Setelah Urutkan diklik",
+      },
+      row: {
+        title: "Klik baris untuk membuka produk",
+        body: "Klik baris untuk mengubah datanya. Produk yang punya varian membuka halaman detail, dan panah di kiri menampilkan daftar variannya.",
+        preview: "Setelah panah di kiri diklik",
+      },
+      select: {
+        title: "Pilih beberapa produk sekaligus",
+        body: "Centang produk yang Anda mau, lalu pilih Duplikat atau Arsipkan. Semua yang dicentang diproses bersama.",
+        preview: "Setelah dua produk dicentang",
+      },
+      actions: {
+        title: "Aksi untuk satu produk",
+        body: "Buka detail, ubah, duplikat, atau arsipkan. Produk yang diarsipkan tidak muncul di penawaran baru, dan bisa diaktifkan lagi lewat Ubah.",
+        preview: "Setelah menu ⋮ diklik",
+      },
+      empty: {
+        title: "Produk Anda akan muncul di sini",
+        body: "Setelah produk ditambahkan, klik barisnya untuk mengubah, centang untuk memproses beberapa sekaligus, atau pakai menu ⋮ untuk aksi lain.",
+      },
+      view: {
+        title: "Ekspor dan atur tampilan",
+        body: "Unduh daftar produk ke Excel atau CSV. Di sebelahnya, pilih kolom yang ditampilkan, kerapatan baris, dan layar penuh.",
+        preview: "Setelah diklik: ekspor (kiri) dan tampilan (kanan)",
+      },
+    },
+  },
   products: {
     title: "Produk",
     description: "Katalog produk, kategori, satuan dan daftar harga",

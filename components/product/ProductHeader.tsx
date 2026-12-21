@@ -7,7 +7,7 @@ import { AppButton } from "@/components/ui/app-button";
 import { usePermission } from "@/lib/hooks/usePermission";
 import { useT } from "@/lib/hooks/useT";
 
-export default function ProductHeader() {
+export default function ProductHeader({ titleAction }: { titleAction?: React.ReactNode }) {
   const { t } = useT();
   const text = t.products;
   const { can } = usePermission();
@@ -18,11 +18,12 @@ export default function ProductHeader() {
   return (
     <PageHeader
       title={text.title}
+      titleAction={titleAction}
       description={text.description}
       breadcrumbs={[{ label: text.breadcrumbSales }, { label: text.breadcrumbCatalog }]}
       actions={
         canManage ? (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2" data-tour="product-shortcuts">
             <Link href="/settings/sales/product-categories">
               <AppButton variantStyle="outline" startIcon={<FolderTree size={16} />}>
                 {text.shortcuts.categories}

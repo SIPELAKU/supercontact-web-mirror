@@ -168,6 +168,7 @@ export function RowActionsCell<TData extends object>({
             size="small"
             aria-label={t.table.rowActions}
             aria-haspopup="menu"
+            data-tour="row-actions"
             aria-expanded={Boolean(anchorEl) || drawerOpen}
             onClick={(e) =>
               isNarrow ? setDrawerOpen(true) : setAnchorEl(e.currentTarget)

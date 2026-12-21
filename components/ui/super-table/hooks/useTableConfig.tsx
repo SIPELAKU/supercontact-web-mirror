@@ -617,6 +617,12 @@ export function useTableConfig<TData extends object>(
   // Detail Panel
   if (props.renderDetailPanel) {
     mrtConfig.renderDetailPanel = props.renderDetailPanel;
+    // MRT also draws a faded, disabled arrow on rows with nothing to open; a
+    // page guide should point only at one that opens something. Same test as
+    // MRT's own `disabled`.
+    const { renderDetailPanel } = props;
+    mrtConfig.muiExpandButtonProps = ({ row }) =>
+      row.getCanExpand() || renderDetailPanel({ row }) ? tourAnchor('row-expand') : {};
   }
 
   // ─── 5. UI STYLING & MATERIAL THEMING (Native MUI compliance) ─────

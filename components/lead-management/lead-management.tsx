@@ -116,6 +116,7 @@ export default function LeadManagement() {
         }}
       >
         <Tabs
+          data-tour="lead-views"
           value={viewMode}
           onChange={(_, val) =>
             setViewMode(val as "table-view" | "kanban-view")

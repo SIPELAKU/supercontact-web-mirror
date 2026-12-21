@@ -340,6 +340,7 @@ export default function AddLeadForm({ onSave }: AddLeadFormProps) {
   return (
     <>
       <AppButton
+        data-tour="lead-add"
         variantStyle="primary"
         color="primary"
         onClick={() => setOpen(true)}

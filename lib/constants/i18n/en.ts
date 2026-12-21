@@ -884,8 +884,10 @@ export const en = {
     dismissed: "The guide won't show again",
     finished: "Guide finished",
     reopenHint: "Open it any time with the Guide button.",
-    // Stands in for a product name in the pictures.
+    // Stand in for product names in the pictures: one with variants, and one
+    // without (its row opens the edit form, not the detail page).
     sampleProduct: "Plain T-shirt",
+    sampleSimpleProduct: "Canvas Tote Bag",
     // /sales/product, keyed by step id (lib/tours/products.ts). `bodyPhone`
     // replaces `body` on a phone.
     products: {
@@ -914,8 +916,13 @@ export const en = {
         preview: "After clicking Sort",
       },
       row: {
-        title: "Click a row to open a product",
-        body: "Click a row to edit it. A product with variants opens its detail page, and the arrow on the left lists its variants.",
+        title: "Click a row to edit a product",
+        body: "The Update Product form opens with its data. Change the name, price or status, then click Update Product. A product with variants opens its detail page.",
+        preview: "After clicking a row",
+      },
+      variants: {
+        title: "See the variants",
+        body: "A product with variants shows how many it has. Click the arrow on the left to list them under its row, without leaving the page.",
         preview: "After clicking the arrow on the left",
       },
       select: {
@@ -935,6 +942,58 @@ export const en = {
       view: {
         title: "Export and view options",
         body: "Download the product list as Excel or CSV. Next to it, choose the visible columns, row density and full screen.",
+        preview: "After clicking: export (left) and view (right)",
+      },
+    },
+    // /lead-management, table view only (lib/tours/leads.ts).
+    leads: {
+      welcome: {
+        title: "Welcome to Leads",
+        body: "Here you record leads, assign them to your team and follow their status from New to Qualified. Let's go through the features one by one. It takes about a minute.",
+      },
+      views: {
+        title: "Table and Kanban views",
+        body: "Table View is for searching, filtering and handling many leads at once. Kanban View groups leads by status, and you change a status by dragging a card to another column.",
+        preview: "After clicking Kanban View",
+      },
+      add: {
+        title: "Add a lead",
+        body: "Pick an existing contact: the email, phone and company come from it. Then fill in the company details, status, source and who handles the lead.",
+        preview: "After clicking Add Lead",
+      },
+      filters: {
+        title: "Filters",
+        body: "Open Filters to narrow the list by lead status or source. A Channel filter appears too when some leads have a sales channel.",
+        preview: "After clicking Filters",
+      },
+      search: {
+        title: "Search and sort",
+        body: "Type a lead name, source or assignee. Press / on your keyboard to jump to the search box. Use Sort to order the list, for example by last contacted.",
+        bodyPhone: "Type a lead name, source or assignee. Use Sort to order the list, for example by last contacted.",
+        preview: "After clicking Sort",
+      },
+      row: {
+        title: "Click a row to open the details",
+        body: "Lead Details opens. Change the status, source, assignee, tag, notes or other details, then click Update Lead. The name, email, phone and company are edited in Contacts.",
+        preview: "After clicking a row",
+      },
+      select: {
+        title: "Delete several at once",
+        body: "Tick the leads you want to delete, then click Delete. All ticked leads are deleted together, and this cannot be undone.",
+        preview: "After ticking two leads",
+      },
+      actions: {
+        title: "Delete one lead",
+        body: "The ⋮ menu at the end of the row has Delete. A deleted lead cannot be brought back.",
+        preview: "After clicking the ⋮ menu",
+      },
+      empty: {
+        title: "Your leads will appear here",
+        body: "After you add a lead, click its row to open the details, tick rows to delete several at once, or use the ⋮ menu.",
+      },
+      view: {
+        title: "Export and view options",
+        body: "Download the lead list as Excel or CSV. Next to it, choose the visible columns, row density and full screen.",
         preview: "After clicking: export (left) and view (right)",
       },
     },

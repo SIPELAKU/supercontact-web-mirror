@@ -8,7 +8,7 @@ import { measureTargets, sameBox, scrollToTargets, type Box } from "@/lib/tours/
 import type { TourStep, TourStepText } from "@/lib/tours/types";
 import { TourCard } from "./TourCard";
 
-/** Under the card (bottom-3) and between it and the highlight. */
+/** Between the card and the screen edge (bottom-3 or top-3) and between it and the highlight. */
 const PHONE_GAPS = 12 + 8;
 
 interface PageTourProps<Id extends string> {
@@ -49,8 +49,12 @@ const Overlay = ({ tour, step, text, Preview }: OverlayProps) => {
     if (!card.current?.contains(document.activeElement)) primary.current?.focus({ preventScroll: true });
   }, [step, isPhone, inMiddle]);
 
-  // On a phone the card lies over the bottom of the page.
-  const room = isPhone && box ? window.innerHeight - (box.y + box.height) - PHONE_GAPS : undefined;
+  // On a phone the card lies over the bottom of the page, or over the top when
+  // a short page cannot scroll the highlight up and leaves it low.
+  const below = isPhone && box ? window.innerHeight - (box.y + box.height) - PHONE_GAPS : undefined;
+  const above = isPhone && box ? box.y - PHONE_GAPS : undefined;
+  const onTop = below !== undefined && above !== undefined && above > below;
+  const room = onTop ? above : below;
   const content = (
     <TourCard ref={card} tour={tour} text={text} Preview={Preview} isPhone={isPhone} room={room} primaryRef={primary} />
   );
@@ -71,7 +75,7 @@ const Overlay = ({ tour, step, text, Preview }: OverlayProps) => {
         )}
 
         {isPhone ? (
-          <div className="absolute inset-x-3 bottom-3">{content}</div>
+          <div className={`absolute inset-x-3 ${onTop ? "top-3" : "bottom-3"}`}>{content}</div>
         ) : box ? (
           <Beside box={box} placement={step.placement ?? "bottom"}>
             {content}

@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { DICTIONARIES } from "@/lib/constants/i18n";
 import { LEADS_TABLE } from "@/lib/tours/leads";
 import { LEAD_PREVIEWS } from "./LeadPreviews";
-import { checkPreviews } from "./previewChecks";
+import { checkNoRecordData, checkPreviews } from "./previewChecks";
 
 // Vitest compiles JSX to React.createElement, and the components do not import React.
 vi.stubGlobal("React", React);
@@ -41,4 +41,5 @@ describe("the pictures of the Leads guide", () => {
   });
 
   checkPreviews("leads", LEAD_PREVIEWS);
+  checkNoRecordData(LEAD_PREVIEWS, ["views", "add", "row"]);
 });

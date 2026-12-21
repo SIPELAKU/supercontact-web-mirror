@@ -59,9 +59,22 @@ export const Option = ({ label, mark, checked }: OptionProps) => (
   </div>
 );
 
+/**
+ * A grey bar where the page has the user's own data. An invented name or phone
+ * number would look like someone's real one.
+ */
+export const HiddenValue = ({ width, className }: { width: string; className?: string }) => (
+  <span className={cn("flex h-4 min-w-0 flex-1 items-center", className)}>
+    <span className="h-1.5 rounded-full bg-gray-300" style={{ width }} />
+  </span>
+);
+
+const HIDDEN_WIDTHS = ["58%", "72%", "64%", "50%"];
+
 export interface FormField {
   label: string;
-  value: string;
+  /** The app's own words: a placeholder or an option. Left out for the user's data, which shows as a grey bar. */
+  value?: string;
   /** Typed in or chosen; otherwise the value is a grey placeholder. */
   filled?: boolean;
   dropdown?: boolean;
@@ -74,7 +87,7 @@ export const FormPanel = ({ title, fields, children }: { title: string; fields: 
   <Panel className="flex-1 px-3.5 py-3">
     <div className="text-[14px] font-semibold text-[#5479EE]">{title}</div>
     <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2">
-      {fields.map(({ label, value, filled, dropdown, locked }) => (
+      {fields.map(({ label, value, filled, dropdown, locked }, i) => (
         <div key={label} className="min-w-0">
           <div className="truncate text-[10.5px] font-semibold">{label}</div>
           <div
@@ -83,7 +96,11 @@ export const FormPanel = ({ title, fields, children }: { title: string; fields: 
               locked && "bg-gray-100",
             )}
           >
-            <span className={filled ? "truncate" : "truncate text-gray-400"}>{value}</span>
+            {value === undefined ? (
+              <HiddenValue width={HIDDEN_WIDTHS[i % HIDDEN_WIDTHS.length]} />
+            ) : (
+              <span className={filled ? "truncate" : "truncate text-gray-400"}>{value}</span>
+            )}
             {dropdown && <ChevronDown size={11} className="ml-auto shrink-0 text-gray-500" />}
           </div>
         </div>

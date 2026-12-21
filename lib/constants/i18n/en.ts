@@ -884,10 +884,6 @@ export const en = {
     dismissed: "The guide won't show again",
     finished: "Guide finished",
     reopenHint: "Open it any time with the Guide button.",
-    // Stand in for product names in the pictures: one with variants, and one
-    // without (its row opens the edit form, not the detail page).
-    sampleProduct: "Plain T-shirt",
-    sampleSimpleProduct: "Canvas Tote Bag",
     // /sales/product, keyed by step id (lib/tours/products.ts). `bodyPhone`
     // replaces `body` on a phone.
     products: {

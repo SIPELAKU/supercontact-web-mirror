@@ -6,22 +6,18 @@ import type { LeadSource, LeadStatus } from "@/lib/models/types";
 import { LEADS_TABLE, type LeadTourStepId } from "@/lib/tours/leads";
 import { cn } from "@/lib/utils";
 import { formatText } from "@/lib/utils/language";
-import { FormButtons, FormPanel, Panel } from "./parts";
+import { FormButtons, FormPanel, HiddenValue, Panel } from "./parts";
 import { BulkPreview, ExportPreview, FilterPreview, MenuPreview, SortPreview, ViewPreview } from "./TablePreviews";
 
 const SELECTED = 2;
 const EXPORTED = 25;
 
-// Sample people, the same in both languages. One lead is opened in the detail form.
-const LEAD = { name: "Andi Pratama", email: "andi@contoh.id", phone: "0812-3456-7890", company: "PT Maju Jaya" };
-const ASSIGNEE = "Dimas Saputra";
-
 /** The columns of the Kanban view, with its colours (kanban-view.tsx). */
-const BOARD: { status: LeadStatus; color: string; cards: { name: string; source: LeadSource; dragged?: boolean }[] }[] = [
-  { status: "New", color: "bg-[#6D788D]/20", cards: [{ name: LEAD.name, source: "WhatsApp" }, { name: "Sari Dewi", source: "Web Form" }] },
-  { status: "Contacted", color: "bg-[#26C6F9]/20", cards: [{ name: "Budi Santoso", source: "Manual Entry", dragged: true }] },
-  { status: "Qualified", color: "bg-[#666CFF]/20", cards: [{ name: "Maya Putri", source: "Web Form" }] },
-  { status: "Unqualified", color: "bg-[#EF4444]/20", cards: [{ name: "Rizky Hidayat", source: "WhatsApp" }] },
+const BOARD: { status: LeadStatus; color: string; cards: { source: LeadSource; dragged?: boolean }[] }[] = [
+  { status: "New", color: "bg-[#6D788D]/20", cards: [{ source: "WhatsApp" }, { source: "Web Form" }] },
+  { status: "Contacted", color: "bg-[#26C6F9]/20", cards: [{ source: "Manual Entry", dragged: true }] },
+  { status: "Qualified", color: "bg-[#666CFF]/20", cards: [{ source: "Web Form" }] },
+  { status: "Unqualified", color: "bg-[#EF4444]/20", cards: [{ source: "WhatsApp" }] },
 ];
 
 /** The Kanban view: a column per status, with a card being dragged to another one. */
@@ -32,12 +28,12 @@ const Board = () => {
       {BOARD.map(({ status, color, cards }) => (
         <div key={status} className={cn("min-w-0 rounded-lg pb-1.5", color)}>
           <div className="px-1.5 pb-1 pt-1.5 text-[10px] font-semibold leading-3 text-gray-700">{statuses[status]}</div>
-          {cards.map(({ name, source, dragged }) => (
+          {cards.map(({ source, dragged }) => (
             <Panel
-              key={name}
+              key={source}
               className={cn("mx-1 mb-1 px-1.5 py-1.5", dragged && "-rotate-3 ring-2 ring-[#5479EE]")}
             >
-              <div className="truncate text-[10px] font-semibold leading-3">{name}</div>
+              <HiddenValue width="75%" className="h-3" />
               <div className="truncate text-[9px] leading-3 text-gray-500">{sources[source]}</div>
             </Panel>
           ))}
@@ -78,12 +74,12 @@ const DetailForm = () => {
     <FormPanel
       title={leads.form.detailTitle}
       fields={[
-        { label: fields.name, value: LEAD.name, filled: true, locked: true },
-        { label: fields.email, value: LEAD.email, filled: true, locked: true },
-        { label: fields.phone_number, value: LEAD.phone, filled: true, locked: true },
-        { label: fields.company, value: LEAD.company, filled: true, locked: true },
+        { label: fields.name, locked: true },
+        { label: fields.email, locked: true },
+        { label: fields.phone_number, locked: true },
+        { label: fields.company, locked: true },
         { label: fields.leadStatus, value: leads.statuses.Contacted, filled: true, dropdown: true },
-        { label: fields.assignedTo, value: ASSIGNEE, filled: true, dropdown: true },
+        { label: fields.assignedTo, dropdown: true },
       ]}
     >
       <div className="mt-2.5 flex items-center gap-3">

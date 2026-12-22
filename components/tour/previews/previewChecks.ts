@@ -5,7 +5,7 @@ import { DICTIONARIES } from "@/lib/constants/i18n";
 import { LanguageProvider } from "@/lib/context/LanguageContext";
 
 /** The guides in `t.tour` that have steps, such as "products". */
-type GuideName = "products" | "leads" | "pipeline";
+type GuideName = "products" | "leads" | "pipeline" | "quotations";
 
 const render = (Preview: React.ComponentType) =>
   renderToStaticMarkup(React.createElement(LanguageProvider, null, React.createElement(Preview)));

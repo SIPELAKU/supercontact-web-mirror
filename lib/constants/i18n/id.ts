@@ -1006,6 +1006,49 @@ export const id: Dictionary = {
         preview: "Contoh setelah deal ditambahkan",
       },
     },
+    quotations: {
+      welcome: {
+        title: "Selamat datang di halaman Penawaran",
+        body: "Di sini Anda membuat penawaran harga untuk klien, mengirimnya, dan memantau jawabannya. Kita lihat fiturnya satu per satu, sekitar 1 menit.",
+      },
+      add: {
+        title: "Buat penawaran",
+        body: "Klik Buat Penawaran, pilih klien, isi tanggal kedaluwarsa, lalu tambahkan produk. Harganya dihitung otomatis. Simpan sebagai Draft dulu, atau langsung Kirim ke Pelanggan. Kalau diskonnya melewati batas, penawaran diajukan untuk disetujui dulu.",
+        bodyPhone: "Klik tombol +, pilih klien, isi tanggal kedaluwarsa, lalu tambahkan produk. Simpan sebagai Draft dulu, atau langsung Kirim ke Pelanggan.",
+        preview: "Setelah Buat Penawaran diklik",
+      },
+      filters: {
+        title: "Filter",
+        body: "Buka Filter untuk menyaring daftar menurut status, atau menurut tanggal kedaluwarsa penawaran.",
+        preview: "Setelah Filter diklik",
+      },
+      search: {
+        title: "Cari dan urutkan",
+        body: "Ketik nomor penawaran, nama klien, atau nama perusahaannya. Tekan / di keyboard untuk langsung ke kolom cari. Pakai Urutkan untuk menyusun daftar, misalnya dari nilai terbesar.",
+        bodyPhone: "Ketik nomor penawaran, nama klien, atau nama perusahaannya. Pakai Urutkan untuk menyusun daftar, misalnya dari nilai terbesar.",
+        preview: "Setelah Urutkan diklik",
+      },
+      status: {
+        title: "Status penawaran",
+        body: "Draft masih bisa diubah. Menunggu Persetujuan muncul kalau diskonnya perlu disetujui. Terkirim berarti siap atau sudah dikirim ke klien, lalu menjadi Diterima atau Ditolak. Kedaluwarsa berarti tanggal kedaluwarsanya lewat, atau penawaran itu sudah diganti revisinya.",
+        preview: "Urutan status penawaran",
+      },
+      actions: {
+        title: "Isi menu ⋮ mengikuti status",
+        body: "Lihat membuka penawarannya, dan Unduh PDF selalu ada. Draft bisa diubah, diajukan untuk persetujuan, atau dihapus. Penawaran Terkirim bisa dikirim lewat email atau WhatsApp, direvisi, atau ditandai diterima atau ditolak. Yang berhak menyetujui juga melihat Setujui dan Tolak pada penawaran Menunggu Persetujuan.",
+        preview: "Setelah menu ⋮ diklik",
+      },
+      empty: {
+        title: "Penawaran Anda akan muncul di sini",
+        body: "Setelah penawaran dibuat, setiap penawaran tampil sebagai satu baris dengan status dan nilainya, seperti contoh ini. Menu ⋮ di ujung baris berisi tindakannya, misalnya Kirim dan Unduh PDF.",
+        preview: "Contoh setelah penawaran dibuat",
+      },
+      view: {
+        title: "Ekspor dan atur tampilan",
+        body: "Unduh daftar penawaran ke Excel atau CSV. Di sebelahnya, pilih kolom yang ditampilkan, kerapatan baris, dan layar penuh.",
+        preview: "Setelah diklik: ekspor (kiri) dan tampilan (kanan)",
+      },
+    },
   },
   products: {
     title: "Produk",

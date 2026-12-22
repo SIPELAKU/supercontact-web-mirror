@@ -97,7 +97,11 @@ const BroadcastTemplatesTable = ({
         accessorKey: 'whatsapp_approval_status',
         header: text.columns.approvalStatus,
         Cell: ({ row }) => (
-          <TemplateApprovalStatusBadge status={row.original.whatsapp_approval_status} />
+          // The page guide points at the cell (lib/tours/waTemplates.ts): the
+          // badge is also on the template page.
+          <span data-tour="template-status" className="inline-flex">
+            <TemplateApprovalStatusBadge status={row.original.whatsapp_approval_status} />
+          </span>
         ),
       },
       {
@@ -167,6 +171,7 @@ const BroadcastTemplatesTable = ({
       }}
       renderTopLeftToolbar={() => (
         <AppButton
+          data-tour="template-create"
           variantStyle="primary"
           onClick={onCreate}
           startIcon={<Plus size={16} />}

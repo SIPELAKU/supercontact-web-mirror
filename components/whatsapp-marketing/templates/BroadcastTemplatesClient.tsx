@@ -18,6 +18,11 @@ import {
 import { useAccounts } from '@/lib/hooks/useOmnichannel';
 import { useListRefresh } from '@/lib/hooks/useListRefresh';
 import BroadcastTemplatesTable from './BroadcastTemplatesTable';
+import { PageTour } from '@/components/tour/PageTour';
+import { TourButton } from '@/components/tour/TourButton';
+import { WA_TEMPLATE_PREVIEWS } from '@/components/tour/previews/TemplatePreviews';
+import { usePageTour } from '@/lib/hooks/usePageTour';
+import { WA_TEMPLATE_EMPTY_TOUR, WA_TEMPLATE_TOUR } from '@/lib/tours/waTemplates';
 import AccountSelect from '@/components/omnichannel/AccountSelect';
 import { useSelectedWaAccount } from '@/lib/hooks/useSelectedWaAccount';
 import { toApiSort } from '@/lib/utils/apiSort';
@@ -78,6 +83,15 @@ export default function BroadcastTemplatesClient() {
 
   const templates = data?.data?.templates || [];
   const totalCount = data?.data?.total || 0;
+
+  // Without a WhatsApp account nothing on this page works yet (no template can
+  // be created), so it has no guide and no Guide button until one is connected.
+  const noAccount = !isAccountsPending && !isAccountsError && accounts.length === 0;
+  // The guide waits for the accounts and then for the chosen account's
+  // templates: the template query is disabled, not loading, until an account
+  // is chosen, so `isLoading` alone would let it start on an empty list.
+  const hasLoaded = !isAccountsError && accounts.length > 0 && data !== undefined && !isLoading && !isError;
+  const tour = usePageTour(templates.length === 0 ? WA_TEMPLATE_EMPTY_TOUR : WA_TEMPLATE_TOUR, { ready: hasLoaded });
 
   const duplicateMutation = useDuplicateBroadcastTemplates();
   const deleteMutation = useDeleteBroadcastTemplate();
@@ -151,14 +165,16 @@ export default function BroadcastTemplatesClient() {
     <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 space-y-6">
       <PageHeader
         title={text.title}
+        titleAction={tour.enabled && !noAccount && <TourButton ref={tour.buttonRef} onClick={tour.start} disabled={!hasLoaded} />}
         breadcrumbs={[
           { label: nav("WhatsApp Marketing") },
           { label: nav("Templates") },
         ]}
       />
+      <PageTour tour={tour} text={t.tour.waTemplates} previews={WA_TEMPLATE_PREVIEWS} />
 
       {accounts.length > 1 && (
-        <Box sx={{ maxWidth: 360 }}>
+        <Box data-tour="template-account" sx={{ maxWidth: 360 }}>
           <Typography variant="body2" sx={{ mb: 1, fontWeight: 500 }}>
             {text.account}
           </Typography>

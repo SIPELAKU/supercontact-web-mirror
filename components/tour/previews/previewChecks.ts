@@ -5,7 +5,16 @@ import { DICTIONARIES } from "@/lib/constants/i18n";
 import { LanguageProvider } from "@/lib/context/LanguageContext";
 
 /** The guides in `t.tour` that have steps, such as "products". */
-type GuideName = "products" | "leads" | "pipeline" | "quotations" | "quotationApprovals" | "smartCapture" | "contacts";
+type GuideName =
+  | "products"
+  | "leads"
+  | "pipeline"
+  | "quotations"
+  | "quotationApprovals"
+  | "smartCapture"
+  | "contacts"
+  | "waRecipients"
+  | "waTemplates";
 
 const render = (Preview: React.ComponentType) =>
   renderToStaticMarkup(React.createElement(LanguageProvider, null, React.createElement(Preview)));
@@ -46,13 +55,52 @@ const isAppText = (text: string) => APP_WORDS.has(text) || APP_WORDS.has(text.re
  * (labels, statuses, buttons) but no name, phone number or price, not even an
  * invented one. Users took those for real data.
  */
-export function checkNoRecordData(previews: Partial<Record<string, React.ComponentType>>, ids: string[]) {
+export function checkNoRecordData(
+  previews: Partial<Record<string, React.ComponentType>>,
+  ids: string[],
+  /** The app's words that are not in the dictionaries: values the API sends and the page shows as they are, such as a status. */
+  apiWords: readonly string[] = [],
+) {
   it.each(ids)("show no data of a record (%s)", (id) => {
     const texts = render(previews[id]!)
       .split(/<[^>]*>/)
       .map((text) => text.replace(/&[#\w]+;/g, (entity) => ENTITIES[entity] ?? entity).trim())
       .filter(Boolean);
     expect(texts).not.toEqual([]);
-    expect(texts.filter((text) => !isAppText(text))).toEqual([]);
+    expect(texts.filter((text) => !isAppText(text) && !apiWords.includes(text))).toEqual([]);
   });
 }
+
+/** The code from `start` up to the next `end`, for a test that reads a page's source. */
+export const between = (code: string, start: string, end: string) => {
+  const from = code.indexOf(start);
+  expect(from, start).toBeGreaterThan(-1);
+  return code.slice(from, code.indexOf(end, from));
+};
+
+/** How a picture draws an AppButton of a bulk bar (BulkPreview), from its variantStyle and color. */
+export const bulkButtonLook = (variant: string, color: string | undefined) => {
+  if (variant === "outline" && !color) return { look: "outline" };
+  if (variant === "primary" && color === "success") return { look: "success" };
+  if (variant === "primary" && !color) return {};
+  if (variant === "danger" && (!color || color === "danger")) return { danger: true };
+  if (variant === "soft" && color === "danger") return { danger: true, look: "soft" };
+  return { unknown: `${variant} ${color}` };
+};
+
+/**
+ * The buttons of a table's `renderBulkActions`, up to `end`, as `{ id, look }`:
+ * the id is the last `text.bulk.x` of each, except the one shown while it works.
+ */
+export const bulkButtonsIn = (code: string, end: string) =>
+  between(code, "renderBulkActions", end)
+    .split("<AppButton")
+    .slice(1)
+    .map((button) => {
+      const labels = Array.from(button.matchAll(/text\.bulk\.(\w+)/g), (m) => m[1]);
+      return {
+        // The duplicate button says "Menduplikat..." while it works.
+        id: labels.filter((label) => label !== "duplicating").pop(),
+        ...bulkButtonLook(button.match(/variantStyle="(\w+)"/)![1], button.match(/color="(\w+)"/)?.[1]),
+      };
+    });

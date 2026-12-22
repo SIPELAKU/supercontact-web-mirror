@@ -159,8 +159,11 @@ export const BulkPreview = ({ count, actions }: { count: number; actions: BulkBu
 };
 
 interface MenuPreviewProps {
-  /** `disabled`: shown greyed out, as the menu does with an action this row cannot take. */
-  items: { label: string; icon: React.ElementType; danger?: boolean; disabled?: boolean }[];
+  /**
+   * `disabled`: shown greyed out, as the menu does with an action this row
+   * cannot take. `reason`: the line RowActionsCell writes under it, saying why.
+   */
+  items: { label: string; icon: React.ElementType; danger?: boolean; disabled?: boolean; reason?: string }[];
   /** Smaller rows, for two menus side by side. */
   compact?: boolean;
 }
@@ -168,7 +171,7 @@ interface MenuPreviewProps {
 /** The ⋮ menu of a row. */
 export const MenuPreview = ({ items, compact }: MenuPreviewProps) => (
   <Panel className={compact ? "w-full" : "w-[200px]"}>
-    {items.map(({ label, icon: Icon, danger, disabled }) => (
+    {items.map(({ label, icon: Icon, danger, disabled, reason }) => (
       <div key={label}>
         {danger && <PanelLine />}
         <div
@@ -180,7 +183,14 @@ export const MenuPreview = ({ items, compact }: MenuPreviewProps) => (
           )}
         >
           <Icon size={compact ? 12 : 14} className="shrink-0" />
-          <span className="truncate">{label}</span>
+          {reason ? (
+            <span className="min-w-0">
+              <span className="block truncate">{label}</span>
+              <span className="block text-[9px] leading-3 text-gray-500">{reason}</span>
+            </span>
+          ) : (
+            <span className="truncate">{label}</span>
+          )}
         </div>
       </div>
     ))}

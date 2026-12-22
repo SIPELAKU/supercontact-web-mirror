@@ -139,6 +139,7 @@ const RecipientsTable = ({
             {/* Desktop */}
             <div className="hidden md:flex gap-2">
               <AppButton
+                data-tour="recipient-history"
                 variantStyle="outline"
                 onClick={onImportHistory}
                 startIcon={<History size={16} />}
@@ -147,6 +148,7 @@ const RecipientsTable = ({
                 {text.importHistory}
               </AppButton>
               <AppButton
+                data-tour="recipient-import"
                 variantStyle="outline"
                 onClick={onImport}
                 startIcon={<Upload size={16} />}
@@ -155,6 +157,7 @@ const RecipientsTable = ({
                 {text.import}
               </AppButton>
               <AppButton
+                data-tour="recipient-add"
                 variantStyle="primary"
                 onClick={onAdd}
                 startIcon={<Plus size={16} />}
@@ -166,6 +169,7 @@ const RecipientsTable = ({
             {/* Mobile */}
             <div className="flex md:hidden gap-2">
               <button
+                data-tour="recipient-history"
                 onClick={onImportHistory}
                 className="flex items-center justify-center w-9 h-9 rounded-md border border-[#5479EE] text-[#5479EE] hover:bg-blue-50 transition-colors"
                 title={text.importHistory}
@@ -173,6 +177,7 @@ const RecipientsTable = ({
                 <History size={16} />
               </button>
               <button
+                data-tour="recipient-import"
                 onClick={onImport}
                 className="flex items-center justify-center w-9 h-9 rounded-md border border-[#5479EE] text-[#5479EE] hover:bg-blue-50 transition-colors"
                 title={text.importRecipients}
@@ -180,6 +185,7 @@ const RecipientsTable = ({
                 <Upload size={16} />
               </button>
               <button
+                data-tour="recipient-add"
                 onClick={onAdd}
                 className="flex items-center justify-center w-9 h-9 rounded-md bg-[#5479EE] text-white hover:bg-[#3F66E0] transition-colors"
                 title={text.add}

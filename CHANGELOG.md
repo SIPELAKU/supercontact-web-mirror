@@ -9,6 +9,71 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.228.0] - 2026-12-22
+
+### Detail Versi 1.228.0
+
+#### ✨ WhatsApp Marketing › Template: panduan langkah demi langkah
+
+- **Deskripsi:**
+  - **Latar belakang:** halaman Template belum punya panduan. Beberapa hal penting tidak terlihat dari layarnya: hanya template berstatus **Approved** yang bisa dipakai untuk broadcast, pengajuan persetujuan ada di halaman detail (**Ubah** → **Kategori WhatsApp** → **Ajukan Persetujuan**), WhatsApp meminta contoh untuk setiap variabel, **Duplikat** membuat salinan berakhiran `_duplicate` yang harus diajukan lagi, dan template Approved tidak bisa dihapus.
+  - **Perubahan:**
+    - Tombol **Panduan** di samping judul, dan panduan yang muncul sendiri untuk yang belum pernah melihatnya. Isinya: Buat Template (Nama Template, Bahasa Template, Jenis Konten, Tambah Variabel, Pratinjau Pesan, contoh variabel), filter Status Persetujuan dan Bahasa, cari dan urutkan, alur status persetujuan (Not submitted → Received → Pending → Approved/Rejected, serta Paused/Disabled dari WhatsApp), klik baris (halaman Detail Template dan cara mengajukan), centang beberapa template, menu ⋮ (Duplikat, Hapus), serta tampilan. 9 langkah
+    - **Lebih dari satu akun WhatsApp:** satu langkah tambahan untuk pilihan akun di atas tabel (10 langkah). Pilihan itu memang hanya tampil kalau perusahaan punya lebih dari satu akun
+    - **Daftar kosong:** langkah status, baris, centang, dan aksi diganti satu langkah yang menunjuk tempat template akan muncul, dengan gambar contoh barisnya (6 langkah). Setelah ada template, panduan muncul sekali lagi dengan langkah lengkap, kecuali untuk yang memilih **Jangan tampilkan lagi**
+    - **Belum ada akun WhatsApp:** tidak ada panduan dan tidak ada tombol Panduan, karena template belum bisa dibuat. Sama seperti Pipeline yang belum punya tahapan
+    - Gambar halaman Tambah Template beserta pratinjau HP, filter, urutkan, alur status, halaman Detail Template dengan formulir Ubah, bilah centang, menu ⋮ untuk template Not submitted dan Approved, dan contoh baris. Nama template, SID, dan tanggal tampil sebagai garis abu-abu, tanpa data
+  - **Technical Notes:**
+    - Langkahnya di `lib/tours/waTemplates.ts`, key `whatsapp-marketing.templates`. Tanpa template memakai versi 1 dan yang lengkap versi 2. Kalau isinya nanti diperbarui untuk semua orang, naikkan versinya 2 angka
+    - Penanda baru: `template-create` (tombol Buat Template), `template-status` (status persetujuan di baris pertama), dan `template-account` (pilihan akun)
+    - Warna status persetujuan sekarang satu sumber, `TEMPLATE_STATUS_CLASSES` di `TemplateApprovalBadge.tsx`, dipakai badge di tabel dan gambar panduan. Tampilan badge tidak berubah
+    - Gambar menu (`MenuPreview` di `TablePreviews.tsx`) bisa menampilkan alasan di bawah aksi yang tidak bisa dipakai, seperti menu aslinya (`RowActionsCell`). Gambar menu panduan lain tidak berubah
+    - Pratinjau HP di gambar memakai warna WhatsApp lewat style, bukan class `bg-white`/`bg-[#F0F2F5]`: di mode gelap class itu digelapkan di seluruh aplikasi (`globals.css`), sehingga teks pesan tidak terlihat. Halaman Tambah Template aslinya juga tetap berwarna WhatsApp di mode gelap
+    - `checkNoRecordData` di `previewChecks.ts` menerima daftar kata dari API (status dan jenis konten) yang boleh tampil apa adanya
+  - **Rilis:** tidak butuh perubahan BE selain API `/user-profile/page-tours` yang dipakai 1.218.0 (sudah di DEV; per 22 Des 2026 belum di staging dan PROD). Tanpa API itu panduan tidak muncul sendiri, tetapi tombol **Panduan** tetap berfungsi. Halaman ini hanya untuk pengguna dengan izin `omnichannel:setup`, sama seperti sebelumnya.
+
+- **🧪 Testing:** 32 tes baru: jumlah langkah dengan satu akun, dengan dua akun, dan daftar kosong; tanpa akun tidak ada panduan; muncul lagi setelah ada template; key diterima pola API; penanda ada di kode halaman; nama tombol, isian, status, dan aksi di teks (id dan en); kolom, kolom yang bisa diurutkan, filter (dropdown atau pilihan sesuai jumlah opsinya), aksi baris, tombol bilah centang beserta gayanya, jenis konten, isian halaman detail, dan tombol formulir Ubah di gambar sama dengan kodenya; warna WhatsApp pada pratinjau HP tetap di mode gelap; tidak ada data di gambar. 9 kesalahan sengaja (penanda diganti, urutan tombol bilah centang, jenis konten dibuat bisa diurutkan, nama karangan di gambar detail, urutan isian detail, nama tombol Ajukan Persetujuan diganti, panduan tanpa akun, urutan jenis konten, gelembung pesan kembali ke `bg-white`) semuanya tertangkap. Seluruhnya 1880 dari 1882 lulus: 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih. Lint tidak bisa dijalankan di mesin pengembang (config `next/typescript` tidak ditemukan ESLint 8.57). Dites di browser (Chrome) dengan data karangan dan API tiruan: satu akun (9 langkah), dua akun (10 langkah), daftar kosong (6 langkah, lalu muncul lagi lengkap setelah ada template), tanpa akun (tidak ada panduan dan tombol), laptop 1440×900, layar pendek 1366×650 mode gelap bahasa Inggris, dan HP 390×844. Di layar 1366×650, kartu langkah baris menutupi sebagian besar baris yang disorot, sama seperti panduan Kontak dan Penerima; di laptop dan HP tidak tertutup. **Belum dites:** API asli dari BE, membuat dan mengajukan template sungguhan setelah panduan, Safari/iPhone, dan `next build`.
+
+---
+
+## [1.227.0] - 2026-12-22
+
+### Detail Versi 1.227.0
+
+#### ✨ WhatsApp Marketing › Penerima: panduan langkah demi langkah
+
+- **Deskripsi:**
+  - **Latar belakang:** halaman Penerima belum punya panduan. Ada beberapa hal yang tidak terlihat dari layarnya: penerima yang ditambahkan atau diimpor juga tercatat di Kontak, **Hapus** hanya mengeluarkan orang itu dari daftar Penerima (datanya tetap di Kontak atau Subscriber), **Hapus Semua Data** di bilah centang mengosongkan seluruh daftar, dan ikon tempat sampah di setiap baris ada di luar menu ⋮.
+  - **Perubahan:**
+    - Tombol **Panduan** di samping judul, dan panduan yang muncul sendiri untuk yang belum pernah melihatnya. Isinya: Tambah Penerima (Buat Manual atau Impor dari Kontak, Nama dan Nomor Telepon, Grup Broadcast), Impor beserta empat langkahnya, Riwayat Impor (termasuk impor ke Grup Broadcast), cari dan urutkan, klik baris (formulir Ubah Penerima), centang beberapa penerima, ikon tempat sampah dan menu ⋮, serta ekspor dan tampilan. 9 langkah. Halaman ini tidak punya filter
+    - **Daftar kosong:** langkah baris, centang, dan aksi diganti satu langkah yang menunjuk tempat penerima akan muncul, dengan gambar contoh barisnya (7 langkah). Setelah ada penerima, panduan muncul sekali lagi dengan langkah lengkap, kecuali untuk yang memilih **Jangan tampilkan lagi**
+    - Gambar jendela Tambah Penerima, Impor, Riwayat Impor, formulir Ubah Penerima, bilah centang, ikon baris beserta menu ⋮, dan contoh baris. Nomor, nama, perusahaan, dan nama file tampil sebagai garis abu-abu, tanpa data
+  - **Technical Notes:**
+    - Langkahnya di `lib/tours/waRecipients.ts`, key `whatsapp-marketing.recipients`. Tanpa penerima memakai versi 1 dan yang lengkap versi 2. Kalau isinya nanti diperbarui untuk semua orang, naikkan versinya 2 angka
+    - Penanda baru: `recipient-add`, `recipient-import`, dan `recipient-history` (tombol desktop dan tombol ikon HP), serta `row-quick` di ikon aksi yang disematkan di luar ⋮ (`RowActionsCell`, dipakai juga Subscriber; tampilannya tidak berubah). Langkah aksi menyorot ikon tempat sampah dan ⋮ di baris pertama sekaligus
+    - Panduan sekarang menggulir ke elemen terakhir yang disorot, lalu ke yang pertama (`scrollToTargets`). Di HP, tabel yang lebar menyembunyikan ⋮ di luar layar; dengan cara ini ikon tempat sampah dan ⋮ terlihat bersama. Langkah lain yang menyorot lebih dari satu elemen (cari dan urutkan, dua kotak centang) tetap sama
+    - Gambar jendela Impor dan Riwayat Impor pindah dari gambar Kontak ke `ImportPreviews.tsx`, dengan pilihan modulnya, supaya dipakai Kontak dan Penerima (nanti Subscriber). Gambar Kontak tidak berubah
+    - Fungsi bantu test untuk membaca tombol bilah centang dari kode halaman pindah ke `previewChecks.ts` (`bulkButtonsIn`), dipakai test gambar Kontak dan Penerima
+  - **Rilis:** tidak butuh perubahan BE selain API `/user-profile/page-tours` yang dipakai 1.218.0 (sudah di DEV; per 22 Des 2026 belum di staging dan PROD). Tanpa API itu panduan tidak muncul sendiri, tetapi tombol **Panduan** tetap berfungsi.
+
+- **🧪 Testing:** 33 tes baru: jumlah langkah dengan penerima dan daftar kosong; muncul lagi setelah ada penerima; key diterima pola API; penanda ada di kode halaman; langkah aksi menyorot ikon tempat sampah lalu ⋮; urutan guliran (elemen terakhir dulu, lalu yang pertama); nama tombol, langkah impor, status, menu, dan aksi di teks (id dan en); kolom, kolom yang bisa diurutkan, aksi baris dan aksi yang disematkan, tombol bilah centang beserta gayanya, dan dua kolom formulir di gambar sama dengan kodenya; langkah impor dan nama modul di gambar impor bersama; tidak ada data di gambar. 7 kesalahan sengaja (penanda diganti, urutan tombol bilah centang, Hapus tidak lagi disematkan, nama karangan di gambar, urutan isian formulir, label Tinjau duplikat diganti, hanya satu ikon yang disorot) semuanya tertangkap. Seluruhnya 1848 dari 1850 lulus: 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih. Lint tidak bisa dijalankan di mesin pengembang (config `next/typescript` tidak ditemukan ESLint 8.57). Dites di browser (Chrome) dengan data karangan dan API tiruan: dengan penerima (9 langkah), daftar kosong (7 langkah, lalu muncul lagi lengkap setelah ada penerima), laptop 1440×900, layar pendek 1366×650 mode gelap bahasa Inggris, dan HP 390×844. Di layar 1366×650, kartu langkah baris menutupi sebagian besar baris yang disorot (kartunya lebih tinggi dari ruang di atas dan di bawah), sama seperti panduan lain; di laptop dan HP tidak tertutup. **Belum dites:** API asli dari BE, impor dan Riwayat Impor sungguhan setelah panduan, Safari/iPhone, dan `next build`.
+
+---
+
+## [1.226.1] - 2026-12-22
+
+### Detail Versi 1.226.1
+
+#### 🐛 Kontak: kalimat langkah Periksa di panduan
+
+- **Deskripsi:**
+  - **Masalah:** langkah Impor di panduan Kontak (1.226.0) menulis bahwa langkah Periksa menunjukkan baris yang sama dengan kontak lama. Yang benar: Periksa hanya membaca file sebelum dikirim, yaitu baris yang muncul lebih dari sekali di file, baris yang tidak valid, dan baris tanpa email maupun telepon. Pencocokan dengan kontak lama terjadi saat impor berjalan, dan terlihat di Riwayat Impor sebagai **Menunggu tinjauan**, yang sudah dijelaskan di langkah berikutnya.
+  - **Perubahan:** kalimat itu diganti (id dan en). Versi panduan tidak dinaikkan, karena yang berubah hanya kalimatnya, jadi panduan tidak muncul lagi untuk yang sudah menyelesaikannya.
+
+- **🧪 Testing:** kalimatnya dicocokkan dengan `ImportCheckStep.tsx` dan `importFileDuplicates.ts`. Tes panduan Kontak yang ada tetap lulus. Tidak ada tes baru.
+
+---
+
 ## [1.226.0] - 2026-12-22
 
 ### Detail Versi 1.226.0

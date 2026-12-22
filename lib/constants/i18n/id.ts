@@ -1154,7 +1154,7 @@ export const id: Dictionary = {
       },
       import: {
         title: "Impor dari file",
-        body: "Masukkan banyak kontak sekaligus dari file Excel atau CSV. Unduh Template dulu supaya kolomnya sesuai. Langkahnya: Unggah, Petakan Kolom, Periksa, lalu Pratinjau. Di Periksa terlihat baris yang sama dengan kontak lama, dan baris yang dilewati karena tidak punya email maupun telepon.",
+        body: "Masukkan banyak kontak sekaligus dari file Excel atau CSV. Unduh Template dulu supaya kolomnya sesuai. Langkahnya: Unggah, Petakan Kolom, Periksa, lalu Pratinjau. Di Periksa terlihat baris yang muncul lebih dari sekali di file (bisa digabung), baris yang tidak valid, dan baris yang dilewati karena tidak punya email maupun telepon.",
         preview: "Setelah Impor diklik",
       },
       history: {
@@ -1197,6 +1197,116 @@ export const id: Dictionary = {
         title: "Ekspor dan atur tampilan",
         body: "Unduh daftar kontak ke Excel atau CSV. Di sebelahnya, pilih kolom yang ditampilkan, kerapatan baris, dan layar penuh.",
         preview: "Setelah diklik: ekspor (kiri) dan tampilan (kanan)",
+      },
+    },
+    waRecipients: {
+      welcome: {
+        title: "Selamat datang di halaman Penerima",
+        body: "Penerima adalah orang yang bisa Anda kirimi broadcast WhatsApp. Penerima yang ditambahkan atau diimpor di sini juga tercatat di Kontak. Kita lihat fiturnya satu per satu, sekitar 1 menit.",
+      },
+      add: {
+        title: "Tambah penerima",
+        body: "Klik Tambah Penerima. Di Buat Manual, isi Nama dan Nomor Telepon. Di Impor dari Kontak, pilih kontak yang sudah punya nama dan nomor telepon. Anda juga bisa langsung memasukkannya ke Grup Broadcast. Kalau nomor atau emailnya sudah dipakai kontak lain, kontak itu yang dipakai, jadi tidak ada data ganda.",
+        bodyPhone: "Klik tombol +. Di Buat Manual, isi Nama dan Nomor Telepon. Di Impor dari Kontak, pilih kontak yang sudah punya nama dan nomor telepon. Anda juga bisa langsung memasukkannya ke Grup Broadcast.",
+        preview: "Setelah Tambah Penerima diklik",
+      },
+      import: {
+        title: "Impor dari file",
+        body: "Masukkan banyak penerima sekaligus dari file Excel atau CSV. Unduh Template dulu supaya kolomnya sesuai. Langkahnya: Unggah, Petakan Kolom, Periksa, lalu Pratinjau. Setiap baris wajib berisi Nama dan Nomor Telepon. Di Periksa terlihat baris yang muncul lebih dari sekali di file (bisa digabung) dan baris yang tidak valid, yang tidak ikut diimpor.",
+        preview: "Setelah Impor diklik",
+      },
+      history: {
+        title: "Riwayat Impor",
+        body: "Terbuka sendiri setelah impor dimulai, karena impor berjalan di latar belakang. Impor ke Grup Broadcast juga tampil di sini. Terlihat status, progres, dan jumlah penerima yang dibuat, diperbarui, dilewati, atau gagal. Menunggu tinjauan berarti impor berhenti di kontak lama yang datanya berbeda: klik Tinjau duplikat untuk memilih datanya. Tombol lain di kolom Aksi mengikuti statusnya, misalnya Hentikan Job atau Batalkan Impor (Rollback).",
+        preview: "Setelah Riwayat Impor diklik",
+      },
+      search: {
+        title: "Cari dan urutkan",
+        body: "Ketik nomor telepon, nama, email, perusahaan, jabatan, atau alamat. Beberapa kata dicari bersamaan: budi jakarta menemukan Budi yang alamatnya di Jakarta. Tekan / di keyboard untuk langsung ke kolom cari. Pakai Urutkan untuk menyusun daftar, misalnya nama dari A ke Z.",
+        bodyPhone: "Ketik nomor telepon, nama, email, perusahaan, jabatan, atau alamat. Beberapa kata dicari bersamaan: budi jakarta menemukan Budi yang alamatnya di Jakarta. Pakai Urutkan untuk menyusun daftar, misalnya nama dari A ke Z.",
+        preview: "Setelah Urutkan diklik",
+      },
+      row: {
+        title: "Klik baris untuk mengubah penerima",
+        body: "Formulir Ubah Penerima terbuka: nama, email, perusahaan, nomor telepon, jabatan, dan alamat. Datanya sama dengan di Kontak, jadi perubahannya ikut terlihat di sana. Untuk memasukkan atau mengeluarkan penerima dari grup broadcast, buka menu Grup.",
+        preview: "Setelah baris diklik",
+      },
+      select: {
+        title: "Pilih beberapa penerima sekaligus",
+        body: "Centang penerima yang Anda mau. Simpan Sebagai menambahkannya ke Subscriber untuk Email Marketing, atau ke Kontak. Duplikat dan Hapus berlaku untuk semua yang dicentang. Hati-hati: Hapus Semua Data mengosongkan seluruh daftar Penerima, bukan hanya yang dicentang. Data yang juga ada di Kontak atau Subscriber tetap ada di sana.",
+        preview: "Setelah dua penerima dicentang",
+      },
+      actions: {
+        title: "Aksi untuk satu penerima",
+        body: "Ikon tempat sampah menghapus penerima ini. Ubah dan Duplikat ada di menu ⋮. Duplikat membuat salinan dengan nomor dan email yang sama, dan namanya diberi akhiran (duplicate). Hapus hanya mengeluarkannya dari daftar Penerima: kalau datanya juga ada di Kontak atau Subscriber, data itu tetap ada di sana.",
+        preview: "Setelah menu ⋮ diklik",
+      },
+      empty: {
+        title: "Penerima Anda akan muncul di sini",
+        body: "Setelah penerima ditambahkan atau diimpor, setiap penerima tampil sebagai satu baris seperti contoh ini. Klik barisnya untuk mengubah, centang beberapa untuk memprosesnya sekaligus, atau pakai ikon tempat sampah dan menu ⋮.",
+        preview: "Contoh setelah penerima masuk",
+      },
+      view: {
+        title: "Ekspor dan atur tampilan",
+        body: "Unduh daftar penerima ke Excel atau CSV. Di sebelahnya, pilih kolom yang ditampilkan, kerapatan baris, dan layar penuh.",
+        preview: "Setelah diklik: ekspor (kiri) dan tampilan (kanan)",
+      },
+    },
+    waTemplates: {
+      welcome: {
+        title: "Selamat datang di halaman Template",
+        body: "Template adalah isi pesan WhatsApp yang dipakai untuk broadcast. WhatsApp harus menyetujuinya dulu: hanya template berstatus Approved yang bisa dikirim. Kita lihat fiturnya satu per satu, sekitar 1 menit.",
+      },
+      account: {
+        title: "Akun WhatsApp",
+        body: "Perusahaan Anda punya lebih dari satu akun WhatsApp. Setiap template milik satu akun, dan daftar ini hanya menampilkan template milik akun yang dipilih di sini. Pilihan Anda diingat untuk kunjungan berikutnya.",
+      },
+      create: {
+        title: "Buat template",
+        body: "Klik Buat Template. Isi Nama Template (huruf kecil, angka, dan garis bawah) dan Bahasa Template, lalu pilih Jenis Konten, misalnya Text atau Media. Saat menulis isi pesan, Tambah Variabel menyisipkan {{1}} untuk isi yang berbeda per penerima, misalnya namanya. Pratinjau Pesan di sebelah kanan menunjukkan tampilannya. Isi juga contoh untuk setiap variabel: WhatsApp memintanya saat persetujuan.",
+        bodyPhone: "Klik tombol +. Isi Nama Template dan Bahasa Template, lalu pilih Jenis Konten. Tambah Variabel menyisipkan {{1}} untuk isi yang berbeda per penerima, misalnya namanya. Isi juga contoh untuk setiap variabel: WhatsApp memintanya saat persetujuan.",
+        preview: "Setelah Buat Template diklik",
+      },
+      filters: {
+        title: "Filter",
+        body: "Saring daftar menurut Status Persetujuan, misalnya hanya yang Approved, atau menurut Bahasa template.",
+        preview: "Setelah Filter diklik",
+      },
+      search: {
+        title: "Cari dan urutkan",
+        body: "Ketik nama template atau SID-nya. Tekan / di keyboard untuk langsung ke kolom cari. Pakai Urutkan untuk menyusun daftar menurut nama, bahasa, status, atau tanggal diperbarui. Status diurutkan menurut alur persetujuan, bukan abjad.",
+        bodyPhone: "Ketik nama template atau SID-nya. Pakai Urutkan untuk menyusun daftar menurut nama, bahasa, status, atau tanggal diperbarui. Status diurutkan menurut alur persetujuan, bukan abjad.",
+        preview: "Setelah Urutkan diklik",
+      },
+      status: {
+        title: "Status persetujuan",
+        body: "Template baru berstatus Not submitted. Setelah diajukan, statusnya Received lalu Pending selama WhatsApp memeriksanya, kemudian Approved atau Rejected. Status ini diperbarui sendiri secara berkala. Hanya template Approved yang bisa dipakai untuk broadcast. Paused dan Disabled diberikan WhatsApp, biasanya karena banyak penerima memblokir atau melaporkan pesannya.",
+        preview: "Perjalanan sebuah template",
+      },
+      row: {
+        title: "Klik baris untuk membuka detail",
+        body: "Halaman Detail Template menampilkan status, kategori, isi pesan, dan pratinjaunya. Untuk mengajukan template, klik Ubah, pilih Kategori WhatsApp (Marketing, Utility, atau Authentication), lalu klik Ajukan Persetujuan. Ini bisa untuk template yang belum diajukan atau yang ditolak; alasan penolakannya tampil di halaman itu. Perbarui Status langsung menanyakan status terbarunya ke WhatsApp.",
+        preview: "Setelah baris diklik, lalu Ubah",
+      },
+      select: {
+        title: "Pilih beberapa template sekaligus",
+        body: "Centang template yang Anda mau, lalu klik Duplikat atau Hapus. Hapus tidak bisa dipakai selama ada template Approved di antara yang dicentang: batalkan centang template itu dulu.",
+        preview: "Setelah dua template dicentang",
+      },
+      actions: {
+        title: "Aksi untuk satu template",
+        body: "Di menu ⋮, Duplikat membuat template baru dengan isi yang sama. Namanya diberi akhiran _duplicate dan statusnya Not submitted, jadi salinan itu perlu diajukan lagi. Hapus menghapus template dan tidak bisa dibatalkan. Template Approved tidak bisa dihapus.",
+        preview: "Setelah menu ⋮ diklik",
+      },
+      empty: {
+        title: "Template Anda akan muncul di sini",
+        body: "Setelah template dibuat, setiap template tampil sebagai satu baris seperti contoh ini, lengkap dengan status persetujuannya. Klik barisnya untuk membuka detail dan mengajukan persetujuan, centang beberapa untuk memprosesnya sekaligus, atau pakai menu ⋮.",
+        preview: "Contoh setelah template dibuat",
+      },
+      view: {
+        title: "Atur tampilan",
+        body: "Pilih kolom yang ditampilkan, kerapatan baris, dan layar penuh.",
+        preview: "Setelah Opsi tampilan diklik",
       },
     },
   },

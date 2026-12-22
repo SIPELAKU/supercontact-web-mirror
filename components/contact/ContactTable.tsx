@@ -263,6 +263,7 @@ export const ContactTable = ({
             {/* Desktop */}
             <div className="hidden md:flex gap-2">
               <AppButton
+                data-tour="contact-history"
                 onClick={onOpenImportHistory}
                 variantStyle="outline"
                 color="primary"
@@ -271,6 +272,7 @@ export const ContactTable = ({
                 {text.toolbar.importHistory}
               </AppButton>
               <AppButton
+                data-tour="contact-import"
                 onClick={onOpenImport}
                 variantStyle="outline"
                 color="primary"
@@ -279,6 +281,7 @@ export const ContactTable = ({
                 {text.toolbar.import}
               </AppButton>
               <AppButton
+                data-tour="contact-add"
                 onClick={onOpenAdd}
                 variantStyle="primary"
                 startIcon={<Plus size={16} />}
@@ -290,6 +293,7 @@ export const ContactTable = ({
             {/* Mobile - icon only */}
             <div className="flex md:hidden gap-2">
               <button
+                data-tour="contact-history"
                 onClick={onOpenImportHistory}
                 className="flex items-center justify-center w-9 h-9 rounded-md border border-[#5479EE] text-[#5479EE] hover:bg-blue-50 transition-colors"
                 title={text.toolbar.importHistory}
@@ -297,6 +301,7 @@ export const ContactTable = ({
                 <History size={16} />
               </button>
               <button
+                data-tour="contact-import"
                 onClick={onOpenImport}
                 className="flex items-center justify-center w-9 h-9 rounded-md border border-[#5479EE] text-[#5479EE] hover:bg-blue-50 transition-colors"
                 title={text.toolbar.import}
@@ -304,6 +309,7 @@ export const ContactTable = ({
                 <Download size={16} />
               </button>
               <button
+                data-tour="contact-add"
                 onClick={onOpenAdd}
                 className="flex items-center justify-center w-9 h-9 rounded-md bg-[#5479EE] text-white hover:bg-[#3F66E0] transition-colors"
                 title={text.toolbar.addContact}

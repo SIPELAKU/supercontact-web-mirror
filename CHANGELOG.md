@@ -9,6 +9,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.226.0] - 2026-12-22
+
+### Detail Versi 1.226.0
+
+#### ✨ Kontak: panduan langkah demi langkah
+
+- **Deskripsi:**
+  - **Latar belakang:** Produk, Calon Klien, Pipeline, Penawaran, Persetujuan Penawaran, dan Smart Capture sudah punya panduan. Di Kontak, langkah impor dan Riwayat Impor (termasuk status Menunggu tinjauan) tidak dijelaskan di mana pun, filter Tipe Pelanggan, Wilayah, dan Tag baru muncul setelah pilihannya dibuat, pencarian beberapa kata tidak terlihat, dan **Hapus Semua Data** di bilah centang menghapus semua kontak perusahaan, bukan hanya yang dicentang.
+  - **Perubahan:**
+    - Tombol **Panduan** di samping judul, dan panduan yang muncul sendiri untuk yang belum pernah melihatnya. Isinya: Tambah Kontak (hanya Nama wajib, Data Komersial, Gabungkan ke kontak lama), Impor beserta empat langkahnya, Riwayat Impor beserta tombol di kolom Aksi, Filter, cari dan urutkan, klik baris (lima tab halaman kontak), centang beberapa kontak, menu ⋮, serta ekspor dan tampilan. 10 langkah
+    - **Daftar kosong:** langkah baris, centang, dan menu ⋮ diganti satu langkah yang menunjuk tempat kontak akan muncul, dengan gambar contoh barisnya (8 langkah). Setelah ada kontak, panduan muncul sekali lagi dengan langkah lengkap, kecuali untuk yang memilih **Jangan tampilkan lagi**
+    - Langkah centang memperingatkan bahwa **Hapus Semua Data** menghapus semua kontak perusahaan; hanya kontak yang terhubung ke calon klien atau deal yang dilewati
+    - Gambar jendela Tambah Kontak, Impor (langkah Unggah), Riwayat Impor (status, progres, tombol Aksi), Filter beserta daftar Sumber, halaman kontak, bilah centang, dan contoh baris. Nama, tipe pelanggan, wilayah, tag, dan nama file tampil sebagai garis abu-abu, tanpa data
+  - **Technical Notes:**
+    - Langkahnya di `lib/tours/contacts.ts`, key `contacts`. Tanpa kontak memakai versi 1 dan yang lengkap versi 2, sama seperti Pipeline, Penawaran, dan Smart Capture. Kalau isinya nanti diperbarui untuk semua orang, naikkan versinya 2 angka
+    - Daftar kontak dimuat dengan `fetch` biasa dan `loading` awalnya `false`, jadi `ContactClient` mencatat kapan jawaban pertama datang; panduan menunggu jawaban itu
+    - Penanda baru: `contact-add`, `contact-import`, dan `contact-history`, di tombol desktop dan tombol ikon HP. Langkah lain memakai penanda tabel yang sudah ada
+    - Ikon dan warna tombol Riwayat Impor serta warna chip statusnya pindah ke `IMPORT_ACTION_BUTTONS` dan `importStatusColor()` di `importJobState.ts`, dipakai jendela Riwayat Impor dan gambar panduan. Tampilan Riwayat Impor (Kontak, Subscriber, Penerima) tidak berubah
+    - Gambar bersama: pilihan filter bisa berupa garis abu-abu atau kotak dropdown, tombol bilah centang bisa bergaya outline, hijau, atau lembut, chip bisa bergaris (`outlined`), dan formulir bisa tiga kolom (`FormFields`). Gambar halaman lain tidak berubah
+  - **Rilis:** tidak butuh perubahan BE selain API `/user-profile/page-tours` yang dipakai 1.218.0 (sudah di DEV; per 22 Des 2026 belum di staging dan PROD). Tanpa API itu panduan tidak muncul sendiri, tetapi tombol **Panduan** tetap berfungsi.
+
+- **🧪 Testing:** 28 tes baru: jumlah langkah dengan kontak dan daftar kosong; muncul lagi setelah ada kontak; key diterima pola API; penanda ada di kode halaman; nama tombol, langkah impor, status, tab, dan aksi di teks (id dan en); kolom, urutan, aksi baris, tombol bilah centang beserta gayanya, kolom formulir, langkah impor, dan tab halaman kontak di gambar sama dengan kodenya; tidak ada data di gambar; dan warna chip Riwayat Impor per status. 6 kesalahan sengaja (penanda diganti, urutan tombol, label diganti, nama karangan di gambar, kolom Wilayah bisa diurutkan, urutan langkah impor) semuanya tertangkap. Seluruhnya 1815 dari 1817 lulus: 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih. Lint tidak bisa dijalankan di mesin pengembang (config `next/typescript` tidak ditemukan ESLint 8.57). Dites di browser (Chrome) dengan data karangan dan API tiruan: dengan kontak (10 langkah), daftar kosong (8 langkah, lalu muncul lagi lengkap setelah ada kontak), laptop 1440×900, layar pendek 1366×650 mode gelap bahasa Inggris, dan HP 390×844. Di layar 1366×650, kartu langkah baris menutupi sebagian besar baris yang disorot dan kartu Riwayat Impor sedikit menyentuh tombolnya (kartunya lebih tinggi dari ruang di atas dan di bawah); di laptop dan HP tidak tertutup. **Belum dites:** API asli dari BE, impor dan Riwayat Impor sungguhan setelah panduan, Safari/iPhone, dan `next build`.
+
+---
+
 ## [1.225.0] - 2026-12-22
 
 ### Detail Versi 1.225.0

@@ -1189,6 +1189,64 @@ export const en = {
         preview: "Example after creating magnets",
       },
     },
+    contacts: {
+      welcome: {
+        title: "Welcome to Contacts",
+        body: "All your contacts gather here: the ones you add yourself, the ones imported from a file, and the ones that come in through WhatsApp, email, Web Widget, Smart Capture and other channels. Let's go through the features one by one. It takes about a minute.",
+      },
+      add: {
+        title: "Add a contact",
+        body: "Click Add Contact. Only Name is required. Under Commercial Details, Customer Type and Region decide the price list and the segments. If the email or phone number already belongs to another contact, you can choose Merge into existing, so there are no double contacts.",
+        bodyPhone: "Click the + button. Only Name is required. Under Commercial Details, Customer Type and Region decide the price list and the segments. If the email or phone number already belongs to another contact, you can choose Merge into existing.",
+        preview: "After clicking Add Contact",
+      },
+      import: {
+        title: "Import from a file",
+        body: "Add many contacts at once from an Excel or CSV file. Download Template first so the columns match. The steps: Upload, Map Columns, Check, then Preview. Check shows the rows that match an existing contact, and the rows that are skipped because they have neither an email nor a phone number.",
+        preview: "After clicking Import",
+      },
+      history: {
+        title: "Import History",
+        body: "It opens by itself once an import starts, because imports run in the background. Here you see the status, the progress and how many contacts were created, updated, skipped or failed. Waiting for Review means the import stopped at an existing contact with different details: click Review duplicate to choose the details. The other buttons under Actions follow the status, such as Stop Job or Rollback Job.",
+        preview: "After clicking Import History",
+      },
+      filters: {
+        title: "Filters",
+        body: "Open Filters to narrow the contacts down by Source, the latest channel that brought the contact in. The Customer Type, Region and Tag filters appear once their options exist. When you pick several tags, only the contacts that have all of them are shown.",
+        preview: "After clicking Filters",
+      },
+      search: {
+        title: "Search and sort",
+        body: "Type a name, email, phone number, company, position or address. Several words are searched together: budi jakarta finds the Budi whose address is in Jakarta. Press / on the keyboard to jump to the search box. Use Sort to order the list, for example names from A to Z.",
+        bodyPhone: "Type a name, email, phone number, company, position or address. Several words are searched together: budi jakarta finds the Budi whose address is in Jakarta. Use Sort to order the list, for example names from A to Z.",
+        preview: "After clicking Sort",
+      },
+      row: {
+        title: "Click a row to open the contact",
+        body: "The contact page opens with five tabs: Overview (details and tags), Activity (notes and tasks), Email (subscriber status and mailing lists), WhatsApp (recipient status and broadcast groups) and Conversations with this contact. Click Edit to change the details.",
+        preview: "After clicking a row",
+      },
+      select: {
+        title: "Select several contacts at once",
+        body: "Tick the contacts you want. Tag adds or removes one tag (it shows once there are tags). Save As makes them Subscribers for Email Marketing or Recipients for WA Marketing. Duplicate and Delete apply to everything ticked. Careful: Delete All Data deletes all of the company's contacts, not only the ticked ones; only contacts linked to a lead or a deal are skipped.",
+        preview: "After ticking two contacts",
+      },
+      actions: {
+        title: "Actions for one contact",
+        body: "Edit opens the contact form. Duplicate makes a copy without the email and phone number. Delete cannot be undone, and a contact still linked to other data, such as a lead or a deal, cannot be deleted.",
+        preview: "After clicking the ⋮ menu",
+      },
+      empty: {
+        title: "Your contacts will appear here",
+        body: "Once contacts are added or imported, each one shows as a row like in this example, with its source. Click a row to open the contact, tick several to handle them at once, or use the ⋮ menu.",
+        preview: "Example once contacts come in",
+      },
+      view: {
+        title: "Export and view options",
+        body: "Download the contact list to Excel or CSV. Next to it, choose the columns shown, the row density and full screen.",
+        preview: "After clicking: export (left) and view (right)",
+      },
+    },
   },
   // The product list (/sales/product), the Add/Update Product modal and the
   // image field.

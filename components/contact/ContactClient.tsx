@@ -22,6 +22,11 @@ import type { SuperTableState } from "@/components/ui/super-table";
 import { contactSourceQuery } from "@/lib/constants/contact-source";
 import { useT } from "@/lib/hooks/useT";
 import { formatText } from "@/lib/utils/language";
+import { PageTour } from "@/components/tour/PageTour";
+import { TourButton } from "@/components/tour/TourButton";
+import { CONTACT_PREVIEWS } from "@/components/tour/previews/ContactPreviews";
+import { usePageTour } from "@/lib/hooks/usePageTour";
+import { CONTACT_EMPTY_TOUR, CONTACT_TOUR } from "@/lib/tours/contacts";
 
 /**
  * The server-backed contact filters: the three Phase 3 added (spec A0.1 / E8)
@@ -77,6 +82,9 @@ export const ContactClient = () => {
     // The API's message, or "" when it gave none (the table then shows
     // text.loadFailed in the current language); null = no error.
     const [error, setError] = useState<string | null>(null);
+    // `loading` starts false, so on its own it cannot tell "not asked yet"
+    // from "asked and got nothing". The guide waits for the first answer.
+    const [loadedOnce, setLoadedOnce] = useState(false);
 
     // --- Current table state from SuperTable ---
     const currentPageRef = useRef(0);
@@ -168,7 +176,10 @@ export const ContactClient = () => {
             setError(err.message || "");
             setDataContact([]);
         } finally {
-            if (isLatest()) setLoading(false);
+            if (isLatest()) {
+                setLoading(false);
+                setLoadedOnce(true);
+            }
         }
     }, [getToken]);
 
@@ -403,6 +414,12 @@ export const ContactClient = () => {
         }
     };
 
+    // Without contacts the guide explains where they will appear instead of
+    // the steps about the rows.
+    const hasLoaded = loadedOnce && !loading && error === null;
+    const isEmpty = dataContact.length === 0;
+    const tour = usePageTour(isEmpty ? CONTACT_EMPTY_TOUR : CONTACT_TOUR, { ready: hasLoaded });
+
     const handlePrint = useReactToPrint({
         contentRef: componentRef,
         documentTitle: text.title,
@@ -412,8 +429,10 @@ export const ContactClient = () => {
         <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 space-y-6">
             <PageHeader
                 title={text.title}
+                titleAction={tour.enabled && <TourButton ref={tour.buttonRef} onClick={tour.start} disabled={!hasLoaded} />}
                 breadcrumbs={[{ label: text.breadcrumbHome }, { label: text.title }]}
             />
+            <PageTour tour={tour} text={t.tour.contacts} previews={CONTACT_PREVIEWS} />
 
             <div className="bg-white rounded-2xl shadow-sm border border-gray-200">
                 <ContactTable

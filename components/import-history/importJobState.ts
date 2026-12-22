@@ -4,6 +4,7 @@
 // FE-5 a file of more than one part (IMPORT_CHUNK_SIZE rows) is several jobs
 // ("Part i/n"), so a card sums its parts: one bar, one count, one state.
 
+import { PlayCircle, RefreshCw, RotateCcw, StopCircle, UserCheck, type LucideIcon } from "lucide-react";
 import type { ImportJobAction } from "@/lib/api/import-jobs";
 import type { BulkJob } from "@/lib/types/email-marketing";
 import { importProgressPercent } from "./importProgress";
@@ -149,6 +150,38 @@ export function importJobActions(status: string): ImportHistoryAction[] {
   if (["Stopped", "Completed", "Waiting for Review"].includes(status)) actions.push("rollback");
   if (["Failed", "Rolled Back"].includes(status)) actions.push("replay");
   return actions;
+}
+
+/** The icon and colour of each Import History button. The Contacts guide draws the same ones. */
+export const IMPORT_ACTION_BUTTONS: Record<ImportHistoryAction, { icon: LucideIcon; color: string }> = {
+  review: { icon: UserCheck, color: "#dc2626" },
+  stop: { icon: StopCircle, color: "#ef4444" },
+  continue: { icon: PlayCircle, color: "#3b82f6" },
+  rollback: { icon: RotateCcw, color: "#eab308" },
+  replay: { icon: RefreshCw, color: "#10b981" },
+};
+
+/** The colour of a job's status chip in Import History (MUI's chip colours). The Contacts guide draws the same. */
+export function importStatusColor(status: string): "default" | "info" | "warning" | "success" | "error" {
+  switch (status) {
+    case "Uploading":
+    case "Queued for Processing":
+    case "Queued for Rollback":
+      return "info";
+    case "Processing":
+    case "Rollback Processing":
+      return "warning";
+    case "Completed":
+      return "success";
+    // Paused until the row is answered.
+    case "Waiting for Review":
+    case "Failed":
+    case "Stopped":
+    case "Rolled Back":
+      return "error";
+    default:
+      return "default";
+  }
 }
 
 /** The interval the module's Import History is set to, or 5 s when it is Off. */

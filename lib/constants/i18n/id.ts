@@ -1141,6 +1141,64 @@ export const id: Dictionary = {
         preview: "Contoh setelah magnet dibuat",
       },
     },
+    contacts: {
+      welcome: {
+        title: "Selamat datang di halaman Kontak",
+        body: "Semua kontak Anda terkumpul di sini: yang Anda tambahkan sendiri, yang diimpor dari file, dan yang masuk lewat WhatsApp, email, Web Widget, Smart Capture, serta kanal lainnya. Kita lihat fiturnya satu per satu, sekitar 1 menit.",
+      },
+      add: {
+        title: "Tambah kontak",
+        body: "Klik Tambah Kontak. Hanya Nama yang wajib diisi. Di Data Komersial, Tipe Pelanggan dan Wilayah menentukan daftar harga dan segmen. Kalau email atau nomor teleponnya sudah dipakai kontak lain, Anda bisa memilih Gabungkan ke kontak lama, jadi tidak ada kontak ganda.",
+        bodyPhone: "Klik tombol +. Hanya Nama yang wajib diisi. Di Data Komersial, Tipe Pelanggan dan Wilayah menentukan daftar harga dan segmen. Kalau email atau nomor teleponnya sudah dipakai kontak lain, Anda bisa memilih Gabungkan ke kontak lama.",
+        preview: "Setelah Tambah Kontak diklik",
+      },
+      import: {
+        title: "Impor dari file",
+        body: "Masukkan banyak kontak sekaligus dari file Excel atau CSV. Unduh Template dulu supaya kolomnya sesuai. Langkahnya: Unggah, Petakan Kolom, Periksa, lalu Pratinjau. Di Periksa terlihat baris yang sama dengan kontak lama, dan baris yang dilewati karena tidak punya email maupun telepon.",
+        preview: "Setelah Impor diklik",
+      },
+      history: {
+        title: "Riwayat Impor",
+        body: "Terbuka sendiri setelah impor dimulai, karena impor berjalan di latar belakang. Di sini terlihat status, progres, dan jumlah kontak yang dibuat, diperbarui, dilewati, atau gagal. Menunggu tinjauan berarti impor berhenti di kontak lama yang datanya berbeda: klik Tinjau duplikat untuk memilih datanya. Tombol lain di kolom Aksi mengikuti statusnya, misalnya Hentikan Job atau Batalkan Impor (Rollback).",
+        preview: "Setelah Riwayat Impor diklik",
+      },
+      filters: {
+        title: "Filter",
+        body: "Buka Filter untuk menyaring kontak menurut Sumber, yaitu kanal terakhir yang membawa kontak itu. Filter Tipe Pelanggan, Wilayah, dan Tag muncul setelah pilihannya dibuat. Kalau Anda memilih beberapa tag, yang tampil hanya kontak yang punya semua tag itu.",
+        preview: "Setelah Filter diklik",
+      },
+      search: {
+        title: "Cari dan urutkan",
+        body: "Ketik nama, email, telepon, perusahaan, jabatan, atau alamat. Beberapa kata dicari bersamaan: budi jakarta menemukan Budi yang alamatnya di Jakarta. Tekan / di keyboard untuk langsung ke kolom cari. Pakai Urutkan untuk menyusun daftar, misalnya nama dari A ke Z.",
+        bodyPhone: "Ketik nama, email, telepon, perusahaan, jabatan, atau alamat. Beberapa kata dicari bersamaan: budi jakarta menemukan Budi yang alamatnya di Jakarta. Pakai Urutkan untuk menyusun daftar, misalnya nama dari A ke Z.",
+        preview: "Setelah Urutkan diklik",
+      },
+      row: {
+        title: "Klik baris untuk membuka kontak",
+        body: "Halaman kontak terbuka dengan lima tab: Ringkasan (detail dan tag), Aktivitas (catatan dan tugas), Email (status subscriber dan mailing list), WhatsApp (status penerima dan grup broadcast), dan Percakapan dengan kontak ini. Klik Ubah untuk mengubah datanya.",
+        preview: "Setelah baris diklik",
+      },
+      select: {
+        title: "Pilih beberapa kontak sekaligus",
+        body: "Centang kontak yang Anda mau. Tag memasang atau melepas satu tag (muncul kalau sudah ada tag). Simpan Sebagai menjadikannya Subscriber untuk Email Marketing atau Penerima untuk WA Marketing. Duplikat dan Hapus berlaku untuk semua yang dicentang. Hati-hati: Hapus Semua Data menghapus semua kontak perusahaan, bukan hanya yang dicentang; hanya kontak yang terhubung ke calon klien atau deal yang dilewati.",
+        preview: "Setelah dua kontak dicentang",
+      },
+      actions: {
+        title: "Aksi untuk satu kontak",
+        body: "Ubah membuka formulir kontak. Duplikat membuat salinan tanpa email dan nomor telepon. Hapus tidak bisa dibatalkan, dan kontak yang masih terhubung ke data lain, misalnya calon klien atau deal, tidak bisa dihapus.",
+        preview: "Setelah menu ⋮ diklik",
+      },
+      empty: {
+        title: "Kontak Anda akan muncul di sini",
+        body: "Setelah kontak ditambahkan atau diimpor, setiap kontak tampil sebagai satu baris seperti contoh ini, lengkap dengan sumbernya. Klik barisnya untuk membuka kontak, centang beberapa untuk memprosesnya sekaligus, atau pakai menu ⋮.",
+        preview: "Contoh setelah kontak masuk",
+      },
+      view: {
+        title: "Ekspor dan atur tampilan",
+        body: "Unduh daftar kontak ke Excel atau CSV. Di sebelahnya, pilih kolom yang ditampilkan, kerapatan baris, dan layar penuh.",
+        preview: "Setelah diklik: ekspor (kiri) dan tampilan (kanan)",
+      },
+    },
   },
   products: {
     title: "Produk",

@@ -1,6 +1,6 @@
 "use client";
 
-import { Calendar, Check, Maximize2, X } from "lucide-react";
+import { Calendar, Check, ChevronDown, Maximize2, X } from "lucide-react";
 import { useT } from "@/lib/hooks/useT";
 import { cn } from "@/lib/utils";
 import { formatText } from "@/lib/utils/language";
@@ -26,9 +26,19 @@ export const SortPreview = ({ columns }: { columns: string[] }) => {
 };
 
 type FilterGroup =
-  | { label: string; mark: "radio" | "checkbox"; options: string[]; /** Its first option is on. */ on?: boolean }
+  | {
+      label: string;
+      mark: "radio" | "checkbox";
+      options: string[];
+      /** Its first option is on. */
+      on?: boolean;
+      /** How many options after `options` are the user's own data (names), drawn as grey bars. */
+      hidden?: number;
+    }
   /** A date range: two empty date boxes, as FilterPanel draws them. */
-  | { label: string; mark: "dates" };
+  | { label: string; mark: "dates" }
+  /** A closed dropdown (a long list, or one to pick several from), showing what is chosen. */
+  | { label: string; mark: "select"; value: string };
 
 const DateBox = () => (
   <span className="flex h-[18px] min-w-0 flex-1 items-center justify-end rounded border border-gray-300 px-1">
@@ -36,20 +46,44 @@ const DateBox = () => (
   </span>
 );
 
-export const FilterPreview = ({ groups }: { groups: FilterGroup[] }) => (
-  <Panel className="flex-[3]">
-    {groups.map((group) => (
-      <div key={group.label}>
-        <PanelLabel>{group.label}</PanelLabel>
-        {group.mark === "dates" ? (
-          <div className="flex items-center gap-1 px-2.5 pb-1 pt-[3px] text-gray-500">
-            <DateBox />–<DateBox />
+const FilterOptions = ({ group }: { group: FilterGroup }) => {
+  switch (group.mark) {
+    case "dates":
+      return (
+        <div className="flex items-center gap-1 px-2.5 pb-1 pt-[3px] text-gray-500">
+          <DateBox />–<DateBox />
+        </div>
+      );
+    case "select":
+      return (
+        <div className="px-2.5 pb-1 pt-[3px]">
+          <div className="flex items-center gap-1 rounded border border-gray-300 px-1.5 py-0.5">
+            <span className="truncate">{group.value}</span>
+            <ChevronDown size={11} className="ml-auto shrink-0 text-gray-500" />
           </div>
-        ) : (
-          group.options.map((option, i) => (
+        </div>
+      );
+    default:
+      return (
+        <>
+          {group.options.map((option, i) => (
             <Option key={option} label={option} mark={group.mark} checked={group.on && i === 0} />
-          ))
-        )}
+          ))}
+          {Array.from({ length: group.hidden ?? 0 }, (_, i) => (
+            <Option key={`hidden-${i}`} mark={group.mark} />
+          ))}
+        </>
+      );
+  }
+};
+
+/** `className` can lay the groups out in columns (`columns-2`); a group is never split between two. */
+export const FilterPreview = ({ groups, className }: { groups: FilterGroup[]; className?: string }) => (
+  <Panel className={cn("flex-[3]", className)}>
+    {groups.map((group) => (
+      <div key={group.label} className="break-inside-avoid">
+        <PanelLabel>{group.label}</PanelLabel>
+        <FilterOptions group={group} />
       </div>
     ))}
   </Panel>
@@ -66,8 +100,28 @@ export const DropdownPreview = ({ options }: { options: string[] }) => (
   </Panel>
 );
 
+interface BulkButton {
+  label: string;
+  danger?: boolean;
+  /** How AppButton draws it, when it is not a filled one: `outline`, green `success`, or a pale `soft` fill. */
+  look?: "outline" | "success" | "soft";
+}
+
+const bulkButtonClass = ({ danger, look }: BulkButton) => {
+  switch (look) {
+    case "outline":
+      return danger ? "border border-red-500 py-[3px] text-red-500" : "border border-[#5479EE] py-[3px] text-[#5479EE]";
+    case "success":
+      return "bg-[#22C55E] text-white";
+    case "soft":
+      return danger ? "bg-[#FEF2F2] text-[#EF4444] dark:bg-red-500/15" : "bg-[#DDE4FC] text-[#5479EE] dark:bg-[#5479EE]/20";
+    default:
+      return danger ? "bg-red-500 text-white" : "bg-[#5479EE] text-white";
+  }
+};
+
 /** Rows that are ticked, and the bar that appears above them. */
-export const BulkPreview = ({ count, actions }: { count: number; actions: { label: string; danger?: boolean }[] }) => {
+export const BulkPreview = ({ count, actions }: { count: number; actions: BulkButton[] }) => {
   const { t } = useT();
   return (
     <Panel className="flex-1 py-0">
@@ -75,15 +129,12 @@ export const BulkPreview = ({ count, actions }: { count: number; actions: { labe
         {/* Buttons that do not fit go to a second line, whole, instead of being cut. */}
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
           <span className="whitespace-nowrap text-[11px] font-semibold">{formatText(t.table.selected, { count })}</span>
-          {actions.map(({ label, danger }) => (
+          {actions.map((action) => (
             <span
-              key={label}
-              className={cn(
-                "whitespace-nowrap rounded-[5px] px-2 py-1 text-[11px] font-semibold text-white",
-                danger ? "bg-red-500" : "bg-[#5479EE]",
-              )}
+              key={action.label}
+              className={cn("whitespace-nowrap rounded-[5px] px-2 py-1 text-[11px] font-semibold", bulkButtonClass(action))}
             >
-              {label}
+              {action.label}
             </span>
           ))}
         </div>

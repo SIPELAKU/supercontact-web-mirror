@@ -81,8 +81,10 @@ const StatusCell = ({ row }: { row: SmartCapture }) => {
   return (
     <>
       {/* data-st-no-row-click: the chip opens its own menu; without it the
-          same click also opens the row (SuperTable's onRowClick). */}
+          same click also opens the row (SuperTable's onRowClick).
+          data-tour: the page guide points at it (lib/tours/smartCapture.ts). */}
       <Chip
+        data-tour="capture-status"
         data-st-no-row-click
         label={isPending ? text.updating : status}
         size="small"
@@ -338,7 +340,7 @@ const LeadMagnetsTable = ({
         renderTopLeftToolbar={() => (
           <>
             {/* Desktop */}
-            <div className="hidden md:flex gap-2">
+            <div className="hidden md:flex gap-2" data-tour="capture-add">
               <Link href="/smart-capture/create">
                 <AppButton
                   variantStyle="primary"
@@ -350,7 +352,7 @@ const LeadMagnetsTable = ({
             </div>
 
             {/* Mobile */}
-            <div className="flex md:hidden gap-2">
+            <div className="flex md:hidden gap-2" data-tour="capture-add">
               <Link href="/smart-capture/create">
                 <button
                   className="flex items-center justify-center w-9 h-9 rounded-md bg-[#5479EE] text-white hover:bg-[#3F66E0] transition-colors"

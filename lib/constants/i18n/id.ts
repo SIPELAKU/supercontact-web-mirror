@@ -1090,6 +1090,57 @@ export const id: Dictionary = {
         preview: "Setelah Opsi tampilan diklik",
       },
     },
+    smartCapture: {
+      welcome: {
+        title: "Selamat datang di Smart Capture",
+        body: "Di sini Anda membuat lead magnet: formulir yang memberi hadiah, misalnya e-book, kepada orang yang mengisinya. Setiap orang yang mengisi menjadi calon klien Anda. Kita lihat fiturnya satu per satu, sekitar 1 menit.",
+      },
+      stats: {
+        title: "Ringkasan",
+        body: "Total Dilihat: berapa kali formulirnya dibuka. Total Calon Klien Tervalidasi: berapa orang berhasil mengisinya; satu email dihitung sekali per magnet. Rata-rata Tingkat Konversi: calon klien dibagi dilihat. Angkanya dihitung dari magnet yang tampil di tabel di bawah.",
+      },
+      add: {
+        title: "Buat lead magnet",
+        body: "Klik Tambah Magnet, lalu isi tiga bagian: Atur Hadiah (nama, file hadiah, dan email yang mengirimkannya), Formulir Dinamis (pertanyaan untuk calon klien), dan Pesan Pembuka (template ajakan untuk WhatsApp atau LinkedIn). Simpan Sebagai Draf dulu, atau Terbitkan dan Selesai untuk mendapat tautan dan kode sematan website.",
+        bodyPhone: "Klik tombol +, lalu isi tiga bagian: Atur Hadiah, Formulir Dinamis, dan Pesan Pembuka. Simpan Sebagai Draf dulu, atau Terbitkan dan Selesai.",
+        preview: "Setelah Tambah Magnet diklik",
+      },
+      tabs: {
+        title: "Aktif dan Nonaktif",
+        body: "Tab Aktif berisi magnet yang formulirnya bisa dibuka dan diisi. Tab Nonaktif berisi Draf yang belum terbit dan magnet yang dinonaktifkan; formulirnya tidak bisa dibuka. Angka di setiap tab adalah jumlah magnetnya.",
+      },
+      search: {
+        title: "Cari dan urutkan",
+        body: "Ketik nama lead magnet. Tekan / di keyboard untuk langsung ke kolom cari. Pakai Urutkan untuk menyusun daftar, misalnya dari calon klien valid terbanyak.",
+        bodyPhone: "Ketik nama lead magnet. Pakai Urutkan untuk menyusun daftar, misalnya dari calon klien valid terbanyak.",
+        preview: "Setelah Urutkan diklik",
+      },
+      row: {
+        title: "Klik baris untuk membuka magnet",
+        body: "Magnet yang sudah terbit membuka halaman detailnya: angka performa, tautan publik untuk dibagikan, dan daftar calon klien yang mengisi formulir. Draf membuka halaman ubah, untuk dilengkapi lalu diterbitkan.",
+        preview: "Setelah baris diklik",
+      },
+      status: {
+        title: "Aktifkan atau nonaktifkan",
+        body: "Klik chip status untuk mengubahnya. Aktifkan membuka formulirnya untuk umum. Nonaktifkan menutupnya: tautannya tidak bisa dipakai sampai diaktifkan lagi. Isi magnet yang sudah terbit tidak bisa diubah lagi; untuk versi baru, pakai Duplikat lalu ubah Draf-nya.",
+        preview: "Setelah chip status diklik",
+      },
+      select: {
+        title: "Pilih beberapa magnet sekaligus",
+        body: "Centang magnet yang Anda mau, lalu pilih Duplikat, Ubah Status, atau Hapus. Semua yang dicentang diproses bersama.",
+        preview: "Setelah dua magnet dicentang",
+      },
+      actions: {
+        title: "Aksi untuk satu magnet",
+        body: "Duplikat membuat salinan berstatus Draf, lengkap dengan formulir dan file hadiahnya, dengan tautan baru. Hapus menghapus magnetnya dan tidak bisa dibatalkan.",
+        preview: "Setelah menu ⋮ diklik",
+      },
+      empty: {
+        title: "Lead magnet Anda akan muncul di sini",
+        body: "Setelah magnet dibuat, setiap magnet tampil sebagai satu baris dengan statusnya, jumlah dilihat, dan calon klien validnya, seperti contoh ini. Draf dan magnet nonaktif ada di tab Nonaktif.",
+        preview: "Contoh setelah magnet dibuat",
+      },
+    },
   },
   products: {
     title: "Produk",

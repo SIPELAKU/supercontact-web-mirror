@@ -1138,6 +1138,57 @@ export const en = {
         preview: "After clicking View options",
       },
     },
+    smartCapture: {
+      welcome: {
+        title: "Welcome to Smart Capture",
+        body: "Here you create lead magnets: forms that give a reward, such as an e-book, to whoever fills them in. Everyone who fills one in becomes your lead. Let's go through the features one by one. It takes about a minute.",
+      },
+      stats: {
+        title: "Summary",
+        body: "Total Views: how many times the form was opened. Total Validated Leads: how many people filled it in; one email counts once per magnet. Avg. Conversion Rate: leads divided by views. The numbers come from the magnets shown in the table below.",
+      },
+      add: {
+        title: "Create a lead magnet",
+        body: "Click Add Magnet, then fill in three parts: Reward Setup (the name, the reward file and the email that sends it), Dynamic Form (the questions for the lead) and Outreach Hook (an invitation template for WhatsApp or LinkedIn). Save As Draft first, or Publish And Finish to get the link and the website embed code.",
+        bodyPhone: "Click the + button, then fill in three parts: Reward Setup, Dynamic Form and Outreach Hook. Save As Draft first, or Publish And Finish.",
+        preview: "After clicking Add Magnet",
+      },
+      tabs: {
+        title: "Active and Inactive",
+        body: "The Active tab holds the magnets whose form can be opened and filled in. The Inactive tab holds unpublished drafts and deactivated magnets; their form cannot be opened. The number on each tab is how many it holds.",
+      },
+      search: {
+        title: "Search and sort",
+        body: "Type a lead magnet name. Press / on the keyboard to jump to the search box. Use Sort to order the list, for example by the most valid leads.",
+        bodyPhone: "Type a lead magnet name. Use Sort to order the list, for example by the most valid leads.",
+        preview: "After clicking Sort",
+      },
+      row: {
+        title: "Click a row to open the magnet",
+        body: "A published magnet opens its detail page: the performance numbers, the public link to share, and the leads who filled in the form. A draft opens the edit page, to complete and publish it.",
+        preview: "After clicking a row",
+      },
+      status: {
+        title: "Activate or deactivate",
+        body: "Click the status chip to change it. Set as Active opens the form to the public. Set as Inactive closes it: its link stops working until it is active again. A published magnet's content cannot be changed anymore; for a new version, Duplicate it and edit the draft.",
+        preview: "After clicking the status chip",
+      },
+      select: {
+        title: "Select several magnets at once",
+        body: "Tick the magnets you want, then choose Duplicate, Update Status or Delete. Everything ticked is handled together.",
+        preview: "After ticking two magnets",
+      },
+      actions: {
+        title: "Actions for one magnet",
+        body: "Duplicate makes a draft copy, with its form and reward file, and a new link. Delete removes the magnet and cannot be undone.",
+        preview: "After clicking the ⋮ menu",
+      },
+      empty: {
+        title: "Your lead magnets will appear here",
+        body: "Once you create magnets, each one shows as a row with its status, views and valid leads, like in this example. Drafts and inactive magnets are in the Inactive tab.",
+        preview: "Example after creating magnets",
+      },
+    },
   },
   // The product list (/sales/product), the Add/Update Product modal and the
   // image field.

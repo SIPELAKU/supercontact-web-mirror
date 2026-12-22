@@ -82,11 +82,24 @@ export interface FormField {
   locked?: boolean;
 }
 
-/** A form window drawn small: its title, fields in two columns, then `children` (links, buttons). */
-export const FormPanel = ({ title, fields, children }: { title: string; fields: FormField[]; children?: React.ReactNode }) => (
+/**
+ * A form window drawn small: its title, fields in two columns (or one, for
+ * long labels in a narrow picture), then `children` (links, buttons).
+ */
+export const FormPanel = ({
+  title,
+  fields,
+  oneColumn,
+  children,
+}: {
+  title: string;
+  fields: FormField[];
+  oneColumn?: boolean;
+  children?: React.ReactNode;
+}) => (
   <Panel className="flex-1 px-3.5 py-3">
     <div className="text-[14px] font-semibold text-[#5479EE]">{title}</div>
-    <div className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2">
+    <div className={cn("mt-2 grid gap-x-3 gap-y-2", oneColumn ? "grid-cols-1" : "grid-cols-2")}>
       {fields.map(({ label, value, filled, dropdown, locked }, i) => (
         <div key={label} className="min-w-0">
           <div className="truncate text-[10.5px] font-semibold">{label}</div>

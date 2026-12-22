@@ -72,19 +72,22 @@ export const BulkPreview = ({ count, actions }: { count: number; actions: { labe
   return (
     <Panel className="flex-1 py-0">
       <div className="flex items-center gap-1.5 bg-[#E0E7FD] px-2.5 py-2 dark:bg-[#1A2340]">
-        <span className="whitespace-nowrap text-[11px] font-semibold">{formatText(t.table.selected, { count })}</span>
-        {actions.map(({ label, danger }) => (
-          <span
-            key={label}
-            className={cn(
-              "truncate rounded-[5px] px-2 py-1 text-[11px] font-semibold text-white",
-              danger ? "bg-red-500" : "bg-[#5479EE]",
-            )}
-          >
-            {label}
-          </span>
-        ))}
-        <X size={12} className="ml-auto shrink-0 text-gray-500" />
+        {/* Buttons that do not fit go to a second line, whole, instead of being cut. */}
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+          <span className="whitespace-nowrap text-[11px] font-semibold">{formatText(t.table.selected, { count })}</span>
+          {actions.map(({ label, danger }) => (
+            <span
+              key={label}
+              className={cn(
+                "whitespace-nowrap rounded-[5px] px-2 py-1 text-[11px] font-semibold text-white",
+                danger ? "bg-red-500" : "bg-[#5479EE]",
+              )}
+            >
+              {label}
+            </span>
+          ))}
+        </div>
+        <X size={12} className="shrink-0 text-gray-500" />
       </div>
       {Array.from({ length: count + 2 }, (_, row) => (
         <div

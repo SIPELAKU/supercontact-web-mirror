@@ -15,6 +15,11 @@ import { AppTabs } from '@/components/ui/app-tabs';
 import { themed } from '@/lib/constants/theme';
 import { useT } from '@/lib/hooks/useT';
 import { dateLocale } from '@/lib/utils/language';
+import { PageTour } from '@/components/tour/PageTour';
+import { TourButton } from '@/components/tour/TourButton';
+import { SMART_CAPTURE_PREVIEWS } from '@/components/tour/previews/SmartCapturePreviews';
+import { usePageTour } from '@/lib/hooks/usePageTour';
+import { SMART_CAPTURE_EMPTY_TOUR, SMART_CAPTURE_TOUR } from '@/lib/tours/smartCapture';
 
 type CaptureTab = 'active' | 'inactive';
 const VALID_TABS: CaptureTab[] = ['active', 'inactive'];
@@ -97,6 +102,12 @@ export default function SmartCaptureClient() {
   const currentError = isActiveTab ? activeErrorObj : inactiveErrorObj;
   const currentRefetch = isActiveTab ? refetchActive : refetchInactive;
 
+  // The open tab decides: its rows are the ones the guide points at.
+  // `isLoading` is only the first load: later requests keep the previous rows.
+  const hasLoaded = !currentLoading && !currentIsError;
+  const isEmpty = (currentData?.data?.smart_captures?.length ?? 0) === 0;
+  const tour = usePageTour(isEmpty ? SMART_CAPTURE_EMPTY_TOUR : SMART_CAPTURE_TOUR, { ready: hasLoaded });
+
   const stats = currentData?.data?.stats;
   const totalViews = stats?.total_views || 0;
   const totalLeads = stats?.total_valid_leads || 0;
@@ -113,12 +124,14 @@ export default function SmartCaptureClient() {
           does not collapse into space-y). */}
       <PageHeader
         title={nav("Smart Capture")}
+        titleAction={tour.enabled && <TourButton ref={tour.buttonRef} onClick={tour.start} disabled={!hasLoaded} />}
         description={text.description}
         breadcrumbs={[{ label: nav("Smart Capture"), href: "/smart-capture" }]}
       />
+      <PageTour tour={tour} text={t.tour.smartCapture} previews={SMART_CAPTURE_PREVIEWS} />
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6" data-tour="capture-stats">
 
         {/* Card 1 */}
         <div className="bg-white rounded-xl border border-gray-200 p-6 flex flex-col justify-center shadow-sm">
@@ -148,7 +161,7 @@ export default function SmartCaptureClient() {
 
       {/* Tabs and Table Section */}
       <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-1 overflow-hidden">
-        <Box sx={{ px: 2, pt: 1 }}>
+        <Box sx={{ px: 2, pt: 1 }} data-tour="capture-tabs">
           <AppTabs<CaptureTab>
             value={activeTab}
             onChange={handleTabChange}

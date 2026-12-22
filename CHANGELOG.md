@@ -9,6 +9,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.225.0] - 2026-12-22
+
+### Detail Versi 1.225.0
+
+#### ✨ Smart Capture: panduan langkah demi langkah
+
+- **Deskripsi:**
+  - **Latar belakang:** Produk, Calon Klien, Pipeline, Penawaran, dan Persetujuan Penawaran sudah punya panduan. Di Smart Capture, menu ubah status tersembunyi di chip status, aksi Duplikat dan Hapus ada di menu ⋮ dan bilah centang, Draf dan magnet nonaktif ada di tab lain, dan tidak terlihat bahwa isi magnet yang sudah terbit tidak bisa diubah lagi.
+  - **Perubahan:**
+    - Tombol **Panduan** di samping judul, dan panduan yang muncul sendiri untuk yang belum pernah melihatnya. Isinya: arti tiga angka ringkasan, Tambah Magnet beserta tiga bagiannya (Atur Hadiah, Formulir Dinamis, Pesan Pembuka), tab Aktif dan Nonaktif, cari dan urutkan, klik baris (detail atau halaman ubah untuk Draf), chip status, centang beberapa magnet, dan menu ⋮. 9 langkah
+    - **Tab kosong:** langkah baris, status, centang, dan menu ⋮ diganti satu langkah yang menunjuk tempat magnet akan muncul, dengan gambar contoh barisnya (6 langkah). Setelah ada magnet, panduan muncul sekali lagi dengan langkah lengkap, kecuali untuk yang memilih **Jangan tampilkan lagi**
+    - Gambar chip status menunjukkan menu setiap status seperti di tabel: Active hanya Nonaktifkan, Inactive hanya Aktifkan, Draft keduanya
+    - Teks ringkasan menyebut bahwa angkanya dihitung dari magnet yang tampil di tabel (begitu cara API menghitungnya), dan teks status menyebut bahwa isi magnet yang sudah terbit tidak bisa diubah: untuk versi baru pakai Duplikat lalu ubah Draf-nya
+    - Gambar detail magnet (angka, tautan publik, calon klien terbaru) dan contoh baris hanya berisi garis abu-abu, tanpa data
+  - **Technical Notes:**
+    - Langkahnya di `lib/tours/smartCapture.ts`, key `smart-capture` (tanpa awalan, karena Smart Capture menu utama). Tab kosong memakai versi 1 dan yang lengkap versi 2, sama seperti Pipeline dan Penawaran. Kalau isinya nanti diperbarui untuk semua orang, naikkan versinya 2 angka
+    - "Kosong" artinya tab yang sedang dibuka (Aktif atau Nonaktif) tidak punya baris
+    - Penanda baru: `capture-stats`, `capture-add`, `capture-tabs`, dan `capture-status`. Langkah lain memakai penanda tabel yang sudah ada (`table-row`, `row-select`, `row-actions`, dan lainnya). Tidak ada langkah Tampilan, karena menu tampilan tabel ini dimatikan
+    - Gambar bersama: tombol di bilah centang (`BulkPreview`) pindah ke baris kedua kalau tidak muat, bukan terpotong. Gambar Produk dan Calon Klien tidak berubah karena tombolnya muat satu baris. `FormPanel` bisa satu kolom
+  - **Rilis:** tidak butuh perubahan BE selain API `/user-profile/page-tours` yang dipakai 1.218.0 (sudah di DEV; per 22 Des 2026 belum di staging dan PROD). Tanpa API itu panduan tidak muncul sendiri, tetapi tombol **Panduan** tetap berfungsi.
+
+- **🧪 Testing:** 26 tes baru: jumlah langkah dengan magnet dan tab kosong; muncul lagi setelah ada magnet; key diterima pola API; penanda ada di kode halaman; nama tombol, tab, angka ringkasan, dan aksi di teks (id dan en); kolom, urutan, aksi baris, dan tombol centang gambar sama dengan tabel; menu chip status dan warnanya sama dengan tabel; dan tidak ada data di gambar. Seluruhnya 1787 dari 1789 lulus: 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih. Lint tidak bisa dijalankan di mesin pengembang (config `next/typescript` tidak ditemukan ESLint 8.57). Dites di browser (Chrome) dengan data karangan dan API tiruan: tab Aktif dengan magnet (9 langkah), tab kosong (6 langkah, lalu muncul lagi lengkap setelah ada magnet), tab Nonaktif dengan Draft dan Inactive, laptop 1440×900, layar pendek 1366×650 mode gelap bahasa Inggris, dan HP 390×844. Di HP, kartu panduan sedikit menutupi bagian bawah ringkasan (tiga kotak angka bersusun setinggi setengah layar); langkah lain tidak tertutup. **Belum dites:** API asli dari BE, aksi sungguhan (ubah status, duplikat, hapus) setelah panduan, Safari/iPhone, dan `next build`.
+
+---
+
 ## [1.224.0] - 2026-12-22
 
 ### Detail Versi 1.224.0

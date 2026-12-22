@@ -8,6 +8,7 @@ import { PIPELINE_EMPTY_TOUR, PIPELINE_TOUR } from "./pipeline";
 import { PRODUCT_TOUR } from "./products";
 import { QUOTATION_EMPTY_TOUR, QUOTATION_TOUR } from "./quotations";
 import { QUOTATION_APPROVAL_EMPTY_TOUR, QUOTATION_APPROVAL_TOUR } from "./quotationApprovals";
+import { SMART_CAPTURE_EMPTY_TOUR, SMART_CAPTURE_TOUR } from "./smartCapture";
 import { afterEvent, shouldAutoShow } from "./rules";
 import type { TourDefinition } from "./types";
 
@@ -410,6 +411,85 @@ describe("the Quotation Approvals guide", () => {
       expect(text.empty.body).toContain(label);
     }
     expect(text.view.preview).toContain(table.viewOptions);
+  });
+});
+
+describe("the Smart Capture guide", () => {
+  const TOP = ["capture-stats", "capture-add", "capture-tabs", "table-search", "table-sort"];
+  const stepsWith = (names: string[]) =>
+    visibleSteps(SMART_CAPTURE_TOUR.steps, (step) => step.targets!.some((name) => names.includes(name))).map(
+      (step) => step.id,
+    );
+
+  it("has 9 steps with lead magnets in the open tab", () => {
+    expect(stepsWith([...TOP, "table-row", "capture-status", "row-select", "row-actions"])).toEqual([
+      "welcome", "stats", "add", "tabs", "search", "row", "status", "select", "actions",
+    ]);
+  });
+
+  it("shows where the lead magnets will appear instead of the rows while the tab is empty", () => {
+    expect(stepsWith([...TOP, "table-empty"])).toEqual(["welcome", "stats", "add", "tabs", "search", "empty"]);
+  });
+
+  describe("after it was seen on an empty tab", () => {
+    const now = Date.parse("2026-12-22T08:00:00Z");
+    const { key } = SMART_CAPTURE_TOUR;
+    const after = (event: "completed" | "dismissed", { version }: TourDefinition) =>
+      afterEvent(undefined, event, { key, version }, now);
+
+    it("comes once more when there are lead magnets", () => {
+      const seen = after("completed", SMART_CAPTURE_EMPTY_TOUR);
+      expect(shouldAutoShow(seen, SMART_CAPTURE_EMPTY_TOUR.version, now)).toBe(false);
+      expect(shouldAutoShow(seen, SMART_CAPTURE_TOUR.version, now)).toBe(true);
+    });
+
+    it("stays away for who refused it, and does not come back when the tab is empty again", () => {
+      expect(shouldAutoShow(after("dismissed", SMART_CAPTURE_EMPTY_TOUR), SMART_CAPTURE_TOUR.version, now)).toBe(false);
+      expect(shouldAutoShow(after("completed", SMART_CAPTURE_TOUR), SMART_CAPTURE_EMPTY_TOUR.version, now)).toBe(false);
+    });
+  });
+
+  it("has a key of its own, which the API accepts", () => {
+    const keys = [PRODUCT_TOUR, LEADS_TOUR, PIPELINE_TOUR, QUOTATION_TOUR, QUOTATION_APPROVAL_TOUR].map((tour) => tour.key);
+    expect(keys).not.toContain(SMART_CAPTURE_TOUR.key);
+    // TOUR_KEY_PATTERN of the API (app/schemas/page_tour_schema.py), at most 64 characters.
+    expect(SMART_CAPTURE_TOUR.key).toMatch(/^[a-z0-9]+([._-][a-z0-9]+)*$/);
+    expect(SMART_CAPTURE_TOUR.key.length).toBeLessThanOrEqual(64);
+  });
+
+  it("points only at anchors that exist in the page's code", () => {
+    expectAnchorsInCode(SMART_CAPTURE_TOUR, [
+      "components/smart-capture/SmartCaptureClient.tsx",
+      "components/smart-capture/LeadMagnetsTable.tsx",
+    ]);
+  });
+
+  it.each(["id", "en"] as const)("names buttons, tabs and numbers as the page does (%s)", (language) => {
+    const { smartCapture, table, tour } = DICTIONARIES[language];
+    const text = tour.smartCapture;
+    const { editor, list } = smartCapture;
+    // "1. Atur Hadiah" is "Atur Hadiah" in a sentence.
+    const parts = Object.values(editor.steps).map((step) => step.replace(/^\d+\. /, ""));
+    // "Ubah Status ({count})" is "Ubah Status".
+    const updateStatus = list.updateStatusCount.replace(/ \(\{count\}\)$/, "");
+
+    for (const label of [smartCapture.totalViews, list.validatedLeads, smartCapture.conversionRate]) {
+      expect(text.stats.body).toContain(label);
+    }
+    for (const label of [list.add, ...parts, editor.saveDraft, editor.publish]) expect(text.add.body).toContain(label);
+    for (const label of [...parts, editor.saveDraft, editor.publish]) expect(text.add.bodyPhone).toContain(label);
+    expect(text.add.preview).toContain(list.add);
+    expect(text.tabs.body).toContain(list.tabs.active);
+    expect(text.tabs.body).toContain(list.tabs.inactive);
+    expect(text.search.body).toContain(table.sort);
+    expect(text.search.preview).toContain(table.sort);
+    expect(text.search.bodyPhone).not.toContain("/");
+    for (const label of [smartCapture.setActive, smartCapture.setInactive, list.duplicate]) {
+      expect(text.status.body).toContain(label);
+    }
+    for (const label of [list.duplicate, updateStatus, list.delete]) expect(text.select.body).toContain(label);
+    for (const label of [list.duplicate, list.delete]) expect(text.actions.body).toContain(label);
+    expect(text.empty.body).toContain(list.tabs.inactive);
   });
 });
 

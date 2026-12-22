@@ -35,8 +35,14 @@ import AccessDenied from "@/components/settings/AccessDenied";
 import PageHeader from "@/components/ui/page-header";
 import { ConfirmationPopup } from "@/components/ui/confirmation-popup";
 import { SuperTable, type MRT_ColumnDef, type SuperTableState } from "@/components/ui/super-table";
+import { PageTour } from "@/components/tour/PageTour";
+import { TourButton } from "@/components/tour/TourButton";
+import { QUOTATION_APPROVAL_PREVIEWS } from "@/components/tour/previews/QuotationApprovalPreviews";
 import { useAuth } from "@/lib/context/AuthContext";
+import { approvalChip } from "@/lib/constants/quotation-status";
+import { usePageTour } from "@/lib/hooks/usePageTour";
 import { usePermission } from "@/lib/hooks/usePermission";
+import { QUOTATION_APPROVAL_EMPTY_TOUR, QUOTATION_APPROVAL_TOUR } from "@/lib/tours/quotationApprovals";
 import { decideQuotationApproval, fetchApprovalQueue } from "@/lib/api/quotations";
 import { formatMoney, formatPercent } from "@/lib/helper/currency";
 import { notify } from "@/lib/notifications";
@@ -54,17 +60,6 @@ import { dateFnsLocale } from "@/lib/utils/dateFnsLocale";
 // MUST equal the SuperTable batch size, or the lazy footer asks for page 2 of
 // 25 while showing 10 and rows 11-25 vanish without a trace.
 const PAGE_LIMIT = 25;
-
-// Labels: `t.quotations.approvals.statuses`, keyed by the same values.
-const STATUS_COLOR: Record<
-  QuotationApprovalStatus,
-  "warning" | "success" | "error" | "default"
-> = {
-  pending: "warning",
-  approved: "success",
-  rejected: "error",
-  cancelled: "default",
-};
 
 function safeDateTime(value: string | null | undefined, language: Language): string {
   if (!value) return "-";
@@ -148,6 +143,13 @@ export default function QuotationApprovalsClient() {
   });
 
   const rows: QuotationApprovalQueueItem[] = data?.approvals ?? [];
+
+  // Called before the AccessDenied return below, as hooks must be; without the
+  // permission it is never ready, so it never opens.
+  const hasLoaded = allowed && !isLoading && !isError;
+  const tour = usePageTour(rows.length === 0 ? QUOTATION_APPROVAL_EMPTY_TOUR : QUOTATION_APPROVAL_TOUR, {
+    ready: hasLoaded,
+  });
 
   const handleStateChange = useCallback((state: SuperTableState) => {
     setPage(state.pagination.pageIndex + 1);
@@ -286,19 +288,17 @@ export default function QuotationApprovalsClient() {
         size: 130,
         enableSorting: false,
         Cell: ({ row }) => {
-          // A17: an approval the requester gave themselves must never wear the
-          // plain green "Disetujui" chip - that chip claims a second pair of
-          // eyes, which is exactly what the flag exists to stop implying.
-          const selfApproved =
-            row.original.status === "approved" && !!row.original.self_approved;
+          // A17: a self-approval is never the plain green chip (approvalChip).
+          const chip = approvalChip(row.original.status, !!row.original.self_approved);
           return (
-            <Chip
-              label={
-                selfApproved ? text.selfApproved : statusLabel(row.original.status)
-              }
-              color={selfApproved ? "warning" : (STATUS_COLOR[row.original.status] ?? "default")}
-              size="small"
-            />
+            // The page guide points at the cell (lib/tours/quotationApprovals.ts).
+            <span data-tour="approval-status" className="inline-flex">
+              <Chip
+                label={chip.label === "selfApproved" ? text.selfApproved : statusLabel(chip.label)}
+                color={chip.color}
+                size="small"
+              />
+            </span>
           );
         },
       },
@@ -312,12 +312,14 @@ export default function QuotationApprovalsClient() {
     <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 pb-6">
       <PageHeader
         title={text.title}
+        titleAction={tour.enabled && <TourButton ref={tour.buttonRef} onClick={tour.start} disabled={!hasLoaded} />}
         breadcrumbs={[
           { label: t.quotations.breadcrumbSales },
           { label: t.quotations.breadcrumbBuilder, href: "/sales/quotation" },
           { label: text.breadcrumb },
         ]}
       />
+      <PageTour tour={tour} text={t.tour.quotationApprovals} previews={QUOTATION_APPROVAL_PREVIEWS} />
 
       <div className="mb-4 rounded-lg border-l-4 border-l-amber-500 bg-amber-50 p-4 text-sm">
         <p className="font-medium">{text.intro.lead}</p>

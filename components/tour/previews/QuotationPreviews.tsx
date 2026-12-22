@@ -28,40 +28,21 @@ import {
   quotationDeleteBlockedReason,
   quotationEditBlockedReason,
   quotationStatusOptions,
-  type QuotationChipColor,
   type QuotationStatusValue,
 } from "@/lib/constants/quotation-status";
 import { useT } from "@/lib/hooks/useT";
 import { QUOTATION_TABLE, type QuotationTourStepId } from "@/lib/tours/quotations";
 import { cn } from "@/lib/utils";
 import { formatText } from "@/lib/utils/language";
-import { FormButtons, FormPanel, HiddenValue, Panel } from "./parts";
+import { ChipPreview, FormButtons, FormPanel, HiddenValue, Panel } from "./parts";
 import { ExportPreview, FilterPreview, MenuPreview, SortPreview, ViewPreview } from "./TablePreviews";
 
 const EXPORTED = 25;
 
-/** QuotationStatusChip's MUI colours, drawn small. */
-const CHIP_COLORS: Record<QuotationChipColor, string> = {
-  default: "bg-gray-200 text-gray-800 dark:bg-white/15 dark:text-white",
-  primary: "bg-[#5479EE] text-white",
-  info: "bg-[#0288D1] text-white dark:bg-[#29B6F6] dark:text-black/85",
-  success: "bg-[#2E7D32] text-white dark:bg-[#66BB6A] dark:text-black/85",
-  warning: "bg-[#ED6C02] text-white dark:bg-[#FFA726] dark:text-black/85",
-  error: "bg-[#EF4444] text-white",
-};
-
-const StatusChip = ({ status }: { status: QuotationStatusValue }) => {
+/** QuotationStatusChip, drawn small. Also in the pictures of the approval queue. */
+export const StatusChip = ({ status }: { status: QuotationStatusValue }) => {
   const { statuses } = useT().t.quotations;
-  return (
-    <span
-      className={cn(
-        "max-w-full shrink-0 truncate rounded-full px-2 py-[3px] text-[10px] font-medium leading-3",
-        CHIP_COLORS[QUOTATION_STATUSES[status].color],
-      )}
-    >
-      {statuses[status]}
-    </span>
-  );
+  return <ChipPreview label={statuses[status]} color={QUOTATION_STATUSES[status].color} />;
 };
 
 /** The first part of the quotation builder page, with its two main buttons (Batal left out: it does not fit). */

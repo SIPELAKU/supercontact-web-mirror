@@ -7,6 +7,7 @@ import { LEADS_TOUR } from "./leads";
 import { PIPELINE_EMPTY_TOUR, PIPELINE_TOUR } from "./pipeline";
 import { PRODUCT_TOUR } from "./products";
 import { QUOTATION_EMPTY_TOUR, QUOTATION_TOUR } from "./quotations";
+import { QUOTATION_APPROVAL_EMPTY_TOUR, QUOTATION_APPROVAL_TOUR } from "./quotationApprovals";
 import { afterEvent, shouldAutoShow } from "./rules";
 import type { TourDefinition } from "./types";
 
@@ -329,6 +330,86 @@ describe("the Quotations guide", () => {
     }
     expect(text.empty.body).toContain(actions.send);
     expect(text.empty.body).toContain(actions.downloadPdf);
+  });
+});
+
+describe("the Quotation Approvals guide", () => {
+  const TOOLBAR = ["table-filters", "table-search", "table-sort", "table-view"];
+  const stepsWith = (names: string[]) =>
+    visibleSteps(QUOTATION_APPROVAL_TOUR.steps, (step) => step.targets!.some((name) => names.includes(name))).map(
+      (step) => step.id,
+    );
+
+  it("has 7 steps with waiting requests", () => {
+    expect(stepsWith([...TOOLBAR, "table-row", "approval-status", "row-actions"])).toEqual([
+      "welcome", "filters", "search", "check", "status", "actions", "view",
+    ]);
+  });
+
+  it("leaves out the ⋮ step when only decided requests are listed (they have no menu)", () => {
+    expect(stepsWith([...TOOLBAR, "table-row", "approval-status"])).toEqual([
+      "welcome", "filters", "search", "check", "status", "view",
+    ]);
+  });
+
+  it("shows where the requests will appear instead of the rows while there are none", () => {
+    expect(stepsWith([...TOOLBAR, "table-empty"])).toEqual(["welcome", "filters", "search", "empty", "view"]);
+  });
+
+  describe("after it was seen on an empty queue", () => {
+    const now = Date.parse("2026-12-22T08:00:00Z");
+    const { key } = QUOTATION_APPROVAL_TOUR;
+    const after = (event: "completed" | "dismissed", { version }: TourDefinition) =>
+      afterEvent(undefined, event, { key, version }, now);
+
+    it("comes once more when a request comes in", () => {
+      const seen = after("completed", QUOTATION_APPROVAL_EMPTY_TOUR);
+      expect(shouldAutoShow(seen, QUOTATION_APPROVAL_EMPTY_TOUR.version, now)).toBe(false);
+      expect(shouldAutoShow(seen, QUOTATION_APPROVAL_TOUR.version, now)).toBe(true);
+    });
+
+    it("stays away for who refused it, and does not come back when the queue is empty again", () => {
+      expect(shouldAutoShow(after("dismissed", QUOTATION_APPROVAL_EMPTY_TOUR), QUOTATION_APPROVAL_TOUR.version, now)).toBe(false);
+      expect(shouldAutoShow(after("completed", QUOTATION_APPROVAL_TOUR), QUOTATION_APPROVAL_EMPTY_TOUR.version, now)).toBe(false);
+    });
+  });
+
+  it("has a key of its own, which the API accepts", () => {
+    const keys = [PRODUCT_TOUR, LEADS_TOUR, PIPELINE_TOUR, QUOTATION_TOUR].map((tour) => tour.key);
+    expect(keys).not.toContain(QUOTATION_APPROVAL_TOUR.key);
+    // TOUR_KEY_PATTERN of the API (app/schemas/page_tour_schema.py), at most 64 characters.
+    expect(QUOTATION_APPROVAL_TOUR.key).toMatch(/^[a-z0-9]+([._-][a-z0-9]+)*$/);
+    expect(QUOTATION_APPROVAL_TOUR.key.length).toBeLessThanOrEqual(64);
+  });
+
+  it("points only at anchors that exist in the page's code", () => {
+    expectAnchorsInCode(QUOTATION_APPROVAL_TOUR, ["components/quotation/QuotationApprovalsClient.tsx"]);
+  });
+
+  it.each(["id", "en"] as const)("names buttons, columns and statuses as the page does (%s)", (language) => {
+    const { quotations, table, tour } = DICTIONARIES[language];
+    const text = tour.quotationApprovals;
+    const { actions, approvals } = quotations;
+    const { statuses } = approvals;
+
+    for (const label of [table.filters, approvals.includeDecided, statuses.pending, statuses.approved, statuses.rejected, statuses.cancelled]) {
+      expect(text.filters.body).toContain(label);
+    }
+    expect(text.filters.preview).toContain(table.filters);
+    expect(text.search.body).toContain(table.sort);
+    expect(text.search.preview).toContain(table.sort);
+    expect(text.search.bodyPhone).not.toContain("/");
+    for (const label of [approvals.columns.trigger, approvals.columns.worstDiscount, approvals.columns.lowestMargin, ...Object.values(approvals.reasons)]) {
+      expect(text.check.body).toContain(label);
+    }
+    for (const label of [...Object.values(statuses), approvals.selfApproved, quotations.statuses.sent, quotations.statuses.draft]) {
+      expect(text.status.body).toContain(label);
+    }
+    for (const label of [actions.approve, actions.reject, statuses.pending]) {
+      expect(text.actions.body).toContain(label);
+      expect(text.empty.body).toContain(label);
+    }
+    expect(text.view.preview).toContain(table.viewOptions);
   });
 });
 

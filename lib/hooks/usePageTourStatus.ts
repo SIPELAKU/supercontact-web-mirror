@@ -31,7 +31,7 @@ export function usePageTourStatus({ key, version }: TourDefinition, enabled: boo
   latestSend.current = send;
 
   // This browser first: with a final choice the server is not asked at all.
-  const [browser, setBrowser] = useState<"checking" | "final" | "unknown">("checking");
+  const [checked, setChecked] = useState<{ key: string; version: number; result: "final" | "unknown" } | null>(null);
   useEffect(() => {
     if (!enabled || !userId) return;
     let hasLeft = false;
@@ -40,13 +40,18 @@ export function usePageTourStatus({ key, version }: TourDefinition, enabled: boo
       if (choice && !choice.sent && choice.status !== "limit") {
         await latestSend.current(choice.status, choice.version).catch(() => {});
       }
-      if (!hasLeft) setBrowser(isFinal(readChoice(browserStore(), userId, key), version) ? "final" : "unknown");
+      const result = isFinal(readChoice(browserStore(), userId, key), version) ? "final" : "unknown";
+      if (!hasLeft) setChecked({ key, version, result });
     };
     void check();
     return () => {
       hasLeft = true;
     };
   }, [enabled, userId, key, version]);
+  // Only for the guide and version it was worked out for. A page that switches
+  // to its full guide once its data is in (a higher version) checks again:
+  // the empty guide's final choice kept the full one from opening.
+  const browser = checked?.key === key && checked.version === version ? checked.result : "checking";
 
   const { data, isError } = useQuery({
     queryKey,

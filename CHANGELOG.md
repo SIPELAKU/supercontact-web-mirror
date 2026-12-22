@@ -9,6 +9,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.224.0] - 2026-12-22
+
+### Detail Versi 1.224.0
+
+#### ✨ Persetujuan Penawaran: panduan langkah demi langkah
+
+- **Deskripsi:**
+  - **Latar belakang:** Produk, Calon Klien, Pipeline, dan Penawaran sudah punya panduan. Di antrean Persetujuan Penawaran, tombol Setujui dan Tolak tersembunyi di menu ⋮, pengajuan yang sudah diputuskan tidak tampil kecuali filternya dicentang, dan akibat setiap keputusan pada penawaran (Terkirim atau kembali ke Draft) tidak terlihat di tabel.
+  - **Perubahan:**
+    - Tombol **Panduan** di samping judul, dan panduan yang muncul sendiri untuk yang belum pernah melihatnya. Isinya: filter yang sudah diputuskan, cari dan urutkan, cara membaca satu baris (Pemicu, Diskon terbesar, Margin terendah), arti setiap status, Setujui atau Tolak beserta catatannya, dan opsi tampilan. 7 langkah
+    - **Antrean kosong:** langkah baris, status, dan menu ⋮ diganti satu langkah yang menunjuk tempat pengajuan akan muncul, dengan gambar contoh barisnya (5 langkah). Setelah ada pengajuan, panduan muncul sekali lagi dengan langkah lengkap, kecuali untuk yang memilih **Jangan tampilkan lagi**
+    - Gambar status menunjukkan akibat setiap keputusan pada penawarannya: Disetujui dan Disetujui sendiri menjadi Terkirim, Ditolak dan Dibatalkan kembali ke Draft
+    - Gambar Setujui menampilkan menu ⋮ dan jendela konfirmasi dengan kolom catatan. Nomor penawaran di kalimatnya tampil sebagai garis abu-abu
+    - Hanya pemegang hak `quotations:approve` yang melihat halaman ini, jadi panduannya sama untuk semuanya. Tanpa hak itu tampil Akses ditolak, tanpa tombol dan tanpa panduan
+  - **Technical Notes:**
+    - Langkahnya di `lib/tours/quotationApprovals.ts`, key `sales.quotation-approvals`. Tanpa pengajuan memakai versi 1 dan yang lengkap versi 2, sama seperti Pipeline dan Penawaran. Kalau isinya nanti diperbarui untuk semua orang, naikkan versinya 2 angka
+    - Penanda baru: `approval-status` (sel status). Langkah lain memakai penanda tabel yang sudah ada (`table-row`, `row-actions`, dan lainnya)
+    - Warna chip status antrean pindah ke `approvalChip()` di `lib/constants/quotation-status.ts`, dipakai tabel dan gambar panduan. Tampilan tabel tidak berubah
+    - Gambar bersama: `ChipPreview` (chip berwarna MUI) pindah ke `parts.tsx`, dan `ViewPreview` bisa menyusun kolom dua-dua untuk tabel yang kolomnya banyak. Gambar Penawaran tidak berubah
+  - **Rilis:** tidak butuh perubahan BE selain API `/user-profile/page-tours` yang dipakai 1.218.0 (sudah di DEV; per 22 Des 2026 belum di staging dan PROD). Tanpa API itu panduan tidak muncul sendiri, tetapi tombol **Panduan** tetap berfungsi.
+
+- **🧪 Testing:** 30 tes baru: jumlah langkah dengan pengajuan, hanya yang sudah diputuskan, dan antrean kosong; muncul lagi setelah ada pengajuan; key diterima pola API; penanda ada di kode halaman; nama tombol, kolom, dan status di teks (id dan en); kolom, urutan, dan menu gambar sama dengan tabel; warna chip dari aturan yang sama; akibat keputusan sama dengan teks halaman; dan tidak ada data di gambar. Seluruhnya 1760 dari 1763 lulus: 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`, dan 1 tes Reload broadcast yang lulus 3 kali saat dijalankan sendiri (hanya kalah waktu saat semua tes berjalan bersamaan). tsc bersih. Lint tidak bisa dijalankan di mesin pengembang (config `next/typescript` tidak ditemukan ESLint 8.57). Dites di browser (Chrome) dengan data karangan dan API tiruan: Admin dengan pengajuan (7 langkah), antrean kosong (5 langkah, lalu muncul lagi lengkap setelah ada pengajuan), pengguna tanpa hak menyetujui (Akses ditolak, tanpa panduan), laptop 1440×900, layar pendek 1366×650 mode gelap bahasa Inggris, dan HP 390×844. Di semua langkah kartu tidak menutupi bagian yang disorot. **Belum dites:** API asli dari BE, keputusan sungguhan (Setujui/Tolak) setelah panduan, Safari/iPhone, dan `next build`.
+
+---
+
+## [1.223.1] - 2026-12-22
+
+### Detail Versi 1.223.1
+
+#### 🐛 Panduan: panduan lengkap kadang tidak muncul lagi setelah halaman berisi data
+
+- **Deskripsi:**
+  - **Latar belakang:** halaman dengan dua versi panduan (Pipeline dan Penawaran) memakai versi 1 selama datanya belum ada, dan versi 2 setelah ada data. Yang sudah menyelesaikan versi 1 seharusnya melihat versi 2 sekali. Saat halaman dimuat, browser memeriksa pilihan tersimpan untuk versi 1 ("final"), lalu data datang dan halaman berganti ke versi 2. Keputusan "buka sendiri atau tidak" diambil tepat saat itu, masih dengan hasil pemeriksaan versi 1, sehingga panduan lengkap tidak terbuka. Ditemukan saat menguji Persetujuan Penawaran, dan terjadi atau tidak bergantung pada urutan muatnya.
+  - **Perubahan:** hasil pemeriksaan browser di `usePageTourStatus` hanya berlaku untuk key dan versi yang diperiksanya. Saat versinya berganti, panduan menunggu pemeriksaan ulang sebelum memutuskan.
+  - **Rilis:** aman, tidak butuh perubahan API. Produk dan Calon Klien (satu versi) tidak terpengaruh.
+
+- **🧪 Testing:** dites di browser (Chrome, data karangan, API tiruan): selesaikan panduan pada daftar kosong, lalu muat ulang dengan data. Persetujuan Penawaran: sebelum perbaikan panduan lengkap tidak terbuka, sesudahnya terbuka dengan "1 dari 7". Penawaran: sesudah perbaikan tetap terbuka dengan "1 dari 7". Tidak ada tes unit untuk hook ini (tes berjalan tanpa DOM).
+
+---
+
 ## [1.223.0] - 2026-12-22
 
 ### Detail Versi 1.223.0

@@ -5,7 +5,7 @@ import { DICTIONARIES } from "@/lib/constants/i18n";
 import { LanguageProvider } from "@/lib/context/LanguageContext";
 
 /** The guides in `t.tour` that have steps, such as "products". */
-type GuideName = "products" | "leads" | "pipeline" | "quotations";
+type GuideName = "products" | "leads" | "pipeline" | "quotations" | "quotationApprovals";
 
 const render = (Preview: React.ComponentType) =>
   renderToStaticMarkup(React.createElement(LanguageProvider, null, React.createElement(Preview)));
@@ -31,10 +31,10 @@ export function checkPreviews(guide: GuideName, previews: Partial<Record<string,
 
 const ENTITIES: Record<string, string> = { "&amp;": "&", "&#x27;": "'", "&quot;": '"', "&lt;": "<", "&gt;": ">" };
 
-/** Every text in the dictionaries, and the parts around a {name} that a picture shows as a bar. */
+/** Every text in the dictionaries, and the parts around a {placeholder} that a picture shows as a bar. */
 const APP_WORDS = new Set<string>();
 JSON.stringify(DICTIONARIES, (_, value) => {
-  if (typeof value === "string") [value, ...value.split("{name}")].forEach((text) => APP_WORDS.add(text.trim()));
+  if (typeof value === "string") [value, ...value.split(/\{\w+\}/)].forEach((text) => APP_WORDS.add(text.trim()));
   return value;
 });
 

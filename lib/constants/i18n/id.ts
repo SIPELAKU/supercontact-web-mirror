@@ -1049,6 +1049,47 @@ export const id: Dictionary = {
         preview: "Setelah diklik: ekspor (kiri) dan tampilan (kanan)",
       },
     },
+    quotationApprovals: {
+      welcome: {
+        title: "Selamat datang di Persetujuan Penawaran",
+        body: "Penawaran masuk ke sini saat diskonnya melewati batas persetujuan, atau marginnya di bawah batas minimum. Anda memeriksanya, lalu menyetujui atau menolaknya. Kita lihat fiturnya satu per satu, sekitar 1 menit.",
+      },
+      filters: {
+        title: "Filter",
+        body: "Awalnya hanya pengajuan yang Menunggu yang tampil. Buka Filter, lalu centang Tampilkan yang sudah diputuskan untuk melihat juga yang Disetujui, Ditolak, dan Dibatalkan.",
+        preview: "Setelah Filter diklik",
+      },
+      search: {
+        title: "Cari dan urutkan",
+        body: "Ketik nomor penawaran, judul penawaran, atau nama pelanggan. Tekan / di keyboard untuk langsung ke kolom cari. Pakai Urutkan untuk menyusun daftar, misalnya dari diskon terbesar.",
+        bodyPhone: "Ketik nomor penawaran, judul penawaran, atau nama pelanggan. Pakai Urutkan untuk menyusun daftar, misalnya dari diskon terbesar.",
+        preview: "Setelah Urutkan diklik",
+      },
+      check: {
+        title: "Periksa sebelum memutuskan",
+        body: "Setiap baris adalah satu pengajuan. Kolom Pemicu menunjukkan alasannya masuk ke sini: Diskon, Margin, atau Diskon + margin. Diskon terbesar dan Margin terendah adalah angkanya saat diajukan. Klik nomor penawaran untuk membuka isi penawarannya.",
+      },
+      status: {
+        title: "Status pengajuan",
+        body: "Menunggu berarti belum diputuskan. Disetujui: penawarannya menjadi Terkirim, siap dikirim ke pelanggan, tetapi belum dikirim. Ditolak: penawarannya kembali ke Draft agar pengaju memperbaikinya. Dibatalkan: pengaju menarik kembali pengajuannya. Disetujui sendiri: pengaju memutuskannya sendiri, karena belum ada pengguna lain yang berhak menyetujui.",
+        preview: "Perjalanan sebuah pengajuan",
+      },
+      actions: {
+        title: "Setujui atau tolak",
+        body: "Klik ⋮ pada pengajuan yang Menunggu, lalu pilih Setujui atau Tolak. Sebuah jendela meminta konfirmasi. Tulis alasannya di kolom catatan bila perlu: pengaju membacanya, dan catatan itu tersimpan bersama keputusan. Pengajuan Anda sendiri tidak bisa Anda putuskan selama ada pengguna lain yang berhak; tombolnya abu-abu dengan alasannya.",
+        preview: "Setelah ⋮ lalu Setujui diklik",
+      },
+      empty: {
+        title: "Pengajuan akan muncul di sini",
+        body: "Saat ada penawaran yang diskonnya melewati batas atau marginnya di bawah minimum, penawaran itu muncul di sini sebagai satu baris berstatus Menunggu, seperti contoh ini. Menu ⋮ di ujung baris berisi Setujui dan Tolak.",
+        preview: "Contoh setelah ada pengajuan",
+      },
+      view: {
+        title: "Atur tampilan",
+        body: "Pilih kolom yang ditampilkan, kerapatan baris, dan layar penuh. Tabel ini punya banyak kolom, jadi sembunyikan yang jarang Anda pakai.",
+        preview: "Setelah Opsi tampilan diklik",
+      },
+    },
   },
   products: {
     title: "Produk",

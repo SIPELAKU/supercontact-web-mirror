@@ -5,6 +5,9 @@ import { Card } from '@mui/material';
 import { useEffect, useState } from 'react';
 import GroupBroadcastingTable from './GroupBroadcastingTable';
 import PageHeader from '@/components/ui/page-header';
+import { PageTour } from '@/components/tour/PageTour';
+import { TourButton } from '@/components/tour/TourButton';
+import { WA_GROUP_PREVIEWS } from '@/components/tour/previews/GroupPreviews';
 import type { SuperTableState } from '@/components/ui/super-table';
 import {
   BROADCAST_GROUP_SORT_KEYS,
@@ -23,8 +26,10 @@ import {
   useGroupBroadcasts,
 } from '@/lib/hooks/useGroupBroadcasts';
 import { useListRefresh } from '@/lib/hooks/useListRefresh';
+import { usePageTour } from '@/lib/hooks/usePageTour';
 import { useT } from '@/lib/hooks/useT';
 import { dateLocale, formatText, pluralText } from '@/lib/utils/language';
+import { WA_GROUP_EMPTY_TOUR, WA_GROUP_TOUR } from '@/lib/tours/waGroups';
 
 export default function GroupBroadcastingClient() {
   const { t, language, nav } = useT();
@@ -61,6 +66,11 @@ export default function GroupBroadcastingClient() {
 
   const broadcasts = data?.data?.broadcast_groups || [];
   const totalCount = data?.data?.total || 0;
+
+  // The guide starts once the list has loaded: with groups it shows the rows,
+  // without any it shows where they will appear.
+  const hasLoaded = data !== undefined && !isLoading && !isError;
+  const tour = usePageTour(broadcasts.length === 0 ? WA_GROUP_EMPTY_TOUR : WA_GROUP_TOUR, { ready: hasLoaded });
 
   const deleteMutation = useDeleteGroupBroadcast();
   const duplicateMutation = useDuplicateGroupBroadcasts();
@@ -148,11 +158,13 @@ export default function GroupBroadcastingClient() {
     <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 space-y-6">
       <PageHeader
         title={text.title}
+        titleAction={tour.enabled && <TourButton ref={tour.buttonRef} onClick={tour.start} disabled={!hasLoaded} />}
         breadcrumbs={[
           { label: nav("WhatsApp Marketing") },
           { label: text.title },
         ]}
       />
+      <PageTour tour={tour} text={t.tour.waGroups} previews={WA_GROUP_PREVIEWS} />
 
       <Card sx={{ borderRadius: 4, padding: 1 }}>
         <GroupBroadcastingTable

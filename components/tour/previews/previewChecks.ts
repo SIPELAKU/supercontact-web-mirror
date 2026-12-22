@@ -14,7 +14,8 @@ type GuideName =
   | "smartCapture"
   | "contacts"
   | "waRecipients"
-  | "waTemplates";
+  | "waTemplates"
+  | "waGroups";
 
 const render = (Preview: React.ComponentType) =>
   renderToStaticMarkup(React.createElement(LanguageProvider, null, React.createElement(Preview)));
@@ -79,13 +80,15 @@ export const between = (code: string, start: string, end: string) => {
 };
 
 /** How a picture draws an AppButton of a bulk bar (BulkPreview), from its variantStyle and color. */
-export const bulkButtonLook = (variant: string, color: string | undefined) => {
+export const bulkButtonLook = (variant: string, given: string | undefined) => {
+  // AppButton's colour is "primary" when none is given: the same button.
+  const color = given === "primary" ? undefined : given;
   if (variant === "outline" && !color) return { look: "outline" };
   if (variant === "primary" && color === "success") return { look: "success" };
   if (variant === "primary" && !color) return {};
   if (variant === "danger" && (!color || color === "danger")) return { danger: true };
   if (variant === "soft" && color === "danger") return { danger: true, look: "soft" };
-  return { unknown: `${variant} ${color}` };
+  return { unknown: `${variant} ${given}` };
 };
 
 /**

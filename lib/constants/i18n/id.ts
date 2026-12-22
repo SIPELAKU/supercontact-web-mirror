@@ -1228,7 +1228,7 @@ export const id: Dictionary = {
       },
       row: {
         title: "Klik baris untuk mengubah penerima",
-        body: "Formulir Ubah Penerima terbuka: nama, email, perusahaan, nomor telepon, jabatan, dan alamat. Datanya sama dengan di Kontak, jadi perubahannya ikut terlihat di sana. Untuk memasukkan atau mengeluarkan penerima dari grup broadcast, buka menu Grup.",
+        body: "Formulir Ubah Penerima terbuka: nama, email, perusahaan, nomor telepon, jabatan, dan alamat. Datanya sama dengan di Kontak, jadi perubahannya ikut terlihat di sana. Untuk memasukkan penerima ke grup broadcast, buka grupnya di menu Grup. Untuk mengeluarkannya dari grup, buka orangnya di menu Kontak, tab WhatsApp.",
         preview: "Setelah baris diklik",
       },
       select: {
@@ -1306,6 +1306,52 @@ export const id: Dictionary = {
       view: {
         title: "Atur tampilan",
         body: "Pilih kolom yang ditampilkan, kerapatan baris, dan layar penuh.",
+        preview: "Setelah Opsi tampilan diklik",
+      },
+    },
+    waGroups: {
+      welcome: {
+        title: "Selamat datang di halaman Grup Broadcast",
+        body: "Grup broadcast adalah kumpulan penerima yang dikirimi broadcast WhatsApp yang sama. Saat membuat broadcast di menu Broadcast, pilih Grup Broadcast di bagian Pilih Penerima. Orang yang ada di lebih dari satu grup yang dipilih hanya dikirimi sekali. Kita lihat fiturnya satu per satu, sekitar 1 menit.",
+      },
+      add: {
+        title: "Tambah grup",
+        body: "Klik Tambah Grup, isi Nama Grup Broadcast, lalu klik Buat Grup. Namanya tidak boleh sama dengan grup lain di perusahaan Anda. Grup baru masih kosong: anggotanya ditambahkan dari halaman grup itu.",
+        preview: "Setelah Tambah Grup diklik",
+      },
+      search: {
+        title: "Cari dan urutkan",
+        body: "Ketik nama grup. Tekan / di keyboard untuk langsung ke kolom cari. Pakai Urutkan untuk menyusun daftar menurut nama, jumlah penerima, atau tanggal dibuat.",
+        bodyPhone: "Ketik nama grup. Pakai Urutkan untuk menyusun daftar menurut nama, jumlah penerima, atau tanggal dibuat.",
+        preview: "Setelah Urutkan diklik",
+      },
+      count: {
+        title: "Jumlah penerima",
+        body: "Banyaknya anggota grup yang masih ada di daftar Penerima. Anggota yang sudah dihapus dari daftar Penerima tidak dihitung dan tidak ikut dikirimi broadcast ke grup ini.",
+      },
+      row: {
+        title: "Klik baris untuk membuka grup",
+        body: "Halaman grup punya dua tab. Di Penerima, tambah anggota dengan Tambah Penerima (Buat Manual atau Impor dari Kontak) atau Impor dari file, lalu pantau impornya di Riwayat Impor. Di Broadcast (kampanye) terkirim, lihat broadcast yang pernah dikirim ke grup ini beserta jumlah Terkirim, Sampai, Dibaca, dan Gagal. Untuk mengeluarkan seseorang dari grup, buka orangnya di menu Kontak, tab WhatsApp.",
+        preview: "Setelah baris diklik",
+      },
+      select: {
+        title: "Pilih beberapa grup sekaligus",
+        body: "Centang grup yang Anda mau, lalu klik Duplikat atau Hapus untuk semuanya sekaligus.",
+        preview: "Setelah dua grup dicentang",
+      },
+      actions: {
+        title: "Aksi untuk satu grup",
+        body: "Di menu ⋮, Duplikat membuat grup baru berisi penerima yang sama, dan namanya diberi akhiran (duplicate). Ubah mengganti nama grup. Hapus menghapus grupnya saja dan tidak bisa dibatalkan: anggotanya tetap ada di daftar Penerima dan di Kontak.",
+        preview: "Setelah menu ⋮ diklik",
+      },
+      empty: {
+        title: "Grup Anda akan muncul di sini",
+        body: "Setelah grup dibuat, setiap grup tampil sebagai satu baris seperti contoh ini, dengan jumlah penerimanya. Klik barisnya untuk membuka grup dan menambah anggota, centang beberapa untuk memprosesnya sekaligus, atau pakai menu ⋮.",
+        preview: "Contoh setelah grup dibuat",
+      },
+      view: {
+        title: "Atur tampilan",
+        body: "Pilih kolom yang ditampilkan.",
         preview: "Setelah Opsi tampilan diklik",
       },
     },

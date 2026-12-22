@@ -1276,7 +1276,7 @@ export const en = {
       },
       row: {
         title: "Click a row to edit the recipient",
-        body: "The Edit Recipient form opens: name, email, company, phone number, position and address. The details are the same as in Contacts, so the change shows there too. To put a recipient in or take them out of a broadcast group, open Groups.",
+        body: "The Edit Recipient form opens: name, email, company, phone number, position and address. The details are the same as in Contacts, so the change shows there too. To put a recipient in a broadcast group, open the group under Groups. To take them out of a group, open the person under Contacts, WhatsApp tab.",
         preview: "After clicking a row",
       },
       select: {
@@ -1354,6 +1354,52 @@ export const en = {
       view: {
         title: "View options",
         body: "Choose the columns shown, the row density and full screen.",
+        preview: "After clicking View options",
+      },
+    },
+    waGroups: {
+      welcome: {
+        title: "Welcome to Group Broadcasting",
+        body: "A broadcast group is a set of recipients who get the same WhatsApp broadcast. When you create a broadcast under Broadcasts, choose Broadcast Groups under Audience Selection. Someone in more than one of the chosen groups gets it only once. Let's go through the features one by one. It takes about a minute.",
+      },
+      add: {
+        title: "Add a group",
+        body: "Click Add Group, fill in Broadcast Group Name, then click Create Group. The name must differ from the other groups in your company. A new group is empty: its members are added on that group's page.",
+        preview: "After clicking Add Group",
+      },
+      search: {
+        title: "Search and sort",
+        body: "Type a group name. Press / on the keyboard to jump to the search box. Use Sort to order the list by name, number of recipients or creation date.",
+        bodyPhone: "Type a group name. Use Sort to order the list by name, number of recipients or creation date.",
+        preview: "After clicking Sort",
+      },
+      count: {
+        title: "Number of recipients",
+        body: "How many members of the group are still on the Recipients list. Members deleted from the Recipients list are not counted and do not get the broadcasts sent to this group.",
+      },
+      row: {
+        title: "Click a row to open the group",
+        body: "The group page has two tabs. Under Recipients, add members with Add Recipient (Create manually or Import from Contacts) or Import from a file, then follow the import in Import History. Under Broadcast (campaign) sent, see the broadcasts sent to this group with their Sent, Delivered, Read and Failed counts. To take someone out of the group, open the person under Contacts, WhatsApp tab.",
+        preview: "After clicking a row",
+      },
+      select: {
+        title: "Select several groups at once",
+        body: "Tick the groups you want, then click Duplicate or Delete to handle them all at once.",
+        preview: "After ticking two groups",
+      },
+      actions: {
+        title: "Actions for one group",
+        body: "In the ⋮ menu, Duplicate makes a new group with the same recipients, and adds (duplicate) to its name. Edit renames the group. Delete removes only the group and cannot be undone: its members stay on the Recipients list and in Contacts.",
+        preview: "After clicking the ⋮ menu",
+      },
+      empty: {
+        title: "Your groups will appear here",
+        body: "Once groups are created, each one shows as a row like in this example, with its number of recipients. Click a row to open the group and add members, tick several to handle them at once, or use the ⋮ menu.",
+        preview: "Example once groups are created",
+      },
+      view: {
+        title: "View options",
+        body: "Choose the columns shown.",
         preview: "After clicking View options",
       },
     },

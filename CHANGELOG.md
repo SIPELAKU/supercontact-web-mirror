@@ -9,6 +9,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.229.0] - 2026-12-22
+
+### Detail Versi 1.229.0
+
+#### ✨ WhatsApp Marketing › Grup: panduan langkah demi langkah
+
+- **Deskripsi:**
+  - **Latar belakang:** halaman Grup Broadcast belum punya panduan. Beberapa hal penting tidak terlihat dari layarnya: grup dipakai saat membuat broadcast (menu Broadcast → **Pilih Penerima** → **Grup Broadcast**), orang yang ada di lebih dari satu grup terpilih hanya dikirimi sekali, angka **Penerima** hanya menghitung anggota yang masih ada di daftar Penerima, anggota ditambahkan dari halaman grup tetapi dikeluarkan dari menu Kontak (tab WhatsApp), **Duplikat** menyalin anggotanya dengan akhiran (duplicate), dan **Hapus** hanya menghapus grupnya (anggotanya tetap di Penerima dan Kontak).
+  - **Perubahan:**
+    - Tombol **Panduan** di samping judul, dan panduan yang muncul sendiri untuk yang belum pernah melihatnya. Isinya: Tambah Grup (Nama Grup Broadcast, nama tidak boleh sama, grup baru masih kosong), cari dan urutkan, jumlah penerima, klik baris (tab Penerima dengan Tambah Penerima, Impor, dan Riwayat Impor; tab Broadcast (kampanye) terkirim dengan Terkirim, Sampai, Dibaca, dan Gagal; cara mengeluarkan anggota), centang beberapa grup, menu ⋮ (Duplikat, Ubah, Hapus), serta tampilan. 8 langkah. Halaman ini tidak punya filter dan ekspor
+    - **Daftar kosong:** langkah jumlah penerima, baris, centang, dan aksi diganti satu langkah yang menunjuk tempat grup akan muncul, dengan gambar contoh barisnya (5 langkah). Setelah ada grup, panduan muncul sekali lagi dengan langkah lengkap, kecuali untuk yang memilih **Jangan tampilkan lagi**
+    - Gambar jendela Tambah Grup, urutkan, halaman grup (tab, tombol, dan kolom anggota), bilah centang, menu ⋮, contoh baris, dan menu tampilan. Nama grup, jumlah, dan anggota tampil sebagai garis abu-abu, tanpa data
+  - **Technical Notes:**
+    - Langkahnya di `lib/tours/waGroups.ts`, key `whatsapp-marketing.groups`. Tanpa grup memakai versi 1 dan yang lengkap versi 2. Kalau isinya nanti diperbarui untuk semua orang, naikkan versinya 2 angka
+    - Penanda baru: `group-add` (tombol Tambah Grup) dan `group-count` (angka Penerima di baris pertama). Tampilan tabel tidak berubah
+    - Gambar menu tampilan (`ViewPreview` di `TablePreviews.tsx`) bisa tanpa bagian Kepadatan dan Layar penuh (`density`, `fullScreen`), karena tabel Grup tidak menyalakannya. Gambar panduan lain tidak berubah
+    - `bulkButtonLook` di `previewChecks.ts` menganggap `color="primary"` sama dengan tanpa warna, karena itu warna bawaan AppButton (tombol Duplikat di bilah centang Grup)
+  - **Rilis:** tidak butuh perubahan BE selain API `/user-profile/page-tours` yang dipakai 1.218.0 (sudah di DEV; per 22 Des 2026 belum di staging dan PROD). Tanpa API itu panduan tidak muncul sendiri, tetapi tombol **Panduan** tetap berfungsi. Halaman ini hanya untuk pengguna dengan izin `broadcast_groups`, sama seperti sebelumnya.
+
+- **🧪 Testing:** 26 tes baru: jumlah langkah dengan grup dan daftar kosong; muncul lagi setelah ada grup; key diterima pola API dan tidak sama dengan panduan lain; penanda ada di kode halaman; nama tombol, isian, tab, angka broadcast, menu, dan aksi di teks (id dan en); kolom, kolom yang bisa diurutkan (sama dengan kunci urut API), aksi baris, tombol bilah centang beserta gayanya, tombol jendela Tambah Grup, isi menu tampilan, serta tab, tombol, dan kolom halaman grup di gambar sama dengan kodenya; tidak ada data di gambar. 10 kesalahan sengaja (penanda diganti, urutan tombol bilah centang, Kepadatan dinyalakan di tabel, nama karangan di gambar halaman grup, urutan tombol halaman grup, menu Kontak dihapus dari teks baris, kalimat Penerima 1.228.1 dikembalikan, nama aksi Ubah diganti, kolom dibuat tidak bisa diurutkan, urutan tombol jendela Tambah Grup) semuanya tertangkap. Seluruhnya 1906 dari 1908 lulus: 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih. Lint tidak bisa dijalankan di mesin pengembang (config `next/typescript` tidak ditemukan ESLint 8.57). Dites di browser (Chrome) dengan data karangan dan API tiruan: dengan grup (8 langkah), daftar kosong (5 langkah, lalu muncul lagi lengkap setelah ada grup), laptop 1440×900, layar pendek 1366×650 mode gelap bahasa Inggris, dan HP 390×844; jendela Tambah Grup dan menu tampilan asli dibandingkan dengan gambarnya. Di layar 1366×650, kartu langkah baris menutupi sebagian besar baris yang disorot, sama seperti panduan Kontak, Penerima, dan Template; di laptop dan HP tidak tertutup. **Belum dites:** API asli dari BE, membuat grup dan menambah anggota sungguhan setelah panduan, Safari/iPhone, dan `next build`.
+
+---
+
+## [1.228.1] - 2026-12-22
+
+### Detail Versi 1.228.1
+
+#### 🐛 WhatsApp Marketing › Penerima: kalimat tentang grup di panduan
+
+- **Deskripsi:**
+  - **Masalah:** langkah klik baris di panduan Penerima (1.227.0) menulis bahwa penerima dimasukkan atau dikeluarkan dari grup broadcast lewat menu Grup. Yang benar: halaman grup hanya bisa menambah anggota (Tambah Penerima dan Impor). Untuk mengeluarkan seseorang dari grup, bukanya di menu Kontak, tab WhatsApp (**Keluarkan dari Grup Broadcast**). BE punya API untuk mengeluarkan anggota dari grup, tetapi halaman grup belum memakainya.
+  - **Perubahan:** kalimat itu diganti (id dan en): masuk grup lewat menu Grup, keluar grup lewat menu Kontak, tab WhatsApp. Versi panduan tidak dinaikkan, karena yang berubah hanya kalimatnya, jadi panduan tidak muncul lagi untuk yang sudah menyelesaikannya.
+
+- **🧪 Testing:** kalimatnya dicocokkan dengan halaman grup (`group-broadcasting/[id]/page.tsx`, tanpa aksi keluarkan) dan `ContactWhatsAppTab.tsx`. Tes nama di panduan Penerima diperluas: teks baris harus memuat nama menu Kontak dan tab WhatsApp, dan kalimat lama yang dikembalikan dengan sengaja tertangkap. Tidak ada tes baru.
+
+---
+
 ## [1.228.0] - 2026-12-22
 
 ### Detail Versi 1.228.0

@@ -13,6 +13,7 @@ import { QUOTATION_APPROVAL_EMPTY_TOUR, QUOTATION_APPROVAL_TOUR } from "./quotat
 import { SMART_CAPTURE_EMPTY_TOUR, SMART_CAPTURE_TOUR } from "./smartCapture";
 import { CONTACT_EMPTY_TOUR, CONTACT_TOUR } from "./contacts";
 import { WA_RECIPIENT_EMPTY_TOUR, WA_RECIPIENT_TOUR } from "./waRecipients";
+import { WA_GROUP_EMPTY_TOUR, WA_GROUP_TOUR } from "./waGroups";
 import { WA_TEMPLATE_EMPTY_TOUR, WA_TEMPLATE_TOUR } from "./waTemplates";
 import { afterEvent, shouldAutoShow } from "./rules";
 import type { TourDefinition } from "./types";
@@ -719,6 +720,9 @@ describe("the Recipients guide", () => {
 
     expect(text.row.body).toContain(form.editTitle);
     expect(text.row.body).toContain(navLabel(dictionary, "Groups"));
+    // The Groups page only adds people; taking them out is on the contact's WhatsApp tab (ContactWhatsAppTab).
+    expect(text.row.body).toContain(navLabel(dictionary, "Contacts"));
+    expect(text.row.body).toContain(dictionary.contactDetail.tabs.whatsapp);
     for (const label of [bulk.saveAs, bulk.duplicate, bulk.delete, bulk.deleteAll].map(word)) {
       expect(text.select.body).toContain(label);
     }
@@ -832,6 +836,101 @@ describe("the Templates guide", () => {
       expect(text.select.body).toContain(label);
     }
     for (const label of [actions.duplicate, actions.delete, "_duplicate", "Not submitted", "Approved"]) {
+      expect(text.actions.body).toContain(label);
+    }
+  });
+});
+
+describe("the Groups guide", () => {
+  const TOOLBAR = ["group-add", "table-search", "table-sort", "table-view"];
+  const ROWS = ["group-count", "table-row", "row-select", "row-actions"];
+  const stepsWith = (names: string[]) =>
+    visibleSteps(WA_GROUP_TOUR.steps, (step) => step.targets!.some((name) => names.includes(name))).map((step) => step.id);
+
+  it("has 8 steps with groups", () => {
+    expect(stepsWith([...TOOLBAR, ...ROWS])).toEqual([
+      "welcome", "add", "search", "count", "row", "select", "actions", "view",
+    ]);
+  });
+
+  it("shows where the groups will appear instead of the rows while there are none", () => {
+    expect(stepsWith([...TOOLBAR, "table-empty"])).toEqual(["welcome", "add", "search", "empty", "view"]);
+  });
+
+  describe("after it was seen without groups", () => {
+    const now = Date.parse("2026-12-22T08:00:00Z");
+    const { key } = WA_GROUP_TOUR;
+    const after = (event: "completed" | "dismissed", { version }: TourDefinition) =>
+      afterEvent(undefined, event, { key, version }, now);
+
+    it("comes once more when there are groups", () => {
+      const seen = after("completed", WA_GROUP_EMPTY_TOUR);
+      expect(shouldAutoShow(seen, WA_GROUP_EMPTY_TOUR.version, now)).toBe(false);
+      expect(shouldAutoShow(seen, WA_GROUP_TOUR.version, now)).toBe(true);
+    });
+
+    it("stays away for who refused it, and does not come back when the list is empty again", () => {
+      expect(shouldAutoShow(after("dismissed", WA_GROUP_EMPTY_TOUR), WA_GROUP_TOUR.version, now)).toBe(false);
+      expect(shouldAutoShow(after("completed", WA_GROUP_TOUR), WA_GROUP_EMPTY_TOUR.version, now)).toBe(false);
+    });
+  });
+
+  it("has a key of its own, which the API accepts", () => {
+    const keys = [
+      PRODUCT_TOUR, LEADS_TOUR, PIPELINE_TOUR, QUOTATION_TOUR, QUOTATION_APPROVAL_TOUR, SMART_CAPTURE_TOUR, CONTACT_TOUR,
+      WA_RECIPIENT_TOUR, WA_TEMPLATE_TOUR,
+    ].map((tour) => tour.key);
+    expect(keys).not.toContain(WA_GROUP_TOUR.key);
+    // TOUR_KEY_PATTERN of the API (app/schemas/page_tour_schema.py), at most 64 characters.
+    expect(WA_GROUP_TOUR.key).toMatch(/^[a-z0-9]+([._-][a-z0-9]+)*$/);
+    expect(WA_GROUP_TOUR.key.length).toBeLessThanOrEqual(64);
+  });
+
+  it("points only at anchors that exist in the page's code", () => {
+    expectAnchorsInCode(WA_GROUP_TOUR, [
+      "components/whatsapp-marketing/group-broadcasting/GroupBroadcastingClient.tsx",
+      "components/whatsapp-marketing/group-broadcasting/GroupBroadcastingTable.tsx",
+    ]);
+  });
+
+  it.each(["id", "en"] as const)("names buttons, tabs, menus and pages as the app does (%s)", (language) => {
+    const dictionary = DICTIONARIES[language];
+    const { table, tour, waGroups, waBroadcasts, waRecipients, contactDetail } = dictionary;
+    const text = tour.waGroups;
+    const { form, detail, bulk, actions } = waGroups;
+    // "Duplikat ({count})" is "Duplikat" in a sentence.
+    const word = (label: string) => label.replace(/ \(\{count\}\)$/, "");
+
+    // Where a group is used: the audience of a new broadcast.
+    for (const label of [navLabel(dictionary, "Broadcasts"), waBroadcasts.form.audience, waBroadcasts.form.groups]) {
+      expect(text.welcome.body).toContain(label);
+    }
+
+    for (const label of [waGroups.add, form.name, form.create]) {
+      expect(text.add.body).toContain(label);
+    }
+    expect(text.add.preview).toContain(waGroups.add);
+
+    expect(text.search.body).toContain(table.sort);
+    expect(text.search.preview).toContain(table.sort);
+    expect(text.search.bodyPhone).not.toContain("/");
+
+    // The number counts, and a broadcast reaches, only who is still on the Recipients list.
+    expect(text.count.body).toContain(navLabel(dictionary, "Recipients"));
+
+    for (const label of [
+      detail.tabs.recipients, detail.tabs.campaigns, detail.addRecipient, waRecipients.form.manual, waRecipients.form.fromContacts,
+      detail.import, detail.importHistory, ...Object.values(waBroadcasts.metrics),
+      // The group page only adds people; taking them out is on the contact's WhatsApp tab (ContactWhatsAppTab).
+      navLabel(dictionary, "Contacts"), contactDetail.tabs.whatsapp,
+    ]) {
+      expect(text.row.body).toContain(label);
+    }
+
+    for (const label of [bulk.duplicate, bulk.delete].map(word)) {
+      expect(text.select.body).toContain(label);
+    }
+    for (const label of [actions.duplicate, actions.edit, actions.delete, "(duplicate)"]) {
       expect(text.actions.body).toContain(label);
     }
   });

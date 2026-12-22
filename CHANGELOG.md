@@ -9,6 +9,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.223.0] - 2026-12-22
+
+### Detail Versi 1.223.0
+
+#### ✨ Penawaran: panduan langkah demi langkah
+
+- **Deskripsi:**
+  - **Latar belakang:** Produk, Calon Klien, dan Pipeline sudah punya panduan. Di halaman Penawaran, isi menu ⋮ berbeda menurut status, dan arti setiap status (misalnya kapan penawaran perlu disetujui) tidak terlihat di layar.
+  - **Perubahan:**
+    - Tombol **Panduan** di samping judul, dan panduan yang muncul sendiri untuk yang belum pernah melihatnya. Isinya: Buat Penawaran, filter, cari dan urutkan, arti setiap status, isi menu ⋮, serta ekspor dan tampilan. 7 langkah, sama untuk semua peran
+    - **Belum ada penawaran:** langkah status dan menu ⋮ diganti satu langkah yang menunjuk tempat penawaran akan muncul, dengan gambar contoh barisnya (6 langkah). Setelah ada penawaran, panduan muncul sekali lagi dengan langkah lengkap, kecuali untuk yang memilih **Jangan tampilkan lagi**
+    - Gambar menu ⋮ menampilkan menu penawaran Draft dan Terkirim berdampingan. Isinya diambil dari aturan yang sama dengan tabel, jadi tindakan yang tidak bisa dipakai tampil abu-abu seperti aslinya
+    - Gambar tidak memuat nama klien, nomor, tanggal, atau nilai, hanya garis abu-abu
+  - **Technical Notes:**
+    - Langkahnya di `lib/tours/quotations.ts`, key `sales.quotations`. Tanpa penawaran memakai versi 1 dan yang lengkap versi 2, sama seperti Pipeline. Kalau isinya nanti diperbarui untuk semua orang, naikkan versinya 2 angka
+    - Penanda baru: `quotation-add` (tombol Buat Penawaran) dan `quotation-status` (sel status, bukan chip-nya, karena chip yang sama dipakai di halaman detail)
+    - Gambar bersama: `FilterPreview` bisa menggambar rentang tanggal, dan `MenuPreview` bisa menggambar tindakan yang mati serta versi rapat untuk dua menu berdampingan. Gambar Produk, Calon Klien, dan Pipeline tidak berubah
+  - **Rilis:** tidak butuh perubahan BE selain API `/user-profile/page-tours` yang dipakai 1.218.0 (sudah di DEV; per 21 Des 2026 belum di staging dan PROD). Tanpa API itu panduan tidak muncul sendiri, tetapi tombol **Panduan** tetap berfungsi.
+
+- **🧪 Testing:** 23 tes baru: jumlah langkah dengan dan tanpa penawaran, muncul lagi setelah ada penawaran, penanda di kode halaman, nama tombol dan status di teks (id dan en), kolom dan tindakan gambar sama dengan tabel, aturan setiap tindakan sama dengan tabel, dan tidak ada data di gambar. Seluruhnya 1731 dari 1733 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih. Lint tidak bisa dijalankan di mesin pengembang (config `next/typescript` tidak ditemukan ESLint 8.57). Dites di browser (Chrome) dengan data karangan dan API tiruan: Admin dengan penawaran (7 langkah), daftar kosong (6 langkah, lalu muncul lagi lengkap setelah ada penawaran), laptop 1440×900, layar pendek 1366×650 mode gelap bahasa Inggris, dan HP 390×844. Di semua langkah kartu tidak menutupi bagian yang disorot. **Belum dites:** API asli dari BE, peran Staff dengan data asli, Safari/iPhone, dan `next build`.
+
+---
+
+## [1.222.1] - 2026-12-22
+
+### Detail Versi 1.222.1
+
+#### 🐛 Halaman Masuk dan situs publik: bahasa yang dipilih langsung tampil, tidak menunggu ketikan pertama
+
+- **Deskripsi:**
+  - **Latar belakang:** dengan pilihan EN tersimpan, halaman Masuk tampil dalam bahasa Indonesia, lalu berubah sendiri ke bahasa Inggris begitu pengguna mengetik. Saat halaman dibuka, pilihan tersimpan dipasang ke teks situs (`strings`), tetapi efek lain di `LanguageContext` langsung mengembalikannya ke bahasa Indonesia sebelum halaman digambar ulang. Halaman baru membaca teks Inggris saat digambar ulang lagi, misalnya karena ketikan. Ada sejak 1.142.0.
+  - **Perubahan:** bahasa `strings` dipasang saat bahasanya ditentukan, sebelum halaman di bawahnya digambar. Efeknya sekarang hanya mengatur `<html lang>`.
+  - **Hasil:** Masuk, Daftar, Lupa password, verifikasi OTP, Password baru, Verifikasi email, dan halaman pemasaran langsung tampil dalam bahasa yang dipilih. Saat halaman pertama kali dimuat, bahasa Indonesia masih bisa terlihat sekilas sebelum berganti, karena server tidak tahu pilihan yang tersimpan di browser.
+  - **⚠️ PROD:** tidak ada yang berubah selama tombol bahasa disembunyikan (`HIDDEN_FEATURES.languageSwitch`): pilihan tersimpan tidak dibaca, dan situs tetap mulai dalam bahasa Indonesia.
+  - **Rilis:** aman, tidak butuh perubahan API.
+
+- **🧪 Testing:** 6 tes baru di `lib/context/LanguageContext.test.ts`, yang meniru urutan React tanpa DOM. Dengan kode lama, 2 di antaranya gagal dengan gejala yang sama ("Selamat datang kembali" padahal bahasanya en). Dites di browser (Chrome, profil uji baru): pilihan EN tersimpan langsung menampilkan "Welcome back" dan `<html lang="en">` tanpa mengetik; tanpa pilihan tampil "Selamat datang kembali".
+
+---
+
 ## [1.222.0] - 2026-12-21
 
 ### Detail Versi 1.222.0

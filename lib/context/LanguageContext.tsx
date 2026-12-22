@@ -32,6 +32,12 @@ export const LanguageProvider = ({ children }: { children: ReactNode }) => {
     const language = siteLanguage(choice);
     const appLanguage = resolveAppLanguage(choice, switchHidden);
 
+    // The public pages read `strings` while they render, so it is set here,
+    // before they render, and not in an effect: an effect of the first render
+    // put Indonesian back after the saved choice was applied, and the login
+    // page stayed Indonesian until something re-rendered it (a keystroke).
+    strings.setLanguage(language);
+
     // `strings` is read during render, so it changes before the re-render.
     const apply = useCallback((lang: Language) => {
         strings.setLanguage(lang);
@@ -57,7 +63,6 @@ export const LanguageProvider = ({ children }: { children: ReactNode }) => {
     }, [switchHidden, apply]);
 
     useEffect(() => {
-        strings.setLanguage(language);
         document.documentElement.lang = language;
     }, [language]);
 

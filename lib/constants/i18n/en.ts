@@ -1052,6 +1052,51 @@ export const en = {
         preview: "Example after adding deals",
       },
     },
+    // /sales/quotation (lib/tours/quotations.ts). `empty` replaces `status`
+    // and `actions` while the list has no quotations.
+    quotations: {
+      welcome: {
+        title: "Welcome to Quotations",
+        body: "Here you create price quotations for your clients, send them and follow the answers. Let's go through the features one by one. It takes about a minute.",
+      },
+      add: {
+        title: "Create a quotation",
+        body: "Click Create Quotation, pick a client, set the expiry date, then add products. Prices are calculated for you. Save as Draft first, or Send to Customer right away. When the discount goes over the limit, the quotation is submitted for approval first.",
+        bodyPhone: "Click the + button, pick a client, set the expiry date, then add products. Save as Draft first, or Send to Customer right away.",
+        preview: "After clicking Create Quotation",
+      },
+      filters: {
+        title: "Filters",
+        body: "Open Filters to narrow the list by status or by the quotation's expiry date.",
+        preview: "After clicking Filters",
+      },
+      search: {
+        title: "Search and sort",
+        body: "Type a quotation number, a client name or their company. Press / on your keyboard to jump to the search box. Use Sort to order the list, for example by the highest amount.",
+        bodyPhone: "Type a quotation number, a client name or their company. Use Sort to order the list, for example by the highest amount.",
+        preview: "After clicking Sort",
+      },
+      status: {
+        title: "Quotation status",
+        body: "A Draft can still be edited. Pending Approval appears when the discount needs approval. Sent means it is ready for or already with the client, and it then becomes Accepted or Rejected. Expired means the expiry date has passed, or a revision replaced it.",
+        preview: "How a quotation's status changes",
+      },
+      actions: {
+        title: "The ⋮ menu follows the status",
+        body: "View opens the quotation, and Download PDF is always there. A Draft can be edited, submitted for approval or deleted. A Sent quotation can be sent by email or WhatsApp, revised, or marked accepted or rejected. Whoever may approve also sees Approve and Reject on Pending Approval quotations.",
+        preview: "After clicking the ⋮ menu",
+      },
+      empty: {
+        title: "Your quotations will appear here",
+        body: "Once you create quotations, each one shows as a row with its status and amount, like in this example. The ⋮ menu at the end of the row holds what you can do, such as Send and Download PDF.",
+        preview: "Example after creating quotations",
+      },
+      view: {
+        title: "Export and view options",
+        body: "Download the quotation list as Excel or CSV. Next to it, choose the visible columns, row density and full screen.",
+        preview: "After clicking: export (left) and view (right)",
+      },
+    },
   },
   // The product list (/sales/product), the Add/Update Product modal and the
   // image field.

@@ -6,6 +6,7 @@ import { boxAround, findTargets, isPageBusy, sameBox, visibleSteps } from "./hig
 import { LEADS_TOUR } from "./leads";
 import { PIPELINE_EMPTY_TOUR, PIPELINE_TOUR } from "./pipeline";
 import { PRODUCT_TOUR } from "./products";
+import { QUOTATION_EMPTY_TOUR, QUOTATION_TOUR } from "./quotations";
 import { afterEvent, shouldAutoShow } from "./rules";
 import type { TourDefinition } from "./types";
 
@@ -269,6 +270,65 @@ describe("the Pipeline guide", () => {
     expect(text.card.body).toContain(pipeline.card.expired);
     expect(text.move.bodyPhone).toContain(dealForm.fields.dealStage);
     expect(text.move.bodyPhone).toContain(dealForm.update.submit);
+  });
+});
+
+describe("the Quotations guide", () => {
+  const TOOLBAR = ["quotation-add", "table-filters", "table-search", "table-sort", "table-view"];
+  const stepsWith = (names: string[]) =>
+    visibleSteps(QUOTATION_TOUR.steps, (step) => step.targets!.some((name) => names.includes(name))).map((step) => step.id);
+
+  it("has 7 steps with quotations, the same for every role", () => {
+    expect(stepsWith([...TOOLBAR, "quotation-status", "row-actions"])).toEqual([
+      "welcome", "add", "filters", "search", "status", "actions", "view",
+    ]);
+  });
+
+  it("shows where the quotations will appear instead of the rows while there are none", () => {
+    expect(stepsWith([...TOOLBAR, "table-empty"])).toEqual(["welcome", "add", "filters", "search", "empty", "view"]);
+  });
+
+  describe("after it was seen on an empty list", () => {
+    const now = Date.parse("2026-12-22T08:00:00Z");
+    const { key } = QUOTATION_TOUR;
+    const after = (event: "completed" | "dismissed", { version }: TourDefinition) =>
+      afterEvent(undefined, event, { key, version }, now);
+
+    it("comes once more when there are quotations", () => {
+      const seen = after("completed", QUOTATION_EMPTY_TOUR);
+      expect(shouldAutoShow(seen, QUOTATION_EMPTY_TOUR.version, now)).toBe(false);
+      expect(shouldAutoShow(seen, QUOTATION_TOUR.version, now)).toBe(true);
+    });
+
+    it("stays away for who refused it, and does not come back when the list is empty again", () => {
+      expect(shouldAutoShow(after("dismissed", QUOTATION_EMPTY_TOUR), QUOTATION_TOUR.version, now)).toBe(false);
+      expect(shouldAutoShow(after("completed", QUOTATION_TOUR), QUOTATION_EMPTY_TOUR.version, now)).toBe(false);
+    });
+  });
+
+  it("points only at anchors that exist in the page's code", () => {
+    expectAnchorsInCode(QUOTATION_TOUR, ["components/quotation/QuotationClient.tsx", "components/quotation/QuotationTable.tsx"]);
+  });
+
+  it.each(["id", "en"] as const)("names buttons and statuses as the page does (%s)", (language) => {
+    const { quotationForm, quotations, table, tour } = DICTIONARIES[language];
+    const text = tour.quotations;
+    const { actions, statuses } = quotations;
+    expect(text.add.body).toContain(quotations.create);
+    expect(text.add.preview).toContain(quotations.create);
+    for (const button of [quotationForm.buttons.saveDraft, quotationForm.buttons.sendToCustomer]) {
+      expect(text.add.body).toContain(button);
+      expect(text.add.bodyPhone).toContain(button);
+    }
+    expect(text.filters.body).toContain(table.filters);
+    expect(text.search.body).toContain(table.sort);
+    expect(text.search.bodyPhone).not.toContain("/");
+    for (const status of Object.values(statuses)) expect(text.status.body).toContain(status);
+    for (const label of [actions.view, actions.downloadPdf, actions.approve, actions.reject, statuses.draft, statuses.sent, statuses.pending_approval]) {
+      expect(text.actions.body).toContain(label);
+    }
+    expect(text.empty.body).toContain(actions.send);
+    expect(text.empty.body).toContain(actions.downloadPdf);
   });
 });
 

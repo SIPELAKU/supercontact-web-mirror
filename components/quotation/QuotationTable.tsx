@@ -220,11 +220,15 @@ export default function QuotationTable({
         displayQuotationStatus(row.quotation_status, row.expire_date, undefined, text.statuses).label,
       header: text.columns.status,
       columnFilterModeOptions: undefined, // Mencegah reduksi MRT options
+      // The anchor is on the cell, not the chip: the chip is also used on the
+      // quotation page, which has no guide.
       Cell: ({ row }) => (
-        <QuotationStatusChip
-          status={row.original.quotation_status}
-          expireDate={row.original.expire_date}
-        />
+        <span data-tour="quotation-status" className="inline-flex">
+          <QuotationStatusChip
+            status={row.original.quotation_status}
+            expireDate={row.original.expire_date}
+          />
+        </span>
       ),
     },
     {

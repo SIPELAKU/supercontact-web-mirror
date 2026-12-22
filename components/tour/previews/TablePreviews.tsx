@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, Maximize2, X } from "lucide-react";
+import { Calendar, Check, Maximize2, X } from "lucide-react";
 import { useT } from "@/lib/hooks/useT";
 import { cn } from "@/lib/utils";
 import { formatText } from "@/lib/utils/language";
@@ -25,18 +25,31 @@ export const SortPreview = ({ columns }: { columns: string[] }) => {
   );
 };
 
-interface FilterPreviewProps {
-  groups: { label: string; mark: "radio" | "checkbox"; options: string[]; /** Its first option is on. */ on?: boolean }[];
-}
+type FilterGroup =
+  | { label: string; mark: "radio" | "checkbox"; options: string[]; /** Its first option is on. */ on?: boolean }
+  /** A date range: two empty date boxes, as FilterPanel draws them. */
+  | { label: string; mark: "dates" };
 
-export const FilterPreview = ({ groups }: FilterPreviewProps) => (
+const DateBox = () => (
+  <span className="flex h-[18px] min-w-0 flex-1 items-center justify-end rounded border border-gray-300 px-1">
+    <Calendar size={10} className="shrink-0 text-gray-500" />
+  </span>
+);
+
+export const FilterPreview = ({ groups }: { groups: FilterGroup[] }) => (
   <Panel className="flex-[3]">
-    {groups.map(({ label, mark, options, on }) => (
-      <div key={label}>
-        <PanelLabel>{label}</PanelLabel>
-        {options.map((option, i) => (
-          <Option key={option} label={option} mark={mark} checked={on && i === 0} />
-        ))}
+    {groups.map((group) => (
+      <div key={group.label}>
+        <PanelLabel>{group.label}</PanelLabel>
+        {group.mark === "dates" ? (
+          <div className="flex items-center gap-1 px-2.5 pb-1 pt-[3px] text-gray-500">
+            <DateBox />–<DateBox />
+          </div>
+        ) : (
+          group.options.map((option, i) => (
+            <Option key={option} label={option} mark={group.mark} checked={group.on && i === 0} />
+          ))
+        )}
       </div>
     ))}
   </Panel>
@@ -92,17 +105,27 @@ export const BulkPreview = ({ count, actions }: { count: number; actions: { labe
 };
 
 interface MenuPreviewProps {
-  items: { label: string; icon: React.ElementType; danger?: boolean }[];
+  /** `disabled`: shown greyed out, as the menu does with an action this row cannot take. */
+  items: { label: string; icon: React.ElementType; danger?: boolean; disabled?: boolean }[];
+  /** Smaller rows, for two menus side by side. */
+  compact?: boolean;
 }
 
 /** The ⋮ menu of a row. */
-export const MenuPreview = ({ items }: MenuPreviewProps) => (
-  <Panel className="w-[200px]">
-    {items.map(({ label, icon: Icon, danger }) => (
+export const MenuPreview = ({ items, compact }: MenuPreviewProps) => (
+  <Panel className={compact ? "w-full" : "w-[200px]"}>
+    {items.map(({ label, icon: Icon, danger, disabled }) => (
       <div key={label}>
         {danger && <PanelLine />}
-        <div className={cn("flex items-center gap-2.5 px-3.5 py-2 text-[12.5px]", danger && "text-red-600")}>
-          <Icon size={14} className="shrink-0" />
+        <div
+          className={cn(
+            "flex items-center",
+            compact ? "gap-1.5 px-2 py-1 text-[11px]" : "gap-2.5 px-3.5 py-2 text-[12.5px]",
+            danger && "text-red-600",
+            disabled && "opacity-40",
+          )}
+        >
+          <Icon size={compact ? 12 : 14} className="shrink-0" />
           <span className="truncate">{label}</span>
         </div>
       </div>

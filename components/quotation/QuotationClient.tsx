@@ -26,6 +26,11 @@ import { mapQuotationException } from "@/lib/utils/quotation-errors";
 import { AppTextarea } from "@/components/ui/app-textarea";
 import { useT } from "@/lib/hooks/useT";
 import { formatText } from "@/lib/utils/language";
+import { PageTour } from "@/components/tour/PageTour";
+import { TourButton } from "@/components/tour/TourButton";
+import { QUOTATION_PREVIEWS } from "@/components/tour/previews/QuotationPreviews";
+import { usePageTour } from "@/lib/hooks/usePageTour";
+import { QUOTATION_EMPTY_TOUR, QUOTATION_TOUR } from "@/lib/tours/quotations";
 
 type Decision = "accepted" | "rejected";
 
@@ -60,6 +65,15 @@ export default function QuotationClient() {
   // sort filters survive; the store's own filter fields are never set from
   // this screen, so a bare `{page, limit}` refetch would silently drop them.
   const lastQueryRef = useRef<QuotationQuery | null>(null);
+
+  // The store keeps the list of an earlier visit, so `loading` alone does not
+  // say whether this visit has its rows. Without quotations the guide explains
+  // where they will appear instead of the steps about the rows.
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const isEmpty = (listQuotations?.length ?? 0) === 0;
+  const tour = usePageTour(isEmpty ? QUOTATION_EMPTY_TOUR : QUOTATION_TOUR, {
+    ready: hasLoaded && !loading && !error,
+  });
 
   const handleTableStateChange = useCallback((newState: SuperTableState) => {
     // The date-range filter hands over two `YYYY-MM-DD` strings - the format
@@ -96,7 +110,7 @@ export default function QuotationClient() {
         sort_order: sort ? (sort.desc ? "desc" : "asc") : undefined,
     };
     lastQueryRef.current = query;
-    fetchQuotations(query);
+    fetchQuotations(query).finally(() => setHasLoaded(true));
 
   }, [fetchQuotations]);
 
@@ -301,7 +315,10 @@ export default function QuotationClient() {
 
   return (
     <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 space-y-6">
-      <QuotationHeader />
+      <QuotationHeader
+        titleAction={tour.enabled && <TourButton ref={tour.buttonRef} onClick={tour.start} disabled={!hasLoaded || loading} />}
+      />
+      <PageTour tour={tour} text={t.tour.quotations} previews={QUOTATION_PREVIEWS} />
 
       <QuotationTable
          quotations={listQuotations || []}
@@ -329,7 +346,7 @@ export default function QuotationClient() {
          renderTopLeftToolbar={() => (
            <>
              {/* Desktop */}
-             <div className="hidden md:flex gap-2">
+             <div className="hidden md:flex gap-2" data-tour="quotation-add">
                <AppButton onClick={handleOpenAddForm}
                  startIcon={<Plus size={16} />}>
                  {text.create}
@@ -337,7 +354,7 @@ export default function QuotationClient() {
              </div>
 
              {/* Mobile — icon only w-9 h-9 */}
-             <div className="flex md:hidden gap-2">
+             <div className="flex md:hidden gap-2" data-tour="quotation-add">
                <button onClick={handleOpenAddForm}
                  className="flex items-center justify-center w-9 h-9
                             rounded-md bg-[#5479EE] text-white

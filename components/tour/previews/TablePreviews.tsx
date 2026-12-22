@@ -156,17 +156,23 @@ export const ExportPreview = ({ columns, count }: { columns: string[]; count: nu
   );
 };
 
-export const ViewPreview = ({ columns }: { columns: string[] }) => {
+/**
+ * `twoColumns`: for a table with many columns, the column names side by side
+ * and the densities on one line, so the last column is not cut off.
+ */
+export const ViewPreview = ({ columns, twoColumns }: { columns: string[]; twoColumns?: boolean }) => {
   const text = useT().t.table;
   return (
     <Panel className="flex-[3]">
       <PanelLabel>{text.density}</PanelLabel>
-      {(["compact", "comfortable", "spacious"] as const).map((density) => (
-        <div key={density} className="flex items-center gap-1.5 px-2.5 py-0.5">
-          <Check size={11} className={cn("shrink-0", density !== "comfortable" && "invisible")} />
-          {text.densities[density]}
-        </div>
-      ))}
+      <div className={cn(twoColumns && "grid grid-cols-3")}>
+        {(["compact", "comfortable", "spacious"] as const).map((density) => (
+          <div key={density} className="flex items-center gap-1.5 px-2.5 py-0.5">
+            <Check size={11} className={cn("shrink-0", density !== "comfortable" && "invisible")} />
+            {text.densities[density]}
+          </div>
+        ))}
+      </div>
       <PanelLine />
       <div className="flex items-center gap-1.5 px-2.5 py-0.5">
         <Maximize2 size={11} className="shrink-0" />
@@ -174,9 +180,11 @@ export const ViewPreview = ({ columns }: { columns: string[] }) => {
       </div>
       <PanelLine />
       <PanelLabel>{text.columns}</PanelLabel>
-      {columns.map((column) => (
-        <Option key={column} mark="checkbox" checked label={column} />
-      ))}
+      <div className={cn(twoColumns && "grid grid-cols-2")}>
+        {columns.map((column) => (
+          <Option key={column} mark="checkbox" checked label={column} />
+        ))}
+      </div>
     </Panel>
   );
 };

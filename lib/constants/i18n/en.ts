@@ -1097,6 +1097,47 @@ export const en = {
         preview: "After clicking: export (left) and view (right)",
       },
     },
+    quotationApprovals: {
+      welcome: {
+        title: "Welcome to Quotation Approvals",
+        body: "A quotation comes here when its discount passes the approval threshold, or its margin is below the minimum. You check it, then approve or reject it. Let's go through the features one by one. It takes about a minute.",
+      },
+      filters: {
+        title: "Filters",
+        body: "At first only Pending requests are shown. Open Filters and tick Show decided requests to also see the Approved, Rejected and Cancelled ones.",
+        preview: "After clicking Filters",
+      },
+      search: {
+        title: "Search and sort",
+        body: "Type a quotation number, a quotation title or a customer name. Press / on the keyboard to jump to the search box. Use Sort to order the list, for example by highest discount.",
+        bodyPhone: "Type a quotation number, a quotation title or a customer name. Use Sort to order the list, for example by highest discount.",
+        preview: "After clicking Sort",
+      },
+      check: {
+        title: "Check before you decide",
+        body: "Each row is one request. The Trigger column shows why it is here: Discount, Margin, or Discount + margin. Highest discount and Lowest margin are its numbers when it was submitted. Click the quotation number to open the quotation.",
+      },
+      status: {
+        title: "Request status",
+        body: "Pending means not decided yet. Approved: the quotation becomes Sent, ready to send to the customer, but not sent yet. Rejected: the quotation goes back to Draft so the requester can fix it. Cancelled: the requester withdrew the request. Self-approved: the requester decided it, because no other user may approve yet.",
+        preview: "The path of a request",
+      },
+      actions: {
+        title: "Approve or reject",
+        body: "Click ⋮ on a Pending request, then choose Approve or Reject. A window asks you to confirm. Write your reason in the note field if needed: the requester reads it, and it is saved with the decision. You cannot decide your own request while another user may approve; its buttons are grey, with the reason.",
+        preview: "After clicking ⋮, then Approve",
+      },
+      empty: {
+        title: "Requests will appear here",
+        body: "When a quotation's discount passes the threshold or its margin is below the minimum, it appears here as one Pending row, like this example. The ⋮ menu at the end of the row has Approve and Reject.",
+        preview: "Example once there are requests",
+      },
+      view: {
+        title: "View options",
+        body: "Choose the visible columns, row density and full screen. This table has many columns, so hide the ones you rarely use.",
+        preview: "After clicking View options",
+      },
+    },
   },
   // The product list (/sales/product), the Add/Update Product modal and the
   // image field.

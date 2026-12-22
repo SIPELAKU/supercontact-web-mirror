@@ -18,6 +18,7 @@
 
 import { en } from './i18n/en';
 import type { Dictionary } from './i18n/en';
+import type { QuotationApprovalStatus } from '../types/Quotation';
 
 export const QUOTATION_STATUS = {
   DRAFT: 'draft',
@@ -361,4 +362,34 @@ export function quotationReviseBlockedReason(
   const value = normalizeQuotationStatus(status);
   if (value === QUOTATION_STATUS.ACCEPTED) return text.reviseAccepted;
   return text.reviseOther;
+}
+
+// --- The approval queue (/sales/quotation/approvals) ------------------------
+
+/** What the chip of a request in the approval queue says: its status, or self-approved. */
+export type ApprovalChipLabel = QuotationApprovalStatus | 'selfApproved';
+
+const APPROVAL_STATUS_COLORS: Record<QuotationApprovalStatus, QuotationChipColor> = {
+  pending: 'warning',
+  approved: 'success',
+  rejected: 'error',
+  cancelled: 'default',
+};
+
+/**
+ * The chip of a request in the approval queue: its label key
+ * (`t.quotations.approvals.statuses`, or `selfApproved`) and colour. Shared
+ * with the picture of the page guide, so the two cannot drift apart.
+ *
+ * A17: an approval the requester gave themselves never wears the plain green
+ * "Disetujui" chip - that chip claims a second pair of eyes, which is exactly
+ * what the flag exists to stop implying.
+ */
+export function approvalChip(
+  status: QuotationApprovalStatus,
+  selfApproved: boolean
+): { label: ApprovalChipLabel; color: QuotationChipColor } {
+  if (status === 'approved' && selfApproved) return { label: 'selfApproved', color: 'warning' };
+  // `?? 'default'`: a status the web does not know yet still gets a chip.
+  return { label: status, color: APPROVAL_STATUS_COLORS[status] ?? 'default' };
 }

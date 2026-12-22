@@ -63,7 +63,10 @@ const GroupBroadcastingTable = ({
         accessorKey: 'recipient_count',
         header: text.columns.recipients,
         size: 120,
-        Cell: ({ cell }) => <>{cell.getValue<number>()?.toLocaleString(dateLocale(language)) ?? 0}</>,
+        // The guide's "number of recipients" step points at this number.
+        Cell: ({ cell }) => (
+          <span data-tour="group-count">{cell.getValue<number>()?.toLocaleString(dateLocale(language)) ?? 0}</span>
+        ),
       },
       {
         accessorKey: 'created_at',
@@ -106,6 +109,7 @@ const GroupBroadcastingTable = ({
       onRowClick={(row) => router.push(`/whatsapp-marketing/group-broadcasting/${row.id}`)}
       renderTopLeftToolbar={() => (
         <AppButton
+          data-tour="group-add"
           variantStyle="primary"
           startIcon={<Plus className="w-4 h-4" />}
           onClick={onAdd}

@@ -75,6 +75,14 @@ export function measureTargets(step: TourStep): Box | null {
   );
 }
 
+/** Clear of the top bar, which stays on screen, and with room for the line. */
+function scrollIntoViewClear(element: HTMLElement, options: ScrollIntoViewOptions) {
+  const margin = element.style.scrollMargin;
+  element.style.scrollMargin = "88px 16px 16px";
+  element.scrollIntoView(options);
+  element.style.scrollMargin = margin;
+}
+
 /**
  * Brings the step's elements into view: sideways too, for the row menu that a
  * wide table keeps off screen, or a card in the last column of a board. On a
@@ -82,19 +90,20 @@ export function measureTargets(step: TourStep): Box | null {
  * the page back as it was.
  */
 export function scrollToTargets(step: TourStep, isPhone: boolean): () => void {
-  const element = findTargets(step)[0];
+  const elements = findTargets(step);
+  const element = elements[0];
   if (!element) return () => {};
+  const last = elements[elements.length - 1];
   const scroller = element.closest(SCROLLER);
   const left = scroller?.scrollLeft ?? 0;
   // Space under the page, so that its last part can go up to the top as well.
   const page = document.body.style;
   if (isPhone) page.paddingBottom = `${window.innerHeight}px`;
 
-  const margin = element.style.scrollMargin;
-  // Clear of the top bar, which stays on screen, and with room for the line.
-  element.style.scrollMargin = "88px 16px 16px";
-  element.scrollIntoView({ block: isPhone ? "start" : "nearest", inline: "nearest" });
-  element.style.scrollMargin = margin;
+  // The last one first, then the first: both are in view when they fit side
+  // by side, such as a row's bin icon and its ⋮ at the edge of a wide table.
+  if (last !== element) scrollIntoViewClear(last, { block: "nearest", inline: "nearest" });
+  scrollIntoViewClear(element, { block: isPhone ? "start" : "nearest", inline: "nearest" });
 
   return () => {
     page.paddingBottom = "";

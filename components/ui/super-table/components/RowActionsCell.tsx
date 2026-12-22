@@ -146,9 +146,10 @@ export function RowActionsCell<TData extends object>({
       data-st-no-row-click
       sx={{ display: "flex", alignItems: "center", gap: 0.5, justifyContent: "flex-end" }}
     >
+      {/* `row-quick`: for the page guides, which point at it beside ⋮ (row-actions). */}
       {quick.map((r) => (
         <Tooltip key={r.action.id} title={r.reason ?? r.label}>
-          <span>
+          <span data-tour="row-quick">
             <IconButton
               size="small"
               aria-label={r.label}

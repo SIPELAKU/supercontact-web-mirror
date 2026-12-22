@@ -20,6 +20,11 @@ import AddRecipientModal from './AddRecipientModal';
 import { ImportFileModal } from '@/components/import-history/ImportFileModal';
 import { useImportDataChanged } from '@/lib/hooks/useImportDataChanged';
 import ImportHistoryModal from '@/components/import-history/ImportHistoryModal';
+import { PageTour } from '@/components/tour/PageTour';
+import { TourButton } from '@/components/tour/TourButton';
+import { WA_RECIPIENT_PREVIEWS } from '@/components/tour/previews/RecipientPreviews';
+import { usePageTour } from '@/lib/hooks/usePageTour';
+import { WA_RECIPIENT_EMPTY_TOUR, WA_RECIPIENT_TOUR } from '@/lib/tours/waRecipients';
 import {
   WA_RECIPIENT_SORT_KEYS,
   type WaRecipient,
@@ -66,6 +71,11 @@ export default function RecipientsClient() {
 
   const recipients = data?.data?.recipients || [];
   const totalCount = data?.data?.total || 0;
+
+  // `isLoading` is only a load without rows to show yet (the first one, or a
+  // page or search not asked before), so the guide waits for real rows.
+  const hasLoaded = !isLoading && !isError;
+  const tour = usePageTour(recipients.length === 0 ? WA_RECIPIENT_EMPTY_TOUR : WA_RECIPIENT_TOUR, { ready: hasLoaded });
 
   const deleteMutation = useDeleteWaRecipient();
   const bulkDeleteMutation = useBulkDeleteWaRecipients();
@@ -176,11 +186,13 @@ export default function RecipientsClient() {
     <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 space-y-6">
       <PageHeader
         title={text.title}
+        titleAction={tour.enabled && <TourButton ref={tour.buttonRef} onClick={tour.start} disabled={!hasLoaded} />}
         breadcrumbs={[
           { label: nav('WhatsApp Marketing') },
           { label: nav('Recipients') },
         ]}
       />
+      <PageTour tour={tour} text={t.tour.waRecipients} previews={WA_RECIPIENT_PREVIEWS} />
 
       <RecipientsTable
         recipients={recipients}

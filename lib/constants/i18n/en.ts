@@ -1202,7 +1202,7 @@ export const en = {
       },
       import: {
         title: "Import from a file",
-        body: "Add many contacts at once from an Excel or CSV file. Download Template first so the columns match. The steps: Upload, Map Columns, Check, then Preview. Check shows the rows that match an existing contact, and the rows that are skipped because they have neither an email nor a phone number.",
+        body: "Add many contacts at once from an Excel or CSV file. Download Template first so the columns match. The steps: Upload, Map Columns, Check, then Preview. Check shows the rows that appear more than once in the file (they can be merged), the invalid rows, and the rows skipped because they have neither an email nor a phone number.",
         preview: "After clicking Import",
       },
       history: {
@@ -1245,6 +1245,116 @@ export const en = {
         title: "Export and view options",
         body: "Download the contact list to Excel or CSV. Next to it, choose the columns shown, the row density and full screen.",
         preview: "After clicking: export (left) and view (right)",
+      },
+    },
+    waRecipients: {
+      welcome: {
+        title: "Welcome to Recipients",
+        body: "Recipients are the people you can send a WhatsApp broadcast to. Recipients added or imported here are also kept in Contacts. Let's go through the features one by one. It takes about a minute.",
+      },
+      add: {
+        title: "Add a recipient",
+        body: "Click Add Recipient. Under Create manually, fill in Name and Phone Number. Under Import from Contacts, pick contacts that already have a name and a phone number. You can put them straight into a Broadcast Group too. If the number or email already belongs to another contact, that contact is used, so there are no double records.",
+        bodyPhone: "Click the + button. Under Create manually, fill in Name and Phone Number. Under Import from Contacts, pick contacts that already have a name and a phone number. You can put them straight into a Broadcast Group too.",
+        preview: "After clicking Add Recipient",
+      },
+      import: {
+        title: "Import from a file",
+        body: "Add many recipients at once from an Excel or CSV file. Download Template first so the columns match. The steps: Upload, Map Columns, Check, then Preview. Every row needs a Name and a Phone Number. Check shows the rows that appear more than once in the file (they can be merged) and the invalid rows, which are not imported.",
+        preview: "After clicking Import",
+      },
+      history: {
+        title: "Import History",
+        body: "It opens by itself once an import starts, because imports run in the background. Imports into a Broadcast Group show here too. You see the status, the progress and how many recipients were created, updated, skipped or failed. Waiting for Review means the import stopped at an existing contact with different details: click Review duplicate to choose the details. The other buttons under Actions follow the status, such as Stop Job or Rollback Job.",
+        preview: "After clicking Import History",
+      },
+      search: {
+        title: "Search and sort",
+        body: "Type a phone number, name, email, company, position or address. Several words are searched together: budi jakarta finds the Budi whose address is in Jakarta. Press / on the keyboard to jump to the search box. Use Sort to order the list, for example names from A to Z.",
+        bodyPhone: "Type a phone number, name, email, company, position or address. Several words are searched together: budi jakarta finds the Budi whose address is in Jakarta. Use Sort to order the list, for example names from A to Z.",
+        preview: "After clicking Sort",
+      },
+      row: {
+        title: "Click a row to edit the recipient",
+        body: "The Edit Recipient form opens: name, email, company, phone number, position and address. The details are the same as in Contacts, so the change shows there too. To put a recipient in or take them out of a broadcast group, open Groups.",
+        preview: "After clicking a row",
+      },
+      select: {
+        title: "Select several recipients at once",
+        body: "Tick the recipients you want. Save As adds them to Subscribers for Email Marketing, or to Contacts. Duplicate and Delete apply to everything ticked. Careful: Delete All Data empties the whole Recipients list, not only the ticked ones. Details that are also in Contacts or Subscribers stay there.",
+        preview: "After ticking two recipients",
+      },
+      actions: {
+        title: "Actions for one recipient",
+        body: "The bin icon deletes this recipient. Edit and Duplicate are in the ⋮ menu. Duplicate makes a copy with the same number and email, and adds (duplicate) to its name. Delete only takes them off the Recipients list: if the details are also in Contacts or Subscribers, they stay there.",
+        preview: "After clicking the ⋮ menu",
+      },
+      empty: {
+        title: "Your recipients will appear here",
+        body: "Once recipients are added or imported, each one shows as a row like in this example. Click a row to edit it, tick several to handle them at once, or use the bin icon and the ⋮ menu.",
+        preview: "Example once recipients come in",
+      },
+      view: {
+        title: "Export and view options",
+        body: "Download the recipient list to Excel or CSV. Next to it, choose the columns shown, the row density and full screen.",
+        preview: "After clicking: export (left) and view (right)",
+      },
+    },
+    waTemplates: {
+      welcome: {
+        title: "Welcome to Templates",
+        body: "A template is the content of a WhatsApp message used for a broadcast. WhatsApp has to approve it first: only templates with the status Approved can be sent. Let's go through the features one by one. It takes about a minute.",
+      },
+      account: {
+        title: "WhatsApp Account",
+        body: "Your company has more than one WhatsApp account. Each template belongs to one account, and this list shows only the templates of the account chosen here. Your choice is remembered for your next visit.",
+      },
+      create: {
+        title: "Create a template",
+        body: "Click Create Template. Fill in Template Name (lowercase letters, numbers and underscores) and Template Language, then choose a Content Type, such as Text or Media. While writing the message, Add Variable inserts {{1}} for content that differs per recipient, such as their name. Message Preview on the right shows how it looks. Also give a sample for each variable: WhatsApp asks for it during approval.",
+        bodyPhone: "Click the + button. Fill in Template Name and Template Language, then choose a Content Type. Add Variable inserts {{1}} for content that differs per recipient, such as their name. Also give a sample for each variable: WhatsApp asks for it during approval.",
+        preview: "After clicking Create Template",
+      },
+      filters: {
+        title: "Filters",
+        body: "Narrow the list by Approval Status, for example only the Approved ones, or by the template's Language.",
+        preview: "After clicking Filters",
+      },
+      search: {
+        title: "Search and sort",
+        body: "Type a template name or its SID. Press / on the keyboard to jump to the search box. Use Sort to order the list by name, language, status or update date. Statuses are ordered along the approval path, not alphabetically.",
+        bodyPhone: "Type a template name or its SID. Use Sort to order the list by name, language, status or update date. Statuses are ordered along the approval path, not alphabetically.",
+        preview: "After clicking Sort",
+      },
+      status: {
+        title: "Approval status",
+        body: "A new template is Not submitted. Once submitted it is Received, then Pending while WhatsApp reviews it, then Approved or Rejected. The status updates by itself from time to time. Only Approved templates can be used for a broadcast. Paused and Disabled come from WhatsApp, usually because many recipients blocked or reported the message.",
+        preview: "The path of a template",
+      },
+      row: {
+        title: "Click a row to open the details",
+        body: "The Template Details page shows the status, category, message and its preview. To submit a template, click Edit, choose a WhatsApp category (Marketing, Utility or Authentication), then click Submit for Approval. This works for templates not yet submitted or rejected; the reason for a rejection shows on that page. Refresh Status asks WhatsApp for the latest status right away.",
+        preview: "After clicking a row, then Edit",
+      },
+      select: {
+        title: "Select several templates at once",
+        body: "Tick the templates you want, then click Duplicate or Delete. Delete cannot be used while an Approved template is among the ticked ones: untick it first.",
+        preview: "After ticking two templates",
+      },
+      actions: {
+        title: "Actions for one template",
+        body: "In the ⋮ menu, Duplicate makes a new template with the same content. Its name gets _duplicate at the end and its status is Not submitted, so the copy has to be submitted again. Delete removes the template and cannot be undone. Approved templates cannot be deleted.",
+        preview: "After clicking the ⋮ menu",
+      },
+      empty: {
+        title: "Your templates will appear here",
+        body: "Once templates are created, each one shows as a row like in this example, with its approval status. Click a row to open the details and submit it for approval, tick several to handle them at once, or use the ⋮ menu.",
+        preview: "Example once templates are created",
+      },
+      view: {
+        title: "View options",
+        body: "Choose the columns shown, the row density and full screen.",
+        preview: "After clicking View options",
       },
     },
   },

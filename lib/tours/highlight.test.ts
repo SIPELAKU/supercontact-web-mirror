@@ -2,7 +2,9 @@ import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MAX_STAGES } from "@/components/pipeline/stage-editor/stageRules";
 import { DICTIONARIES } from "@/lib/constants/i18n";
-import { boxAround, findTargets, isPageBusy, sameBox, visibleSteps } from "./highlight";
+import { BROADCAST_TEMPLATE_APPROVAL_STATUSES } from "@/lib/types/whatsapp-marketing";
+import { navLabel } from "@/lib/utils/language";
+import { boxAround, findTargets, isPageBusy, sameBox, scrollToTargets, visibleSteps } from "./highlight";
 import { LEADS_TOUR } from "./leads";
 import { PIPELINE_EMPTY_TOUR, PIPELINE_TOUR } from "./pipeline";
 import { PRODUCT_TOUR } from "./products";
@@ -10,6 +12,8 @@ import { QUOTATION_EMPTY_TOUR, QUOTATION_TOUR } from "./quotations";
 import { QUOTATION_APPROVAL_EMPTY_TOUR, QUOTATION_APPROVAL_TOUR } from "./quotationApprovals";
 import { SMART_CAPTURE_EMPTY_TOUR, SMART_CAPTURE_TOUR } from "./smartCapture";
 import { CONTACT_EMPTY_TOUR, CONTACT_TOUR } from "./contacts";
+import { WA_RECIPIENT_EMPTY_TOUR, WA_RECIPIENT_TOUR } from "./waRecipients";
+import { WA_TEMPLATE_EMPTY_TOUR, WA_TEMPLATE_TOUR } from "./waTemplates";
 import { afterEvent, shouldAutoShow } from "./rules";
 import type { TourDefinition } from "./types";
 
@@ -43,6 +47,34 @@ it("sameBox tells a moved box from one that stayed", () => {
   expect(sameBox(box, { ...box, y: 5 })).toBe(false);
   expect(sameBox(box, null)).toBe(false);
   expect(sameBox(null, null)).toBe(true);
+});
+
+describe("scrollToTargets", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("brings the last element into view before the first, so both show when they fit", () => {
+    const scrolled: string[] = [];
+    const element = (id: string) => ({
+      id,
+      style: { scrollMargin: "" },
+      getClientRects: () => [{}],
+      closest: () => null,
+      scrollIntoView: () => scrolled.push(id),
+    });
+    // A row's bin icon and its ⋮, then the next row's.
+    const found = [element("bin"), element("menu"), element("bin-2")];
+    vi.stubGlobal("document", { querySelectorAll: () => found, body: { style: {} } });
+    vi.stubGlobal("window", { innerWidth: 390, innerHeight: 844 });
+
+    scrollToTargets({ id: "actions", targets: ["row-quick", "row-actions"], first: 2 }, true);
+    expect(scrolled).toEqual(["menu", "bin"]);
+
+    scrolled.length = 0;
+    scrollToTargets({ id: "row", targets: ["table-row"], first: 1 }, true);
+    expect(scrolled).toEqual(["bin"]);
+  });
 });
 
 describe("findTargets", () => {
@@ -588,6 +620,218 @@ describe("the Contacts guide", () => {
     expect(text.select.body).toContain(saveAs.targets.subscriber);
     expect(text.select.body).toContain(saveAs.targets.recipient);
     for (const label of [common.actions.edit, common.actions.duplicate, common.actions.delete]) {
+      expect(text.actions.body).toContain(label);
+    }
+  });
+});
+
+describe("the Recipients guide", () => {
+  // No filters on this page.
+  const TOOLBAR = ["recipient-add", "recipient-import", "recipient-history", "table-search", "table-sort", "table-view"];
+  const stepsWith = (names: string[]) =>
+    visibleSteps(WA_RECIPIENT_TOUR.steps, (step) => step.targets!.some((name) => names.includes(name))).map((step) => step.id);
+
+  it("has 9 steps with recipients", () => {
+    expect(stepsWith([...TOOLBAR, "table-row", "row-select", "row-quick", "row-actions"])).toEqual([
+      "welcome", "add", "import", "history", "search", "row", "select", "actions", "view",
+    ]);
+  });
+
+  it("shows where the recipients will appear instead of the rows while there are none", () => {
+    expect(stepsWith([...TOOLBAR, "table-empty"])).toEqual(["welcome", "add", "import", "history", "search", "empty", "view"]);
+  });
+
+  it("points at the first row's bin icon and its ⋮, which come in that order", () => {
+    const step = WA_RECIPIENT_TOUR.steps.find((s) => s.id === "actions")!;
+    expect(step.targets).toEqual(["row-quick", "row-actions"]);
+    // `first: 2` takes the first two in the page's order: one pinned icon per row (RecipientPreviews.test), then ⋮.
+    expect(step.first).toBe(2);
+    const cell = readFileSync("components/ui/super-table/components/RowActionsCell.tsx", "utf8");
+    expect(cell.indexOf('data-tour="row-quick"')).toBeGreaterThan(-1);
+    expect(cell.indexOf('data-tour="row-quick"')).toBeLessThan(cell.indexOf('data-tour="row-actions"'));
+  });
+
+  describe("after it was seen without recipients", () => {
+    const now = Date.parse("2026-12-22T08:00:00Z");
+    const { key } = WA_RECIPIENT_TOUR;
+    const after = (event: "completed" | "dismissed", { version }: TourDefinition) =>
+      afterEvent(undefined, event, { key, version }, now);
+
+    it("comes once more when there are recipients", () => {
+      const seen = after("completed", WA_RECIPIENT_EMPTY_TOUR);
+      expect(shouldAutoShow(seen, WA_RECIPIENT_EMPTY_TOUR.version, now)).toBe(false);
+      expect(shouldAutoShow(seen, WA_RECIPIENT_TOUR.version, now)).toBe(true);
+    });
+
+    it("stays away for who refused it, and does not come back when the list is empty again", () => {
+      expect(shouldAutoShow(after("dismissed", WA_RECIPIENT_EMPTY_TOUR), WA_RECIPIENT_TOUR.version, now)).toBe(false);
+      expect(shouldAutoShow(after("completed", WA_RECIPIENT_TOUR), WA_RECIPIENT_EMPTY_TOUR.version, now)).toBe(false);
+    });
+  });
+
+  it("has a key of its own, which the API accepts", () => {
+    const keys = [
+      PRODUCT_TOUR, LEADS_TOUR, PIPELINE_TOUR, QUOTATION_TOUR, QUOTATION_APPROVAL_TOUR, SMART_CAPTURE_TOUR, CONTACT_TOUR,
+    ].map((tour) => tour.key);
+    expect(keys).not.toContain(WA_RECIPIENT_TOUR.key);
+    // TOUR_KEY_PATTERN of the API (app/schemas/page_tour_schema.py), at most 64 characters.
+    expect(WA_RECIPIENT_TOUR.key).toMatch(/^[a-z0-9]+([._-][a-z0-9]+)*$/);
+    expect(WA_RECIPIENT_TOUR.key.length).toBeLessThanOrEqual(64);
+  });
+
+  it("points only at anchors that exist in the page's code", () => {
+    expectAnchorsInCode(WA_RECIPIENT_TOUR, [
+      "components/whatsapp-marketing/recipients/RecipientsClient.tsx",
+      "components/whatsapp-marketing/recipients/RecipientsTable.tsx",
+    ]);
+  });
+
+  it.each(["id", "en"] as const)("names buttons, steps and menus as the page does (%s)", (language) => {
+    const dictionary = DICTIONARIES[language];
+    const { importHistory, importWizard, saveAs, table, tour, waRecipients } = dictionary;
+    const text = tour.waRecipients;
+    const { bulk, actions, form } = waRecipients;
+    // "Duplikat ({count})" is "Duplikat" in a sentence.
+    const word = (label: string) => label.replace(/ \(\{count\}\)$/, "");
+
+    for (const label of [waRecipients.add, form.manual, form.fromContacts, form.fields.name, form.fields.phone]) {
+      expect(text.add.body).toContain(label);
+    }
+    expect(text.add.bodyPhone).toContain(form.fromContacts);
+    expect(text.add.bodyPhone).not.toContain(waRecipients.add);
+    expect(text.add.preview).toContain(waRecipients.add);
+
+    for (const label of [...Object.values(importWizard.steps), importWizard.upload.template, form.fields.name, form.fields.phone]) {
+      expect(text.import.body).toContain(label);
+    }
+    expect(text.import.preview).toContain(waRecipients.import);
+
+    expect(text.history.title).toBe(waRecipients.importHistory);
+    expect(text.history.preview).toContain(waRecipients.importHistory);
+    const { review, stop, rollback } = importHistory.actions;
+    for (const label of [importHistory.statuses["Waiting for Review"], review, stop, rollback]) {
+      expect(text.history.body).toContain(label);
+    }
+
+    expect(text.search.body).toContain(table.sort);
+    expect(text.search.preview).toContain(table.sort);
+    expect(text.search.bodyPhone).not.toContain("/");
+
+    expect(text.row.body).toContain(form.editTitle);
+    expect(text.row.body).toContain(navLabel(dictionary, "Groups"));
+    for (const label of [bulk.saveAs, bulk.duplicate, bulk.delete, bulk.deleteAll].map(word)) {
+      expect(text.select.body).toContain(label);
+    }
+    expect(text.select.body).toContain(saveAs.targets.subscriber);
+    expect(text.select.body).toContain(saveAs.targets.contact);
+    for (const label of [actions.edit, actions.duplicate, actions.delete]) {
+      expect(text.actions.body).toContain(label);
+    }
+  });
+});
+
+describe("the Templates guide", () => {
+  const TOOLBAR = ["template-create", "table-filters", "table-search", "table-sort", "table-view"];
+  const ROWS = ["template-status", "table-row", "row-select", "row-actions"];
+  const stepsWith = (names: string[]) =>
+    visibleSteps(WA_TEMPLATE_TOUR.steps, (step) => step.targets!.some((name) => names.includes(name))).map((step) => step.id);
+
+  it("has 9 steps with templates and one WhatsApp account", () => {
+    expect(stepsWith([...TOOLBAR, ...ROWS])).toEqual([
+      "welcome", "create", "filters", "search", "status", "row", "select", "actions", "view",
+    ]);
+  });
+
+  it("starts with the account picker when the company has several accounts", () => {
+    expect(stepsWith(["template-account", ...TOOLBAR, ...ROWS])).toEqual([
+      "welcome", "account", "create", "filters", "search", "status", "row", "select", "actions", "view",
+    ]);
+  });
+
+  it("shows where the templates will appear instead of the rows while there are none", () => {
+    expect(stepsWith([...TOOLBAR, "table-empty"])).toEqual(["welcome", "create", "filters", "search", "empty", "view"]);
+  });
+
+  it("has no guide without a WhatsApp account", () => {
+    // The page cannot be used yet: BroadcastTemplatesClient waits for an account and hides the Guide button.
+    const client = readFileSync("components/whatsapp-marketing/templates/BroadcastTemplatesClient.tsx", "utf8");
+    expect(client).toMatch(/const hasLoaded = [^;]*accounts\.length > 0/);
+    expect(client).toMatch(/titleAction=\{tour\.enabled && !noAccount && <TourButton/);
+  });
+
+  describe("after it was seen without templates", () => {
+    const now = Date.parse("2026-12-22T08:00:00Z");
+    const { key } = WA_TEMPLATE_TOUR;
+    const after = (event: "completed" | "dismissed", { version }: TourDefinition) =>
+      afterEvent(undefined, event, { key, version }, now);
+
+    it("comes once more when there are templates", () => {
+      const seen = after("completed", WA_TEMPLATE_EMPTY_TOUR);
+      expect(shouldAutoShow(seen, WA_TEMPLATE_EMPTY_TOUR.version, now)).toBe(false);
+      expect(shouldAutoShow(seen, WA_TEMPLATE_TOUR.version, now)).toBe(true);
+    });
+
+    it("stays away for who refused it, and does not come back when the list is empty again", () => {
+      expect(shouldAutoShow(after("dismissed", WA_TEMPLATE_EMPTY_TOUR), WA_TEMPLATE_TOUR.version, now)).toBe(false);
+      expect(shouldAutoShow(after("completed", WA_TEMPLATE_TOUR), WA_TEMPLATE_EMPTY_TOUR.version, now)).toBe(false);
+    });
+  });
+
+  it("has a key of its own, which the API accepts", () => {
+    const keys = [
+      PRODUCT_TOUR, LEADS_TOUR, PIPELINE_TOUR, QUOTATION_TOUR, QUOTATION_APPROVAL_TOUR, SMART_CAPTURE_TOUR, CONTACT_TOUR,
+      WA_RECIPIENT_TOUR,
+    ].map((tour) => tour.key);
+    expect(keys).not.toContain(WA_TEMPLATE_TOUR.key);
+    // TOUR_KEY_PATTERN of the API (app/schemas/page_tour_schema.py), at most 64 characters.
+    expect(WA_TEMPLATE_TOUR.key).toMatch(/^[a-z0-9]+([._-][a-z0-9]+)*$/);
+    expect(WA_TEMPLATE_TOUR.key.length).toBeLessThanOrEqual(64);
+  });
+
+  it("points only at anchors that exist in the page's code", () => {
+    expectAnchorsInCode(WA_TEMPLATE_TOUR, [
+      "components/whatsapp-marketing/templates/BroadcastTemplatesClient.tsx",
+      "components/whatsapp-marketing/templates/BroadcastTemplatesTable.tsx",
+    ]);
+  });
+
+  it.each(["id", "en"] as const)("names buttons, fields, statuses and menus as the pages do (%s)", (language) => {
+    const { table, tour, waTemplateForm, waTemplates } = DICTIONARIES[language];
+    const text = tour.waTemplates;
+    const { general, contentType, form, preview } = waTemplateForm;
+    const { detail, filters, bulk, actions } = waTemplates;
+    // "Duplikat ({count})" is "Duplikat" in a sentence; "+ Tambah Variabel" is "Tambah Variabel".
+    const word = (label: string) => label.replace(/ \(\{count\}\)$/, "").replace(/^\+ /, "");
+
+    expect(text.account.title).toBe(waTemplates.account);
+    for (const label of [waTemplates.create, general.name, general.language, contentType.title, word(form.addVariable), preview.title]) {
+      expect(text.create.body).toContain(label);
+    }
+    expect(text.create.bodyPhone).not.toContain(waTemplates.create);
+    expect(text.create.bodyPhone).not.toContain(preview.title);
+    expect(text.create.preview).toContain(waTemplates.create);
+
+    expect(text.filters.body).toContain(filters.approvalStatus);
+    expect(text.filters.body).toContain(filters.language);
+
+    expect(text.search.body).toContain(table.sort);
+    expect(text.search.preview).toContain(table.sort);
+    expect(text.search.bodyPhone).not.toContain("/");
+
+    // The statuses are the API's words, the same in every language.
+    for (const status of BROADCAST_TEMPLATE_APPROVAL_STATUSES) {
+      expect(text.status.body).toContain(status);
+    }
+
+    for (const label of [detail.titleView, detail.info.edit, detail.category, detail.submit, detail.info.refresh]) {
+      expect(text.row.body.toLowerCase()).toContain(label.toLowerCase());
+    }
+    expect(text.row.preview).toContain(detail.info.edit);
+
+    for (const label of [bulk.duplicate, bulk.delete].map(word)) {
+      expect(text.select.body).toContain(label);
+    }
+    for (const label of [actions.duplicate, actions.delete, "_duplicate", "Not submitted", "Approved"]) {
       expect(text.actions.body).toContain(label);
     }
   });

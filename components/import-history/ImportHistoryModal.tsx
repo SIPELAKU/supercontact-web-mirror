@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState, useEffect } from "react";
 import { Dialog, DialogContent, DialogTitle, IconButton, Typography, Box, Stack, Chip, Tooltip, MenuItem, Select } from "@mui/material";
-import { X, RefreshCw, StopCircle, PlayCircle, RotateCcw, History, UserCheck } from "lucide-react";
+import { X, RefreshCw, History } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SuperTable } from "@/components/ui/super-table";
 import type { MRT_ColumnDef } from "@/components/ui/super-table/types";
@@ -19,7 +19,7 @@ import { notify } from "@/lib/notifications";
 import { importProgressPercent } from "./importProgress";
 import { freshlyFinishedJobs } from "./finishedJobs";
 import type { ImportJobAction } from "@/lib/api/import-jobs";
-import { importJobActions, type ImportHistoryAction } from "./importJobState";
+import { IMPORT_ACTION_BUTTONS, importJobActions, importStatusColor } from "./importJobState";
 import { ImportDuplicateDialog } from "./ImportDuplicateDialog";
 import { useT } from "@/lib/hooks/useT";
 import { dateFnsLocale } from "@/lib/utils/dateFnsLocale";
@@ -51,15 +51,8 @@ const INTERVAL_OPTIONS = [
 // they disagree the list is fetched twice on open, once per size.
 const BATCH_SIZE = 25;
 
-// Which buttons a job gets is decided by `importJobActions`; the tooltips
-// are importHistory.actions[action].
-const ACTION_BUTTONS: Record<ImportHistoryAction, { icon: React.ReactNode; color: string }> = {
-  review: { icon: <UserCheck size={18} />, color: "#dc2626" },
-  stop: { icon: <StopCircle size={18} />, color: "#ef4444" },
-  continue: { icon: <PlayCircle size={18} />, color: "#3b82f6" },
-  rollback: { icon: <RotateCcw size={18} />, color: "#eab308" },
-  replay: { icon: <RefreshCw size={18} />, color: "#10b981" },
-};
+// Which buttons a job gets is decided by `importJobActions`, their look by
+// IMPORT_ACTION_BUTTONS; the tooltips are importHistory.actions[action].
 
 const ImportHistoryModal: React.FC<ImportHistoryModalProps> = ({
   open,
@@ -197,56 +190,20 @@ const ImportHistoryModal: React.FC<ImportHistoryModalProps> = ({
           const status = cell.getValue<string>();
           const statuses: Record<string, string> = text.statuses;
           const label = statuses[status] ?? status;
-          let color: "default" | "primary" | "secondary" | "error" | "info" | "success" | "warning" = "default";
-
-          if (status === "Uploading") {
-            // Nothing is processed until the last part arrives; an upload that
-            // never finishes is deleted by the API's recovery cron (30 min
-            // without progress, checked every 15).
-            return (
-              <Tooltip
-                title={text.uploadingTip}
-                arrow
-                placement="top"
-              >
-                <Chip label={label} color="info" size="small" variant="outlined" />
-              </Tooltip>
-            );
-          }
-
-          if (status === "Waiting for Review") {
-            // Paused until the row is answered.
-            return (
-              <Tooltip
-                title={text.reviewTip}
-                arrow
-                placement="top"
-              >
-                <Chip label={label} color="error" size="small" variant="outlined" />
-              </Tooltip>
-            );
-          }
-
-          switch (status) {
-            case "Queued for Processing":
-            case "Queued for Rollback":
-              color = "info";
-              break;
-            case "Processing":
-            case "Rollback Processing":
-              color = "warning";
-              break;
-            case "Completed":
-              color = "success";
-              break;
-            case "Failed":
-            case "Stopped":
-            case "Rolled Back":
-              color = "error";
-              break;
-          }
-
-          return <Chip label={label} color={color} size="small" variant="outlined" />;
+          const chip = <Chip label={label} color={importStatusColor(status)} size="small" variant="outlined" />;
+          // Uploading: nothing is processed until the last part arrives; an
+          // upload that never finishes is deleted by the API's recovery cron
+          // (30 min without progress, checked every 15).
+          // Waiting for Review: paused until the row is answered.
+          const tip =
+            status === "Uploading" ? text.uploadingTip : status === "Waiting for Review" ? text.reviewTip : null;
+          return tip ? (
+            <Tooltip title={tip} arrow placement="top">
+              {chip}
+            </Tooltip>
+          ) : (
+            chip
+          );
         },
       },
       {
@@ -365,7 +322,7 @@ const ImportHistoryModal: React.FC<ImportHistoryModalProps> = ({
           return (
             <Box sx={{ display: 'flex', gap: 0.5 }}>
               {importJobActions(job.status).map((action) => {
-                const { icon, color } = ACTION_BUTTONS[action];
+                const { icon: Icon, color } = IMPORT_ACTION_BUTTONS[action];
                 return (
                   <Tooltip key={action} title={text.actions[action]} placement="top" arrow>
                     <IconButton
@@ -374,7 +331,7 @@ const ImportHistoryModal: React.FC<ImportHistoryModalProps> = ({
                       disabled={actionMutation.isPending}
                       sx={{ color }}
                     >
-                      {icon}
+                      <Icon size={18} />
                     </IconButton>
                   </Tooltip>
                 );

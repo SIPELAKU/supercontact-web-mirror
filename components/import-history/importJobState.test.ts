@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BulkJob } from "@/lib/types/email-marketing";
-import { dockIntervalMs, importDockCard, importJobActions, isActiveImportJob } from "./importJobState";
+import { dockIntervalMs, importDockCard, importJobActions, importStatusColor, isActiveImportJob } from "./importJobState";
 import { id } from "@/lib/constants/i18n/id";
 
 const job = (status: string, rows: Partial<BulkJob> = {}): BulkJob =>
@@ -103,6 +103,25 @@ describe("importJobActions", () => {
 
   it("a Contact job waiting for an answer can be reviewed, stopped or rolled back", () => {
     expect(importJobActions("Waiting for Review")).toEqual(["review", "stop", "rollback"]);
+  });
+});
+
+describe("importStatusColor", () => {
+  it("colours a job by where it is: waiting blue, running orange, done green, stopped or failed red", () => {
+    const colors = Object.fromEntries(Object.keys(id.importHistory.statuses).map((status) => [status, importStatusColor(status)]));
+    expect(colors).toEqual({
+      Uploading: "info",
+      "Queued for Processing": "info",
+      Processing: "warning",
+      "Waiting for Review": "error",
+      Completed: "success",
+      Failed: "error",
+      Stopped: "error",
+      "Queued for Rollback": "info",
+      "Rollback Processing": "warning",
+      "Rolled Back": "error",
+    });
+    expect(importStatusColor("Something New")).toBe("default");
   });
 });
 

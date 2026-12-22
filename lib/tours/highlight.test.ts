@@ -9,6 +9,7 @@ import { PRODUCT_TOUR } from "./products";
 import { QUOTATION_EMPTY_TOUR, QUOTATION_TOUR } from "./quotations";
 import { QUOTATION_APPROVAL_EMPTY_TOUR, QUOTATION_APPROVAL_TOUR } from "./quotationApprovals";
 import { SMART_CAPTURE_EMPTY_TOUR, SMART_CAPTURE_TOUR } from "./smartCapture";
+import { CONTACT_EMPTY_TOUR, CONTACT_TOUR } from "./contacts";
 import { afterEvent, shouldAutoShow } from "./rules";
 import type { TourDefinition } from "./types";
 
@@ -490,6 +491,105 @@ describe("the Smart Capture guide", () => {
     for (const label of [list.duplicate, updateStatus, list.delete]) expect(text.select.body).toContain(label);
     for (const label of [list.duplicate, list.delete]) expect(text.actions.body).toContain(label);
     expect(text.empty.body).toContain(list.tabs.inactive);
+  });
+});
+
+describe("the Contacts guide", () => {
+  const TOOLBAR = [
+    "contact-add", "contact-import", "contact-history", "table-filters", "table-search", "table-sort", "table-view",
+  ];
+  const stepsWith = (names: string[]) =>
+    visibleSteps(CONTACT_TOUR.steps, (step) => step.targets!.some((name) => names.includes(name))).map((step) => step.id);
+
+  it("has 10 steps with contacts", () => {
+    expect(stepsWith([...TOOLBAR, "table-row", "row-select", "row-actions"])).toEqual([
+      "welcome", "add", "import", "history", "filters", "search", "row", "select", "actions", "view",
+    ]);
+  });
+
+  it("shows where the contacts will appear instead of the rows while there are none", () => {
+    expect(stepsWith([...TOOLBAR, "table-empty"])).toEqual([
+      "welcome", "add", "import", "history", "filters", "search", "empty", "view",
+    ]);
+  });
+
+  describe("after it was seen without contacts", () => {
+    const now = Date.parse("2026-12-22T08:00:00Z");
+    const { key } = CONTACT_TOUR;
+    const after = (event: "completed" | "dismissed", { version }: TourDefinition) =>
+      afterEvent(undefined, event, { key, version }, now);
+
+    it("comes once more when there are contacts", () => {
+      const seen = after("completed", CONTACT_EMPTY_TOUR);
+      expect(shouldAutoShow(seen, CONTACT_EMPTY_TOUR.version, now)).toBe(false);
+      expect(shouldAutoShow(seen, CONTACT_TOUR.version, now)).toBe(true);
+    });
+
+    it("stays away for who refused it, and does not come back when the list is empty again", () => {
+      expect(shouldAutoShow(after("dismissed", CONTACT_EMPTY_TOUR), CONTACT_TOUR.version, now)).toBe(false);
+      expect(shouldAutoShow(after("completed", CONTACT_TOUR), CONTACT_EMPTY_TOUR.version, now)).toBe(false);
+    });
+  });
+
+  it("has a key of its own, which the API accepts", () => {
+    const keys = [PRODUCT_TOUR, LEADS_TOUR, PIPELINE_TOUR, QUOTATION_TOUR, QUOTATION_APPROVAL_TOUR, SMART_CAPTURE_TOUR].map(
+      (tour) => tour.key,
+    );
+    expect(keys).not.toContain(CONTACT_TOUR.key);
+    // TOUR_KEY_PATTERN of the API (app/schemas/page_tour_schema.py), at most 64 characters.
+    expect(CONTACT_TOUR.key).toMatch(/^[a-z0-9]+([._-][a-z0-9]+)*$/);
+    expect(CONTACT_TOUR.key.length).toBeLessThanOrEqual(64);
+  });
+
+  it("points only at anchors that exist in the page's code", () => {
+    expectAnchorsInCode(CONTACT_TOUR, ["components/contact/ContactClient.tsx", "components/contact/ContactTable.tsx"]);
+  });
+
+  it.each(["id", "en"] as const)("names buttons, steps and tabs as the page does (%s)", (language) => {
+    const { common, contactDetail, contacts, importHistory, importWizard, saveAs, table, tour } = DICTIONARIES[language];
+    const text = tour.contacts;
+    const { bulk, commercial, filters, toolbar } = contacts;
+    // "Duplikat ({count})" is "Duplikat" in a sentence.
+    const word = (label: string) => label.replace(/ \(\{count\}\)$/, "");
+
+    for (const label of [toolbar.addContact, contacts.form.name, commercial.title, commercial.customerType, commercial.region]) {
+      expect(text.add.body).toContain(label);
+    }
+    expect(text.add.body).toContain(contacts.duplicate.merge);
+    expect(text.add.bodyPhone).toContain(contacts.duplicate.merge);
+    expect(text.add.bodyPhone).not.toContain(toolbar.addContact);
+    expect(text.add.preview).toContain(toolbar.addContact);
+
+    for (const label of [...Object.values(importWizard.steps), importWizard.upload.template]) {
+      expect(text.import.body).toContain(label);
+    }
+    expect(text.import.preview).toContain(toolbar.import);
+
+    expect(text.history.title).toBe(toolbar.importHistory);
+    expect(text.history.preview).toContain(toolbar.importHistory);
+    const { review, stop, rollback } = importHistory.actions;
+    for (const label of [importHistory.statuses["Waiting for Review"], review, stop, rollback]) {
+      expect(text.history.body).toContain(label);
+    }
+
+    for (const label of [table.filters, filters.source, filters.customerType, filters.region, filters.tag]) {
+      expect(text.filters.body).toContain(label);
+    }
+    expect(text.search.body).toContain(table.sort);
+    expect(text.search.preview).toContain(table.sort);
+    expect(text.search.bodyPhone).not.toContain("/");
+
+    for (const label of [...Object.values(contactDetail.tabs), contactDetail.header.edit]) {
+      expect(text.row.body).toContain(label);
+    }
+    for (const label of [bulk.tag, bulk.saveAs, bulk.duplicate, bulk.delete, bulk.deleteAll].map(word)) {
+      expect(text.select.body).toContain(label);
+    }
+    expect(text.select.body).toContain(saveAs.targets.subscriber);
+    expect(text.select.body).toContain(saveAs.targets.recipient);
+    for (const label of [common.actions.edit, common.actions.duplicate, common.actions.delete]) {
+      expect(text.actions.body).toContain(label);
+    }
   });
 });
 

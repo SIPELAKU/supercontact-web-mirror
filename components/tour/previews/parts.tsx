@@ -47,7 +47,8 @@ const RadioDot = ({ checked }: { checked?: boolean }) => (
 );
 
 interface OptionProps {
-  label: string;
+  /** Left out for an option that is the user's own data (a tag name), drawn as a grey bar. */
+  label?: string;
   mark: "radio" | "checkbox";
   checked?: boolean;
 }
@@ -55,7 +56,7 @@ interface OptionProps {
 export const Option = ({ label, mark, checked }: OptionProps) => (
   <div className="flex items-center gap-1.5 px-2.5 py-[3px]">
     {mark === "radio" ? <RadioDot checked={checked} /> : <CheckBox checked={checked} />}
-    <span className="truncate">{label}</span>
+    {label === undefined ? <HiddenValue width="55%" /> : <span className="truncate">{label}</span>}
   </div>
 );
 
@@ -82,43 +83,53 @@ export interface FormField {
   locked?: boolean;
 }
 
+const GRID_COLUMNS = { 1: "grid-cols-1", 2: "grid-cols-2", 3: "grid-cols-3" };
+
+/** A form's fields in columns, for FormPanel or for a second part of the form under it. */
+export const FormFields = ({ fields, columns = 2 }: { fields: FormField[]; columns?: keyof typeof GRID_COLUMNS }) => (
+  <div className={cn("mt-2 grid gap-x-3 gap-y-2", GRID_COLUMNS[columns])}>
+    {fields.map(({ label, value, filled, dropdown, locked }, i) => (
+      <div key={label} className="min-w-0">
+        <div className="truncate text-[10.5px] font-semibold">{label}</div>
+        <div
+          className={cn(
+            "mt-0.5 flex items-center rounded border border-gray-300 px-2 py-1 text-[10.5px]",
+            locked && "bg-gray-100",
+          )}
+        >
+          {value === undefined ? (
+            <HiddenValue width={HIDDEN_WIDTHS[i % HIDDEN_WIDTHS.length]} />
+          ) : (
+            <span className={filled ? "truncate" : "truncate text-gray-400"}>{value}</span>
+          )}
+          {dropdown && <ChevronDown size={11} className="ml-auto shrink-0 text-gray-500" />}
+        </div>
+      </div>
+    ))}
+  </div>
+);
+
 /**
- * A form window drawn small: its title, fields in two columns (or one, for
- * long labels in a narrow picture), then `children` (links, buttons).
+ * A form window drawn small: its title, fields in two columns (one for long
+ * labels in a narrow picture, three for a long form), then `children` (links,
+ * buttons).
  */
 export const FormPanel = ({
   title,
   fields,
   oneColumn,
+  threeColumns,
   children,
 }: {
   title: string;
   fields: FormField[];
   oneColumn?: boolean;
+  threeColumns?: boolean;
   children?: React.ReactNode;
 }) => (
   <Panel className="flex-1 px-3.5 py-3">
     <div className="text-[14px] font-semibold text-[#5479EE]">{title}</div>
-    <div className={cn("mt-2 grid gap-x-3 gap-y-2", oneColumn ? "grid-cols-1" : "grid-cols-2")}>
-      {fields.map(({ label, value, filled, dropdown, locked }, i) => (
-        <div key={label} className="min-w-0">
-          <div className="truncate text-[10.5px] font-semibold">{label}</div>
-          <div
-            className={cn(
-              "mt-0.5 flex items-center rounded border border-gray-300 px-2 py-1 text-[10.5px]",
-              locked && "bg-gray-100",
-            )}
-          >
-            {value === undefined ? (
-              <HiddenValue width={HIDDEN_WIDTHS[i % HIDDEN_WIDTHS.length]} />
-            ) : (
-              <span className={filled ? "truncate" : "truncate text-gray-400"}>{value}</span>
-            )}
-            {dropdown && <ChevronDown size={11} className="ml-auto shrink-0 text-gray-500" />}
-          </div>
-        </div>
-      ))}
-    </div>
+    <FormFields fields={fields} columns={oneColumn ? 1 : threeColumns ? 3 : 2} />
     {children}
   </Panel>
 );
@@ -152,11 +163,21 @@ const CHIP_COLORS = {
 
 export type ChipColor = keyof typeof CHIP_COLORS;
 
-export const ChipPreview = ({ label, color }: { label: string; color: ChipColor }) => (
+/** The same colours for `variant="outlined"`: a border and text, no fill. */
+const OUTLINED_CHIP_COLORS: Record<ChipColor, string> = {
+  default: "border-gray-400 text-gray-700",
+  primary: "border-[#5479EE] text-[#5479EE]",
+  info: "border-[#0288D1] text-[#0288D1] dark:border-[#29B6F6] dark:text-[#29B6F6]",
+  success: "border-[#2E7D32] text-[#2E7D32] dark:border-[#66BB6A] dark:text-[#66BB6A]",
+  warning: "border-[#ED6C02] text-[#ED6C02] dark:border-[#FFA726] dark:text-[#FFA726]",
+  error: "border-[#EF4444] text-[#EF4444]",
+};
+
+export const ChipPreview = ({ label, color, outlined }: { label: string; color: ChipColor; outlined?: boolean }) => (
   <span
     className={cn(
       "max-w-full shrink-0 truncate rounded-full px-2 py-[3px] text-[10px] font-medium leading-3",
-      CHIP_COLORS[color],
+      outlined ? cn("border py-0.5", OUTLINED_CHIP_COLORS[color]) : CHIP_COLORS[color],
     )}
   >
     {label}

@@ -18,11 +18,17 @@ import { X } from "lucide-react";
 import { AppButton } from "@/components/ui/app-button";
 import { notify } from "@/lib/notifications";
 import { useUpdateSmartCaptureStatus } from "@/lib/hooks/useSmartCaptures";
-import { SmartCaptureStatus } from "@/lib/models/types";
+import { SETTABLE_STATUSES, type SettableStatus } from "@/components/smart-capture/magnetRules";
 import { darkTint, themed } from "@/lib/constants/theme";
 import { useT } from "@/lib/hooks/useT";
 import { formatText } from "@/lib/utils/language";
 import { richText } from "@/lib/utils/richText";
+
+/** Each status the API accepts, with its colours. */
+const STATUS_COLORS: Record<SettableStatus, { color: string; bg: string }> = {
+  Active: { color: "#16A34A", bg: "#DCFCE7" },
+  Inactive: { color: "#EF4444", bg: "#FEE2E2" },
+};
 
 interface BulkUpdateStatusModalProps {
   open: boolean;
@@ -37,7 +43,7 @@ export const BulkUpdateStatusModal: React.FC<BulkUpdateStatusModalProps> = ({
   selectedIds,
   onSuccess,
 }) => {
-  const [selectedStatus, setSelectedStatus] = useState<SmartCaptureStatus>("Active");
+  const [selectedStatus, setSelectedStatus] = useState<SettableStatus>("Active");
   const { mutate, isPending } = useUpdateSmartCaptureStatus();
   const { t } = useT();
   const text = t.smartCapture.statusDialog;
@@ -100,16 +106,12 @@ export const BulkUpdateStatusModal: React.FC<BulkUpdateStatusModalProps> = ({
         <FormControl component="fieldset" fullWidth>
           <RadioGroup
             value={selectedStatus}
-            onChange={(e) => setSelectedStatus(e.target.value as SmartCaptureStatus)}
+            onChange={(e) => setSelectedStatus(e.target.value as SettableStatus)}
           >
-            {[
-              { value: "Active", label: text.statuses.Active, color: "#16A34A", bg: "#DCFCE7" },
-              { value: "Inactive", label: text.statuses.Inactive, color: "#EF4444", bg: "#FEE2E2" },
-              { value: "Archived", label: text.statuses.Archived, color: "#64748B", bg: "#F1F5F9" },
-            ].map((option) => (
+            {SETTABLE_STATUSES.map((value) => ({ value, label: text.statuses[value], ...STATUS_COLORS[value] })).map((option) => (
               <Box
                 key={option.value}
-                onClick={() => setSelectedStatus(option.value as SmartCaptureStatus)}
+                onClick={() => setSelectedStatus(option.value)}
                 sx={{
                   display: "flex",
                   alignItems: "center",

@@ -329,7 +329,8 @@ export type IntegrationConnectionLogResponse = {
     details?: any;
   };
 };
-export type SmartCaptureStatus = "Draft" | "Active" | "Inactive" | "Archived";
+// The API has no Archived status (BE, 23 Dec 2026).
+export type SmartCaptureStatus = "Draft" | "Active" | "Inactive";
 export type SmartCaptureTarget = "email" | "whatsapp";
 
 export interface LogStats {
@@ -502,6 +503,8 @@ export interface SmartCaptureSubmission {
   phone_number: string;
   custom_fields: Record<string, any>;
   phone_status: PhoneStatus;
+  /** Why the number is not valid: too_short, too_long, invalid_characters or invalid; null when valid or empty. */
+  phone_error?: string | null;
   email_status: EmailStatus;
   error_message?: string;
   captured_at: string;

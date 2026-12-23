@@ -2,9 +2,11 @@
 
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { Divider, CircularProgress } from "@mui/material";
 
 import { AppButton } from "@/components/ui/app-button";
+import { ConfirmationPopup } from "@/components/ui/confirmation-popup";
 import PageHeader from "@/components/ui/page-header";
 import { LeadMagnet } from "../LeadMagnetsTable";
 import { DetailHeader } from "./sections/DetailHeader";
@@ -13,16 +15,23 @@ import { OutreachStats } from "./sections/OutreachStats";
 import { ConfigurationInfo } from "./sections/ConfigurationInfo";
 import { CapturedLeadsTable } from "./sections/CapturedLeadsTable";
 import { notify } from "@/lib/notifications";
+import { deleteDescription } from "../magnetRules";
 
 import { useSmartCaptureDetail } from "@/lib/hooks/useSmartCaptureDetail";
+import { useDeleteMultipleSmartCaptures } from "@/lib/hooks/useSmartCaptures";
 import { useT } from "@/lib/hooks/useT";
+import { dateLocale, formatText } from "@/lib/utils/language";
 
 export const SmartCaptureDetailClient = () => {
-    const { t, nav } = useT();
+    const { t, nav, language } = useT();
     const text = t.smartCapture.detail;
+    const listText = t.smartCapture.list;
     const params = useParams();
     const router = useRouter();
+    const queryClient = useQueryClient();
     const id = params.id as string;
+    const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
+    const { mutate: deleteMutate, isPending: isDeleting } = useDeleteMultipleSmartCaptures();
 
     const { data: response, isLoading: loading, error } = useSmartCaptureDetail(id);
     const data = response?.data;
@@ -31,8 +40,20 @@ export const SmartCaptureDetailClient = () => {
         router.push(`/smart-capture/edit/${id}`);
     };
 
-    const handleDelete = () => {
-        notify.warning(text.deleteSoon);
+    const handleDelete = () => setIsConfirmingDelete(true);
+
+    // The same delete as the list's; the leads go with the magnet.
+    const handleConfirmDelete = () => {
+        deleteMutate([id], {
+            onSuccess: () => {
+                notify.success(formatText(listText.deleted, { count: 1 }));
+                // Not refetched now, which would show "not found" before the
+                // list opens; a later visit (Back) loads it again.
+                queryClient.invalidateQueries({ queryKey: ["smart-capture-detail", id], refetchType: "none" });
+                router.push("/smart-capture");
+            },
+            onError: (err: any) => notify.error(err.message || listText.deleteFailed),
+        });
     };
 
     const handleShare = () => {
@@ -112,6 +133,17 @@ export const SmartCaptureDetailClient = () => {
                 <ConfigurationInfo data={data} />
             </div>
 
+            <ConfirmationPopup
+                isOpen={isConfirmingDelete}
+                onClose={() => setIsConfirmingDelete(false)}
+                onConfirm={handleConfirmDelete}
+                title={formatText(listText.deleteTitle, { count: 1 })}
+                description={deleteDescription(listText, [data.status], dateLocale(language))}
+                confirmText={listText.delete}
+                cancelText={listText.cancel}
+                variant="danger"
+                isLoading={isDeleting}
+            />
         </div>
     );
 };

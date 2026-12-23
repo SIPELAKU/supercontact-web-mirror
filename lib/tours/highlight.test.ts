@@ -16,6 +16,7 @@ import { WA_RECIPIENT_EMPTY_TOUR, WA_RECIPIENT_TOUR } from "./waRecipients";
 import { WA_GROUP_EMPTY_TOUR, WA_GROUP_TOUR } from "./waGroups";
 import { WA_BROADCAST_EMPTY_TOUR, WA_BROADCAST_TOUR } from "./waBroadcasts";
 import { WA_TEMPLATE_EMPTY_TOUR, WA_TEMPLATE_TOUR } from "./waTemplates";
+import { EMAIL_OVERVIEW_EMPTY_TOUR, EMAIL_OVERVIEW_TOUR } from "./emailOverview";
 import { afterEvent, shouldAutoShow } from "./rules";
 import type { TourDefinition } from "./types";
 
@@ -1046,6 +1047,117 @@ describe("the Broadcasts guide", () => {
   });
 });
 
+describe("the Email Marketing Overview guide", () => {
+  const PAGE = ["email-add-campaign", "email-stat-audience", "email-stat-sent", "email-stat-open-rate"];
+  const stepsWith = (names: string[]) =>
+    visibleSteps(EMAIL_OVERVIEW_TOUR.steps, (step) => step.targets!.some((name) => names.includes(name))).map((step) => step.id);
+
+  it("has 7 steps with campaigns", () => {
+    expect(stepsWith([...PAGE, "email-latest-head", "email-latest-row", "email-campaign-status"])).toEqual([
+      "welcome", "add", "audience", "sent", "openRate", "latest", "status",
+    ]);
+  });
+
+  it("shows where the campaigns will appear instead of the list while there are none", () => {
+    expect(stepsWith([...PAGE, "email-latest-empty"])).toEqual(["welcome", "add", "audience", "sent", "openRate", "empty"]);
+  });
+
+  it("leaves the cards out when the figures failed to load", () => {
+    expect(stepsWith(["email-add-campaign", "email-latest-empty"])).toEqual(["welcome", "add", "empty"]);
+  });
+
+  describe("after it was seen without campaigns", () => {
+    const now = Date.parse("2026-12-23T08:00:00Z");
+    const { key } = EMAIL_OVERVIEW_TOUR;
+    const after = (event: "completed" | "dismissed", { version }: TourDefinition) =>
+      afterEvent(undefined, event, { key, version }, now);
+
+    it("comes once more when there are campaigns", () => {
+      const seen = after("completed", EMAIL_OVERVIEW_EMPTY_TOUR);
+      expect(shouldAutoShow(seen, EMAIL_OVERVIEW_EMPTY_TOUR.version, now)).toBe(false);
+      expect(shouldAutoShow(seen, EMAIL_OVERVIEW_TOUR.version, now)).toBe(true);
+    });
+
+    it("stays away for who refused it, and does not come back when the list is empty again", () => {
+      expect(shouldAutoShow(after("dismissed", EMAIL_OVERVIEW_EMPTY_TOUR), EMAIL_OVERVIEW_TOUR.version, now)).toBe(false);
+      expect(shouldAutoShow(after("completed", EMAIL_OVERVIEW_TOUR), EMAIL_OVERVIEW_EMPTY_TOUR.version, now)).toBe(false);
+    });
+  });
+
+  it("has a key of its own, which the API accepts", () => {
+    const keys = [
+      PRODUCT_TOUR, LEADS_TOUR, PIPELINE_TOUR, QUOTATION_TOUR, QUOTATION_APPROVAL_TOUR, SMART_CAPTURE_TOUR, CONTACT_TOUR,
+      WA_RECIPIENT_TOUR, WA_TEMPLATE_TOUR, WA_GROUP_TOUR, WA_BROADCAST_TOUR,
+    ].map((tour) => tour.key);
+    expect(keys).not.toContain(EMAIL_OVERVIEW_TOUR.key);
+    // TOUR_KEY_PATTERN of the API (app/schemas/page_tour_schema.py), at most 64 characters.
+    expect(EMAIL_OVERVIEW_TOUR.key).toMatch(/^[a-z0-9]+([._-][a-z0-9]+)*$/);
+    expect(EMAIL_OVERVIEW_TOUR.key.length).toBeLessThanOrEqual(64);
+  });
+
+  it("points only at anchors that exist in the page's code", () => {
+    expectAnchorsInCode(EMAIL_OVERVIEW_TOUR, ["components/email-marketing/OverviewClient.tsx"]);
+    // StatCard puts its `tour` on its card, and both cards of the audience step carry it.
+    const code = readFileSync("components/email-marketing/OverviewClient.tsx", "utf8");
+    expect(code).toContain("data-tour={tour}");
+    expect(code.match(/tour="email-stat-audience"/g)).toHaveLength(2);
+    // The empty list gets the empty step's anchor and the guide without campaigns; its title is the latest step's only with campaigns.
+    expect(code).toContain('data-tour={recent.length === 0 ? "email-latest-empty" : undefined}');
+    expect(code).toContain('data-tour={recent.length > 0 ? "email-latest-head" : undefined}');
+    expect(code).toContain("recent.length === 0 ? EMAIL_OVERVIEW_EMPTY_TOUR : EMAIL_OVERVIEW_TOUR");
+  });
+
+  it.each(["id", "en"] as const)("names buttons, fields, cards and statuses as the app does (%s)", (language) => {
+    const dictionary = DICTIONARIES[language];
+    const { tour, emailOverview, emailComposer } = dictionary;
+    const text = tour.emailOverview;
+    const { stats } = emailOverview;
+    const { picker, editor } = emailComposer;
+    const nav = (name: string) => navLabel(dictionary, name);
+    // "Total {count} kampanye" is "Total" in a sentence; "All time: {rate} of …" is "All time".
+    const lead = (label: string) => label.split(/[:{]/)[0].trim();
+
+    for (const label of [nav("Subscribers"), nav("Mailing Lists"), nav("Campaigns")]) {
+      expect(text.welcome.body).toContain(label);
+    }
+
+    for (const label of [
+      emailOverview.addCampaign, emailComposer.subject, emailComposer.content, editor.simple, editor.visualBuilder,
+      emailComposer.sendFrom, emailComposer.defaultSender, emailComposer.recipients, picker.sourceMailingList,
+      picker.sourceSubscriber, emailComposer.createAndSend, emailComposer.saveDraft,
+    ]) {
+      expect(text.add.body).toContain(label);
+    }
+    expect(text.add.preview).toContain(emailOverview.addCampaign);
+
+    expect(text.audience.body).toContain(stats.subscribers);
+    expect(text.audience.body).toContain(stats.mailingLists);
+    expect(text.audience.body).toContain(nav("Subscribers"));
+
+    for (const label of ["Sent", "Draft", "Failed", nav("Campaigns")]) {
+      expect(text.sent.body).toContain(label);
+    }
+    expect(text.sent.body.toLowerCase()).toContain(lead(stats.totalCampaigns.other).toLowerCase());
+    expect(text.sent.body).toContain("30");
+
+    for (const label of [lead(stats.allTime), stats.noDelivery, "—", "30"]) {
+      expect(text.openRate.body).toContain(label);
+    }
+
+    for (const label of [emailOverview.notSent, emailOverview.viewAll, nav("Campaigns")]) {
+      expect(text.latest.body).toContain(label);
+    }
+
+    // The API's words, as the chips show them.
+    for (const label of ["Draft", "In Queue", "Processing", "Sent", "Failed", "Stopped", emailComposer.createAndSend]) {
+      expect(text.status.body).toContain(label);
+    }
+
+    expect(text.empty.body).toContain(emailOverview.viewAll);
+    expect(text.empty.body).toContain(nav("Campaigns"));
+  });
+});
+
 /** A renamed or removed anchor would drop its step without any error. */
 function expectAnchorsInCode(tour: TourDefinition, pageFiles: string[]) {
   const table = "components/ui/super-table/";
@@ -1058,8 +1170,11 @@ function expectAnchorsInCode(tour: TourDefinition, pageFiles: string[]) {
     `${table}components/RowActionsCell.tsx`,
     `${table}hooks/useTableConfig.tsx`,
   ].map((file) => readFileSync(file, "utf8")).join("\n");
-  // As an attribute, by a condition (data-tour={isEmpty ? "deal-empty" : undefined}) or by the table's helper.
+  // As an attribute, by a condition (data-tour={isEmpty ? "deal-empty" : undefined}), by the table's helper,
+  // or by a component's `tour` prop that it puts on its element (the Email Overview's StatCard).
   for (const name of tour.steps.flatMap((step) => step.targets ?? [])) {
-    expect(code, name).toMatch(new RegExp(`data-tour="${name}"|data-tour=\\{[^}\\n]*"${name}"|tourAnchor\\('${name}'\\)`));
+    expect(code, name).toMatch(
+      new RegExp(`data-tour="${name}"|data-tour=\\{[^}\\n]*"${name}"|tourAnchor\\('${name}'\\)|\\btour="${name}"`),
+    );
   }
 }

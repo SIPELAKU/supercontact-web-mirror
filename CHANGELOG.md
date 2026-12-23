@@ -9,6 +9,67 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.232.0] - 2026-12-23
+
+### Detail Versi 1.232.0
+
+#### ✨ Email Marketing › Ringkasan: panduan langkah demi langkah
+
+- **Deskripsi:**
+  - **Latar belakang:** halaman Ringkasan Email Marketing (`/email-marketing`) belum punya panduan. Beberapa hal tidak terlihat dari layarnya:
+    - Kartu **Terkirim 30 hari terakhir** hanya menghitung kampanye berstatus Sent, sedangkan Total di bawahnya menghitung semua kampanye
+    - Tingkat dibuka dihitung dari email yang sampai, dan bisa tetap "—" kalau server pengirim tidak melaporkan email sampai dan dibuka
+    - Baris di Kampanye terbaru tidak bisa diklik; mengubah, menghentikan, atau melihat hasil kampanye dilakukan di halaman Kampanye
+    - Arti status kampanye (Draft, In Queue, Processing, Sent, Failed, Stopped)
+  - **Perubahan:**
+    - Tombol **Panduan** di samping judul, dan panduan yang muncul sendiri untuk yang belum pernah melihatnya. 7 langkah:
+      - Pengenalan tiga bagian modul: Subscriber, Mailing List, Kampanye
+      - Tambah Kampanye: Subjek email, Isi email (Editor Sederhana atau Visual Builder), Kirim dari, Penerima (Mailing List atau Kontak), Buat & Kirim atau Simpan sebagai Draft
+      - Kartu Subscriber dan Mailing list, kartu Terkirim 30 hari terakhir, dan kartu Tingkat dibuka
+      - Kampanye terbaru dan tombol Lihat semua
+      - Arti setiap status kampanye
+    - **Belum ada kampanye:** langkah Kampanye terbaru dan status diganti satu langkah yang menunjuk tempat kampanye akan muncul, dengan gambar contoh barisnya (6 langkah). Setelah ada kampanye, panduan muncul sekali lagi dengan langkah lengkap, kecuali untuk yang memilih **Jangan tampilkan lagi**
+    - **Angka gagal dimuat:** langkah kartu dilewati, karena kartunya tidak tampil
+    - **Gambar:** halaman Kampanye Baru, perjalanan status (Draft → Buat & Kirim → In Queue → Processing → Sent/Failed, dan Hentikan pengiriman → Stopped), dan contoh baris. Subjek, tanggal, jumlah penerima, isi email, dan nama mailing list tampil sebagai garis abu-abu, tanpa data. Status ditulis apa adanya seperti dari API, sama seperti chip di halaman
+  - **Technical Notes:**
+    - Langkahnya ada di `lib/tours/emailOverview.ts` dengan key `email-marketing.overview`. Belum ada kampanye memakai versi 1, yang lengkap versi 2. Kalau isinya nanti diperbarui untuk semua orang, naikkan versinya 2 angka
+    - Penanda baru di `OverviewClient.tsx`:
+      - `email-add-campaign`: tombol Tambah Kampanye
+      - `email-stat-audience`, `email-stat-sent`, `email-stat-open-rate`: kartu angka (lewat prop `tour` di `StatCard`)
+      - `email-latest-head` dan `email-latest-row`: judul daftar dan barisnya, hanya kalau ada kampanye
+      - `email-latest-empty`: kotak daftar saat belum ada kampanye
+      - `email-campaign-status`: chip status
+
+      Tampilan halaman tidak berubah
+    - Di layar pendek, langkah Kampanye terbaru hanya menyorot judul daftar dan baris pertama, supaya kartunya muat di atasnya
+    - Cek penanda di tes (`expectAnchorsInCode`) sekarang juga mengenali prop `tour="..."` milik komponen yang meneruskannya ke `data-tour`
+  - **Rilis:** tidak butuh perubahan BE selain API `/user-profile/page-tours` yang dipakai 1.218.0. API itu sudah di DEV; per 23 Des 2026 belum di staging dan PROD. Tanpa API itu panduan tidak muncul sendiri, tetapi tombol **Panduan** tetap berfungsi. Halaman ini ada di menu semua pengguna, sama seperti sebelumnya, jadi panduannya juga.
+
+- **🧪 Testing:**
+  - **Tes baru:** 21 tes. Yang dicek:
+    - Jumlah langkah dengan kampanye, tanpa kampanye, dan saat angka gagal dimuat, serta panduan muncul lagi setelah ada kampanye
+    - Key diterima pola API dan tidak sama dengan panduan lain; penanda ada di kode halaman, termasuk kondisi kosong/ada kampanye
+    - Nama tombol, isian, kartu, dan status di teks (id dan en)
+    - Gambar sama dengan kodenya untuk: isian dan tombol halaman Kampanye Baru, tab editor, pilihan sumber penerima (Mailing List terpilih di awal), semua status kampanye, dan status yang bisa dihentikan
+    - Tidak ada data di gambar, dan tidak ada yang bisa diklik di gambar
+  - **Kesalahan sengaja:** 17, semuanya tertangkap:
+    - Penanda dihapus atau dipindah (chip status, kartu, baris, `data-tour` di StatCard); penanda kosong/ada kampanye dibalik; panduan kosong/lengkap ditukar
+    - Key yang ditolak API; versi kosong sama dengan versi lengkap
+    - Urutan tombol halaman Kampanye Baru ditukar; tab editor hilang; Stopped hilang dari gambar status
+    - Nama karangan di gambar contoh; tombol sungguhan di dalam gambar
+    - Processing dihapus dari teks Indonesia; judul gambar Inggris hilang; nama tombol Buat & Kirim salah di teks
+  - **Seluruh tes:** 2004 dari 2006 lulus. 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih. Lint tidak bisa dijalankan di mesin pengembang (config `next/typescript` tidak ditemukan ESLint 8.57)
+  - **Browser (Chrome),** dengan data karangan dan API tiruan:
+    - Dengan kampanye: 7 langkah, muncul sendiri; tidak muncul lagi setelah Selesai
+    - Belum ada kampanye: 6 langkah, lalu muncul lagi lengkap setelah ada kampanye
+    - Angka gagal dimuat: 4 langkah
+    - Ukuran layar: laptop 1440×900, layar pendek 1366×650 (bahasa Indonesia terang, dan bahasa Inggris gelap, dengan dan tanpa kampanye), serta HP 390×844
+    - Halaman Kampanye Baru yang asli dibandingkan dengan gambarnya
+    - Di layar 1366×650, kartu langkah "Kampanye Anda akan muncul di sini" menyentuh beberapa piksel tepi atas sorotan; isinya tetap terlihat
+  - **Belum dites:** API asli dari BE, membuat dan mengirim kampanye sungguhan setelah panduan, Safari/iPhone, dan `next build`.
+
+---
+
 ## [1.231.1] - 2026-12-23
 
 ### Detail Versi 1.231.1

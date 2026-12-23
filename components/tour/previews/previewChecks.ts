@@ -16,7 +16,8 @@ type GuideName =
   | "waRecipients"
   | "waTemplates"
   | "waGroups"
-  | "waBroadcasts";
+  | "waBroadcasts"
+  | "emailOverview";
 
 const render = (Preview: React.ComponentType) =>
   renderToStaticMarkup(React.createElement(LanguageProvider, null, React.createElement(Preview)));

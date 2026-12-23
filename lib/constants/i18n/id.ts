@@ -1412,6 +1412,43 @@ export const id: Dictionary = {
         preview: "Setelah diklik: ekspor (kiri) dan tampilan (kanan)",
       },
     },
+    emailOverview: {
+      welcome: {
+        title: "Selamat datang di Email Marketing",
+        body: "Email Marketing punya tiga bagian: Subscriber, orang yang bisa menerima email Anda; Mailing List, kelompok subscriber; dan Kampanye, email yang Anda kirim ke mereka. Halaman ini ringkasan ketiganya. Kita lihat satu per satu, sekitar 1 menit.",
+      },
+      add: {
+        title: "Buat kampanye",
+        body: "Klik Tambah Kampanye. Isi Subjek email, lalu Isi email lewat Editor Sederhana atau Visual Builder (Dengan AI). Di Kirim dari, pilih mail server atau biarkan Pengirim default perusahaan. Di Penerima, pilih Mailing List atau Kontak (Subscriber). Buat & Kirim langsung mengirim; Simpan sebagai Draft menyimpannya untuk nanti.",
+        preview: "Setelah Tambah Kampanye diklik",
+      },
+      audience: {
+        title: "Subscriber dan mailing list",
+        body: "Subscriber: jumlah kontak di daftar Subscriber, yang bisa dipilih sebagai penerima kampanye. Mailing list: jumlah kelompok subscriber yang sudah dibuat. Klik kartunya untuk membuka halamannya.",
+      },
+      sent: {
+        title: "Kampanye terkirim",
+        body: "Jumlah kampanye berstatus Sent yang selesai dikirim dalam 30 hari terakhir. Total di bawahnya menghitung semua kampanye Anda, termasuk Draft dan Failed. Klik kartunya untuk membuka halaman Kampanye.",
+      },
+      openRate: {
+        title: "Tingkat dibuka",
+        body: "Dari email yang sampai ke penerima, berapa persen yang dibuka, untuk kampanye yang dikirim dalam 30 hari terakhir. Sepanjang waktu di bawahnya menghitung semuanya. Tidak semua server pengirim melaporkan email sampai dan dibuka; tanpa laporan itu, kartu ini menampilkan — dan Belum ada data pengiriman.",
+      },
+      latest: {
+        title: "Kampanye terbaru",
+        body: "5 kampanye yang terakhir dibuat. Setiap baris berisi subjek, kapan selesai dikirim (atau Belum dikirim), dan jumlah penerima. Baris di sini tidak bisa diklik: klik Lihat semua untuk membuka halaman Kampanye, tempat Anda bisa mengubah, menghentikan, mengirim ulang, atau melihat hasil sebuah kampanye.",
+      },
+      status: {
+        title: "Status kampanye",
+        body: "Draft belum dikirim. Setelah Buat & Kirim, statusnya In Queue lalu Processing selama email dikirim. Sent: setidaknya satu email terkirim. Failed: tidak ada yang terkirim, misalnya belum ada pengirim; kampanye Failed bisa diubah lalu dikirim lagi. Stopped: pengirimannya dihentikan sebelum selesai.",
+        preview: "Perjalanan sebuah kampanye",
+      },
+      empty: {
+        title: "Kampanye Anda akan muncul di sini",
+        body: "Setelah kampanye dibuat, 5 kampanye terakhir tampil di sini seperti contoh ini, dengan subjek, tanggal kirim, jumlah penerima, dan statusnya. Lihat semua membuka halaman Kampanye.",
+        preview: "Contoh setelah kampanye dibuat",
+      },
+    },
   },
   products: {
     title: "Produk",

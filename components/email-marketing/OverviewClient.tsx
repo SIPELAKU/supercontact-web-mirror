@@ -21,6 +21,9 @@ import {
 } from "lucide-react";
 
 import PageHeader from "@/components/ui/page-header";
+import { PageTour } from "@/components/tour/PageTour";
+import { TourButton } from "@/components/tour/TourButton";
+import { EMAIL_OVERVIEW_PREVIEWS } from "@/components/tour/previews/EmailOverviewPreviews";
 import { AppButton } from "@/components/ui/app-button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useEmailMarketingOverview } from "@/lib/hooks/useEmailMarketingOverview";
@@ -28,6 +31,8 @@ import { useCampaigns } from "@/lib/hooks/useCampaigns";
 import { campaignStatusChipColor } from "@/lib/constants/campaign-status";
 import { Chip } from "@mui/material";
 import { useT } from "@/lib/hooks/useT";
+import { usePageTour } from "@/lib/hooks/usePageTour";
+import { EMAIL_OVERVIEW_EMPTY_TOUR, EMAIL_OVERVIEW_TOUR } from "@/lib/tours/emailOverview";
 import { dateLocale, formatText, pluralText } from "@/lib/utils/language";
 import { dateFnsLocale } from "@/lib/utils/dateFnsLocale";
 
@@ -38,6 +43,7 @@ function StatCard({
   icon: Icon,
   href,
   isLoading,
+  tour,
 }: {
   label: string;
   value: string;
@@ -45,10 +51,13 @@ function StatCard({
   icon: React.ElementType;
   href?: string;
   isLoading: boolean;
+  /** Its `data-tour` name, for the page guide. */
+  tour: string;
 }) {
   const body = (
     <Paper
       variant="outlined"
+      data-tour={tour}
       sx={{
         p: 2.5,
         borderRadius: 3,
@@ -132,6 +141,8 @@ export default function OverviewClient() {
     "desc"
   );
   const recent = recentData?.data?.campaigns || [];
+  const hasLoaded = !isLoading && !isLoadingRecent;
+  const tour = usePageTour(recent.length === 0 ? EMAIL_OVERVIEW_EMPTY_TOUR : EMAIL_OVERVIEW_TOUR, { ready: hasLoaded });
 
   const rate = (value: number | null | undefined) =>
     value === null || value === undefined
@@ -144,8 +155,10 @@ export default function OverviewClient() {
         title={nav("Email Marketing")}
         description={text.description}
         breadcrumbs={[{ label: nav("Email Marketing") }]}
+        titleAction={tour.enabled && <TourButton ref={tour.buttonRef} onClick={tour.start} disabled={!hasLoaded} />}
         actions={
           <AppButton
+            data-tour="email-add-campaign"
             variantStyle="primary"
             startIcon={<Plus size={16} />}
             onClick={() => router.push("/email-marketing/campaigns/new")}
@@ -180,6 +193,7 @@ export default function OverviewClient() {
             icon={Users}
             href="/email-marketing/subscribers"
             isLoading={isLoading}
+            tour="email-stat-audience"
           />
           <StatCard
             label={text.stats.mailingLists}
@@ -187,6 +201,7 @@ export default function OverviewClient() {
             icon={ListChecks}
             href="/email-marketing/mailing-lists"
             isLoading={isLoading}
+            tour="email-stat-audience"
           />
           <StatCard
             label={text.stats.sent30}
@@ -195,6 +210,7 @@ export default function OverviewClient() {
             icon={Send}
             href="/email-marketing/campaigns"
             isLoading={isLoading}
+            tour="email-stat-sent"
           />
           <StatCard
             label={text.stats.openRate30}
@@ -210,12 +226,18 @@ export default function OverviewClient() {
             }
             icon={MailOpen}
             isLoading={isLoading}
+            tour="email-stat-open-rate"
           />
         </Box>
       )}
 
-      <Paper variant="outlined" sx={{ borderRadius: 3, overflow: "hidden" }}>
+      <Paper
+        variant="outlined"
+        data-tour={recent.length === 0 ? "email-latest-empty" : undefined}
+        sx={{ borderRadius: 3, overflow: "hidden" }}
+      >
         <Box
+          data-tour={recent.length > 0 ? "email-latest-head" : undefined}
           sx={{
             px: 3,
             py: 2,
@@ -263,6 +285,7 @@ export default function OverviewClient() {
               <Box
                 key={campaign.id}
                 component="li"
+                data-tour="email-latest-row"
                 sx={{
                   px: 3,
                   py: 1.75,
@@ -291,6 +314,7 @@ export default function OverviewClient() {
                   </Typography>
                 </Box>
                 <Chip
+                  data-tour="email-campaign-status"
                   size="small"
                   label={campaign.status}
                   color={campaignStatusChipColor(campaign.status)}
@@ -300,6 +324,7 @@ export default function OverviewClient() {
           </Box>
         )}
       </Paper>
+      <PageTour tour={tour} text={t.tour.emailOverview} previews={EMAIL_OVERVIEW_PREVIEWS} />
     </div>
   );
 }

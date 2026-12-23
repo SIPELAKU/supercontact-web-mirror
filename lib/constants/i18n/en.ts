@@ -1460,6 +1460,43 @@ export const en = {
         preview: "After clicking: export (left) and view (right)",
       },
     },
+    emailOverview: {
+      welcome: {
+        title: "Welcome to Email Marketing",
+        body: "Email Marketing has three parts: Subscribers, the people who can receive your emails; Mailing Lists, groups of subscribers; and Campaigns, the emails you send them. This page sums up all three. Let's go through it one by one. It takes about a minute.",
+      },
+      add: {
+        title: "Create a campaign",
+        body: "Click Add Campaign. Fill in Email subject, then Email content with the Simple Editor or the Visual Builder (With AI). Under Send from, pick a mail server or keep the Company default sender. Under Recipients, choose Mailing List or Contact (Subscribers). Create & Send sends right away; Save as Draft keeps it for later.",
+        preview: "After clicking Add Campaign",
+      },
+      audience: {
+        title: "Subscribers and mailing lists",
+        body: "Subscribers: the contacts on the Subscribers list, who can be picked as campaign recipients. Mailing lists: the number of subscriber groups created so far. Click a card to open its page.",
+      },
+      sent: {
+        title: "Campaigns sent",
+        body: "The number of campaigns with status Sent that finished sending in the last 30 days. The total under it counts all your campaigns, Draft and Failed included. Click the card to open the Campaigns page.",
+      },
+      openRate: {
+        title: "Open rate",
+        body: "Of the emails that reached their recipients, the share that was opened, for campaigns sent in the last 30 days. All time under it counts them all. Not every sending server reports deliveries and opens; without those reports, the card shows — and No delivery data yet.",
+      },
+      latest: {
+        title: "Latest campaigns",
+        body: "The 5 most recently created campaigns. Each row shows the subject, when it finished sending (or Not sent yet) and the number of recipients. The rows here do not open anything: click View all to go to the Campaigns page, where you can edit, stop, resend or see the results of a campaign.",
+      },
+      status: {
+        title: "Campaign status",
+        body: "Draft is not sent yet. Create & Send makes it In Queue, then Processing while the emails go out. Sent: at least one email went out. Failed: none went out, e.g. there is no sender yet; a Failed campaign can be edited and sent again. Stopped: sending was stopped before it finished.",
+        preview: "The path of a campaign",
+      },
+      empty: {
+        title: "Your campaigns will appear here",
+        body: "Once campaigns are created, the last 5 show here like in this example, with their subject, send date, recipient count and status. View all opens the Campaigns page.",
+        preview: "Example once campaigns are created",
+      },
+    },
   },
   // The product list (/sales/product), the Add/Update Product modal and the
   // image field.

@@ -9,6 +9,85 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.231.1] - 2026-12-23
+
+### Detail Versi 1.231.1
+
+#### 🐛 WhatsApp Marketing › Penerima: perbaikan dari jawaban BE (F1–F6)
+
+- **Deskripsi:**
+  - **Latar belakang:** saat membuat panduan Penerima (1.227.0) ditemukan 6 masalah lama. BE sudah menjawab dan menyetujui rencana FE pada 23 Des 2026 (`doc\bug fixing\TASK_2026_12_22_BE_wa_recipients_bugs.md`). BE 1.186.0 menambah pemeriksaan Nama dan Nomor Telepon saat mengubah, dan angka hapus untuk penerima yang dicentang.
+  - **Perubahan:**
+    - **F1, Ekspor "Semua baris":** dulu hanya berisi baris yang sudah dimuat tabel. Contoh: dengan 60 penerima dan 25 yang sudah dimuat, filenya hanya berisi 25. Sekarang semua halaman diambil dari server dengan pencarian dan urutan yang sedang dipakai, 500 baris per permintaan dan berurutan, jadi filenya berisi 60
+    - **F2, aturan Tambah dan Ubah Penerima:**
+      - **Wajib diisi:** Nama (minimal 3 huruf) dan Nomor Telepon, keduanya bertanda *
+      - **Boleh kosong:** Email
+      - **Tidak lagi dibatasi:** Jabatan, yang dulu minimal 3 huruf
+      - **Tetap:** Perusahaan minimal 3 huruf dan Alamat minimal 6
+
+      Dulu formulir meloloskan isian yang ditolak BE, misalnya hanya email atau nama 2 huruf, lalu muncul pesan gagal berbahasa Inggris. Kalau BE menolak sebuah isian, misalnya nomor yang tidak sah, pesan BE tampil di bawah isian itu apa adanya dan notifikasinya "Periksa isian yang ditandai merah."
+    - **F3, mengosongkan isian di Ubah Penerima:** Email, Jabatan, Perusahaan, atau Alamat yang dikosongkan sekarang benar-benar terhapus. Dulu nilai lamanya tetap tersimpan, padahal muncul pesan berhasil
+    - **F4, Impor dari Kontak:** kontak tanpa nama atau tanpa nomor telepon tetap tampil, tetapi abu-abu dengan alasannya ("Tidak punya nomor telepon", "Tidak punya nama", atau "Tidak punya nama dan nomor telepon"), dan tidak bisa dipilih. Di bawah kolomnya ada keterangan "Kontak tanpa nama atau nomor telepon tidak bisa dipilih. Lengkapi dulu di menu Kontak." Dulu satu kontak seperti itu membuat semua kontak terpilih gagal diimpor
+    - **F5, Hapus Semua Data:** dulu selalu "Semua penerima berhasil dihapus." Sekarang memakai angka dari BE, misalnya "58 penerima berhasil dihapus." Kalau ada yang dilewati, ditambah peringatan "2 tidak dihapus karena masih terhubung ke calon klien atau deal."
+    - **F6, Hapus untuk 2 penerima atau lebih yang dicentang:** pesannya sama dengan F5. Menghapus satu penerima tetap seperti dulu: berhasil, atau pesan gagal dari BE
+    - **F7, teks panduan Duplikat:** tidak diubah, karena BE memutuskan Duplikat tetap menyalin nomor (BE yang menyaring nomor ganda saat broadcast)
+    - Aturan F2–F4 juga berlaku di tempat lain yang memakai jendela yang sama: tambah anggota di halaman Grup, dan ubah penerima dari jendela statistik Broadcast
+  - **Technical Notes:**
+    - Aturan bersama di `components/whatsapp-marketing/recipients/recipientRules.ts`:
+      - `validateRecipientForm`: aturan isian
+      - `newRecipientFields`: data untuk penerima baru
+      - `recipientUpdatePayload`: data untuk Ubah; isian kosong dikirim `null`
+      - `serverFieldErrors`: membaca `error.details[{field, message}]` dari 422
+      - `contactBlock`: alasan kontak tidak bisa dipilih
+      - `deleteToast`: pesan setelah hapus
+    - Pengambil semua halaman untuk ekspor ada di `lib/utils/exportAllPages.ts`, dengan `EXPORT_PAGE_SIZE` dan `EXPORT_MAX_PAGES` yang sama dengan Subscriber. Subscriber, Kampanye, dan Mailing List masih punya perulangan sendiri, dan tidak diubah di versi ini
+    - `fetchWaRecipients` diekspor dari `useWaRecipients.ts`. Response hapus memakai tipe `WaRecipientsDeleteResult`, dan `UpdateWaRecipientData` menerima `null`
+    - `extractFieldErrors` di `lib/api/catalog-http.ts` sengaja tidak diubah. Tag Kontak dan Ubah Harga Massal ikut memakainya, dan pesan untuk isian yang tidak ada di layar itu bisa hilang
+    - Teks `waRecipients.toasts.deletedAll` dan `form.errors.identityRequired` dihapus
+  - **Rilis:**
+    - F1, F2, F4, dan F5 aman dengan BE mana pun
+    - F3 dan F6 lengkap dengan BE ≥ 1.186.0 (sudah di DEV; staging dan PROD belum per 23 Des 2026)
+    - Dengan BE lama, mengosongkan isian tetap berhasil, dan Hapus untuk yang dicentang menampilkan pesan lama (jumlah yang diminta)
+
+- **🧪 Testing:**
+  - **Tes baru:** 25 tes di `components/whatsapp-marketing/recipients/recipientRules.test.ts`. Yang dicek:
+    - Ekspor: semua halaman, 500 baris, satu per satu, berhenti di halaman pendek dan di batas halaman, dengan pencarian dan urutan saat ini
+    - Aturan isian, termasuk contoh dari md BE (hanya email, nama "Al", jabatan "IT"), dan tanda * di Nama dan Nomor Telepon
+    - Pesan 422 BE masuk ke isiannya apa adanya
+    - Isian kosong di Ubah dikirim `null` bersama Nama dan Nomor Telepon
+    - Kontak tanpa nama atau nomor diblokir beserta alasannya, dan tidak bisa masuk pilihan
+    - Pesan hapus dari angka BE (id dan en), dan pesan lama kalau BE tidak mengirim angka
+  - **Kesalahan sengaja:** 14, semuanya tertangkap:
+    - Ekspor tetap memakai baris yang dimuat; ekspor mengabaikan pencarian; ekspor tidak berhenti di halaman pendek
+    - Nama boleh kosong; nama 2 huruf lolos; Jabatan minimal 3 dikembalikan; isian kosong di Ubah tidak dikirim
+    - Pesan 422 tidak ditaruh di isian; kontak tanpa nomor bisa dipilih; alasan kontak tidak tampil
+    - Hapus terpilih menulis jumlah yang diminta; peringatan dilewati hilang; tanda * Nama hilang
+    - Nama tab Smart Capture kembali Nonaktif (1.230.1)
+  - **Seluruh tes:** 1983 dari 1985 lulus. 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih. Lint tidak bisa dijalankan di mesin pengembang (config `next/typescript` tidak ditemukan ESLint 8.57)
+  - **Browser (Chrome),** dengan data karangan dan API tiruan:
+    - Ekspor CSV "Semua baris" saat tabel memuat 25 dari 60: satu permintaan `limit=500`, notifikasi "60 baris diekspor", dan file berisi 60 baris
+    - Tambah:
+      - Hanya email: muncul "Nama wajib diisi" dan "Nomor Telepon wajib diisi", tanpa permintaan ke server
+      - Nama "Al": muncul "Minimal 3 karakter"; jabatan "IT" lolos
+      - Nomor "0812" ditolak 422: pesan BE tampil di bawah Nomor Telepon, dan hilang begitu nomornya diubah
+      - Nomor yang benar tersimpan, lalu jendelanya tertutup
+    - Ubah:
+      - Email dan Jabatan dikosongkan: dikirim `null`
+      - Nama dan Nomor Telepon dikosongkan: ditolak di formulir
+    - Impor dari Kontak:
+      - Dari 4 kontak, 3 abu-abu dengan alasannya
+      - Klik mouse pada kontak tanpa nomor tidak memilihnya; kontak lengkap terpilih
+    - Hapus:
+      - 2 yang dicentang: "1 penerima berhasil dihapus." dengan peringatan 1 dilewati
+      - Hapus Semua Data: "58 penerima berhasil dihapus." dengan peringatan 2 dilewati
+    - Bahasa Inggris gelap 1366×650, dan HP 390×844
+  - **Belum dites:**
+    - API asli dari BE dan nomor luar negeri sungguhan
+    - Menghapus satu penerima yang masih terhubung ke calon klien (BE menolak dengan pesannya sendiri)
+    - Safari/iPhone dan `next build`
+
+---
+
 ## [1.231.0] - 2026-12-23
 
 ### Detail Versi 1.231.0
@@ -53,6 +132,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - **F6, panduan langkah ⋮:** "Hapus menghapus magnetnya beserta semua calon kliennya, dan tidak bisa dibatalkan."
     - **F7, panduan langkah Ringkasan:** kalimat "Angkanya dihitung dari magnet yang tampil di tabel di bawah" dihapus, karena BE sekarang menjumlah semua magnet. Arti Calon Klien Tervalidasi disesuaikan dengan F8
     - **F8, tulisan di bawah Calon Klien Valid:** "Calon klien yang info kontaknya sudah terverifikasi" menjadi "Calon klien yang emailnya berhasil terkirim", sesuai definisi baru BE
+    - **Tab Nonaktif menjadi Draf & Nonaktif** (usulan BE, ditambahkan setelah versi ini masuk dev): tab itu berisi magnet Draf dan Nonaktif, jadi namanya sekarang menyebut keduanya, supaya draf mudah ditemukan. Inggris: **Draft & Inactive**. Teks panduan langkah tab dan langkah daftar kosong ikut disesuaikan. Isi tabnya tidak berubah
     - Semua teks ada dalam bahasa Indonesia dan Inggris
   - **Technical Notes:**
     - Aturan bersama di `components/smart-capture/magnetRules.ts`: `SETTABLE_STATUSES` (status yang boleh dipilih), `canEditContent()` (hanya Draf), dan `deleteDescription()` (teks konfirmasi hapus, dipakai detail dan daftar)
@@ -60,7 +140,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Versi panduan tidak dinaikkan, karena hanya teksnya yang berubah (seperti 1.228.1)
   - **Belum diperbaiki:**
     - Membuka alamat `/smart-capture/edit/{id}` langsung untuk magnet terbit masih menampilkan formulir ubah, dan BE menolaknya saat disimpan. Dari aplikasi tombolnya sudah tidak ada
-    - Usulan BE mengganti nama tab **Nonaktif** menjadi **Draf & Nonaktif** belum dikerjakan, menunggu keputusan
   - **Rilis:** F2–F6 aman dengan BE mana pun. F1, F7, dan F8 menjelaskan angka versi BE 1.185.0 (sudah di DEV; staging dan PROD belum per 23 Des 2026). Rilis ke PROD sebaiknya bersama atau setelah BE 1.185.0, supaya teksnya cocok dengan angkanya.
 
 - **🧪 Testing (1.230.1 dan 1.231.0):**
@@ -83,6 +162,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Daftar: Ubah Status hanya Aktif dan Nonaktif; hapus 2 magnet Aktif menyebut "2 magnet masih aktif"; hapus Draf + Nonaktif tanpa peringatan tautan
     - Tabel Calon Klien: keempat jenis alasan, dan alasan + pesan email di satu sel
     - Laptop 1440×900, layar pendek 1366×650 bahasa Inggris gelap, dan HP 390×844 (tidak ada yang melebar ke samping)
+  - **Nama tab (ditambahkan kemudian):** 3 tes baru di file yang sama (nama tab dan teks panduan, id dan en, dan tab tetap berisi Draf dan Nonaktif). 1 kesalahan sengaja (nama tab dikembalikan ke Nonaktif) tertangkap. Dicek di Chrome: tab tampil **Draf & Nonaktif** dan **Draft & Inactive**, dan di HP 390×844 halaman tidak melebar
   - **Belum dites:** API asli dari BE, menghapus magnet sungguhan, Safari/iPhone, dan `next build`.
 
 ---

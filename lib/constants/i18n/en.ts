@@ -1154,8 +1154,8 @@ export const en = {
         preview: "After clicking Add Magnet",
       },
       tabs: {
-        title: "Active and Inactive",
-        body: "The Active tab holds the magnets whose form can be opened and filled in. The Inactive tab holds unpublished drafts and deactivated magnets; their form cannot be opened. The number on each tab is how many it holds.",
+        title: "Active and Draft & Inactive tabs",
+        body: "The Active tab holds the magnets whose form can be opened and filled in. The Draft & Inactive tab holds unpublished drafts and deactivated magnets; their form cannot be opened. The number on each tab is how many it holds.",
       },
       search: {
         title: "Search and sort",
@@ -1185,7 +1185,7 @@ export const en = {
       },
       empty: {
         title: "Your lead magnets will appear here",
-        body: "Once you create magnets, each one shows as a row with its status, views and valid leads, like in this example. Drafts and inactive magnets are in the Inactive tab.",
+        body: "Once you create magnets, each one shows as a row with its status, views and valid leads, like in this example. Drafts and inactive magnets are in the Draft & Inactive tab.",
         preview: "Example after creating magnets",
       },
     },
@@ -5134,7 +5134,12 @@ export const en = {
     toasts: {
       deleted: { one: "{count} recipient deleted successfully.", other: "{count} recipients deleted successfully." },
       deleteFailed: "Failed to delete the recipients.",
-      deletedAll: "All recipients deleted successfully.",
+      noneDeleted: "No recipients were deleted.",
+      // From the API's skipped_recipients: not a contact or subscriber, and still linked to a lead or deal.
+      skipped: {
+        one: "{count} was not deleted because it is still linked to a lead or deal.",
+        other: "{count} were not deleted because they are still linked to a lead or deal.",
+      },
       deleteAllFailed: "Failed to delete all recipients.",
       duplicated: { one: "{count} recipient duplicated successfully.", other: "{count} recipients duplicated successfully." },
       duplicateFailed: "Failed to duplicate the recipients.",
@@ -5191,7 +5196,8 @@ export const en = {
       saveChanges: "Save Changes",
       save: "Save Recipient",
       errors: {
-        identityRequired: "At least one of Name, Email, or Phone Number is required",
+        nameRequired: "Name is required",
+        phoneRequired: "Phone Number is required",
         noLetters: "Cannot contain letters",
         min3: "Must be at least 3 characters",
         min6: "Must be at least 6 characters",
@@ -5206,7 +5212,14 @@ export const en = {
         added: "Recipient added!",
         addedDescription: "Recipient has been added successfully",
         error: "Error",
+        checkFields: "Check the fields marked in red.",
       },
+      contactBlocked: {
+        noNameAndPhone: "Has no name or phone number",
+        noName: "Has no name",
+        noPhone: "Has no phone number",
+      },
+      contactsHint: "Contacts without a name or phone number can't be picked. Complete them in Contacts first.",
       discard: {
         title: "Are you sure?",
         description: "This will discard your current changes.",
@@ -9367,7 +9380,7 @@ export const en = {
     conversionRate: "Avg. Conversion Rate",
     list: {
       validatedLeads: "Total Validated Leads",
-      tabs: { active: "Active", inactive: "Inactive" },
+      tabs: { active: "Active", inactive: "Draft & Inactive" },
       entity: "lead magnet",
       search: "Search lead magnet name",
       columns: {

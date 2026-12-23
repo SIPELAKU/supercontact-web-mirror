@@ -10,11 +10,26 @@ import type {
   WaRecipientsResponse,
 } from '@/lib/types/whatsapp-marketing';
 
+/**
+ * What a bulk delete or Delete All returns: how many left the Recipients list,
+ * and how many were skipped because they are still linked to a lead or deal.
+ * Optional, as an API before 1.186.0 sends no counts for a bulk delete.
+ */
+export interface WaRecipientsDeleteResult {
+  success: boolean;
+  data?: {
+    total_recipients?: number;
+    deleted_recipients?: number;
+    skipped_recipients?: number;
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Fetchers
 // ---------------------------------------------------------------------------
 
-async function fetchWaRecipients(
+/** One page of GET /recipients. Also walked page by page for the export. */
+export async function fetchWaRecipients(
   token: string,
   params: WaRecipientsParams
 ): Promise<WaRecipientsResponse> {
@@ -127,7 +142,7 @@ async function deleteRecipient(
 async function bulkDeleteRecipients(
   token: string,
   ids: string[]
-): Promise<{ success: boolean }> {
+): Promise<WaRecipientsDeleteResult> {
   const res = await fetchWithTimeout(
     `${process.env.NEXT_PUBLIC_API_URL}/recipients`,
     {
@@ -171,7 +186,7 @@ async function duplicateRecipients(
 
 async function deleteAllWaRecipients(
   token: string
-): Promise<{ success: boolean }> {
+): Promise<WaRecipientsDeleteResult> {
   const res = await fetchWithTimeout(
     `${process.env.NEXT_PUBLIC_API_URL}/recipients/all`,
     {
@@ -258,7 +273,7 @@ export function useDeleteWaRecipient() {
 export function useBulkDeleteWaRecipients() {
   const queryClient = useQueryClient();
 
-  return useMutation<{ success: boolean }, Error, string[]>({
+  return useMutation<WaRecipientsDeleteResult, Error, string[]>({
     mutationFn: (ids: string[]) => {
       const token = Cookies.get('access_token');
       if (!token) throw new Error('No authentication token');
@@ -284,7 +299,7 @@ export function useDuplicateWaRecipients() {
 export function useDeleteAllWaRecipients() {
   const queryClient = useQueryClient();
 
-  return useMutation<{ success: boolean }, Error, void>({
+  return useMutation<WaRecipientsDeleteResult, Error, void>({
     mutationFn: () => {
       const token = Cookies.get('access_token');
       if (!token) throw new Error('No authentication token');

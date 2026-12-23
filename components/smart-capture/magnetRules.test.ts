@@ -126,3 +126,20 @@ describe("the guide texts (F6, F7)", () => {
     expect(actions.body).toContain(leads);
   });
 });
+
+describe("the tab of drafts and inactive magnets (BE suggestion)", () => {
+  it.each([
+    ["id", "Draf & Nonaktif"],
+    ["en", "Draft & Inactive"],
+  ] as const)("is named after both, so drafts are easy to find (%s)", (language, label) => {
+    const { smartCapture, tour } = DICTIONARIES[language];
+    expect(smartCapture.list.tabs.inactive).toBe(label);
+    expect(tour.smartCapture.tabs.title).toContain(label);
+    expect(tour.smartCapture.tabs.body).toContain(label);
+    expect(tour.smartCapture.empty.body).toContain(label);
+  });
+
+  it("still holds Draft and Inactive", () => {
+    expect(read("components/smart-capture/SmartCaptureClient.tsx")).toContain("status: ['Draft', 'Inactive']");
+  });
+});

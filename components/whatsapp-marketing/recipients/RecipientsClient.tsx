@@ -2,6 +2,7 @@
 "use client";
 
 import { useCallback, useState } from 'react';
+import Cookies from 'js-cookie';
 
 import { notify } from '@/lib/notifications';
 import PageHeader from '@/components/ui/page-header';
@@ -12,8 +13,11 @@ import {
   useBulkDeleteWaRecipients,
   useDuplicateWaRecipients,
   useDeleteAllWaRecipients,
+  fetchWaRecipients,
   waRecipientsKey,
 } from '@/lib/hooks/useWaRecipients';
+import { exportAllPages } from '@/lib/utils/exportAllPages';
+import { deleteToast } from './recipientRules';
 import { useListRefresh } from '@/lib/hooks/useListRefresh';
 import RecipientsTable from './RecipientsTable';
 import AddRecipientModal from './AddRecipientModal';
@@ -121,16 +125,25 @@ export default function RecipientsClient() {
     }
   };
 
+  // A bulk delete and Delete All skip a recipient still linked to a lead or
+  // deal; the toast says how many from the API's counts (BE 1.186.0).
+  const showDeleteToast = (...args: Parameters<typeof deleteToast>) => {
+    const toast = deleteToast(...args);
+    notify[toast.kind](toast.title, toast.description ? { description: toast.description } : undefined);
+  };
+
   const handleConfirmDelete = () =>
     listRefresh.run(async () => {
       if (!selectedToDelete) return;
       try {
         if (selectedToDelete.length === 1) {
+          // One recipient: deleted, or refused with the API's message.
           await deleteMutation.mutateAsync(selectedToDelete[0]);
+          showDeleteToast(text.toasts, null, 1, locale);
         } else {
-          await bulkDeleteMutation.mutateAsync(selectedToDelete);
+          const result = await bulkDeleteMutation.mutateAsync(selectedToDelete);
+          showDeleteToast(text.toasts, result?.data, selectedToDelete.length, locale);
         }
-        notify.success(pluralText(text.toasts.deleted, selectedToDelete.length, locale));
       } catch (err: any) {
         notify.error(err.message || text.toasts.deleteFailed);
       } finally {
@@ -144,8 +157,8 @@ export default function RecipientsClient() {
   const handleConfirmDeleteAll = () =>
     listRefresh.run(async () => {
       try {
-        await deleteAllMutation.mutateAsync();
-        notify.success(text.toasts.deletedAll);
+        const result = await deleteAllMutation.mutateAsync();
+        showDeleteToast(text.toasts, result?.data, result?.data?.total_recipients ?? 0, locale);
       } catch (err: any) {
         notify.error(err.message || text.toasts.deleteAllFailed);
       } finally {
@@ -164,6 +177,27 @@ export default function RecipientsClient() {
         notify.error(err.message || text.toasts.duplicateFailed);
       }
     });
+
+  // Export "all rows": every page of the current search and sort, not only
+  // the rows the table has loaded.
+  const handleExportRequest = useCallback(
+    ({ onProgress }: { onProgress?: (fetched: number, total: number) => void }) => {
+      const token = Cookies.get('access_token');
+      if (!token) throw new Error('No authentication token');
+      return exportAllPages<WaRecipient>(async (exportPage, exportLimit) => {
+        const result = await fetchWaRecipients(token, {
+          recipient_type: 'whatsapp',
+          page: exportPage,
+          limit: exportLimit,
+          search: searchQuery || undefined,
+          sort_by: sortBy,
+          sort_order: sortOrder,
+        });
+        return { items: result?.data?.recipients ?? [], total: result?.data?.total ?? 0 };
+      }, onProgress);
+    },
+    [searchQuery, sortBy, sortOrder]
+  );
 
   const handleStateChange = useCallback(
     (state: { page: number; limit: number; search: string; sorting: { id: string; desc: boolean }[] }) => {
@@ -211,6 +245,7 @@ export default function RecipientsClient() {
         onDuplicate={handleDuplicate}
         onStateChange={handleStateChange}
         isDuplicating={duplicateMutation.isPending}
+        onExportRequest={handleExportRequest}
       />
 
       <AddRecipientModal

@@ -32,6 +32,8 @@ interface RecipientsTableProps {
   onStateChange: (state: { page: number; limit: number; search: string; sorting: { id: string; desc: boolean }[] }) => void;
   isDuplicating?: boolean;
   onSuccess?: () => void;
+  /** Export "all rows": the page fetches every page of the current query. */
+  onExportRequest?: (params: { onProgress?: (fetched: number, total: number) => void }) => Promise<WaRecipient[]>;
 }
 
 const RecipientsTable = ({
@@ -52,6 +54,7 @@ const RecipientsTable = ({
   onStateChange,
   isDuplicating,
   onSuccess,
+  onExportRequest,
 }: RecipientsTableProps) => {
   const text = useT().t.waRecipients;
   const [isSaveAsModalOpen, setIsSaveAsModalOpen] = useState(false);
@@ -95,6 +98,7 @@ const RecipientsTable = ({
         columns={columns}
         rowCount={totalCount}
         restartKey={restartKey}
+        onExportRequest={onExportRequest}
         isLoading={isLoading}
         isError={isError}
         errorMessage={errorMessage}

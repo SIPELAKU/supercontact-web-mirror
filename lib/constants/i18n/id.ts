@@ -1106,8 +1106,8 @@ export const id: Dictionary = {
         preview: "Setelah Tambah Magnet diklik",
       },
       tabs: {
-        title: "Aktif dan Nonaktif",
-        body: "Tab Aktif berisi magnet yang formulirnya bisa dibuka dan diisi. Tab Nonaktif berisi Draf yang belum terbit dan magnet yang dinonaktifkan; formulirnya tidak bisa dibuka. Angka di setiap tab adalah jumlah magnetnya.",
+        title: "Tab Aktif dan Draf & Nonaktif",
+        body: "Tab Aktif berisi magnet yang formulirnya bisa dibuka dan diisi. Tab Draf & Nonaktif berisi Draf yang belum terbit dan magnet yang dinonaktifkan; formulirnya tidak bisa dibuka. Angka di setiap tab adalah jumlah magnetnya.",
       },
       search: {
         title: "Cari dan urutkan",
@@ -1137,7 +1137,7 @@ export const id: Dictionary = {
       },
       empty: {
         title: "Lead magnet Anda akan muncul di sini",
-        body: "Setelah magnet dibuat, setiap magnet tampil sebagai satu baris dengan statusnya, jumlah dilihat, dan calon klien validnya, seperti contoh ini. Draf dan magnet nonaktif ada di tab Nonaktif.",
+        body: "Setelah magnet dibuat, setiap magnet tampil sebagai satu baris dengan statusnya, jumlah dilihat, dan calon klien validnya, seperti contoh ini. Draf dan magnet nonaktif ada di tab Draf & Nonaktif.",
         preview: "Contoh setelah magnet dibuat",
       },
     },
@@ -4927,7 +4927,12 @@ export const id: Dictionary = {
     toasts: {
       deleted: { one: "{count} penerima berhasil dihapus.", other: "{count} penerima berhasil dihapus." },
       deleteFailed: "Gagal menghapus penerima.",
-      deletedAll: "Semua penerima berhasil dihapus.",
+      noneDeleted: "Tidak ada penerima yang dihapus.",
+      // From the API's skipped_recipients: not a contact or subscriber, and still linked to a lead or deal.
+      skipped: {
+        one: "{count} tidak dihapus karena masih terhubung ke calon klien atau deal.",
+        other: "{count} tidak dihapus karena masih terhubung ke calon klien atau deal.",
+      },
       deleteAllFailed: "Gagal menghapus semua penerima.",
       duplicated: { one: "{count} penerima berhasil diduplikat.", other: "{count} penerima berhasil diduplikat." },
       duplicateFailed: "Gagal menduplikat penerima.",
@@ -4983,7 +4988,8 @@ export const id: Dictionary = {
       saveChanges: "Simpan Perubahan",
       save: "Simpan Penerima",
       errors: {
-        identityRequired: "Isi minimal salah satu: Nama, Email, atau Nomor Telepon",
+        nameRequired: "Nama wajib diisi",
+        phoneRequired: "Nomor Telepon wajib diisi",
         noLetters: "Tidak boleh berisi huruf",
         min3: "Minimal 3 karakter",
         min6: "Minimal 6 karakter",
@@ -4998,7 +5004,14 @@ export const id: Dictionary = {
         added: "Penerima ditambahkan!",
         addedDescription: "Penerima berhasil ditambahkan",
         error: "Terjadi kesalahan",
+        checkFields: "Periksa isian yang ditandai merah.",
       },
+      contactBlocked: {
+        noNameAndPhone: "Tidak punya nama dan nomor telepon",
+        noName: "Tidak punya nama",
+        noPhone: "Tidak punya nomor telepon",
+      },
+      contactsHint: "Kontak tanpa nama atau nomor telepon tidak bisa dipilih. Lengkapi dulu di menu Kontak.",
       discard: {
         title: "Yakin?",
         description: "Perubahan Anda saat ini akan dibuang.",
@@ -8968,7 +8981,7 @@ export const id: Dictionary = {
     conversionRate: "Rata-rata Tingkat Konversi",
     list: {
       validatedLeads: "Total Calon Klien Tervalidasi",
-      tabs: { active: "Aktif", inactive: "Nonaktif" },
+      tabs: { active: "Aktif", inactive: "Draf & Nonaktif" },
       entity: "lead magnet",
       search: "Cari nama lead magnet",
       columns: {

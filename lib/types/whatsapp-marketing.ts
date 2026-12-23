@@ -102,13 +102,14 @@ export interface CreateWaRecipientData {
   broadcast_group_ids?: string[];
 }
 
+/** A field left out keeps its value; `null` clears it (not allowed for name and phone_number). */
 export interface UpdateWaRecipientData {
   name?: string;
-  email?: string;
+  email?: string | null;
   phone_number?: string;
-  position?: string;
-  company?: string;
-  address?: string;
+  position?: string | null;
+  company?: string | null;
+  address?: string | null;
   custom_fields?: Record<string, unknown>;
 }
 

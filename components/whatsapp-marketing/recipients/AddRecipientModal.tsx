@@ -16,10 +16,17 @@ import { useContacts } from '@/lib/hooks/useContacts';
 import { useGroupBroadcasts } from '@/lib/hooks/useGroupBroadcasts';
 import { useT } from '@/lib/hooks/useT';
 import { formatText } from '@/lib/utils/language';
-import { en } from '@/lib/constants/i18n/en';
+import {
+  contactBlock,
+  newRecipientFields,
+  recipientUpdatePayload,
+  serverFieldErrors,
+  validateRecipientForm,
+  type RecipientErrorKey,
+} from './recipientRules';
 
 // Validation errors are kept as these keys and shown in the current language.
-type FieldErrorKey = keyof typeof en.waRecipients.form.errors;
+type FieldErrorKey = RecipientErrorKey;
 
 
 // ---------------------------------------------------------------------------
@@ -94,9 +101,15 @@ const AddRecipientModal: React.FC<AddRecipientModalProps> = ({
 
   const [form, setForm] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState<Record<string, FieldErrorKey | "">>({});
+  // The API's own messages for a field (422), shown as they are until the field changes.
+  const [serverErrors, setServerErrors] = useState<Record<string, string>>({});
   const errorText = (field: string) => {
     const key = errors[field];
-    return key ? text.errors[key] : undefined;
+    return key ? text.errors[key] : serverErrors[field] || undefined;
+  };
+  const clearFieldError = (field: string) => {
+    setErrors((p) => (p[field] ? { ...p, [field]: "" } : p));
+    setServerErrors((p) => (p[field] ? { ...p, [field]: "" } : p));
   };
   const [showCloseConfirmation, setShowCloseConfirmation] = useState(false);
   const [creationMode, setCreationMode] = useState<'manual' | 'from_contacts'>('manual');
@@ -125,6 +138,7 @@ const AddRecipientModal: React.FC<AddRecipientModalProps> = ({
   useEffect(() => {
     if (open) {
       setErrors({});
+      setServerErrors({});
       setCreationMode('manual');
       setSelectedContacts([]);
       setSelectedGroups([]);
@@ -153,35 +167,17 @@ const AddRecipientModal: React.FC<AddRecipientModalProps> = ({
   }, [open, initialData, broadcastGroupId, groupOptions.length]);
 
   const set = (field: keyof typeof EMPTY_FORM) =>
-    (e: React.ChangeEvent<HTMLInputElement>) =>
+    (e: React.ChangeEvent<HTMLInputElement>) => {
       setForm((s) => ({ ...s, [field]: e.target.value }));
+      clearFieldError(field);
+    };
 
   const validate = () => {
     const errs: Record<string, FieldErrorKey> = {};
 
     if (creationMode === 'manual') {
-      const hasIdentity =
-        form.name.trim() || form.email.trim() || form.phone_number.trim();
-
-      if (!hasIdentity) {
-        errs.name = "identityRequired";
-      }
-
-      if (form.phone_number && /[a-zA-Z]/.test(form.phone_number)) {
-        errs.phone_number = "noLetters";
-      }
-
-      if (form.position && form.position.length < 3) {
-        errs.position = "min3";
-      }
-
-      if (form.company && form.company.length < 3) {
-        errs.company = "min3";
-      }
-
-      if (form.address && form.address.length < 6) {
-        errs.address = "min6";
-      }
+      // The API's rules, on add and on edit (recipientRules.ts).
+      Object.assign(errs, validateRecipientForm(form));
     } else {
       if (!isEdit && selectedContacts.length === 0) {
         errs.contacts = "contactsRequired";
@@ -198,6 +194,7 @@ const AddRecipientModal: React.FC<AddRecipientModalProps> = ({
   const handleClose = () => {
     setForm(EMPTY_FORM);
     setErrors({});
+    setServerErrors({});
     onClose();
   };
 
@@ -208,23 +205,12 @@ const AddRecipientModal: React.FC<AddRecipientModalProps> = ({
       return;
     }
 
-    // Build payload — omit empty strings (backend normalises to null)
-    const fields = {
-      ...(form.name.trim() && { name: form.name.trim() }),
-      ...(form.email.trim() && { email: form.email.trim() }),
-      ...(form.phone_number.trim() && { phone_number: form.phone_number.trim() }),
-      ...(form.position.trim() && { position: form.position.trim() }),
-      ...(form.company.trim() && { company: form.company.trim() }),
-      ...(form.address.trim() && { address: form.address.trim() }),
-    };
-
     const groupIdsToSend = selectedGroups.map(g => g.id);
 
     try {
       if (isEdit && initialData) {
-        const updatePayload: UpdateWaRecipientData = {
-          ...fields,
-        };
+        // Every field: an emptied one goes as null, so it is really cleared.
+        const updatePayload: UpdateWaRecipientData = recipientUpdatePayload(form);
         await updateMutation.mutateAsync({
           id: initialData.id,
           data: updatePayload,
@@ -247,9 +233,7 @@ const AddRecipientModal: React.FC<AddRecipientModalProps> = ({
           const createPayload: CreateWaRecipientData = {
             target: target,
             type_request: "manual",
-            new_contact: {
-              ...fields,
-            },
+            new_contact: newRecipientFields(form),
             ...(groupIdsToSend.length > 0 && { broadcast_group_ids: groupIdsToSend })
           };
           await createMutation.mutateAsync(createPayload);
@@ -262,7 +246,15 @@ const AddRecipientModal: React.FC<AddRecipientModalProps> = ({
       handleClose();
     } catch (err: any) {
       const message = handleError(err, isEdit ? "Updating recipient" : "Adding recipient");
-      notify.error(text.toasts.error, { description: message });
+      // A 422 that names a field (e.g. a phone number the API does not accept)
+      // goes under that field, in the API's words.
+      const fieldErrors = creationMode === 'manual' ? serverFieldErrors(err) : {};
+      if (Object.keys(fieldErrors).length > 0) {
+        setServerErrors(fieldErrors);
+        notify.error(text.toasts.error, { description: text.toasts.checkFields });
+      } else {
+        notify.error(text.toasts.error, { description: message });
+      }
     }
   };
 
@@ -296,6 +288,7 @@ const AddRecipientModal: React.FC<AddRecipientModalProps> = ({
                     onChange={(_, newMode) => {
                       if (newMode) setCreationMode(newMode);
                       setErrors({});
+                      setServerErrors({});
                       setSelectedContacts([]);
                       setForm(EMPTY_FORM);
                     }}
@@ -321,6 +314,7 @@ const AddRecipientModal: React.FC<AddRecipientModalProps> = ({
                       value={form.name}
                       onChange={set("name")}
                       placeholder={text.placeholders.name}
+                      isRequired
                       error={errorText("name")}
                     />
                     <InputField
@@ -348,10 +342,11 @@ const AddRecipientModal: React.FC<AddRecipientModalProps> = ({
                         const val = e.target.value;
                         if (/^[^a-zA-Z]*$/.test(val)) {
                           setForm((s) => ({ ...s, phone_number: val }));
-                          setErrors((p) => ({ ...p, phone_number: "" }));
+                          clearFieldError("phone_number");
                         }
                       }}
                       placeholder={text.placeholders.phone}
+                      isRequired
                       error={errorText("phone_number")}
                     />
                     <InputField
@@ -383,15 +378,36 @@ const AddRecipientModal: React.FC<AddRecipientModalProps> = ({
                     })
                   }
                   value={selectedContacts}
-                  onChange={(_, newValue) => setSelectedContacts(newValue)}
+                  // A blocked contact never enters the selection, however it is picked.
+                  onChange={(_, newValue) => setSelectedContacts(newValue.filter((contact) => contactBlock(contact) === null))}
                   onInputChange={(_, newInputValue) => {
                     setContactSearchQuery(newInputValue);
                   }}
                   isOptionEqualToValue={(option, value) => option.id === value.id}
+                  // The API refuses the whole import if one contact has no
+                  // name or no phone number, so those cannot be picked.
+                  getOptionDisabled={(option) => contactBlock(option) !== null}
+                  renderOption={(props, option) => {
+                    const { key, ...optionProps } = props as typeof props & { key: React.Key };
+                    const block = contactBlock(option);
+                    return (
+                      <li key={key} {...optionProps}>
+                        <div className="flex min-w-0 flex-col">
+                          <span className="truncate">
+                            {formatText(text.contactOption, {
+                              name: option.name || text.noName,
+                              phone: option.phone_number || text.noPhone,
+                            })}
+                          </span>
+                          {block && <span className="text-xs text-gray-500">{text.contactBlocked[block]}</span>}
+                        </div>
+                      </li>
+                    );
+                  }}
                   label={text.selectContacts}
                   placeholder={text.searchContacts}
                   error={Boolean(errors.contacts)}
-                  helperText={errorText("contacts")}
+                  helperText={errorText("contacts") ?? text.contactsHint}
                 />
               )}
 

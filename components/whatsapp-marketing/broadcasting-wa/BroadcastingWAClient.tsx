@@ -5,6 +5,9 @@ import { Box, Stack } from '@mui/material';
 import { Plus, Copy, Trash2 } from 'lucide-react';
 import { AppButton } from '@/components/ui/app-button';
 import PageHeader from '@/components/ui/page-header';
+import { PageTour } from '@/components/tour/PageTour';
+import { TourButton } from '@/components/tour/TourButton';
+import { WA_BROADCAST_PREVIEWS } from '@/components/tour/previews/BroadcastPreviews';
 import { SuperTableState } from '@/components/ui/super-table';
 import { useAuth } from '@/lib/context/AuthContext';
 import { notify } from '@/lib/notifications';
@@ -19,6 +22,8 @@ import {
   useDuplicateBroadcast,
 } from '@/lib/hooks/useBroadcasts';
 import { useListRefresh } from '@/lib/hooks/useListRefresh';
+import { usePageTour } from '@/lib/hooks/usePageTour';
+import { WA_BROADCAST_EMPTY_TOUR, WA_BROADCAST_TOUR } from '@/lib/tours/waBroadcasts';
 import { BROADCAST_SORT_KEYS, BroadcastCampaign } from '@/lib/types/whatsapp-marketing';
 import { toApiSort } from '@/lib/utils/apiSort';
 import { fetchBroadcasts } from '@/lib/api';
@@ -98,6 +103,11 @@ export default function BroadcastingWAClient() {
 
   const totalCount = broadcastsResponse?.data?.total || 0;
   const broadcasts = broadcastsResponse?.data?.broadcasts || [];
+
+  // The guide starts once the list has loaded: with broadcasts it shows the
+  // rows, without any it shows where they will appear.
+  const hasLoaded = broadcastsResponse !== undefined && !isLoading && !isError;
+  const tour = usePageTour(broadcasts.length === 0 ? WA_BROADCAST_EMPTY_TOUR : WA_BROADCAST_TOUR, { ready: hasLoaded });
 
   // Loading state and batch-1 refresh around every write on this page.
   const listRefresh = useListRefresh({
@@ -244,11 +254,13 @@ export default function BroadcastingWAClient() {
     <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 space-y-6">
       <PageHeader
         title={text.title}
+        titleAction={tour.enabled && <TourButton ref={tour.buttonRef} onClick={tour.start} disabled={!hasLoaded} />}
         breadcrumbs={[
           { label: nav("WhatsApp Marketing") },
           { label: nav("Broadcasts") },
         ]}
       />
+      <PageTour tour={tour} text={t.tour.waBroadcasts} previews={WA_BROADCAST_PREVIEWS} />
 
       <BroadcastingWATable
         broadcasts={broadcasts}
@@ -268,6 +280,7 @@ export default function BroadcastingWAClient() {
         renderTopLeftToolbar={() => (
           <Box className="flex gap-2">
             <AppButton
+              data-tour="broadcast-create"
               onClick={handleOpenAddModal}
               startIcon={<Plus size={16} />}
             >

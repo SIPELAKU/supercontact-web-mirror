@@ -65,7 +65,10 @@ export default function BroadcastingWATable({
       id: "status",
       accessorKey: "status",
       header: text.columns.status,
-      Cell: ({ row }) => <Chip size="small" {...broadcastStatusChip(row.original.status, text.statuses)} />,
+      // The guide's status step points at this chip, and its stats step at the numbers below.
+      Cell: ({ row }) => (
+        <Chip size="small" data-tour="broadcast-status" {...broadcastStatusChip(row.original.status, text.statuses)} />
+      ),
     },
     {
       id: "stats",
@@ -75,7 +78,7 @@ export default function BroadcastingWATable({
       Cell: ({ row }) => {
         const { sent, delivered, read, failed } = row.original.stats || { sent: 0, delivered: 0, read: 0, failed: 0 };
         return (
-          <Stack direction="row" spacing={1} sx={{ fontSize: '0.75rem' }}>
+          <Stack data-tour="broadcast-stats" direction="row" spacing={1} sx={{ fontSize: '0.75rem' }}>
             <Box title={text.metrics.sent}><span className="text-gray-500">{text.statsShort.sent}</span> {sent}</Box>
             <Box title={text.metrics.delivered}><span className="text-blue-500">{text.statsShort.delivered}</span> {delivered}</Box>
             <Box title={text.metrics.read}><span className="text-green-500">{text.statsShort.read}</span> {read}</Box>

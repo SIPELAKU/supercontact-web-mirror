@@ -14,6 +14,7 @@ import { SMART_CAPTURE_EMPTY_TOUR, SMART_CAPTURE_TOUR } from "./smartCapture";
 import { CONTACT_EMPTY_TOUR, CONTACT_TOUR } from "./contacts";
 import { WA_RECIPIENT_EMPTY_TOUR, WA_RECIPIENT_TOUR } from "./waRecipients";
 import { WA_GROUP_EMPTY_TOUR, WA_GROUP_TOUR } from "./waGroups";
+import { WA_BROADCAST_EMPTY_TOUR, WA_BROADCAST_TOUR } from "./waBroadcasts";
 import { WA_TEMPLATE_EMPTY_TOUR, WA_TEMPLATE_TOUR } from "./waTemplates";
 import { afterEvent, shouldAutoShow } from "./rules";
 import type { TourDefinition } from "./types";
@@ -931,6 +932,115 @@ describe("the Groups guide", () => {
       expect(text.select.body).toContain(label);
     }
     for (const label of [actions.duplicate, actions.edit, actions.delete, "(duplicate)"]) {
+      expect(text.actions.body).toContain(label);
+    }
+  });
+});
+
+describe("the Broadcasts guide", () => {
+  const TOOLBAR = ["broadcast-create", "table-filters", "table-search", "table-sort", "table-view"];
+  const ROWS = ["broadcast-status", "broadcast-stats", "table-row", "row-select", "row-actions"];
+  const stepsWith = (names: string[]) =>
+    visibleSteps(WA_BROADCAST_TOUR.steps, (step) => step.targets!.some((name) => names.includes(name))).map((step) => step.id);
+
+  it("has 10 steps with broadcasts", () => {
+    expect(stepsWith([...TOOLBAR, ...ROWS])).toEqual([
+      "welcome", "create", "filters", "search", "status", "stats", "row", "select", "actions", "view",
+    ]);
+  });
+
+  it("shows where the broadcasts will appear instead of the rows while there are none", () => {
+    expect(stepsWith([...TOOLBAR, "table-empty"])).toEqual(["welcome", "create", "filters", "search", "empty", "view"]);
+  });
+
+  describe("after it was seen without broadcasts", () => {
+    const now = Date.parse("2026-12-23T08:00:00Z");
+    const { key } = WA_BROADCAST_TOUR;
+    const after = (event: "completed" | "dismissed", { version }: TourDefinition) =>
+      afterEvent(undefined, event, { key, version }, now);
+
+    it("comes once more when there are broadcasts", () => {
+      const seen = after("completed", WA_BROADCAST_EMPTY_TOUR);
+      expect(shouldAutoShow(seen, WA_BROADCAST_EMPTY_TOUR.version, now)).toBe(false);
+      expect(shouldAutoShow(seen, WA_BROADCAST_TOUR.version, now)).toBe(true);
+    });
+
+    it("stays away for who refused it, and does not come back when the list is empty again", () => {
+      expect(shouldAutoShow(after("dismissed", WA_BROADCAST_EMPTY_TOUR), WA_BROADCAST_TOUR.version, now)).toBe(false);
+      expect(shouldAutoShow(after("completed", WA_BROADCAST_TOUR), WA_BROADCAST_EMPTY_TOUR.version, now)).toBe(false);
+    });
+  });
+
+  it("has a key of its own, which the API accepts", () => {
+    const keys = [
+      PRODUCT_TOUR, LEADS_TOUR, PIPELINE_TOUR, QUOTATION_TOUR, QUOTATION_APPROVAL_TOUR, SMART_CAPTURE_TOUR, CONTACT_TOUR,
+      WA_RECIPIENT_TOUR, WA_TEMPLATE_TOUR, WA_GROUP_TOUR,
+    ].map((tour) => tour.key);
+    expect(keys).not.toContain(WA_BROADCAST_TOUR.key);
+    // TOUR_KEY_PATTERN of the API (app/schemas/page_tour_schema.py), at most 64 characters.
+    expect(WA_BROADCAST_TOUR.key).toMatch(/^[a-z0-9]+([._-][a-z0-9]+)*$/);
+    expect(WA_BROADCAST_TOUR.key.length).toBeLessThanOrEqual(64);
+  });
+
+  it("points only at anchors that exist in the page's code", () => {
+    expectAnchorsInCode(WA_BROADCAST_TOUR, [
+      "components/whatsapp-marketing/broadcasting-wa/BroadcastingWAClient.tsx",
+      "components/whatsapp-marketing/broadcasting-wa/BroadcastingWATable.tsx",
+    ]);
+  });
+
+  it.each(["id", "en"] as const)("names buttons, fields, statuses and menus as the app does (%s)", (language) => {
+    const dictionary = DICTIONARIES[language];
+    const { table, tour, waBroadcasts } = dictionary;
+    const text = tour.waBroadcasts;
+    const { form, statuses, metrics, statsShort, columns, stats, bulk, actions } = waBroadcasts;
+    // "Duplikat ({count})" is "Duplikat" in a sentence.
+    const word = (label: string) => label.replace(/ \(\{count\}\)$/, "");
+    const nav = (name: string) => navLabel(dictionary, name);
+
+    // What a broadcast needs first: an Approved template and the people to send it to.
+    for (const label of [nav("Templates"), nav("Recipients"), nav("Groups"), "Approved"]) {
+      expect(text.welcome.body).toContain(label);
+    }
+
+    for (const label of [
+      waBroadcasts.create, form.name, form.template, form.audience, form.individual, form.groups, nav("Recipients"),
+      form.send, form.saveDraft, "Approved",
+      // The placeholder the variable field suggests, such as {{contact.name||Tamu}}.
+      form.variablePlaceholder.match(/\{\{[^}]+\}\}/)![0],
+    ]) {
+      expect(text.create.body).toContain(label);
+    }
+    expect(text.create.bodyPhone).not.toContain(waBroadcasts.create);
+    expect(text.create.bodyPhone).toContain(form.send);
+    expect(text.create.preview).toContain(waBroadcasts.create);
+
+    expect(text.filters.body).toContain(columns.status);
+    expect(text.filters.preview).toContain(table.filters);
+
+    expect(text.search.body).toContain(table.sort);
+    expect(text.search.preview).toContain(table.sort);
+    expect(text.search.bodyPhone).not.toContain("/");
+
+    for (const label of [statuses.draft, statuses["in queue"], statuses.sent, statuses.failed, form.send, metrics.failed, "Approved"]) {
+      expect(text.status.body).toContain(label);
+    }
+
+    // The letters in the Delivery Stats column, each with what it stands for.
+    for (const id of ["sent", "delivered", "read", "failed"] as const) {
+      expect(text.stats.body).toContain(`${statsShort[id]} ${metrics[id]}`);
+    }
+    expect(text.stats.body).toContain(columns.target);
+
+    for (const label of [stats.title, ...Object.values(metrics), stats.reload, stats.recipientsTitle, stats.columns.error]) {
+      expect(text.row.body).toContain(label);
+    }
+
+    for (const label of [bulk.duplicate, bulk.delete].map(word)) {
+      expect(text.select.body).toContain(label);
+    }
+    expect(text.select.body).toContain(statuses.draft);
+    for (const label of [actions.view, actions.duplicate, actions.edit, actions.delete, "(duplicate)", form.updateSend, statuses.draft]) {
       expect(text.actions.body).toContain(label);
     }
   });

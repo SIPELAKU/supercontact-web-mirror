@@ -1403,6 +1403,63 @@ export const en = {
         preview: "After clicking View options",
       },
     },
+    waBroadcasts: {
+      welcome: {
+        title: "Welcome to Broadcasts",
+        body: "A broadcast sends one WhatsApp template to many recipients at once. First prepare an Approved template under Templates, and the recipients under Recipients or Groups. Let's go through the features one by one. It takes about a minute.",
+      },
+      create: {
+        title: "Create a broadcast",
+        body: "Click Create Broadcast, fill in Broadcast Name and Select Template (Approved only). In Audience Selection, pick Individual Contacts from Recipients, or Broadcast Groups. Variables take text or {{contact.name||Guest}}; the word after || fills in empty data. Send Broadcast sends right away, Save as Draft keeps it for later.",
+        bodyPhone: "Click the + button. Fill in Broadcast Name, Select Template (Approved ones only), then Audience Selection: Individual Contacts or Broadcast Groups. Send Broadcast sends right away. Save as Draft keeps it to send later.",
+        preview: "After clicking Create Broadcast",
+      },
+      filters: {
+        title: "Filters",
+        body: "Narrow the list by Status, for example only the broadcasts not sent yet or the ones that failed.",
+        preview: "After clicking Filters",
+      },
+      search: {
+        title: "Search and sort",
+        body: "Type a broadcast name. Press / on the keyboard to jump to the search box. Use Sort to order the list by name, status, target or creation date.",
+        bodyPhone: "Type a broadcast name. Use Sort to order the list by name, status, target or creation date.",
+        preview: "After clicking Sort",
+      },
+      status: {
+        title: "Broadcast status",
+        body: "Draft is not sent yet. Send Broadcast puts it In Queue while the messages go out. Sent: at least one went out, so check Failed too. Failed: none went out, e.g. the template is no longer Approved.",
+        preview: "The path of a broadcast",
+      },
+      stats: {
+        title: "Delivery stats",
+        body: "S: Sent, D: Delivered, R: Read, F: Failed. Target is the number of recipients aimed at when the broadcast was saved. Delivered and Read go up as WhatsApp reports them, so they can rise after the broadcast is done. Recipients who turned off read receipts in WhatsApp are not counted as Read.",
+      },
+      row: {
+        title: "Click a row to see the results",
+        body: "The Broadcast Details & Statistics window opens. Click the Sent, Delivered, Read or Failed box to download its recipients as CSV or Excel; the Failed list also says why. Reload Data fetches the latest numbers. Recipients Status shows each person's status, and the Error Message when it failed. The pencil icon opens that recipient's details, for example to fix their number.",
+        preview: "After clicking a row",
+      },
+      select: {
+        title: "Select several broadcasts at once",
+        body: "Tick the broadcasts you want, then click Duplicate or Delete. Delete removes Draft broadcasts only; the others are skipped and named.",
+        preview: "After ticking two broadcasts",
+      },
+      actions: {
+        title: "Actions for one broadcast",
+        body: "In the ⋮ menu, View opens its details. Duplicate makes a Draft copy with the same template, variables and recipients, and adds (duplicate) to its name. To send again, open the copy with Edit and click Update & Send: all its recipients get it again. Edit and Delete are for Draft broadcasts only.",
+        preview: "After clicking the ⋮ menu",
+      },
+      empty: {
+        title: "Your broadcasts will appear here",
+        body: "Once broadcasts are created, each one shows as a row like in this example, with its status and delivery numbers. Click a row to see the results, tick several to handle them at once, or use the ⋮ menu.",
+        preview: "Example once broadcasts are created",
+      },
+      view: {
+        title: "Export and view options",
+        body: "Download the broadcast list as Excel or CSV. Next to it, choose the columns shown and the row density.",
+        preview: "After clicking: export (left) and view (right)",
+      },
+    },
   },
   // The product list (/sales/product), the Add/Update Product modal and the
   // image field.

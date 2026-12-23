@@ -9,6 +9,70 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.235.0] - 2026-12-23
+
+### Detail Versi 1.235.0
+
+#### ✨ Email Marketing › Kampanye: panduan langkah demi langkah
+
+- **Deskripsi:**
+
+  - **Latar belakang:** halaman Kampanye (`/email-marketing/campaigns`) belum punya panduan. Beberapa hal tidak terlihat dari layarnya:
+    - Isi menu ⋮ berubah menurut status: Hentikan pengiriman hanya untuk In Queue dan Processing, Kirim ulang hanya untuk Failed, Ubah hanya untuk Draft dan Failed
+    - Kirim ulang tidak mengirim dua kali ke yang sudah menerima, sedangkan salinan dari Duplikat dikirim ke semua penerimanya lagi
+    - Terkirim dan Dibuka datang dari laporan server pengirim; tanpa laporan itu angkanya 0 dan Tingkat Dibuka menampilkan —
+    - Klik baris membuka halaman hasil kampanye, dan kartunya bisa diklik untuk mengunduh daftar subscriber
+  - **Perubahan:**
+    - Tombol **Panduan** di samping judul, dan panduan yang muncul sendiri untuk yang belum pernah melihatnya. 10 langkah:
+      - Pengenalan: apa itu kampanye dan dari mana penerimanya
+      - Tambah Kampanye: subjek, isi, Kirim dari, Penerima (Mailing List atau Kontak (Subscriber)), Buat & Kirim atau Simpan sebagai Draft
+      - Filter status
+      - Cari (subjek) dan urutkan (semua kolom)
+      - Arti status, dengan gambar perjalanan sebuah kampanye
+      - Arti angka Penerima, Terkirim, Dibuka, dan Tingkat Dibuka
+      - Klik baris untuk melihat hasilnya
+      - Centang beberapa: Duplikat dan Hapus
+      - Menu ⋮ setiap baris
+      - Ekspor dan atur tampilan
+    - **Belum ada kampanye:** langkah tentang baris diganti satu langkah yang menunjuk tempat kampanye akan muncul, dengan gambar contoh barisnya (6 langkah). Setelah ada kampanye, panduan muncul sekali lagi dengan langkah lengkap, kecuali untuk yang memilih **Jangan tampilkan lagi**
+    - **Daftar gagal dimuat:** panduan tidak muncul dan tombol Panduan tidak aktif, sama seperti di halaman Broadcast
+    - **Gambar:** halaman Kampanye Baru, filter, Urutkan, perjalanan status, halaman hasil kampanye, bilah centang, menu ⋮ kampanye In Queue dan Failed berdampingan, contoh baris, serta ekspor dan tampilan. Subjek, angka, dan isi email tampil sebagai garis abu-abu, tanpa data. Status tetap kata dari API (Sent, Failed, …), sama seperti chip di tabel
+  - **Technical Notes:**
+    - Langkahnya ada di `lib/tours/emailCampaigns.ts` dengan key `email-marketing.campaigns`. Belum ada kampanye memakai versi 1, yang lengkap versi 2. Kalau isinya nanti diperbarui untuk semua orang, naikkan versinya 2 angka
+    - Penanda baru: `campaign-add` (tombol Tambah Kampanye, `CampaignsClient.tsx`), `campaign-status` (chip status) dan `campaign-numbers` (4 angka, `CampaignsTable.tsx`). Penanda angka hanya dipasang di baris pertama lewat komponen kecil `Count`, supaya kolom yang disembunyikan tidak membuat sorotan meluas ke baris kedua. Tampilan halaman tidak berubah
+    - Langkah status, angka, dan baris memakai `startWhenSmall` (1.233.0), supaya di layar 1366×650 kartu tidak menutupi baris pertama
+    - Gambar halaman Kampanye Baru dan perjalanan status diambil dari `EmailOverviewPreviews.tsx` (diekspor sebagai `CampaignComposerPreview` dan `CampaignStatusFlowPreview`), jadi panduan Ringkasan dan Kampanye memakai gambar yang sama
+    - `SortPreview` di `components/tour/previews/TablePreviews.tsx` mendapat `twoColumns`: dua arah urutan satu kolom berdampingan, untuk tabel dengan banyak kolom. Dipakai Kampanye (8 kolom). Panduan lain tidak memakainya dan gambarnya tidak berubah
+  - **Rilis:** tidak butuh perubahan BE selain API `/user-profile/page-tours` yang dipakai 1.218.0. API itu sudah di DEV; per 23 Des 2026 belum di staging dan PROD. Tanpa API itu panduan tidak muncul sendiri, tetapi tombol **Panduan** tetap berfungsi.
+
+- **🧪 Testing:**
+
+  - **Tes baru:** 34 tes. Yang dicek:
+    - Jumlah langkah dengan dan tanpa kampanye, panduan muncul lagi setelah ada kampanye, dan panduan dipilih dari daftar yang sudah dimuat
+    - Penanda angka hanya di baris pertama, dan keempat kolom angkanya berdampingan
+    - Key diterima pola API dan tidak sama dengan panduan lain; penanda ada di kode halaman
+    - Nama tombol, kolom, kartu, status, dan menu di teks (id dan en)
+    - Gambar sama dengan kodenya: kolom tabel (semua bisa diurutkan oleh API), aturan tampil/nonaktif setiap aksi menu ⋮, filter status, tombol bilah centang beserta tampilannya, ekspor dan tampilan, serta halaman hasil (tombol untuk kampanye Sent, kartu yang bisa diunduh, kolom dan warna status subscriber)
+    - Tidak ada data dan tidak ada yang bisa diklik di gambar
+  - **Kesalahan sengaja:** 25, semuanya tertangkap:
+    - Penanda dihapus (Tambah, status); penanda angka di semua baris; langkah angka mengambil 4 penanda pertama
+    - Panduan kosong/lengkap ditukar; key panduan lain; versi kosong sama dengan versi lengkap
+    - Dua kolom ditukar; kolom yang tidak bisa diurutkan; Hapus tidak lagi merah; Ubah mengikuti aturan Hapus; Kirim ulang mengikuti aturan Hentikan; tampilan tombol Hapus di bilah centang; layar penuh dimatikan
+    - Urutan kartu, warna status subscriber, dan urutan kolom contoh salah
+    - Nama karangan di gambar; tombol sungguhan di dalam gambar
+    - Teks tanpa Kontak (Subscriber), tanpa (duplicate), tanpa —; teks HP masih menyebut tombol /; keterangan gambar Filter hilang; keterangan gambar menu tanpa statusnya
+  - **Seluruh tes:** 2072 dari 2074 lulus. 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih. Lint tidak bisa dijalankan di mesin pengembang (config `next/typescript` tidak ditemukan ESLint 8.57)
+  - **Browser (Chrome),** dengan data karangan dan API tiruan:
+    - Dengan kampanye: 10 langkah, muncul sendiri; tidak muncul lagi setelah Selesai
+    - Belum ada kampanye: 6 langkah, lalu muncul lagi lengkap ("1 dari 10") setelah ada kampanye
+    - Daftar gagal dimuat: panduan tidak muncul
+    - Ukuran layar: laptop 1440×900, layar pendek 1366×650 (bahasa Indonesia terang, dan bahasa Inggris gelap, dengan dan tanpa kampanye), serta HP 390×844. Di semua langkah, kartu tidak menutupi bagian yang disorot
+    - Menu ⋮ asli kampanye In Queue dan Failed, serta halaman hasil kampanye Sent yang asli, dibandingkan dengan gambarnya
+    - Masih sedikit terpotong di layar pendek: bagian bawah gambar Kampanye Baru (18px, tombolnya masih terbaca) serta gambar ekspor dan tampilan (43px), seperti gambar ekspor di panduan lain
+  - **Belum dites:** API asli dari BE, laporan pengiriman asli (angka Terkirim/Dibuka), Safari/iPhone, dan `next build`.
+
+---
+
 ## [1.234.1] - 2026-12-23
 
 ### Detail Versi 1.234.1

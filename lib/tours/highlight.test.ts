@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { MAX_STAGES } from "@/components/pipeline/stage-editor/stageRules";
 import { DICTIONARIES } from "@/lib/constants/i18n";
+import { CAMPAIGN_STATUS_OPTIONS } from "@/lib/constants/campaign-status";
 import { BROADCAST_TEMPLATE_APPROVAL_STATUSES } from "@/lib/types/whatsapp-marketing";
 import { navLabel } from "@/lib/utils/language";
 import { boxAround, findTargets, isPageBusy, sameBox, scrollToTargets, visibleSteps } from "./highlight";
@@ -18,6 +19,7 @@ import { WA_BROADCAST_EMPTY_TOUR, WA_BROADCAST_TOUR } from "./waBroadcasts";
 import { WA_TEMPLATE_EMPTY_TOUR, WA_TEMPLATE_TOUR } from "./waTemplates";
 import { EMAIL_OVERVIEW_EMPTY_TOUR, EMAIL_OVERVIEW_TOUR } from "./emailOverview";
 import { EMAIL_SUBSCRIBER_EMPTY_TOUR, EMAIL_SUBSCRIBER_TOUR } from "./emailSubscribers";
+import { EMAIL_CAMPAIGN_EMPTY_TOUR, EMAIL_CAMPAIGN_TABLE, EMAIL_CAMPAIGN_TOUR } from "./emailCampaigns";
 import { afterEvent, shouldAutoShow } from "./rules";
 import type { TourDefinition } from "./types";
 
@@ -1296,6 +1298,137 @@ describe("the Subscribers guide", () => {
 
     for (const label of [actions.edit, actions.duplicate, actions.delete, "(duplicate)"]) {
       expect(text.actions.body).toContain(label);
+    }
+  });
+});
+
+describe("the Campaigns guide", () => {
+  const TOOLBAR = ["campaign-add", "table-filters", "table-search", "table-sort", "table-view"];
+  const ROWS = ["campaign-status", "campaign-numbers", "table-row", "row-select", "row-actions"];
+  const stepsWith = (names: string[]) =>
+    visibleSteps(EMAIL_CAMPAIGN_TOUR.steps, (step) => step.targets!.some((name) => names.includes(name))).map((step) => step.id);
+  const PAGE_CODE = readFileSync("components/email-marketing/campaigns/CampaignsClient.tsx", "utf8");
+  const TABLE_CODE = readFileSync("components/email-marketing/campaigns/CampaignsTable.tsx", "utf8");
+
+  it("has 10 steps with campaigns", () => {
+    expect(stepsWith([...TOOLBAR, ...ROWS])).toEqual([
+      "welcome", "add", "filters", "search", "status", "numbers", "row", "select", "actions", "view",
+    ]);
+  });
+
+  it("shows where the campaigns will appear instead of the rows while there are none", () => {
+    expect(stepsWith([...TOOLBAR, "table-empty"])).toEqual(["welcome", "add", "filters", "search", "empty", "view"]);
+  });
+
+  it("is picked from the list the table shows, once it has loaded", () => {
+    expect(PAGE_CODE).toContain("const hasLoaded = campaignsResponse !== undefined && !isLoading && !isError;");
+    expect(PAGE_CODE).toContain("campaigns.length === 0 ? EMAIL_CAMPAIGN_EMPTY_TOUR : EMAIL_CAMPAIGN_TOUR");
+  });
+
+  it("marks only the first row's numbers, so a hidden column cannot pull in the second row", () => {
+    expect(TABLE_CODE).toContain('data-tour={first ? "campaign-numbers" : undefined}');
+    expect(TABLE_CODE.split("<Count first={row.index === 0}>").length - 1).toBe(EMAIL_CAMPAIGN_TABLE.numbers.length);
+    const numbers = EMAIL_CAMPAIGN_TOUR.steps.find((step) => step.id === "numbers")!;
+    expect(numbers.first).toBeUndefined();
+  });
+
+  describe("after it was seen without campaigns", () => {
+    const now = Date.parse("2026-12-23T08:00:00Z");
+    const { key } = EMAIL_CAMPAIGN_TOUR;
+    const after = (event: "completed" | "dismissed", { version }: TourDefinition) =>
+      afterEvent(undefined, event, { key, version }, now);
+
+    it("comes once more when there are campaigns", () => {
+      const seen = after("completed", EMAIL_CAMPAIGN_EMPTY_TOUR);
+      expect(shouldAutoShow(seen, EMAIL_CAMPAIGN_EMPTY_TOUR.version, now)).toBe(false);
+      expect(shouldAutoShow(seen, EMAIL_CAMPAIGN_TOUR.version, now)).toBe(true);
+    });
+
+    it("stays away for who refused it, and does not come back when the list is empty again", () => {
+      expect(shouldAutoShow(after("dismissed", EMAIL_CAMPAIGN_EMPTY_TOUR), EMAIL_CAMPAIGN_TOUR.version, now)).toBe(false);
+      expect(shouldAutoShow(after("completed", EMAIL_CAMPAIGN_TOUR), EMAIL_CAMPAIGN_EMPTY_TOUR.version, now)).toBe(false);
+    });
+  });
+
+  it("has a key of its own, which the API accepts", () => {
+    const keys = [
+      PRODUCT_TOUR, LEADS_TOUR, PIPELINE_TOUR, QUOTATION_TOUR, QUOTATION_APPROVAL_TOUR, SMART_CAPTURE_TOUR, CONTACT_TOUR,
+      WA_RECIPIENT_TOUR, WA_TEMPLATE_TOUR, WA_GROUP_TOUR, WA_BROADCAST_TOUR, EMAIL_OVERVIEW_TOUR, EMAIL_SUBSCRIBER_TOUR,
+    ].map((tour) => tour.key);
+    expect(keys).not.toContain(EMAIL_CAMPAIGN_TOUR.key);
+    // TOUR_KEY_PATTERN of the API (app/schemas/page_tour_schema.py), at most 64 characters.
+    expect(EMAIL_CAMPAIGN_TOUR.key).toMatch(/^[a-z0-9]+([._-][a-z0-9]+)*$/);
+    expect(EMAIL_CAMPAIGN_TOUR.key.length).toBeLessThanOrEqual(64);
+  });
+
+  it("points only at anchors that exist in the page's code", () => {
+    expectAnchorsInCode(EMAIL_CAMPAIGN_TOUR, [
+      "components/email-marketing/campaigns/CampaignsClient.tsx",
+      "components/email-marketing/campaigns/CampaignsTable.tsx",
+    ]);
+  });
+
+  it.each(["id", "en"] as const)("names buttons, fields, cards, statuses and menus as the app does (%s)", (language) => {
+    const dictionary = DICTIONARIES[language];
+    const { table, tour, emailCampaigns, emailComposer } = dictionary;
+    const text = tour.emailCampaigns;
+    const { columns, bulk, actions, stats } = emailCampaigns;
+    const { picker, editor } = emailComposer;
+    const nav = (name: string) => navLabel(dictionary, name);
+    // "Duplikat ({count})" is "Duplikat" in a sentence.
+    const word = (label: string) => label.replace(/ \(\{count\}\)$/, "");
+
+    for (const label of [nav("Subscribers"), nav("Mailing Lists")]) {
+      expect(text.welcome.body).toContain(label);
+    }
+
+    for (const label of [
+      emailCampaigns.add, emailComposer.subject, emailComposer.content, editor.simple, editor.visualBuilder,
+      emailComposer.sendFrom, emailComposer.defaultSender, emailComposer.recipients, picker.sourceMailingList,
+      picker.sourceSubscriber, emailComposer.createAndSend, emailComposer.saveDraft,
+    ]) {
+      expect(text.add.body).toContain(label);
+    }
+    expect(text.add.preview).toContain(emailCampaigns.add);
+
+    expect(text.filters.body).toContain(emailCampaigns.statusFilter);
+    expect(text.filters.preview).toContain(table.filters);
+
+    expect(text.search.body).toContain(table.sort);
+    expect(text.search.body).toContain(columns.openRate);
+    expect(text.search.preview).toContain(table.sort);
+    expect(text.search.bodyPhone).not.toContain("/");
+
+    // The API's words, as the chips show them.
+    for (const label of [...CAMPAIGN_STATUS_OPTIONS, emailComposer.createAndSend]) {
+      expect(text.status.body).toContain(label);
+    }
+
+    for (const id of EMAIL_CAMPAIGN_TABLE.numbers) {
+      expect(text.numbers.body).toContain(columns[id]);
+    }
+    expect(text.numbers.body).toContain("—");
+
+    for (const label of [
+      stats.status, stats.sentDate, stats.totalTarget, stats.cards.delivered, stats.cards.opened, stats.cards.clicked,
+      stats.cards.bounced, stats.preview,
+      stats.subscribersStatus, stats.columns.errorMessage, "Draft",
+    ]) {
+      expect(text.row.body).toContain(label);
+    }
+
+    for (const label of [word(bulk.duplicate), word(bulk.delete), "In Queue", "Processing"]) {
+      expect(text.select.body).toContain(label);
+    }
+
+    for (const label of [
+      actions.stop, actions.resend, actions.edit, actions.duplicate, actions.delete, "(duplicate)",
+      "In Queue", "Processing", "Failed", "Draft",
+    ]) {
+      expect(text.actions.body).toContain(label);
+    }
+    for (const label of ["In Queue", "Failed"]) {
+      expect(text.actions.preview).toContain(label);
     }
   });
 });

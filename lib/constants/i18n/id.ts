@@ -1506,6 +1506,62 @@ export const id: Dictionary = {
         preview: "Setelah diklik: ekspor (kiri) dan tampilan (kanan)",
       },
     },
+    emailCampaigns: {
+      welcome: {
+        title: "Selamat datang di halaman Kampanye",
+        body: "Kampanye adalah email yang Anda kirim ke banyak orang sekaligus. Penerimanya diambil dari menu Subscriber atau Mailing List. Di sini terlihat semua kampanye Anda beserta angka terkirim dan dibukanya. Kita lihat fiturnya satu per satu, sekitar 1 menit.",
+      },
+      add: {
+        title: "Buat kampanye",
+        body: "Klik Tambah Kampanye. Isi Subjek email, lalu Isi email lewat Editor Sederhana atau Visual Builder (Dengan AI). Di Kirim dari, pilih mail server atau biarkan Pengirim default perusahaan. Di Penerima, pilih Mailing List atau Kontak (Subscriber); orang yang sudah berhenti berlangganan tidak dikirimi. Buat & Kirim langsung mengirim; Simpan sebagai Draft menyimpannya untuk nanti.",
+        preview: "Setelah Tambah Kampanye diklik",
+      },
+      filters: {
+        title: "Filter",
+        body: "Saring daftar menurut Status, misalnya hanya kampanye Draft, atau yang Failed untuk dibetulkan lalu dikirim lagi.",
+        preview: "Setelah Filter diklik",
+      },
+      search: {
+        title: "Cari dan urutkan",
+        body: "Ketik subjek kampanye. Beberapa kata dicari bersamaan: promo desember menemukan subjek yang berisi kedua kata itu. Tekan / di keyboard untuk langsung ke kolom cari. Pakai Urutkan untuk menyusun daftar menurut kolom mana pun, misalnya Tingkat Dibuka tertinggi.",
+        bodyPhone: "Ketik subjek kampanye. Beberapa kata dicari bersamaan: promo desember menemukan subjek yang berisi kedua kata itu. Pakai Urutkan untuk menyusun daftar menurut kolom mana pun, misalnya Tingkat Dibuka tertinggi.",
+        preview: "Setelah Urutkan diklik",
+      },
+      status: {
+        title: "Status kampanye",
+        body: "Draft belum dikirim. Setelah Buat & Kirim, statusnya In Queue lalu Processing selama email dikirim. Sent: setidaknya satu email terkirim. Failed: tidak ada yang terkirim, misalnya belum ada pengirim; alasannya tertulis di halaman kampanye. Stopped: pengirimannya dihentikan sebelum selesai.",
+        preview: "Perjalanan sebuah kampanye",
+      },
+      numbers: {
+        title: "Angka pengiriman",
+        body: "Penerima: jumlah orang yang dituju saat kampanye disimpan. Terkirim: email yang sampai ke penerima. Dibuka: email yang dibuka. Tingkat Dibuka: Dibuka dibagi Terkirim. Terkirim dan Dibuka datang dari laporan server pengirim, jadi bisa bertambah setelah kampanye selesai. Tanpa laporan itu angkanya 0 dan Tingkat Dibuka menampilkan —.",
+      },
+      row: {
+        title: "Klik baris untuk melihat hasilnya",
+        body: "Halaman kampanye terbuka dengan Status, Tanggal Kirim, Total Target, dan kartu angkanya. Klik kartu Terkirim, Dibuka, Diklik, atau Bounce untuk mengunduh daftar subscribernya ke CSV atau Excel. Ada juga Pratinjau Pesan, dan Status Subscriber: status setiap orang, dengan Pesan Error kalau gagal. Kampanye Draft langsung terbuka untuk diubah.",
+        preview: "Setelah baris diklik",
+      },
+      select: {
+        title: "Pilih beberapa kampanye sekaligus",
+        body: "Centang kampanye yang Anda mau, lalu klik Duplikat atau Hapus. Kampanye yang masih In Queue atau Processing dilewati saat menghapus; hentikan dulu pengirimannya.",
+        preview: "Setelah dua kampanye dicentang",
+      },
+      actions: {
+        title: "Aksi untuk satu kampanye",
+        body: "Isi menu ⋮ mengikuti statusnya. Hentikan pengiriman: untuk In Queue dan Processing; email yang sudah keluar tidak bisa ditarik. Kirim ulang: untuk Failed; yang sudah menerima tidak dikirimi dua kali. Ubah: hanya Draft dan Failed. Duplikat membuat salinan Draft dengan isi dan penerima yang sama, subjeknya diberi akhiran (duplicate), dan salinan itu dikirim ke semua penerimanya lagi. Hapus ikut menghapus statistiknya.",
+        preview: "Setelah menu ⋮ diklik: In Queue (kiri) dan Failed (kanan)",
+      },
+      empty: {
+        title: "Kampanye Anda akan muncul di sini",
+        body: "Setelah kampanye dibuat, setiap kampanye tampil sebagai satu baris seperti contoh ini, dengan status dan angka pengirimannya. Klik barisnya untuk melihat hasilnya, centang beberapa untuk memprosesnya sekaligus, atau pakai menu ⋮.",
+        preview: "Contoh setelah kampanye dibuat",
+      },
+      view: {
+        title: "Ekspor dan atur tampilan",
+        body: "Unduh daftar kampanye ke Excel atau CSV. Di sebelahnya, pilih kolom yang ditampilkan, kerapatan baris, dan layar penuh.",
+        preview: "Setelah diklik: ekspor (kiri) dan tampilan (kanan)",
+      },
+    },
   },
   products: {
     title: "Produk",

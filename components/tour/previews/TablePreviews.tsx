@@ -9,12 +9,34 @@ import { CheckBox, Option, Panel, PanelLabel, PanelLine } from "./parts";
 // Pictures of what the buttons of every SuperTable open. A page's guide passes
 // its own columns, filters and actions.
 
-export const SortPreview = ({ columns }: { columns: string[] }) => {
+/**
+ * The sort menu: each column twice, smallest first and largest first.
+ * `twoColumns`: for a table with many columns, a column's two choices side by
+ * side, so the list is half as long and fits a low screen.
+ */
+export const SortPreview = ({ columns, twoColumns }: { columns: string[]; twoColumns?: boolean }) => {
   const { t } = useT();
+  const directions = [t.table.sortAsc, t.table.sortDesc];
+  if (twoColumns) {
+    return (
+      <Panel className="flex-1">
+        {columns.map((column) => (
+          <div key={column} className="grid grid-cols-2">
+            {directions.map((direction) => (
+              <div key={direction} className="min-w-0 px-2.5 py-px">
+                <div className="truncate text-[10.5px] leading-[13px]">{column}</div>
+                <div className="truncate text-[9px] leading-[11px] text-gray-500">{direction}</div>
+              </div>
+            ))}
+          </div>
+        ))}
+      </Panel>
+    );
+  }
   return (
     <Panel className="w-[200px]">
       {columns.flatMap((column) =>
-        [t.table.sortAsc, t.table.sortDesc].map((direction) => (
+        directions.map((direction) => (
           <div key={column + direction} className="px-3.5 py-[3px]">
             <div className="truncate leading-[14px]">{column}</div>
             <div className="truncate text-[9.5px] leading-3 text-gray-500">{direction}</div>

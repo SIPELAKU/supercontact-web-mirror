@@ -1554,6 +1554,62 @@ export const en = {
         preview: "After clicking: export (left) and view (right)",
       },
     },
+    emailCampaigns: {
+      welcome: {
+        title: "Welcome to Campaigns",
+        body: "A campaign is an email you send to many people at once. Its recipients come from Subscribers or Mailing Lists. Here you see all your campaigns with their delivery and open figures. Let's go through the features one by one. It takes about a minute.",
+      },
+      add: {
+        title: "Create a campaign",
+        body: "Click Add Campaign. Fill in Email subject, then Email content with the Simple Editor or the Visual Builder (With AI). Under Send from, pick a mail server or keep the Company default sender. Under Recipients, choose Mailing List or Contact (Subscribers); people who unsubscribed are not emailed. Create & Send sends right away; Save as Draft keeps it for later.",
+        preview: "After clicking Add Campaign",
+      },
+      filters: {
+        title: "Filters",
+        body: "Narrow the list by Status, for example only Draft campaigns, or the Failed ones to fix and send again.",
+        preview: "After clicking Filters",
+      },
+      search: {
+        title: "Search and sort",
+        body: "Type a campaign subject. Several words are searched together: promo december finds subjects that contain both words. Press / on the keyboard to jump to the search box. Use Sort to order the list by any column, for example the highest Open Rate first.",
+        bodyPhone: "Type a campaign subject. Several words are searched together: promo december finds subjects that contain both words. Use Sort to order the list by any column, for example the highest Open Rate first.",
+        preview: "After clicking Sort",
+      },
+      status: {
+        title: "Campaign status",
+        body: "Draft is not sent yet. Create & Send makes it In Queue, then Processing while the emails go out. Sent: at least one email went out. Failed: none went out, e.g. there is no sender yet; the campaign page says why. Stopped: sending was stopped before it finished.",
+        preview: "The path of a campaign",
+      },
+      numbers: {
+        title: "Delivery figures",
+        body: "Recipients: the number of people targeted when the campaign was saved. Delivered: the emails that reached their recipients. Opened: the emails that were opened. Open Rate: Opened divided by Delivered. Delivered and Opened come from the sending server's reports, so they can grow after the campaign has finished. Without those reports they stay 0 and Open Rate shows —.",
+      },
+      row: {
+        title: "Click a row to see the results",
+        body: "The campaign page opens with Status, Sent Date, Total Target and its figure cards. Click the Delivered, Opened, Clicked or Bounced card to download its subscribers to CSV or Excel. There is also the Message Preview, and Subscribers Status: where each person stands, with the Error Message if it failed. A Draft campaign opens straight for editing.",
+        preview: "After clicking a row",
+      },
+      select: {
+        title: "Select several campaigns at once",
+        body: "Tick the campaigns you want, then click Duplicate or Delete. Campaigns still In Queue or Processing are skipped when deleting; stop sending them first.",
+        preview: "After ticking two campaigns",
+      },
+      actions: {
+        title: "Actions for one campaign",
+        body: "The ⋮ menu follows the status. Stop sending: for In Queue and Processing; emails already out cannot be taken back. Resend: for Failed; whoever already got it is not emailed twice. Edit: only Draft and Failed. Duplicate makes a Draft copy with the same content and recipients, adds (duplicate) to its subject, and that copy goes to all its recipients again. Delete removes its statistics too.",
+        preview: "After clicking the ⋮ menu: In Queue (left) and Failed (right)",
+      },
+      empty: {
+        title: "Your campaigns will appear here",
+        body: "Once campaigns are created, each one shows as a row like in this example, with its status and delivery figures. Click a row to see the results, tick several to handle them at once, or use the ⋮ menu.",
+        preview: "Example once campaigns are created",
+      },
+      view: {
+        title: "Export and view options",
+        body: "Download the campaign list to Excel or CSV. Next to it, choose the columns shown, the row density and full screen.",
+        preview: "After clicking: export (left) and view (right)",
+      },
+    },
   },
   // The product list (/sales/product), the Add/Update Product modal and the
   // image field.

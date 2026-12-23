@@ -63,7 +63,7 @@ const getStatusChip = (status: string, failureReason?: string | null) => {
   // which the API ever returns — so In Queue, Processing and Stopped all fell
   // through to a plain grey chip.
   const chip = (
-    <Chip label={status} color={campaignStatusChipColor(status)} size="small" />
+    <Chip data-tour="campaign-status" label={status} color={campaignStatusChipColor(status)} size="small" />
   );
   return failureReason ? (
     <Tooltip title={failureReason} arrow>
@@ -73,6 +73,11 @@ const getStatusChip = (status: string, failureReason?: string | null) => {
     chip
   );
 };
+
+/** A campaign's number. The first row's four carry the guide's anchor (step `numbers`). */
+const Count = ({ first, children }: { first: boolean; children: React.ReactNode }) => (
+  <span data-tour={first ? "campaign-numbers" : undefined}>{children}</span>
+);
 
 // The rate in the reader's number format ("33.3%" / "33,3%"); "—" when
 // nothing was delivered, which is no rate rather than a rate of zero.
@@ -152,7 +157,7 @@ export default function CampaignsTable({
         accessorKey: "total_target",
         header: text.columns.recipients,
         size: 110,
-        Cell: ({ row }) => (row.original.total_target ?? 0).toLocaleString(locale),
+        Cell: ({ row }) => <Count first={row.index === 0}>{(row.original.total_target ?? 0).toLocaleString(locale)}</Count>,
       },
       // The list response has carried delivered/opened/clicked/bounced on every
       // row all along; you previously had to open a modal per campaign to see
@@ -169,14 +174,14 @@ export default function CampaignsTable({
         header: text.columns.delivered,
         accessorFn: (row) => row.stats?.delivered ?? 0,
         size: 110,
-        Cell: ({ row }) => (row.original.stats?.delivered ?? 0).toLocaleString(locale),
+        Cell: ({ row }) => <Count first={row.index === 0}>{(row.original.stats?.delivered ?? 0).toLocaleString(locale)}</Count>,
       },
       {
         id: "opened",
         header: text.columns.opened,
         accessorFn: (row) => row.stats?.opened ?? 0,
         size: 100,
-        Cell: ({ row }) => (row.original.stats?.opened ?? 0).toLocaleString(locale),
+        Cell: ({ row }) => <Count first={row.index === 0}>{(row.original.stats?.opened ?? 0).toLocaleString(locale)}</Count>,
       },
       {
         id: "open_rate",
@@ -189,8 +194,11 @@ export default function CampaignsTable({
           return Number((((row.stats?.opened ?? 0) / delivered) * 100).toFixed(1));
         },
         size: 110,
-        Cell: ({ row }) =>
-          percent(row.original.stats?.opened ?? 0, row.original.stats?.delivered ?? 0, locale),
+        Cell: ({ row }) => (
+          <Count first={row.index === 0}>
+            {percent(row.original.stats?.opened ?? 0, row.original.stats?.delivered ?? 0, locale)}
+          </Count>
+        ),
       },
       {
         id: "sent_at",

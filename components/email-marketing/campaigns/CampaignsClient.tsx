@@ -12,6 +12,11 @@ import { AppButton } from '@/components/ui/app-button';
 import CampaignsTable from '@/components/email-marketing/campaigns/CampaignsTable';
 import ViewCampaignStatsModal from '@/components/email-marketing/campaigns/modals/ViewCampaignStatsModal';
 import PageHeader from '@/components/ui/page-header';
+import { PageTour } from '@/components/tour/PageTour';
+import { TourButton } from '@/components/tour/TourButton';
+import { EMAIL_CAMPAIGN_PREVIEWS } from '@/components/tour/previews/CampaignPreviews';
+import { usePageTour } from '@/lib/hooks/usePageTour';
+import { EMAIL_CAMPAIGN_EMPTY_TOUR, EMAIL_CAMPAIGN_TOUR } from '@/lib/tours/emailCampaigns';
 import { campaignsKey, useDeleteCampaign, useCampaigns, useDuplicateCampaigns, useUpdateCampaign } from '@/lib/hooks/useCampaigns';
 import { useListRefresh } from '@/lib/hooks/useListRefresh';
 import { fetchCampaigns } from '@/lib/api';
@@ -95,6 +100,9 @@ export default function CampaignsClient() {
 
   const campaigns = campaignsResponse?.data?.campaigns || [];
   const totalCount = campaignsResponse?.data?.total || 0;
+
+  const hasLoaded = campaignsResponse !== undefined && !isLoading && !isError;
+  const tour = usePageTour(campaigns.length === 0 ? EMAIL_CAMPAIGN_EMPTY_TOUR : EMAIL_CAMPAIGN_TOUR, { ready: hasLoaded });
 
   // Loading state and batch-1 refresh around every write on this page. A
   // plain refetch is not enough: the lazy table keeps a batch whose row count
@@ -279,12 +287,13 @@ export default function CampaignsClient() {
       <PageHeader
         title={text.title}
         description={text.description}
+        titleAction={tour.enabled && <TourButton ref={tour.buttonRef} onClick={tour.start} disabled={!hasLoaded} />}
         breadcrumbs={[
           { label: nav("Email Marketing"), href: "/email-marketing" },
           { label: nav("Campaigns") },
         ]}
         actions={
-          <AppButton variantStyle="primary" onClick={handleAdd} startIcon={<Plus size={16} />}>
+          <AppButton data-tour="campaign-add" variantStyle="primary" onClick={handleAdd} startIcon={<Plus size={16} />}>
             {text.add}
           </AppButton>
         }
@@ -369,6 +378,8 @@ export default function CampaignsClient() {
         variant="danger"
         isLoading={isBulkDeleting}
       />
+
+      <PageTour tour={tour} text={t.tour.emailCampaigns} previews={EMAIL_CAMPAIGN_PREVIEWS} />
     </div>
   );
 }

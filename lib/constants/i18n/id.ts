@@ -1449,6 +1449,63 @@ export const id: Dictionary = {
         preview: "Contoh setelah kampanye dibuat",
       },
     },
+    emailSubscribers: {
+      welcome: {
+        title: "Selamat datang di halaman Subscriber",
+        body: "Subscriber adalah orang yang bisa Anda kirimi kampanye email. Subscriber yang ditambahkan atau diimpor di sini juga tercatat di Kontak. Orang yang berhenti berlangganan dari email Anda tetap tampil di sini, tapi tidak dikirimi kampanye lagi. Kita lihat fiturnya satu per satu, sekitar 1 menit.",
+      },
+      add: {
+        title: "Tambah subscriber",
+        body: "Klik Tambah Subscriber. Di Manual, isi Email dan Nama. Di Impor dari Kontak, pilih kontak yang sudah punya nama dan email. Kalau email atau nomor teleponnya sudah dipakai kontak lain, kontak itu yang dipakai, jadi tidak ada data ganda.",
+        preview: "Setelah Tambah Subscriber diklik",
+      },
+      import: {
+        title: "Impor dari file",
+        body: "Masukkan banyak subscriber sekaligus dari file Excel atau CSV. Unduh Template dulu supaya kolomnya sesuai. Langkahnya: Unggah, Petakan Kolom, Periksa, lalu Pratinjau. Setiap baris wajib berisi Nama dan Email. Di Periksa terlihat baris yang muncul lebih dari sekali di file (bisa digabung) dan baris yang tidak valid, yang tidak ikut diimpor.",
+        preview: "Setelah Impor diklik",
+      },
+      history: {
+        title: "Riwayat impor",
+        body: "Klik Riwayat untuk melihat impor ke Subscriber. Jendela ini juga terbuka sendiri setelah impor dimulai, karena impor berjalan di latar belakang. Terlihat status, progres, dan jumlah subscriber yang dibuat, diperbarui, dilewati, atau gagal. Menunggu tinjauan berarti impor berhenti di kontak lama yang datanya berbeda: klik Tinjau duplikat untuk memilih datanya. Tombol lain di kolom Aksi mengikuti statusnya, misalnya Hentikan Job atau Batalkan Impor (Rollback).",
+        preview: "Setelah Riwayat diklik",
+      },
+      more: {
+        title: "Hapus semua subscriber",
+        body: "Menu ⋮ ini berisi Hapus semua subscriber: seluruh daftar Subscriber dikosongkan, bukan hanya yang dicentang, dan tidak bisa dibatalkan. Data yang juga ada di Kontak atau Penerima tetap ada di sana.",
+        preview: "Setelah ⋮ diklik",
+      },
+      search: {
+        title: "Cari dan urutkan",
+        body: "Ketik email, nama, perusahaan, jabatan, alamat, atau nomor telepon. Beberapa kata dicari bersamaan: budi jakarta menemukan Budi yang alamatnya di Jakarta. Tekan / di keyboard untuk langsung ke kolom cari. Pakai Urutkan untuk menyusun daftar, misalnya nama dari A ke Z.",
+        bodyPhone: "Ketik email, nama, perusahaan, jabatan, alamat, atau nomor telepon. Beberapa kata dicari bersamaan: budi jakarta menemukan Budi yang alamatnya di Jakarta. Pakai Urutkan untuk menyusun daftar, misalnya nama dari A ke Z.",
+        preview: "Setelah Urutkan diklik",
+      },
+      row: {
+        title: "Klik baris untuk mengubah subscriber",
+        body: "Formulir Ubah Subscriber terbuka: nama, nomor telepon, jabatan, perusahaan, dan alamat. Email tidak dapat diubah. Di Tambah Kolom Kustom Anda bisa menambah data lain, misalnya kota. Datanya sama dengan di Kontak, jadi perubahannya ikut terlihat di sana. Untuk memasukkan atau mengeluarkan subscriber dari mailing list, buka daftarnya di menu Mailing List.",
+        preview: "Setelah baris diklik",
+      },
+      select: {
+        title: "Pilih beberapa subscriber sekaligus",
+        body: "Centang subscriber yang Anda mau. Simpan Sebagai menambahkannya ke Penerima untuk broadcast WhatsApp, atau ke Kontak. Duplikat dan Hapus berlaku untuk semua yang dicentang.",
+        preview: "Setelah dua subscriber dicentang",
+      },
+      actions: {
+        title: "Aksi untuk satu subscriber",
+        body: "Ikon tempat sampah menghapus subscriber ini. Ubah dan Duplikat ada di menu ⋮. Duplikat membuat salinan dengan email yang sama, namanya diberi akhiran (duplicate), dan salinannya juga tercatat di Kontak. Hapus mengeluarkannya dari daftar Subscriber dan dari semua mailing list. Kalau datanya juga ada di Kontak atau Penerima, data itu tetap ada di sana.",
+        preview: "Setelah menu ⋮ diklik",
+      },
+      empty: {
+        title: "Subscriber Anda akan muncul di sini",
+        body: "Setelah subscriber ditambahkan atau diimpor, setiap subscriber tampil sebagai satu baris seperti contoh ini. Klik barisnya untuk mengubah, centang beberapa untuk memprosesnya sekaligus, atau pakai ikon tempat sampah dan menu ⋮.",
+        preview: "Contoh setelah subscriber masuk",
+      },
+      view: {
+        title: "Ekspor dan atur tampilan",
+        body: "Unduh daftar subscriber ke Excel atau CSV. Di sebelahnya, pilih kolom yang ditampilkan, kerapatan baris, dan layar penuh.",
+        preview: "Setelah diklik: ekspor (kiri) dan tampilan (kanan)",
+      },
+    },
   },
   products: {
     title: "Produk",

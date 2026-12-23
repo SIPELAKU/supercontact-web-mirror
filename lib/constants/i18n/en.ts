@@ -1497,6 +1497,63 @@ export const en = {
         preview: "Example once campaigns are created",
       },
     },
+    emailSubscribers: {
+      welcome: {
+        title: "Welcome to Subscribers",
+        body: "Subscribers are the people you can send an email campaign to. Subscribers added or imported here are also kept in Contacts. People who unsubscribe from your emails still show here, but get no more campaigns. Let's go through the features one by one. It takes about a minute.",
+      },
+      add: {
+        title: "Add a subscriber",
+        body: "Click Add Subscriber. Under Manual, fill in Email and Name. Under Import from Contacts, pick contacts that already have a name and an email. If the email or phone number already belongs to another contact, that contact is used, so there are no double records.",
+        preview: "After clicking Add Subscriber",
+      },
+      import: {
+        title: "Import from a file",
+        body: "Add many subscribers at once from an Excel or CSV file. Download Template first so the columns match. The steps: Upload, Map Columns, Check, then Preview. Every row needs a Name and an Email. Check shows the rows that appear more than once in the file (they can be merged) and the invalid rows, which are not imported.",
+        preview: "After clicking Import",
+      },
+      history: {
+        title: "Import history",
+        body: "Click History to see the imports into Subscribers. It also opens by itself once an import starts, because imports run in the background. You see the status, the progress and how many subscribers were created, updated, skipped or failed. Waiting for Review means the import stopped at an existing contact with different details: click Review duplicate to choose the details. The other buttons under Actions follow the status, such as Stop Job or Rollback Job.",
+        preview: "After clicking History",
+      },
+      more: {
+        title: "Delete all subscribers",
+        body: "This ⋮ menu holds Delete all subscribers: it empties the whole Subscribers list, not only the ticked ones, and cannot be undone. Details that are also in Contacts or Recipients stay there.",
+        preview: "After clicking ⋮",
+      },
+      search: {
+        title: "Search and sort",
+        body: "Type an email, name, company, position, address or phone number. Several words are searched together: budi jakarta finds the Budi whose address is in Jakarta. Press / on the keyboard to jump to the search box. Use Sort to order the list, for example names from A to Z.",
+        bodyPhone: "Type an email, name, company, position, address or phone number. Several words are searched together: budi jakarta finds the Budi whose address is in Jakarta. Use Sort to order the list, for example names from A to Z.",
+        preview: "After clicking Sort",
+      },
+      row: {
+        title: "Click a row to edit the subscriber",
+        body: "The Edit Subscriber form opens: name, phone number, position, company and address. Email cannot be changed. Under Add Custom Field you can add other details, such as a city. The details are the same as in Contacts, so the change shows there too. To put a subscriber in a mailing list or take them out, open the list under Mailing Lists.",
+        preview: "After clicking a row",
+      },
+      select: {
+        title: "Select several subscribers at once",
+        body: "Tick the subscribers you want. Save As adds them to Recipients for WhatsApp broadcasts, or to Contacts. Duplicate and Delete apply to everything ticked.",
+        preview: "After ticking two subscribers",
+      },
+      actions: {
+        title: "Actions for one subscriber",
+        body: "The bin icon deletes this subscriber. Edit and Duplicate are in the ⋮ menu. Duplicate makes a copy with the same email, adds (duplicate) to its name, and keeps the copy in Contacts too. Delete takes them off the Subscribers list and out of every mailing list. If the details are also in Contacts or Recipients, they stay there.",
+        preview: "After clicking the ⋮ menu",
+      },
+      empty: {
+        title: "Your subscribers will appear here",
+        body: "Once subscribers are added or imported, each one shows as a row like in this example. Click a row to edit it, tick several to handle them at once, or use the bin icon and the ⋮ menu.",
+        preview: "Example once subscribers come in",
+      },
+      view: {
+        title: "Export and view options",
+        body: "Download the subscriber list to Excel or CSV. Next to it, choose the columns shown, the row density and full screen.",
+        preview: "After clicking: export (left) and view (right)",
+      },
+    },
   },
   // The product list (/sales/product), the Add/Update Product modal and the
   // image field.

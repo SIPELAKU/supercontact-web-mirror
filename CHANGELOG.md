@@ -9,6 +9,66 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.233.0] - 2026-12-23
+
+### Detail Versi 1.233.0
+
+#### ✨ Email Marketing › Subscriber: panduan langkah demi langkah
+
+- **Deskripsi:**
+  - **Latar belakang:** halaman Subscriber (`/email-marketing/subscribers`) belum punya panduan. Beberapa hal tidak terlihat dari layarnya:
+    - Subscriber yang ditambahkan atau diimpor juga tercatat di Kontak. Kalau email atau nomor teleponnya sudah dipakai kontak lain, kontak itu yang dipakai
+    - Orang yang berhenti berlangganan dari email tetap tampil di daftar, tetapi tidak dikirimi kampanye lagi
+    - Menu ⋮ di samping Tambah Subscriber berisi Hapus semua subscriber, yang mengosongkan seluruh daftar, bukan hanya yang dicentang
+    - Hapus mengeluarkan orang dari daftar Subscriber dan dari semua mailing list; datanya di Kontak atau Penerima tetap ada
+  - **Perubahan:**
+    - Tombol **Panduan** di samping judul, dan panduan yang muncul sendiri untuk yang belum pernah melihatnya. 10 langkah:
+      - Pengenalan: apa itu subscriber, hubungannya dengan Kontak, dan orang yang berhenti berlangganan
+      - Tambah Subscriber: Manual (Email dan Nama wajib) atau Impor dari Kontak (kontak yang punya nama dan email)
+      - Impor dari file (Nama dan Email wajib) dan Riwayat impor
+      - Menu ⋮: Hapus semua subscriber
+      - Cari dan urutkan
+      - Klik baris untuk mengubah: email tidak dapat diubah, Tambah Kolom Kustom, mailing list diatur di menu Mailing List
+      - Centang beberapa: Simpan Sebagai (Penerima atau Kontak), Duplikat, Hapus
+      - Ikon tempat sampah dan menu ⋮ di setiap baris
+      - Ekspor dan atur tampilan
+    - **Belum ada subscriber:** langkah ⋮ dan langkah tentang baris diganti satu langkah yang menunjuk tempat subscriber akan muncul, dengan gambar contoh barisnya (7 langkah). Setelah ada subscriber, panduan muncul sekali lagi dengan langkah lengkap, kecuali untuk yang memilih **Jangan tampilkan lagi**
+    - **Daftar gagal dimuat:** panduan tidak muncul dan tombol Panduan tidak aktif, sama seperti di halaman Penerima
+    - **Gambar:** jendela Tambah dan Ubah Subscriber, jendela Impor dan Riwayat Impor, menu ⋮, Urutkan, bilah centang, menu baris, contoh baris, serta ekspor dan tampilan. Isi baris dan formulir tampil sebagai garis abu-abu, tanpa data
+  - **Technical Notes:**
+    - Langkahnya ada di `lib/tours/emailSubscribers.ts` dengan key `email-marketing.subscribers`. Belum ada subscriber memakai versi 1, yang lengkap versi 2. Kalau isinya nanti diperbarui untuk semua orang, naikkan versinya 2 angka
+    - Penanda baru di `SubscribersClient.tsx`: `subscriber-history`, `subscriber-import`, `subscriber-add`, dan `subscriber-more` (tombol ⋮, hanya kalau ada subscriber). Tabelnya memakai penanda SuperTable yang sudah ada. Tampilan halaman tidak berubah
+    - Pilihan langkah baru `startWhenSmall` (`lib/tours/types.ts`, dipakai `scrollToTargets` di `lib/tours/highlight.ts`): di layar kecil, elemen yang disorot digulir dulu ke atas supaya kartu muat di bawahnya. Dipakai langkah baris Subscriber, karena di layar 1366×650 baris pertama ada di bawah header halaman dan kartunya menutupi baris itu. Langkah baris di panduan lain belum memakainya dan tidak berubah
+    - Gambar menu baris dan contoh baris pindah dari `RecipientPreviews.tsx` ke `components/tour/previews/QuickRowPreviews.tsx`, dipakai bersama oleh Penerima dan Subscriber. Gambar Penerima tidak berubah: HTML kesembilan gambarnya sebelum dan sesudah dibandingkan
+    - `FormField` di `components/tour/previews/parts.tsx` mendapat `empty`: isian formulir baru yang tidak punya placeholder digambar kosong, bukan garis abu-abu (yang berarti data)
+  - **Rilis:** tidak butuh perubahan BE selain API `/user-profile/page-tours` yang dipakai 1.218.0. API itu sudah di DEV; per 23 Des 2026 belum di staging dan PROD. Tanpa API itu panduan tidak muncul sendiri, tetapi tombol **Panduan** tetap berfungsi.
+
+- **🧪 Testing:**
+  - **Tes baru:** 34 tes. Yang dicek:
+    - Jumlah langkah dengan dan tanpa subscriber, penanda ⋮ hanya kalau ada subscriber, dan panduan muncul lagi setelah ada subscriber
+    - Key diterima pola API dan tidak sama dengan panduan lain; penanda ada di kode halaman
+    - Nama tombol, jendela, dan menu di teks (id dan en)
+    - Gambar sama dengan kodenya: kolom tabel (semua bisa diurutkan oleh API), aksi baris dan ikon hapus, tombol bilah centang beserta tampilannya, isian jendela Tambah dan Ubah (email terkunci, Tambah Kolom Kustom), dan menu ⋮ dengan satu itemnya
+    - Tidak ada data dan tidak ada yang bisa diklik di gambar
+    - `startWhenSmall` hanya menggulir ke atas di layar kecil, dan hanya untuk langkah yang memintanya
+  - **Kesalahan sengaja:** 23, semuanya tertangkap:
+    - Penanda dihapus (Tambah, ⋮); kondisi penanda ⋮ dibalik; panduan kosong/lengkap ditukar
+    - Key yang ditolak API; key sama dengan panduan Ringkasan; versi kosong sama dengan versi lengkap
+    - Urutan kolom gambar salah; ikon hapus tidak lagi di baris; kolom yang tidak bisa diurutkan API; tampilan tombol Duplikat salah; urutan isian formulir salah; email bisa diubah; item lain di menu ⋮
+    - Teks tanpa Impor dari Kontak; judul langkah ⋮ bahasa Inggris berbeda dari menunya; keterangan gambar hilang; teks HP masih menyebut tombol /; teks Inggris tanpa (duplicate)
+    - Nama karangan di gambar; tombol sungguhan di dalam gambar
+    - `startWhenSmall` diabaikan, atau dipakai di semua ukuran layar
+  - **Seluruh tes:** 2038 dari 2040 lulus. 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih. Lint tidak bisa dijalankan di mesin pengembang (config `next/typescript` tidak ditemukan ESLint 8.57)
+  - **Browser (Chrome),** dengan data karangan dan API tiruan:
+    - Dengan subscriber: 10 langkah, muncul sendiri; tidak muncul lagi setelah Selesai
+    - Belum ada subscriber: 7 langkah, lalu muncul lagi lengkap ("1 dari 10") setelah ada subscriber
+    - Daftar gagal dimuat: panduan tidak muncul
+    - Ukuran layar: laptop 1440×900, layar pendek 1366×650 (bahasa Indonesia terang, dan bahasa Inggris gelap, dengan dan tanpa subscriber), serta HP 390×844. Di semua langkah, kartu tidak menutupi bagian yang disorot
+    - Jendela Tambah dan Ubah Subscriber yang asli dibandingkan dengan gambarnya
+  - **Belum dites:** API asli dari BE, Safari/iPhone, `next build`, dan langkah baris panduan lain di layar pendek.
+
+---
+
 ## [1.232.0] - 2026-12-23
 
 ### Detail Versi 1.232.0

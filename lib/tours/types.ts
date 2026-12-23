@@ -11,6 +11,13 @@ export interface TourStep<Id extends string = string> {
   first?: number;
   /** The same in a small window (a phone, a low laptop screen), where the card would cover part of all of them. */
   firstWhenSmall?: number;
+  /**
+   * In a small window, bring the first element up to the top of the page
+   * before the card is placed, so the card fits under it. For a table's first
+   * row under a tall page header, which leaves no room below it, above it or
+   * beside it on a low laptop screen.
+   */
+  startWhenSmall?: boolean;
   /** The picture shows something a phone cannot do, such as dragging: only the text there. */
   noPreviewOnPhone?: boolean;
   /** Where the card goes. It moves by itself when there is no room. */

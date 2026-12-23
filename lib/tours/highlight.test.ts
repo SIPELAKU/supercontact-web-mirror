@@ -17,6 +17,7 @@ import { WA_GROUP_EMPTY_TOUR, WA_GROUP_TOUR } from "./waGroups";
 import { WA_BROADCAST_EMPTY_TOUR, WA_BROADCAST_TOUR } from "./waBroadcasts";
 import { WA_TEMPLATE_EMPTY_TOUR, WA_TEMPLATE_TOUR } from "./waTemplates";
 import { EMAIL_OVERVIEW_EMPTY_TOUR, EMAIL_OVERVIEW_TOUR } from "./emailOverview";
+import { EMAIL_SUBSCRIBER_EMPTY_TOUR, EMAIL_SUBSCRIBER_TOUR } from "./emailSubscribers";
 import { afterEvent, shouldAutoShow } from "./rules";
 import type { TourDefinition } from "./types";
 
@@ -77,6 +78,25 @@ describe("scrollToTargets", () => {
     scrolled.length = 0;
     scrollToTargets({ id: "row", targets: ["table-row"], first: 1 }, true);
     expect(scrolled).toEqual(["bin"]);
+  });
+
+  it("brings a row to the top of a low laptop screen only for a step that asks for it", () => {
+    const blocks: (ScrollLogicalPosition | undefined)[] = [];
+    const row = {
+      style: { scrollMargin: "" },
+      getClientRects: () => [{}],
+      closest: () => null,
+      scrollIntoView: (options: ScrollIntoViewOptions) => blocks.push(options.block),
+    };
+    vi.stubGlobal("document", { querySelectorAll: () => [row], body: { style: {} } });
+    const step = { id: "row", targets: ["table-row"], first: 1, startWhenSmall: true };
+
+    vi.stubGlobal("window", { innerWidth: 1366, innerHeight: 650 });
+    scrollToTargets(step, false);
+    scrollToTargets({ ...step, startWhenSmall: undefined }, false);
+    vi.stubGlobal("window", { innerWidth: 1440, innerHeight: 900 });
+    scrollToTargets(step, false);
+    expect(blocks).toEqual(["start", "nearest", "nearest"]);
   });
 });
 
@@ -1155,6 +1175,128 @@ describe("the Email Marketing Overview guide", () => {
 
     expect(text.empty.body).toContain(emailOverview.viewAll);
     expect(text.empty.body).toContain(nav("Campaigns"));
+  });
+});
+
+describe("the Subscribers guide", () => {
+  // No filters on this page. Its buttons are in the page header, not in the table's toolbar.
+  const PAGE = ["subscriber-add", "subscriber-import", "subscriber-history", "table-search", "table-sort", "table-view"];
+  const stepsWith = (names: string[]) =>
+    visibleSteps(EMAIL_SUBSCRIBER_TOUR.steps, (step) => step.targets!.some((name) => names.includes(name))).map((step) => step.id);
+
+  it("has 10 steps with subscribers", () => {
+    expect(stepsWith([...PAGE, "subscriber-more", "table-row", "row-select", "row-quick", "row-actions"])).toEqual([
+      "welcome", "add", "import", "history", "more", "search", "row", "select", "actions", "view",
+    ]);
+  });
+
+  it("shows where the subscribers will appear instead of the rows, and leaves Delete all out, while there are none", () => {
+    expect(stepsWith([...PAGE, "table-empty"])).toEqual(["welcome", "add", "import", "history", "search", "empty", "view"]);
+  });
+
+  it("anchors the ⋮ menu only while there are subscribers, the same test that picks the guide", () => {
+    const code = readFileSync("components/email-marketing/subscribers/SubscribersClient.tsx", "utf8");
+    expect(code).toContain("const hasSubscribers = subscribers.length > 0;");
+    expect(code).toContain('data-tour={hasSubscribers ? "subscriber-more" : undefined}');
+    expect(code).toContain("usePageTour(hasSubscribers ? EMAIL_SUBSCRIBER_TOUR : EMAIL_SUBSCRIBER_EMPTY_TOUR");
+  });
+
+  it("points at the first row's bin icon and its ⋮, which come in that order", () => {
+    const step = EMAIL_SUBSCRIBER_TOUR.steps.find((s) => s.id === "actions")!;
+    expect(step.targets).toEqual(["row-quick", "row-actions"]);
+    // `first: 2` takes the first two in the page's order: one pinned icon per row (SubscriberPreviews.test), then ⋮.
+    expect(step.first).toBe(2);
+    const cell = readFileSync("components/ui/super-table/components/RowActionsCell.tsx", "utf8");
+    expect(cell.indexOf('data-tour="row-quick"')).toBeGreaterThan(-1);
+    expect(cell.indexOf('data-tour="row-quick"')).toBeLessThan(cell.indexOf('data-tour="row-actions"'));
+  });
+
+  describe("after it was seen without subscribers", () => {
+    const now = Date.parse("2026-12-23T08:00:00Z");
+    const { key } = EMAIL_SUBSCRIBER_TOUR;
+    const after = (event: "completed" | "dismissed", { version }: TourDefinition) =>
+      afterEvent(undefined, event, { key, version }, now);
+
+    it("comes once more when there are subscribers", () => {
+      const seen = after("completed", EMAIL_SUBSCRIBER_EMPTY_TOUR);
+      expect(shouldAutoShow(seen, EMAIL_SUBSCRIBER_EMPTY_TOUR.version, now)).toBe(false);
+      expect(shouldAutoShow(seen, EMAIL_SUBSCRIBER_TOUR.version, now)).toBe(true);
+    });
+
+    it("stays away for who refused it, and does not come back when the list is empty again", () => {
+      expect(shouldAutoShow(after("dismissed", EMAIL_SUBSCRIBER_EMPTY_TOUR), EMAIL_SUBSCRIBER_TOUR.version, now)).toBe(false);
+      expect(shouldAutoShow(after("completed", EMAIL_SUBSCRIBER_TOUR), EMAIL_SUBSCRIBER_EMPTY_TOUR.version, now)).toBe(false);
+    });
+  });
+
+  it("has a key of its own, which the API accepts", () => {
+    const keys = [
+      PRODUCT_TOUR, LEADS_TOUR, PIPELINE_TOUR, QUOTATION_TOUR, QUOTATION_APPROVAL_TOUR, SMART_CAPTURE_TOUR, CONTACT_TOUR,
+      WA_RECIPIENT_TOUR, WA_TEMPLATE_TOUR, WA_GROUP_TOUR, WA_BROADCAST_TOUR, EMAIL_OVERVIEW_TOUR,
+    ].map((tour) => tour.key);
+    expect(keys).not.toContain(EMAIL_SUBSCRIBER_TOUR.key);
+    // TOUR_KEY_PATTERN of the API (app/schemas/page_tour_schema.py), at most 64 characters.
+    expect(EMAIL_SUBSCRIBER_TOUR.key).toMatch(/^[a-z0-9]+([._-][a-z0-9]+)*$/);
+    expect(EMAIL_SUBSCRIBER_TOUR.key.length).toBeLessThanOrEqual(64);
+  });
+
+  it("points only at anchors that exist in the page's code", () => {
+    expectAnchorsInCode(EMAIL_SUBSCRIBER_TOUR, [
+      "components/email-marketing/subscribers/SubscribersClient.tsx",
+      "components/email-marketing/subscribers/SubscribersTable.tsx",
+    ]);
+  });
+
+  it.each(["id", "en"] as const)("names buttons, steps and menus as the page does (%s)", (language) => {
+    const dictionary = DICTIONARIES[language];
+    const { importHistory, importWizard, saveAs, table, tour, emailSubscribers } = dictionary;
+    const text = tour.emailSubscribers;
+    const { bulk, actions, form } = emailSubscribers;
+    const nav = (name: string) => navLabel(dictionary, name);
+    // "Duplikat ({count})" is "Duplikat" in a sentence.
+    const word = (label: string) => label.replace(/ \(\{count\}\)$/, "");
+
+    expect(text.welcome.body).toContain(nav("Contacts"));
+
+    for (const label of [emailSubscribers.add, form.manual, form.fromContacts, form.email, form.name]) {
+      expect(text.add.body).toContain(label);
+    }
+    expect(text.add.preview).toContain(emailSubscribers.add);
+
+    for (const label of [...Object.values(importWizard.steps), importWizard.upload.template, form.name, form.email]) {
+      expect(text.import.body).toContain(label);
+    }
+    expect(text.import.preview).toContain(emailSubscribers.import);
+
+    expect(text.history.body).toContain(emailSubscribers.history);
+    expect(text.history.preview).toContain(emailSubscribers.history);
+    const { review, stop, rollback } = importHistory.actions;
+    for (const label of [importHistory.statuses["Waiting for Review"], review, stop, rollback]) {
+      expect(text.history.body).toContain(label);
+    }
+
+    expect(text.more.title).toBe(emailSubscribers.deleteAll);
+    expect(text.more.body).toContain(emailSubscribers.deleteAll);
+    expect(text.more.body).toContain(nav("Contacts"));
+    expect(text.more.body).toContain(nav("Recipients"));
+
+    expect(text.search.body).toContain(table.sort);
+    expect(text.search.preview).toContain(table.sort);
+    expect(text.search.bodyPhone).not.toContain("/");
+
+    for (const label of [form.editTitle, form.emailLocked, form.addCustomField, nav("Contacts"), nav("Mailing Lists")]) {
+      expect(text.row.body).toContain(label);
+    }
+
+    for (const label of [bulk.saveAs, bulk.duplicate, bulk.delete].map(word)) {
+      expect(text.select.body).toContain(label);
+    }
+    expect(text.select.body).toContain(saveAs.targets.recipient);
+    expect(text.select.body).toContain(saveAs.targets.contact);
+
+    for (const label of [actions.edit, actions.duplicate, actions.delete, "(duplicate)"]) {
+      expect(text.actions.body).toContain(label);
+    }
   });
 });
 

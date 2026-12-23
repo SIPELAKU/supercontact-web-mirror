@@ -86,8 +86,9 @@ function scrollIntoViewClear(element: HTMLElement, options: ScrollIntoViewOption
 /**
  * Brings the step's elements into view: sideways too, for the row menu that a
  * wide table keeps off screen, or a card in the last column of a board. On a
- * phone the card covers the bottom, so they go to the top. Returns how to put
- * the page back as it was.
+ * phone the card covers the bottom, so they go to the top; in a small window
+ * too when the step asks for it (`startWhenSmall`). Returns how to put the
+ * page back as it was.
  */
 export function scrollToTargets(step: TourStep, isPhone: boolean): () => void {
   const elements = findTargets(step);
@@ -103,7 +104,8 @@ export function scrollToTargets(step: TourStep, isPhone: boolean): () => void {
   // The last one first, then the first: both are in view when they fit side
   // by side, such as a row's bin icon and its ⋮ at the edge of a wide table.
   if (last !== element) scrollIntoViewClear(last, { block: "nearest", inline: "nearest" });
-  scrollIntoViewClear(element, { block: isPhone ? "start" : "nearest", inline: "nearest" });
+  const toTop = isPhone || (step.startWhenSmall === true && isSmallWindow());
+  scrollIntoViewClear(element, { block: toTop ? "start" : "nearest", inline: "nearest" });
 
   return () => {
     page.paddingBottom = "";

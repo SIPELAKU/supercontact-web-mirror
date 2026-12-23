@@ -81,6 +81,8 @@ export interface FormField {
   dropdown?: boolean;
   /** Read-only, filled from somewhere else (a lead's contact fields). */
   locked?: boolean;
+  /** Empty, in a new form whose field has no placeholder: neither a grey bar (the user's data) nor words. */
+  empty?: boolean;
 }
 
 const GRID_COLUMNS = { 1: "grid-cols-1", 2: "grid-cols-2", 3: "grid-cols-3" };
@@ -88,7 +90,7 @@ const GRID_COLUMNS = { 1: "grid-cols-1", 2: "grid-cols-2", 3: "grid-cols-3" };
 /** A form's fields in columns, for FormPanel or for a second part of the form under it. */
 export const FormFields = ({ fields, columns = 2 }: { fields: FormField[]; columns?: keyof typeof GRID_COLUMNS }) => (
   <div className={cn("mt-2 grid gap-x-3 gap-y-2", GRID_COLUMNS[columns])}>
-    {fields.map(({ label, value, filled, dropdown, locked }, i) => (
+    {fields.map(({ label, value, filled, dropdown, locked, empty }, i) => (
       <div key={label} className="min-w-0">
         <div className="truncate text-[10.5px] font-semibold">{label}</div>
         <div
@@ -97,7 +99,9 @@ export const FormFields = ({ fields, columns = 2 }: { fields: FormField[]; colum
             locked && "bg-gray-100",
           )}
         >
-          {value === undefined ? (
+          {empty ? (
+            <span className="h-4" />
+          ) : value === undefined ? (
             <HiddenValue width={HIDDEN_WIDTHS[i % HIDDEN_WIDTHS.length]} />
           ) : (
             <span className={filled ? "truncate" : "truncate text-gray-400"}>{value}</span>

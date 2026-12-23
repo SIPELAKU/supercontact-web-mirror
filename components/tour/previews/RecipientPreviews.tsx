@@ -1,13 +1,13 @@
 "use client";
 
-import { Copy, MoreVertical, Pencil, Trash2, User, Users } from "lucide-react";
+import { User, Users } from "lucide-react";
 import { useT } from "@/lib/hooks/useT";
 import { WA_RECIPIENT_TABLE, type WaRecipientTourStepId } from "@/lib/tours/waRecipients";
-import { cn } from "@/lib/utils";
 import { formatText } from "@/lib/utils/language";
 import { HistoryWindow, ImportWindow } from "./ImportPreviews";
-import { FormButtons, FormFields, HiddenValue, Panel } from "./parts";
-import { BulkPreview, ExportPreview, MenuPreview, SortPreview, ViewPreview } from "./TablePreviews";
+import { FormButtons, FormFields, Panel } from "./parts";
+import { QuickRowExamplePreview, QuickRowMenuPreview } from "./QuickRowPreviews";
+import { BulkPreview, ExportPreview, SortPreview, ViewPreview } from "./TablePreviews";
 
 const SELECTED = 2;
 const EXPORTED = 25;
@@ -97,70 +97,16 @@ const Bulk = () => {
   );
 };
 
-const ROW_ACTION_ICONS = { edit: Pencil, duplicate: Copy, delete: Trash2 };
-const isQuick = (id: string) => (WA_RECIPIENT_TABLE.quickActions as readonly string[]).includes(id);
-
-/** The row's own icons, as RowActionsCell draws them: the pinned ones, then ⋮. */
-const RowIcons = ({ open }: { open?: boolean }) => (
-  <span className="flex shrink-0 items-center gap-1">
-    {WA_RECIPIENT_TABLE.quickActions.map((id) => {
-      const Icon = ROW_ACTION_ICONS[id];
-      return <Icon key={id} size={12} className="text-red-600" />;
-    })}
-    <span className={cn("flex rounded-full p-0.5", open && "bg-gray-200")}>
-      <MoreVertical size={12} className="text-gray-500" />
-    </span>
-  </span>
-);
-
 /** The bin icon beside ⋮, and the menu ⋮ opens with the rest. */
 const RowMenu = () => {
   const { actions } = useT().t.waRecipients;
-  return (
-    // On the right, where the row has them. Panel aligns itself to the start, hence the wrappers.
-    <div className="flex w-full flex-col items-end gap-1">
-      <div>
-        <Panel className="flex items-center gap-2 px-2.5 py-1.5">
-          <HiddenValue width="70%" className="w-16 flex-none" />
-          <RowIcons open />
-        </Panel>
-      </div>
-      <div>
-        <MenuPreview
-          items={WA_RECIPIENT_TABLE.rowActions
-            .filter((id) => !isQuick(id))
-            .map((id) => ({ label: actions[id], icon: ROW_ACTION_ICONS[id] }))}
-        />
-      </div>
-    </div>
-  );
+  return <QuickRowMenuPreview table={WA_RECIPIENT_TABLE} labels={actions} />;
 };
 
 /** The list once it has recipients, for who has none yet: the columns, every value grey. */
-const EXAMPLE_WIDTHS = "grid-cols-[1fr_1fr_1fr_0.8fr_max-content]";
-
 const Example = () => {
   const { columns } = useT().t.waRecipients;
-  return (
-    <Panel className="flex-1 py-0">
-      <div className={cn("grid items-center gap-x-1.5 px-2 py-1.5 text-[9px] font-semibold leading-3 text-gray-500", EXAMPLE_WIDTHS)}>
-        {WA_RECIPIENT_TABLE.columns.map((id) => (
-          <span key={id} className="truncate">
-            {columns[id]}
-          </span>
-        ))}
-        <span />
-      </div>
-      {[0, 1, 2].map((row) => (
-        <div key={row} className={cn("grid items-center gap-x-1.5 border-t border-gray-200 px-2 py-2", EXAMPLE_WIDTHS)}>
-          {["78%", "70%", "62%", "55%"].map((width, i) => (
-            <HiddenValue key={i} width={i === row ? "85%" : width} />
-          ))}
-          <RowIcons />
-        </div>
-      ))}
-    </Panel>
-  );
+  return <QuickRowExamplePreview table={WA_RECIPIENT_TABLE} columns={columns} />;
 };
 
 const ExportAndView = () => {

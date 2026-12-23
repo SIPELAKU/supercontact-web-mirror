@@ -19,6 +19,11 @@ import { ImportFileModal } from '@/components/import-history/ImportFileModal';
 import { useImportDataChanged } from '@/lib/hooks/useImportDataChanged';
 import ImportHistoryModal from '@/components/import-history/ImportHistoryModal';
 import PageHeader from '@/components/ui/page-header';
+import { PageTour } from '@/components/tour/PageTour';
+import { TourButton } from '@/components/tour/TourButton';
+import { EMAIL_SUBSCRIBER_PREVIEWS } from '@/components/tour/previews/SubscriberPreviews';
+import { usePageTour } from '@/lib/hooks/usePageTour';
+import { EMAIL_SUBSCRIBER_EMPTY_TOUR, EMAIL_SUBSCRIBER_TOUR } from '@/lib/tours/emailSubscribers';
 import { AppButton } from '@/components/ui/app-button';
 import { useSubscribers, useDeleteSubscriber, useBulkDeleteSubscribers, useDeleteAllSubscribers, useDuplicateSubscribers, subscribersKey } from '@/lib/hooks/useSubscribers';
 import { useListRefresh } from '@/lib/hooks/useListRefresh';
@@ -60,6 +65,12 @@ export default function SubscribersClient() {
 
   const subscribers = data?.data?.contacts || [];
   const totalCount = data?.data?.total || 0;
+
+  // `isLoading` is only a load without rows to show yet (the first one, or a
+  // page or search not asked before), so the guide waits for real rows.
+  const hasLoaded = !isLoading && !isError;
+  const hasSubscribers = subscribers.length > 0;
+  const tour = usePageTour(hasSubscribers ? EMAIL_SUBSCRIBER_TOUR : EMAIL_SUBSCRIBER_EMPTY_TOUR, { ready: hasLoaded });
 
   // Loading state and batch-1 refresh around every write on this page. A
   // plain refetch is not enough: the lazy table keeps a batch whose row count
@@ -226,9 +237,11 @@ export default function SubscribersClient() {
           { label: nav("Email Marketing"), href: "/email-marketing" },
           { label: nav("Subscribers") },
         ]}
+        titleAction={tour.enabled && <TourButton ref={tour.buttonRef} onClick={tour.start} disabled={!hasLoaded} />}
         actions={
           <>
             <AppButton
+              data-tour="subscriber-history"
               variantStyle="outline"
               color="gray"
               onClick={handleOpenHistoryModal}
@@ -238,6 +251,7 @@ export default function SubscribersClient() {
               {text.history}
             </AppButton>
             <AppButton
+              data-tour="subscriber-import"
               variantStyle="outline"
               onClick={handleOpenImportModal}
               startIcon={<Upload size={16} />}
@@ -246,6 +260,7 @@ export default function SubscribersClient() {
               {text.import}
             </AppButton>
             <AppButton
+              data-tour="subscriber-add"
               variantStyle="primary"
               onClick={handleOpenAddModal}
               startIcon={<Plus size={16} />}
@@ -254,6 +269,8 @@ export default function SubscribersClient() {
               {text.add}
             </AppButton>
             <IconButton
+              // Its one item empties the list: in the guide only when there is something to delete.
+              data-tour={hasSubscribers ? "subscriber-more" : undefined}
               aria-label={text.moreActions}
               aria-haspopup="true"
               onClick={(e) => setMoreAnchor(e.currentTarget)}
@@ -345,6 +362,8 @@ export default function SubscribersClient() {
         variant="danger"
         isLoading={deleteAllMutation.isPending}
       />
+
+      <PageTour tour={tour} text={t.tour.emailSubscribers} previews={EMAIL_SUBSCRIBER_PREVIEWS} />
     </div>
   );
 }

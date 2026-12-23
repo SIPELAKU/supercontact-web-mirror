@@ -22,6 +22,7 @@ import {
   useDuplicateBroadcast,
 } from '@/lib/hooks/useBroadcasts';
 import { useListRefresh } from '@/lib/hooks/useListRefresh';
+import { useSalesChanged } from '@/lib/store/salesChanges';
 import { usePageTour } from '@/lib/hooks/usePageTour';
 import { WA_BROADCAST_EMPTY_TOUR, WA_BROADCAST_TOUR } from '@/lib/tours/waBroadcasts';
 import { BROADCAST_SORT_KEYS, BroadcastCampaign } from '@/lib/types/whatsapp-marketing';
@@ -114,6 +115,7 @@ export default function BroadcastingWAClient() {
     batchIndex: tableState.pageIndex,
     firstBatchKey: broadcastsKey(1, limitParam, searchParam, statusParam, sortByParam, sortOrderParam),
   });
+  useSalesChanged(['broadcast'], () => void listRefresh.refreshAfterSave());
 
   // Export logic (Do-While loop to fetch all pages)
   const handleExportRequest = async (): Promise<BroadcastCampaign[]> => {

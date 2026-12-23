@@ -1,5 +1,5 @@
 // lib/hooks/useGroupBroadcasts.ts
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Cookies from 'js-cookie';
 import { markListsStale } from './useListRefresh';
 import { fetchWithTimeout } from '@/lib/api/api-client';
@@ -247,6 +247,24 @@ async function fetchGroupBroadcastDetail(
   return json;
 }
 
+async function removeGroupRecipients(token: string, path: string, recipientIds?: string[]): Promise<unknown> {
+  const res = await fetchWithTimeout(`${process.env.NEXT_PUBLIC_API_URL}/broadcast-groups/${path}`, {
+    method: 'DELETE',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+    },
+    ...(recipientIds && { body: JSON.stringify({ recipient_ids: recipientIds }) }),
+  });
+
+  const json = await res.json();
+  if (res.status === 401) throw new Error('UNAUTHORIZED');
+  if (!res.ok || !json.success) {
+    throw new Error(json.error?.message || json.message || 'Failed to remove recipients from group');
+  }
+  return json;
+}
+
 async function fetchGroupBroadcastCampaigns(
   token: string,
   id: string,
@@ -269,15 +287,39 @@ async function fetchGroupBroadcastCampaigns(
   return json;
 }
 
+/** Query key of one batch of a group's recipients (the group page). */
+export const groupBroadcastDetailKey = (id: string, page: number, limit: number) =>
+  ['group-broadcast-detail', id, page, limit] as const;
+
 export function useGroupBroadcastDetail(id: string, page = 1, limit = 10) {
   return useQuery<GroupBroadcastDetailResponse>({
-    queryKey: ['group-broadcast-detail', id, page, limit],
+    queryKey: groupBroadcastDetailKey(id, page, limit),
     queryFn: () => {
       const token = Cookies.get('access_token');
       if (!token) throw new Error('No authentication token');
       return fetchGroupBroadcastDetail(token, id, { page, limit });
     },
     enabled: !!id,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** Takes people out of a group: the ones in `recipientIds`, or `'all'`. They stay recipients. */
+export function useRemoveGroupRecipients() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({ groupId, recipientIds }: { groupId: string; recipientIds: string[] | 'all' }) => {
+      const token = Cookies.get('access_token');
+      if (!token) throw new Error('No authentication token');
+      return recipientIds === 'all'
+        ? removeGroupRecipients(token, `${groupId}/recipients/all`)
+        : removeGroupRecipients(token, `${groupId}/recipients`, recipientIds);
+    },
+    onSuccess: (_, { groupId }) => {
+      markListsStale(queryClient, ['group-broadcast-detail', groupId]);
+      markListsStale(queryClient, ['group-broadcasts']);
+    },
   });
 }
 

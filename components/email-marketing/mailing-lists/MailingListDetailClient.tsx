@@ -28,6 +28,7 @@ import {
   useMailingListDetail,
 } from '@/lib/hooks/useMailingLists';
 import { markListsStale, useListRefresh } from '@/lib/hooks/useListRefresh';
+import { useSalesChanged } from '@/lib/store/salesChanges';
 import { fetchMailingListDetail } from '@/lib/api';
 import { notify } from '@/lib/notifications';
 import { Campaign, Subscriber } from '@/lib/types/email-marketing';
@@ -123,6 +124,7 @@ export default function MailingListDetailClient() {
     void listRefresh.refreshAfterSave();
   };
   useImportDataChanged('subscribers', refreshListData);
+  useSalesChanged(['mailing_list'], () => void listRefresh.refreshAfterSave(), listId);
 
   const deleteSubscriberMutation = useDeleteMailingListSubscriber();
   const bulkDeleteSubscriberMutation = useBulkDeleteMailingListSubscribers();

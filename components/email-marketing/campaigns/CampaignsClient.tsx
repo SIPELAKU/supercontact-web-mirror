@@ -19,6 +19,7 @@ import { usePageTour } from '@/lib/hooks/usePageTour';
 import { EMAIL_CAMPAIGN_EMPTY_TOUR, EMAIL_CAMPAIGN_TOUR } from '@/lib/tours/emailCampaigns';
 import { campaignsKey, useDeleteCampaign, useCampaigns, useDuplicateCampaigns, useUpdateCampaign } from '@/lib/hooks/useCampaigns';
 import { useListRefresh } from '@/lib/hooks/useListRefresh';
+import { useSalesChanged } from '@/lib/store/salesChanges';
 import { fetchCampaigns } from '@/lib/api';
 import { Campaign } from '@/lib/types/email-marketing';
 import { ConfirmationPopup } from '@/components/ui/confirmation-popup';
@@ -112,6 +113,7 @@ export default function CampaignsClient() {
     batchIndex: tableState.pageIndex,
     firstBatchKey: campaignsKey(1, limitParam, searchParam, statusParam, sortByParam, sortOrderParam),
   });
+  useSalesChanged(['campaign'], () => void listRefresh.refreshAfterSave());
 
   const handleExportRequest = useCallback(
     async ({ onProgress }: { onProgress?: (fetched: number, total: number) => void }): Promise<Campaign[]> => {

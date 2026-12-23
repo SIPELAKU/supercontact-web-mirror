@@ -9,6 +9,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.237.0] - 2026-12-23
+
+### Detail Versi 1.237.0
+
+#### ✨ WhatsApp Marketing › Groups: keluarkan orang dari grup
+
+- **Deskripsi:** di halaman satu grup, tab Penerima, sekarang ada **Keluarkan dari grup** di menu tiap baris, serta **Keluarkan** dan **Keluarkan semua** setelah mencentang orangnya. Caranya sama dengan halaman Mailing List. Orangnya hanya keluar dari grup, dan tetap ada di Recipients. Panduan halaman Recipients dan Groups ikut disesuaikan. API-nya sudah ada, tidak butuh versi BE baru.
+- **Perubahan lain:** setelah menambah, mengimpor, atau mengeluarkan orang, daftar di halaman grup dimuat ulang dari awal. Menggulir ke bawah juga tidak lagi mengganti seluruh halaman dengan tanda memuat.
+- **🧪 Testing:** tes request, gagal, dan penyegaran daftar. Tes manual belum.
+
+#### 🐛 SmartSales Assistant: tabel Marketing langsung berubah setelah klik Ya
+
+- **Deskripsi:** data yang disimpan lewat kartu asisten baru muncul di tabel setelah halaman dimuat ulang. Sekarang Recipients, Groups, Broadcasts, Subscribers, Mailing Lists, dan Campaigns langsung ikut berubah. Kartu WhatsApp Marketing butuh BE **1.192.0**.
+- **🧪 Testing:** tes daftar yang dimuat ulang untuk 6 jenis data baru. Tes manual belum.
+
+---
+
 ## [1.236.0] - 2026-12-23
 
 ### Detail Versi 1.236.0

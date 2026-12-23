@@ -18,6 +18,7 @@ import { mailingListsKey, useDeleteMailingList, useMailingLists } from '@/lib/ho
 import { useListRefresh } from '@/lib/hooks/useListRefresh';
 import { usePageTour } from '@/lib/hooks/usePageTour';
 import { EMAIL_MAILING_LIST_EMPTY_TOUR, EMAIL_MAILING_LIST_TOUR } from '@/lib/tours/emailMailingLists';
+import { useSalesChanged } from '@/lib/store/salesChanges';
 import { MailingList } from '@/lib/types/email-marketing';
 import { AppButton } from '@/components/ui/app-button';
 import { ConfirmationPopup } from '@/components/ui/confirmation-popup';
@@ -70,6 +71,7 @@ export default function MailingListsClient() {
     batchIndex: tableState.pageIndex,
     firstBatchKey: mailingListsKey(1, tableState.pageSize, tableState.globalFilter, sortBy, sortOrder),
   });
+  useSalesChanged(['mailing_list'], () => void listRefresh.refreshAfterSave());
 
   useEffect(() => {
     if (isError && error) {

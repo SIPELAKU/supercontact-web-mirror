@@ -14,23 +14,38 @@ describe("SALES_RELOADS", () => {
     ["deal", ["pipelines", "leads", "sales-dashboard"]],
     ["product", ["products", "product", "product-variants", "pipelines", "sales-dashboard"]],
     ["quotation", []],
+    ["recipient", ["wa-recipients", "contacts", "all-contacts"]],
+    ["broadcast_group", ["group-broadcasts", "group-broadcast-detail", "wa-recipients", "contacts", "all-contacts"]],
+    ["broadcast", ["broadcasts", "broadcast-detail"]],
+    ["subscriber", ["subscribers", "contacts", "all-contacts", "email-marketing-overview"]],
+    [
+      "mailing_list",
+      ["mailing-lists", "mailing-list", "subscribers", "contacts", "all-contacts", "email-marketing-overview"],
+    ],
+    ["campaign", ["campaigns", "email-marketing-overview"]],
   ])("a saved %s reloads the lists that show it", (kind, keys) => {
     expect(SALES_RELOADS[kind].queryKeys).toEqual(keys);
   });
 
-  it.each<SalesRecordKind>(["lead", "deal", "product", "quotation"])("a saved %s tells its open pages", (kind) => {
+  it.each(Object.keys(SALES_RELOADS) as SalesRecordKind[])("a saved %s tells its open pages", (kind) => {
     SALES_RELOADS[kind].markChanged("id-1");
 
     expect(useSalesChanges.getState()).toMatchObject({ version: 1, kind, recordId: "id-1" });
   });
 
-  it("a saved lead reloads the contact list, but no single contact's page", () => {
-    SALES_RELOADS.lead.markChanged("lead-1");
+  it.each<SalesRecordKind>([
+    "lead",
+    "recipient",
+    "broadcast_group",
+    "subscriber",
+    "mailing_list",
+  ])("a saved %s reloads the contact list, but no single contact's page", (kind) => {
+    SALES_RELOADS[kind].markChanged("id-1");
 
     expect(useContactChanges.getState()).toMatchObject({ version: 1, contactId: null });
   });
 
-  it.each<SalesRecordKind>(["deal", "product", "quotation"])("a saved %s leaves the contacts alone", (kind) => {
+  it.each<SalesRecordKind>(["deal", "product", "quotation", "broadcast", "campaign"])("a saved %s leaves the contacts alone", (kind) => {
     SALES_RELOADS[kind].markChanged("id-1");
 
     expect(useContactChanges.getState().version).toBe(0);

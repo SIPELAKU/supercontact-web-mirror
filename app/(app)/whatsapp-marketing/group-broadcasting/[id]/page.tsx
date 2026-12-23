@@ -2,10 +2,19 @@
 "use client";
 
 import { AppButton } from '@/components/ui/app-button';
+import { ConfirmationPopup } from '@/components/ui/confirmation-popup';
 import PageHeader from '@/components/ui/page-header';
 import { EmptyState } from '@/components/ui/empty-state';
 import { SuperTable, MRT_ColumnDef } from '@/components/ui/super-table';
-import { useGroupBroadcastDetail, useGroupBroadcastCampaigns } from '@/lib/hooks/useGroupBroadcasts';
+import {
+    groupBroadcastDetailKey,
+    useGroupBroadcastDetail,
+    useGroupBroadcastCampaigns,
+    useRemoveGroupRecipients,
+} from '@/lib/hooks/useGroupBroadcasts';
+import { markListsStale, useListRefresh } from '@/lib/hooks/useListRefresh';
+import { useSalesChanged } from '@/lib/store/salesChanges';
+import { notify } from '@/lib/notifications';
 import {
     Box,
     Chip,
@@ -14,7 +23,7 @@ import {
 } from '@mui/material';
 import { AppTabs } from '@/components/ui/app-tabs';
 import { format } from 'date-fns';
-import { Upload, Plus, Eye, Send, Users, History } from 'lucide-react';
+import { Upload, Plus, Eye, Send, Trash2, Users, History } from 'lucide-react';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import AddRecipientModal from '@/components/whatsapp-marketing/recipients/AddRecipientModal';
@@ -26,7 +35,9 @@ import { useQueryClient } from '@tanstack/react-query';
 import { BroadcastCampaign, WaRecipient } from '@/lib/types/whatsapp-marketing';
 import { useT } from '@/lib/hooks/useT';
 import { dateFnsLocale } from '@/lib/utils/dateFnsLocale';
-import { dateLocale, pluralText } from '@/lib/utils/language';
+import { getErrorMessage } from '@/lib/utils/errorHandler';
+import { dateLocale, formatText, pluralText } from '@/lib/utils/language';
+import { richText } from '@/lib/utils/richText';
 
 type GroupTab = 'recipients' | 'campaigns';
 const VALID_TABS: GroupTab[] = ['recipients', 'campaigns'];
@@ -61,6 +72,10 @@ const GroupBroadcastDetailPage = () => {
     const [isImportHistoryOpen, setImportHistoryOpen] = useState(false);
     const [isViewModalOpen, setViewModalOpen] = useState(false);
     const [selectedCampaign, setSelectedCampaign] = useState<BroadcastCampaign | null>(null);
+    const [recipientToRemove, setRecipientToRemove] = useState<WaRecipient | null>(null);
+    // The ids, and the table's own clearSelection so the checkboxes reset.
+    const [bulkTarget, setBulkTarget] = useState<{ ids: string[]; clearSelection: () => void } | null>(null);
+    const [isRemoveAllOpen, setRemoveAllOpen] = useState(false);
 
     // Pagination for recipients (server-side via SuperTable state)
     const [recipientPage, setRecipientPage] = useState(0);
@@ -72,7 +87,7 @@ const GroupBroadcastDetailPage = () => {
     const [campaignRowsPerPage, setCampaignRowsPerPage] = useState(10);
     const [campaignSearch, setCampaignSearch] = useState('');
 
-    const { data: detailData, isLoading: isLoadingDetail, error: detailError } = useGroupBroadcastDetail(
+    const { data: detailData, isLoading: isLoadingDetail, isFetching: isFetchingDetail, error: detailError } = useGroupBroadcastDetail(
         broadcastGroupId,
         recipientPage + 1,
         recipientRowsPerPage
@@ -98,10 +113,39 @@ const GroupBroadcastDetailPage = () => {
         router.replace(withTab(`/whatsapp-marketing/group-broadcasting/${broadcastGroupId}`, searchParams, tab), { scroll: false });
     };
 
+    // A plain refetch is not enough: the lazy table keeps the batches it has
+    // loaded, so a removed recipient would stay (see useListRefresh).
+    const listRefresh = useListRefresh({
+        batchIndex: recipientPage,
+        firstBatchKey: groupBroadcastDetailKey(broadcastGroupId, 1, recipientRowsPerPage),
+    });
     const handleSuccess = () => {
-        queryClient.invalidateQueries({ queryKey: ['group-broadcast-detail', broadcastGroupId] });
+        markListsStale(queryClient, ['group-broadcasts']);
+        void listRefresh.refreshAfterSave();
     };
     useImportDataChanged('recipients', handleSuccess);
+    useSalesChanged(['broadcast_group'], handleSuccess, broadcastGroupId);
+
+    const removeMutation = useRemoveGroupRecipients();
+    const removeRecipients = (
+        recipientIds: string[] | 'all',
+        texts: { done: string; failed: string },
+        close: () => void,
+        onRemoved?: () => void
+    ) =>
+        listRefresh.run(async () => {
+            try {
+                await removeMutation.mutateAsync({ groupId: broadcastGroupId, recipientIds });
+                notify.success(texts.done);
+                onRemoved?.();
+            } catch (err) {
+                notify.error(getErrorMessage(err, texts.failed));
+            } finally {
+                close();
+            }
+            // After the popup has closed, so it does not wait on the list.
+            await listRefresh.refresh();
+        });
 
     const recipientColumns = useMemo<MRT_ColumnDef<WaRecipient>[]>(
         () => [
@@ -167,7 +211,7 @@ const GroupBroadcastDetailPage = () => {
         [detail, language, t.waBroadcasts.metrics]
     );
 
-    if (detailError) {
+    if (detailError && !groupBroadcast) {
         return (
             <Box sx={{ p: 3 }}>
                 <Typography color="error">{detail.loadFailed}</Typography>
@@ -238,7 +282,10 @@ const GroupBroadcastDetailPage = () => {
                         urlKey=""
                         columns={recipientColumns}
                         data={recipients}
-                        isLoading={isLoadingDetail}
+                        getRowId={(row) => row.id}
+                        isLoading={isLoadingDetail || listRefresh.isRefreshing}
+                        isFetching={isFetchingDetail}
+                        restartKey={listRefresh.restartKey}
                         manualPagination={true}
                         rowCount={totalRecipients}
                         onStateChange={(state) => {
@@ -280,7 +327,36 @@ const GroupBroadcastDetailPage = () => {
                                 action={{ label: detail.addRecipient, onClick: () => setAddRecipientModalOpen(true), icon: <Plus size={16} /> }}
                             />
                         )}
+                        rowActions={[
+                            {
+                                id: 'remove',
+                                label: detail.actions.remove,
+                                icon: <Trash2 size={16} />,
+                                destructive: true,
+                                onClick: (row) => setRecipientToRemove(row),
+                            },
+                        ]}
+                        renderBulkActions={({ selectedRows, clearSelection }) => (
+                            <div className="flex gap-2 items-center flex-wrap">
+                                <AppButton
+                                    variantStyle="danger"
+                                    startIcon={<Trash2 size={16} />}
+                                    onClick={() => setBulkTarget({ ids: selectedRows.map((row) => row.id), clearSelection })}
+                                >
+                                    {formatText(detail.bulk.remove, { count: selectedRows.length })}
+                                </AppButton>
+                                <AppButton
+                                    variantStyle="soft"
+                                    color="danger"
+                                    startIcon={<Trash2 size={16} />}
+                                    onClick={() => setRemoveAllOpen(true)}
+                                >
+                                    {detail.bulk.removeAll}
+                                </AppButton>
+                            </div>
+                        )}
                         features={{
+          rowSelection: 'multi',
           urlSync: true,
                             // API has no sort params - avoid a misleading page-only sort
                             sorting: false,
@@ -366,6 +442,80 @@ const GroupBroadcastDetailPage = () => {
                 onClose={() => setImportHistoryOpen(false)}
                 view="broadcast_group"
                 onDataChanged={handleSuccess}
+            />
+
+            <ConfirmationPopup
+                isOpen={Boolean(recipientToRemove)}
+                onClose={() => {
+                    if (!removeMutation.isPending) setRecipientToRemove(null);
+                }}
+                onConfirm={() => {
+                    if (!recipientToRemove) return;
+                    return removeRecipients(
+                        [recipientToRemove.id],
+                        { done: detail.toasts.removed, failed: detail.toasts.removeFailed },
+                        () => setRecipientToRemove(null)
+                    );
+                }}
+                title={detail.removeOne.title}
+                description={richText(detail.removeOne.description, {
+                    name: <strong>{recipientToRemove?.name || recipientToRemove?.phone_number || '-'}</strong>,
+                })}
+                confirmText={detail.remove}
+                cancelText={detail.cancel}
+                variant="danger"
+                isLoading={removeMutation.isPending}
+            />
+
+            <ConfirmationPopup
+                isOpen={Boolean(bulkTarget)}
+                onClose={() => {
+                    if (!removeMutation.isPending) setBulkTarget(null);
+                }}
+                onConfirm={() => {
+                    if (!bulkTarget) return;
+                    return removeRecipients(
+                        bulkTarget.ids,
+                        {
+                            done: pluralText(detail.toasts.removedMany, bulkTarget.ids.length, dateLocale(language)),
+                            failed: detail.toasts.removeFailed,
+                        },
+                        () => setBulkTarget(null),
+                        bulkTarget.clearSelection
+                    );
+                }}
+                title={detail.removeMany.title}
+                description={richText(
+                    (bulkTarget?.ids.length ?? 0) === 1 ? detail.removeMany.description.one : detail.removeMany.description.other,
+                    { count: <strong>{(bulkTarget?.ids.length ?? 0).toLocaleString(dateLocale(language))}</strong> }
+                )}
+                confirmText={detail.remove}
+                cancelText={detail.cancel}
+                variant="danger"
+                isLoading={removeMutation.isPending}
+            />
+
+            <ConfirmationPopup
+                isOpen={isRemoveAllOpen}
+                onClose={() => {
+                    if (!removeMutation.isPending) setRemoveAllOpen(false);
+                }}
+                onConfirm={() =>
+                    removeRecipients(
+                        'all',
+                        { done: detail.toasts.removedAll, failed: detail.toasts.removeFailed },
+                        () => setRemoveAllOpen(false)
+                    )
+                }
+                title={detail.removeAll.title}
+                description={richText(detail.removeAll.description, {
+                    warning: <strong>{detail.removeAll.warning}</strong>,
+                    all: <strong>{detail.removeAll.all}</strong>,
+                })}
+                confirmText={detail.removeAll.confirm}
+                cancelText={detail.cancel}
+                variant="danger"
+                isLoading={removeMutation.isPending}
             />
 
             <ViewBroadcastCampaignStatsModal

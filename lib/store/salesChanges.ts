@@ -1,14 +1,24 @@
 // lib/store/salesChanges.ts
 "use client";
 
-// "A sales record was saved from outside this page" (the assistant), so the
-// pages that do not load with React Query can load again. Contacts have their
+// "A sales or marketing record was saved from outside this page" (the
+// assistant), so the pages that show it can load their list again. Contacts have their
 // own signal (lib/store/contactChanges.ts).
 
 import { useEffect, useRef } from "react";
 import { create } from "zustand";
 
-export type SalesRecordKind = "lead" | "deal" | "product" | "quotation";
+export type SalesRecordKind =
+  | "lead"
+  | "deal"
+  | "product"
+  | "quotation"
+  | "recipient"
+  | "broadcast_group"
+  | "broadcast"
+  | "subscriber"
+  | "mailing_list"
+  | "campaign";
 
 interface SalesChange {
   kind: SalesRecordKind | null;

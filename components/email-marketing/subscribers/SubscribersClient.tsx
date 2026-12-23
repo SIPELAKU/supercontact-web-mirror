@@ -27,6 +27,7 @@ import { EMAIL_SUBSCRIBER_EMPTY_TOUR, EMAIL_SUBSCRIBER_TOUR } from '@/lib/tours/
 import { AppButton } from '@/components/ui/app-button';
 import { useSubscribers, useDeleteSubscriber, useBulkDeleteSubscribers, useDeleteAllSubscribers, useDuplicateSubscribers, subscribersKey } from '@/lib/hooks/useSubscribers';
 import { useListRefresh } from '@/lib/hooks/useListRefresh';
+import { useSalesChanged } from '@/lib/store/salesChanges';
 import { fetchSubscribers } from '@/lib/api/email-marketing/subscribers';
 import { Subscriber } from '@/lib/types/email-marketing';
 import { ConfirmationPopup } from '@/components/ui/confirmation-popup';
@@ -79,6 +80,7 @@ export default function SubscribersClient() {
     batchIndex: page - 1,
     firstBatchKey: subscribersKey(1, limit, searchQuery, sortBy, sortOrder),
   });
+  useSalesChanged(['subscriber', 'mailing_list'], () => void listRefresh.refreshAfterSave());
   useImportDataChanged('subscribers', () => void listRefresh.refreshAfterSave());
 
   const deleteMutation = useDeleteSubscriber();

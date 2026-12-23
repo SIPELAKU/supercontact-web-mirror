@@ -745,9 +745,9 @@ describe("the Recipients guide", () => {
 
     expect(text.row.body).toContain(form.editTitle);
     expect(text.row.body).toContain(navLabel(dictionary, "Groups"));
-    // The Groups page only adds people; taking them out is on the contact's WhatsApp tab (ContactWhatsAppTab).
     expect(text.row.body).toContain(navLabel(dictionary, "Contacts"));
-    expect(text.row.body).toContain(dictionary.contactDetail.tabs.whatsapp);
+    // People are put in a group and taken out of it on the group's page, not on the contact's WhatsApp tab.
+    expect(text.row.body).not.toContain(dictionary.contactDetail.tabs.whatsapp);
     for (const label of [bulk.saveAs, bulk.duplicate, bulk.delete, bulk.deleteAll].map(word)) {
       expect(text.select.body).toContain(label);
     }
@@ -920,7 +920,7 @@ describe("the Groups guide", () => {
 
   it.each(["id", "en"] as const)("names buttons, tabs, menus and pages as the app does (%s)", (language) => {
     const dictionary = DICTIONARIES[language];
-    const { table, tour, waGroups, waBroadcasts, waRecipients, contactDetail } = dictionary;
+    const { table, tour, waGroups, waBroadcasts, waRecipients } = dictionary;
     const text = tour.waGroups;
     const { form, detail, bulk, actions } = waGroups;
     // "Duplikat ({count})" is "Duplikat" in a sentence.
@@ -946,8 +946,8 @@ describe("the Groups guide", () => {
     for (const label of [
       detail.tabs.recipients, detail.tabs.campaigns, detail.addRecipient, waRecipients.form.manual, waRecipients.form.fromContacts,
       detail.import, detail.importHistory, ...Object.values(waBroadcasts.metrics),
-      // The group page only adds people; taking them out is on the contact's WhatsApp tab (ContactWhatsAppTab).
-      navLabel(dictionary, "Contacts"), contactDetail.tabs.whatsapp,
+      // Ticked people are taken out of the group with this button, and stay on the Recipients list.
+      word(detail.bulk.remove), navLabel(dictionary, "Recipients"),
     ]) {
       expect(text.row.body).toContain(label);
     }

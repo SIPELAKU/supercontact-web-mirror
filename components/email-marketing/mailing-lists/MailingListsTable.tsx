@@ -64,7 +64,9 @@ const MailingListsTable = ({
         accessorKey: 'subscriber_count',
         header: text.columns.subscribers,
         size: 130,
-        Cell: ({ cell }) => <>{cell.getValue<number>()?.toLocaleString(dateLocale(language)) ?? 0}</>,
+        Cell: ({ cell }) => (
+          <span data-tour="mailing-list-count">{cell.getValue<number>()?.toLocaleString(dateLocale(language)) ?? 0}</span>
+        ),
       },
       {
         accessorKey: 'created_at',

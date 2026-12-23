@@ -9,6 +9,66 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.236.0] - 2026-12-23
+
+### Detail Versi 1.236.0
+
+#### ✨ Email Marketing › Mailing List: panduan langkah demi langkah
+
+- **Deskripsi:**
+
+  - **Latar belakang:** halaman Mailing List (`/email-marketing/mailing-lists`) belum punya panduan. Beberapa hal tidak terlihat dari layarnya:
+    - Mailing list dipakai saat membuat kampanye (Penerima › Mailing List), dan orang yang ada di beberapa list yang dipilih hanya dikirimi sekali
+    - Angka Subscriber hanya menghitung anggota yang masih ada di daftar Subscriber; kampanye ke list tidak dikirim ke orang yang sudah berhenti berlangganan
+    - Klik baris membuka halaman list, tempat anggota ditambah, diimpor, dan dikeluarkan
+    - Hapus hanya menghapus list-nya: anggotanya tetap subscriber, dan kampanye yang sudah terkirim tetap ada
+  - **Perubahan:**
+    - Tombol **Panduan** di samping judul, dan panduan yang muncul sendiri untuk yang belum pernah melihatnya. 7 langkah:
+      - Pengenalan: apa itu mailing list dan di mana dipakai
+      - Tambah Mailing List: Nama, lalu Buat List
+      - Cari (nama) dan urutkan (nama, jumlah subscriber, tanggal dibuat)
+      - Arti angka Subscriber
+      - Klik baris untuk membuka list: Tambah Subscriber, Impor, Riwayat, Keluarkan, Keluarkan semua, dan tab Kampanye Terkirim
+      - Menu ⋮ setiap baris: Ubah dan Hapus
+      - Ekspor dan atur tampilan
+    - Tidak ada langkah filter dan centang, karena tabel ini memang tidak punya keduanya
+    - **Belum ada mailing list:** langkah tentang baris diganti satu langkah yang menunjuk tempat mailing list akan muncul, dengan gambar contoh barisnya (5 langkah). Setelah ada mailing list, panduan muncul sekali lagi dengan langkah lengkap, kecuali untuk yang memilih **Jangan tampilkan lagi**
+    - **Daftar gagal dimuat:** panduan tidak muncul dan tombol Panduan tidak aktif, sama seperti di halaman Kampanye
+    - **Gambar:** jendela Tambah Mailing List, Urutkan, halaman list (tombol, tab, dan bilah centang dengan Keluarkan dan Keluarkan semua), menu ⋮, contoh baris, serta ekspor dan tampilan. Nama list, angka, dan data subscriber tampil sebagai garis abu-abu, tanpa data
+  - **Technical Notes:**
+    - Langkahnya ada di `lib/tours/emailMailingLists.ts` dengan key `email-marketing.mailing-lists`. Belum ada mailing list memakai versi 1, yang lengkap versi 2. Kalau isinya nanti diperbarui untuk semua orang, naikkan versinya 2 angka
+    - Penanda baru: `mailing-list-add` (tombol Tambah Mailing List, `MailingListsClient.tsx`) dan `mailing-list-count` (angka Subscriber, `MailingListsTable.tsx`). Tampilan halaman tidak berubah
+    - Langkah baris memakai `startWhenSmall` (1.233.0), supaya di layar 1366×650 kartu tidak menutupi baris pertama
+    - `bulkButtonClass` di `components/tour/previews/TablePreviews.tsx` sekarang diekspor, supaya gambar halaman list bisa menggambar tombol bilah centang dengan warna yang sama. Gambar panduan lain tidak berubah
+  - **Rilis:** tidak butuh perubahan BE selain API `/user-profile/page-tours` yang dipakai 1.218.0. API itu sudah di DEV; per 23 Des 2026 belum di staging dan PROD. Tanpa API itu panduan tidak muncul sendiri, tetapi tombol **Panduan** tetap berfungsi.
+
+- **🧪 Testing:**
+
+  - **Tes baru:** 28 tes. Yang dicek:
+    - Jumlah langkah dengan dan tanpa mailing list, panduan muncul lagi setelah ada mailing list, panduan dipilih dari daftar yang sudah dimuat, dan langkah baris hanya menyorot baris pertama
+    - Key diterima pola API dan tidak sama dengan panduan lain; penanda ada di kode halaman
+    - Nama tombol, kolom, tab, dan menu di teks (id dan en)
+    - Gambar sama dengan kodenya: kolom tabel (semua bisa diurutkan oleh API), aksi menu ⋮, tidak ada filter dan centang, ekspor dan tampilan, jendela Tambah, serta halaman list (tab, tombol beserta tampilannya, kolom subscriber, dan tombol bilah centang)
+    - Tidak ada data dan tidak ada yang bisa diklik di gambar
+  - **Kesalahan sengaja:** 25, semuanya tertangkap:
+    - Penanda dihapus (Tambah, angka Subscriber); langkah angka menyorot semua baris
+    - Panduan kosong/lengkap ditukar; key panduan lain; cara halaman mengirim urutan diubah
+    - Dua kolom ditukar; aksi menu dikurangi; Hapus tidak lagi merah; kerapatan atau CSV dimatikan; tabel mendapat centang
+    - Kolom jendela Tambah; urutan tab, tampilan tombol Riwayat, tampilan Keluarkan semua, centang satu saja, dan kolom subscriber di halaman list; urutan tombol di gambar
+    - Nama karangan di gambar; tombol sungguhan di dalam gambar; gambar baris hilang
+    - Teks tanpa Keluarkan semua, tanpa Subscriber; teks HP masih menyebut tombol /
+  - **Seluruh tes:** 2104 dari 2106 lulus. 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih. Lint tidak bisa dijalankan di mesin pengembang (config `next/typescript` tidak ditemukan ESLint 8.57)
+  - **Browser (Chrome),** dengan data karangan dan API tiruan:
+    - Dengan mailing list: 7 langkah, muncul sendiri; tidak muncul lagi setelah Selesai
+    - Belum ada mailing list: 5 langkah, lalu muncul lagi lengkap ("1 dari 7") setelah ada mailing list
+    - Daftar gagal dimuat: panduan tidak muncul
+    - Ukuran layar: laptop 1440×900, layar pendek 1366×650 (bahasa Indonesia terang, dan bahasa Inggris gelap, dengan dan tanpa mailing list), serta HP 390×844. Di semua langkah, kartu tidak menutupi bagian yang disorot
+    - Jendela Tambah, menu ⋮ (Ubah, Hapus), dan halaman list yang asli dibandingkan dengan gambarnya; klik baris membuka halaman list
+    - Masih sedikit terpotong di layar pendek: bagian bawah gambar ekspor dan tampilan (5px, kolom terakhir masih terbaca)
+  - **Belum dites:** API asli dari BE, Safari/iPhone, dan `next build`.
+
+---
+
 ## [1.235.0] - 2026-12-23
 
 ### Detail Versi 1.235.0

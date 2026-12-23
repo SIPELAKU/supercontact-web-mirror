@@ -212,6 +212,9 @@ const Example = () => {
   );
 };
 
+/** The New Campaign page and the path of a campaign: the Campaigns guide shows them too. */
+export { Composer as CampaignComposerPreview, StatusFlow as CampaignStatusFlowPreview };
+
 /** What the highlighted parts of /email-marketing open or mean, by step. */
 export const EMAIL_OVERVIEW_PREVIEWS: Partial<Record<EmailOverviewTourStepId, React.ComponentType>> = {
   add: Composer,

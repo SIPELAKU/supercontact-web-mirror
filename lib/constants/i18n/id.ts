@@ -1097,7 +1097,7 @@ export const id: Dictionary = {
       },
       stats: {
         title: "Ringkasan",
-        body: "Total Dilihat: berapa kali formulirnya dibuka. Total Calon Klien Tervalidasi: berapa orang berhasil mengisinya; satu email dihitung sekali per magnet. Rata-rata Tingkat Konversi: calon klien dibagi dilihat. Angkanya dihitung dari magnet yang tampil di tabel di bawah.",
+        body: "Total Dilihat: berapa kali formulirnya dibuka. Total Calon Klien Tervalidasi: berapa calon klien yang email hadiahnya berhasil terkirim; satu email dihitung sekali per magnet. Rata-rata Tingkat Konversi: calon klien tervalidasi dibagi dilihat.",
       },
       add: {
         title: "Buat lead magnet",
@@ -1132,7 +1132,7 @@ export const id: Dictionary = {
       },
       actions: {
         title: "Aksi untuk satu magnet",
-        body: "Duplikat membuat salinan berstatus Draf, lengkap dengan formulir dan file hadiahnya, dengan tautan baru. Hapus menghapus magnetnya dan tidak bisa dibatalkan.",
+        body: "Duplikat membuat salinan berstatus Draf, lengkap dengan formulir dan file hadiahnya, dengan tautan baru. Hapus menghapus magnetnya beserta semua calon kliennya, dan tidak bisa dibatalkan.",
         preview: "Setelah menu ⋮ diklik",
       },
       empty: {
@@ -8992,12 +8992,22 @@ export const id: Dictionary = {
       deleteFailed: "Gagal menghapus",
       deleteTitle: "Hapus {count} item?",
       deleteQuestion: "Yakin ingin menghapus {count} item? Tindakan ini tidak bisa dibatalkan.",
+      // Added to deleteQuestion: deleting a magnet deletes its leads (CASCADE),
+      // and an active magnet's link stops working.
+      deleteLeads: {
+        one: "Semua calon klien dari magnet ini ikut terhapus.",
+        other: "Semua calon klien dari magnet ini ikut terhapus.",
+      },
+      deleteActiveLinks: {
+        one: "{count} magnet masih aktif, jadi tautannya tidak bisa dibuka lagi.",
+        other: "{count} magnet masih aktif, jadi tautannya tidak bisa dibuka lagi.",
+      },
       cancel: "Batal",
     },
     statusDialog: {
       title: "Ubah Status",
       info: "Anda akan mengubah status {count} item yang dipilih.",
-      statuses: { Active: "Aktif", Inactive: "Nonaktif", Archived: "Diarsipkan" },
+      statuses: { Active: "Aktif", Inactive: "Nonaktif" },
       cancel: "Batal",
       submit: "Ubah Status",
       noneSelected: "Tidak ada item yang dipilih",
@@ -9009,16 +9019,16 @@ export const id: Dictionary = {
       notFoundDescription: "Lead magnet yang Anda cari tidak ada atau sudah dihapus.",
       backToList: "Kembali ke Smart Capture",
       backToMagnets: "Kembali ke daftar magnet",
-      deleteSoon: "Fitur hapus akan segera tersedia.",
       codeAndDate: "Kode Magnet: {code} • Dibuat pada {date}",
       publish: "Terbitkan",
       activate: "Aktifkan",
       inactivate: "Nonaktifkan",
       edit: "Ubah",
+      editLocked: "Isi magnet yang sudah terbit tidak bisa diubah. Pakai Duplikat di daftar magnet untuk membuat versi baru.",
       delete: "Hapus",
-      viewsHint: "Total pengunjung unik ke tautan/formulir magnet",
+      viewsHint: "Berapa kali formulir dibuka",
       validLeads: "Total Calon Klien Valid",
-      validLeadsHint: "Calon klien yang info kontaknya sudah terverifikasi",
+      validLeadsHint: "Calon klien yang emailnya berhasil terkirim",
       conversionHint: "Persentase yang melihat lalu menjadi calon klien tervalidasi",
       livePreview: "Pratinjau Langsung",
       livePreviewHint: "Lihat tampilan magnet Anda di mata calon klien.",
@@ -9063,6 +9073,13 @@ export const id: Dictionary = {
         phoneStatus: "Status Telepon",
         error: "Pesan Error",
         captured: "Masuk Pada",
+      },
+      // Keyed by the API's phone_error code; an unknown code reads as `invalid`.
+      phoneErrors: {
+        too_short: "Nomor telepon terlalu pendek",
+        too_long: "Nomor telepon terlalu panjang",
+        invalid_characters: "Nomor telepon berisi huruf atau simbol",
+        invalid: "Nomor telepon tidak valid",
       },
       empty: "Belum ada calon klien",
       emptyDescription: "Calon klien yang mengisi formulir magnet ini akan tampil di sini.",

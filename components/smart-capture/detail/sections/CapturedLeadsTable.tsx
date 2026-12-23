@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 
 import { SuperTable } from '@/components/ui/super-table';
 import type { MRT_ColumnDef, SuperTableState } from '@/components/ui/super-table/types';
+import { phoneErrorText } from '../../magnetRules';
 import {
   useSmartCaptureSubmissions,
   useResendSmartCaptureSubmission,
@@ -201,13 +202,21 @@ export const CapturedLeadsTable = () => {
         },
       },
       {
+        // Sorted by the email error only (the API's order); it also shows why
+        // the phone number is not valid. The email error is the API's text, as is.
         accessorKey: 'error_message',
         header: text.columns.error,
-        Cell: ({ cell }) => (
-          <span className="text-red-500 font-medium text-[13px]">
-            {cell.getValue<string>() || '-'}
-          </span>
-        ),
+        Cell: ({ row }) => {
+          const lines = [
+            phoneErrorText(text.phoneErrors, row.original.phone_error),
+            row.original.error_message,
+          ].filter(Boolean);
+          return (
+            <span className="flex flex-col gap-0.5 text-red-500 font-medium text-[13px]">
+              {lines.length > 0 ? lines.map((line) => <span key={line}>{line}</span>) : '-'}
+            </span>
+          );
+        },
       },
       {
         accessorKey: 'captured_at',

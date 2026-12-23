@@ -20,8 +20,9 @@ import { BulkUpdateStatusModal } from '../modal/BulkUpdateStatusModal';
 import { ConfirmationPopup } from '../ui/confirmation-popup';
 import { themed } from '@/lib/constants/theme';
 import { magnetStatusChipSx } from './magnetStatusChipSx';
+import { deleteDescription } from './magnetRules';
 import { useT } from '@/lib/hooks/useT';
-import { formatText } from '@/lib/utils/language';
+import { dateLocale, formatText } from '@/lib/utils/language';
 
 export interface LeadMagnet extends Partial<SmartCapture> {
   id: string;
@@ -153,7 +154,7 @@ const LeadMagnetsTable = ({
   initialState
 }: LeadMagnetsTableProps) => {
   const router = useRouter();
-  const { t } = useT();
+  const { t, language } = useT();
   const text = t.smartCapture.list;
 
   const { mutate: duplicateMutate, isPending: isDuplicating } = useDuplicateSmartCaptures();
@@ -162,7 +163,12 @@ const LeadMagnetsTable = ({
   const [isBulkStatusModalOpen, setIsBulkStatusModalOpen] = useState(false);
   const [selectedBulkIds, setSelectedBulkIds] = useState<string[]>([]);
   const [clearSelectionFn, setClearSelectionFn] = useState<(() => void) | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<{ ids: string[]; clearSelection?: () => void } | null>(null);
+  // The statuses too: the question warns when an active magnet's link stops working.
+  const [deleteTarget, setDeleteTarget] = useState<{
+    ids: string[];
+    statuses: SmartCaptureStatus[];
+    clearSelection?: () => void;
+  } | null>(null);
 
   const handleDuplicate = (ids: string[], clearSelection?: () => void) => {
     duplicateMutate(ids, {
@@ -174,8 +180,8 @@ const LeadMagnetsTable = ({
     });
   };
 
-  const handleDelete = (ids: string[], clearSelection?: () => void) => {
-    setDeleteTarget({ ids, clearSelection });
+  const handleDelete = (magnets: SmartCapture[], clearSelection?: () => void) => {
+    setDeleteTarget({ ids: magnets.map((m) => m.id), statuses: magnets.map((m) => m.status), clearSelection });
   };
 
   const handleConfirmDelete = () => {
@@ -303,7 +309,7 @@ const LeadMagnetsTable = ({
             label: text.delete,
             icon: <Trash2 size={16} />,
             destructive: true,
-            onClick: (row) => handleDelete([row.id]),
+            onClick: (row) => handleDelete([row]),
           },
         ]}
         renderBulkActions={({ selectedRows, clearSelection }) => (
@@ -331,7 +337,7 @@ const LeadMagnetsTable = ({
               variantStyle="danger"
               startIcon={<Trash2 size={16} />}
               disabled={isDeleting}
-              onClick={() => handleDelete(selectedRows.map(r => r.id), clearSelection)}
+              onClick={() => handleDelete(selectedRows, clearSelection)}
             >
               {formatText(text.deleteCount, { count: selectedRows.length })}
             </AppButton>
@@ -378,7 +384,7 @@ const LeadMagnetsTable = ({
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleConfirmDelete}
         title={formatText(text.deleteTitle, { count: deleteTarget?.ids.length ?? 0 })}
-        description={formatText(text.deleteQuestion, { count: deleteTarget?.ids.length ?? 0 })}
+        description={deleteDescription(text, deleteTarget?.statuses ?? [], dateLocale(language))}
         confirmText={text.delete}
         cancelText={text.cancel}
         variant="danger"

@@ -9,6 +9,84 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.231.0] - 2026-12-23
+
+### Detail Versi 1.231.0
+
+#### ✨ Smart Capture: alasan nomor telepon tidak valid di tabel Calon Klien
+
+- **Deskripsi:**
+  - **Latar belakang:** di halaman detail magnet, kolom **Pesan Error** di tabel Calon Klien Terbaru kosong kalau nomor teleponnya tidak valid. Pengguna hanya melihat Status Telepon "Invalid" tanpa tahu sebabnya. BE 1.185.0 menambahkan field `phone_error` berisi kode alasannya, dan meminta FE menampilkannya (F9 di `doc\bug fixing\TASK_2026_12_22_BE_smart_capture_bugs.md`).
+  - **Perubahan:** kolom **Pesan Error** sekarang menampilkan alasannya:
+
+    | `phone_error` | Indonesia | Inggris |
+    |---|---|---|
+    | `too_short` | Nomor telepon terlalu pendek | Phone number is too short |
+    | `too_long` | Nomor telepon terlalu panjang | Phone number is too long |
+    | `invalid_characters` | Nomor telepon berisi huruf atau simbol | Phone number contains letters or symbols |
+    | `invalid`, atau kode baru yang belum dikenal | Nomor telepon tidak valid | Phone number is not valid |
+    | kosong | tidak ada pesan | tidak ada pesan |
+
+    - Kalau email juga gagal, alasan nomor tampil di baris pertama dan pesan email dari BE di baris kedua. Pesan email tetap tampil apa adanya, tidak diterjemahkan
+    - Kolom **Status Telepon** tidak berubah, dan urutan menurut Pesan Error tetap memakai pesan email saja (sesuai permintaan BE)
+  - **Technical Notes:** teksnya di `smartCapture.submissions.phoneErrors` (`id.ts`, `en.ts`), dipilih lewat `phoneErrorText()` di `components/smart-capture/magnetRules.ts`. Kode diterjemahkan FE karena BE hanya mengirim kode, bukan kalimat.
+  - **Rilis:** butuh BE ≥ 1.185.0 (sudah di DEV). Dengan BE lama, field-nya tidak ada dan kolomnya tampil seperti sebelumnya.
+
+- **🧪 Testing:** dihitung bersama 1.230.1 di bawah.
+
+---
+
+## [1.230.1] - 2026-12-23
+
+### Detail Versi 1.230.1
+
+#### 🐛 Smart Capture: perbaikan dari jawaban BE (F1–F8)
+
+- **Deskripsi:**
+  - **Latar belakang:** saat membuat panduan Smart Capture (1.225.0) ditemukan 6 masalah lama. BE sudah menjawab dan menyetujui rencana FE pada 23 Des 2026 (`doc\bug fixing\TASK_2026_12_22_BE_smart_capture_bugs.md`). Bug `valid_leads` dan `stats` diperbaiki BE di 1.185.0.
+  - **Perubahan:**
+    - **F1, tulisan di bawah Total Dilihat:** "Total pengunjung unik ke tautan/formulir magnet" menjadi "Berapa kali formulir dibuka". BE memang menghitung setiap pembukaan, bukan pengunjung unik
+    - **F2, jendela Ubah Status di daftar:** pilihan **Diarsipkan** dihapus, karena BE selalu menolaknya (422). Tinggal Aktif dan Nonaktif
+    - **F3, tombol Ubah di halaman detail:** hanya tampil untuk Draf. Untuk magnet Aktif dan Nonaktif tombolnya diganti keterangan "Isi magnet yang sudah terbit tidak bisa diubah. Pakai Duplikat di daftar magnet untuk membuat versi baru." Sebelumnya pengguna bisa mengisi formulir ubah sampai habis, lalu ditolak BE (400) saat menyimpan
+    - **F4, tombol Hapus di halaman detail:** dulu hanya menampilkan "Fitur hapus akan segera tersedia". Sekarang membuka jendela konfirmasi, menghapus lewat endpoint yang sama dengan daftar, lalu kembali ke daftar
+    - **F5, jendela konfirmasi hapus (detail dan daftar):** ditambah "Semua calon klien dari magnet ini ikut terhapus." Kalau ada magnet Aktif yang ikut dihapus, juga "{jumlah} magnet masih aktif, jadi tautannya tidak bisa dibuka lagi."
+    - **F6, panduan langkah ⋮:** "Hapus menghapus magnetnya beserta semua calon kliennya, dan tidak bisa dibatalkan."
+    - **F7, panduan langkah Ringkasan:** kalimat "Angkanya dihitung dari magnet yang tampil di tabel di bawah" dihapus, karena BE sekarang menjumlah semua magnet. Arti Calon Klien Tervalidasi disesuaikan dengan F8
+    - **F8, tulisan di bawah Calon Klien Valid:** "Calon klien yang info kontaknya sudah terverifikasi" menjadi "Calon klien yang emailnya berhasil terkirim", sesuai definisi baru BE
+    - Semua teks ada dalam bahasa Indonesia dan Inggris
+  - **Technical Notes:**
+    - Aturan bersama di `components/smart-capture/magnetRules.ts`: `SETTABLE_STATUSES` (status yang boleh dipilih), `canEditContent()` (hanya Draf), dan `deleteDescription()` (teks konfirmasi hapus, dipakai detail dan daftar)
+    - `SmartCaptureStatus` sekarang `Draft | Active | Inactive`, karena API tidak punya Archived
+    - Versi panduan tidak dinaikkan, karena hanya teksnya yang berubah (seperti 1.228.1)
+  - **Belum diperbaiki:**
+    - Membuka alamat `/smart-capture/edit/{id}` langsung untuk magnet terbit masih menampilkan formulir ubah, dan BE menolaknya saat disimpan. Dari aplikasi tombolnya sudah tidak ada
+    - Usulan BE mengganti nama tab **Nonaktif** menjadi **Draf & Nonaktif** belum dikerjakan, menunggu keputusan
+  - **Rilis:** F2–F6 aman dengan BE mana pun. F1, F7, dan F8 menjelaskan angka versi BE 1.185.0 (sudah di DEV; staging dan PROD belum per 23 Des 2026). Rilis ke PROD sebaiknya bersama atau setelah BE 1.185.0, supaya teksnya cocok dengan angkanya.
+
+- **🧪 Testing (1.230.1 dan 1.231.0):**
+  - **Tes baru:** 19 tes di `components/smart-capture/magnetRules.test.ts`. Yang dicek:
+    - Pilihan status hanya Aktif dan Nonaktif, di kode dan di kamus
+    - Tombol Ubah hanya untuk Draf, dan keterangan kunci untuk yang lain
+    - Teks konfirmasi hapus, termasuk jumlah magnet aktif, dan tanpa peringatan tautan untuk magnet Nonaktif
+    - Detail menghapus lewat endpoint daftar lalu kembali ke daftar, dan teks "segera tersedia" sudah tidak ada
+    - Teks alasan nomor telepon (id dan en), kode tidak dikenal menjadi "tidak valid", dan kolomnya memakai teks itu
+    - Tulisan di kartu angka dan teks panduan
+  - **Kesalahan sengaja:** 12, semuanya tertangkap:
+    - Diarsipkan dikembalikan; Nonaktif boleh diubah; tombol Ubah tampil untuk semua status
+    - Kalimat calon klien ikut terhapus hilang; jumlah magnet aktif menghitung semua magnet; hapus di detail tidak kembali ke daftar
+    - Kode tidak dikenal menjadi kosong; alasan nomor tidak tampil di kolom; tulisan "pengunjung unik" dikembalikan
+    - Panduan Inggris tanpa calon klien; label Diarsipkan di kamus; daftar memakai teks hapus lama
+  - **Seluruh tes:** 1955 dari 1957 lulus. 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih. Lint tidak bisa dijalankan di mesin pengembang (config `next/typescript` tidak ditemukan ESLint 8.57)
+  - **Browser (Chrome),** dengan data karangan dan API tiruan:
+    - Detail Aktif: tanpa tombol Ubah, keterangan kunci tampil, Hapus → konfirmasi dengan kedua kalimat → `DELETE /smart-captures` dengan id magnet itu → kembali ke daftar
+    - Detail Draf: tombol Ubah tampil, tanpa keterangan kunci
+    - Daftar: Ubah Status hanya Aktif dan Nonaktif; hapus 2 magnet Aktif menyebut "2 magnet masih aktif"; hapus Draf + Nonaktif tanpa peringatan tautan
+    - Tabel Calon Klien: keempat jenis alasan, dan alasan + pesan email di satu sel
+    - Laptop 1440×900, layar pendek 1366×650 bahasa Inggris gelap, dan HP 390×844 (tidak ada yang melebar ke samping)
+  - **Belum dites:** API asli dari BE, menghapus magnet sungguhan, Safari/iPhone, dan `next build`.
+
+---
+
 ## [1.230.0] - 2026-12-23
 
 ### Detail Versi 1.230.0

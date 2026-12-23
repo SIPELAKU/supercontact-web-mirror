@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Chip, Menu, MenuItem } from "@mui/material";
 import { AppButton } from "@/components/ui/app-button";
-import { SmartCapture, SmartCaptureStatus } from "@/lib/models/types";
-import { Trash2, ChevronDown, Play, Pause, Pencil } from "lucide-react";
+import { SmartCapture } from "@/lib/models/types";
+import { Trash2, ChevronDown, Play, Pause, Pencil, Lock } from "lucide-react";
 import { useUpdateSmartCaptureStatus } from "@/lib/hooks/useSmartCaptures";
 import { notify } from "@/lib/notifications";
 import { themed } from "@/lib/constants/theme";
@@ -10,6 +10,7 @@ import { useT } from "@/lib/hooks/useT";
 import { dateLocale, formatText } from "@/lib/utils/language";
 import { richText } from "@/lib/utils/richText";
 import { magnetStatusChipSx } from "../../magnetStatusChipSx";
+import { canEditContent, type SettableStatus } from "../../magnetRules";
 
 interface DetailHeaderProps {
   data: SmartCapture;
@@ -27,6 +28,8 @@ export const DetailHeader = ({ data, onEdit, onDelete }: DetailHeaderProps) => {
   const isActive = status === 'Active';
   const isDraft = status === 'Draft';
   const isInactive = status === 'Inactive';
+  // A published magnet's content is locked: the API refuses the edit (400).
+  const canEdit = canEditContent(status);
 
   const handleClick = (event: React.MouseEvent<HTMLElement>) => {
     // if (isActive) {
@@ -40,7 +43,7 @@ export const DetailHeader = ({ data, onEdit, onDelete }: DetailHeaderProps) => {
     setAnchorEl(null);
   };
 
-  const handleStatusChange = (newStatus: SmartCaptureStatus) => {
+  const handleStatusChange = (newStatus: SettableStatus) => {
     mutate({ ids: [data.id], status: newStatus }, {
       onSuccess: () => {
         notify.success(formatText(text.statusUpdated, { status: newStatus }));
@@ -148,51 +151,61 @@ export const DetailHeader = ({ data, onEdit, onDelete }: DetailHeaderProps) => {
           </p>
         </div>
       </div>
-      <div className="flex gap-2 w-full md:w-auto">
-        {!isActive && (
-          <AppButton
-            onClick={() => handleStatusChange('Active')}
-            color="success"
-            variantStyle="primary"
-            startIcon={<Play size={16} />}
-            className="flex-1 md:flex-none"
-            disabled={isPending}
-          >
-            {isDraft ? text.detail.publish : text.detail.activate}
-          </AppButton>
-        )}
-        {isActive && (
-          <>
+      <div className="flex w-full flex-col gap-2 md:w-auto md:items-end">
+        <div className="flex gap-2 w-full md:w-auto">
+          {!isActive && (
             <AppButton
-              onClick={() => handleStatusChange('Inactive')}
-              color="gray"
-              variantStyle="outline"
-              startIcon={<Pause size={16} />}
+              onClick={() => handleStatusChange('Active')}
+              color="success"
+              variantStyle="primary"
+              startIcon={<Play size={16} />}
               className="flex-1 md:flex-none"
               disabled={isPending}
             >
-              {text.detail.inactivate}
+              {isDraft ? text.detail.publish : text.detail.activate}
             </AppButton>
-          </>
+          )}
+          {isActive && (
+            <>
+              <AppButton
+                onClick={() => handleStatusChange('Inactive')}
+                color="gray"
+                variantStyle="outline"
+                startIcon={<Pause size={16} />}
+                className="flex-1 md:flex-none"
+                disabled={isPending}
+              >
+                {text.detail.inactivate}
+              </AppButton>
+            </>
+          )}
+          {canEdit && (
+            <AppButton
+              onClick={onEdit}
+              color="primary"
+              variantStyle="outline"
+              startIcon={<Pencil size={16} />}
+              className="flex-1 md:flex-none"
+            >
+              {text.detail.edit}
+            </AppButton>
+          )}
+          <AppButton
+            onClick={onDelete}
+            color="danger"
+            variantStyle="outline"
+            startIcon={<Trash2 size={16} />}
+            className="flex-1 md:flex-none"
+          >
+            {text.detail.delete}
+          </AppButton>
+        </div>
+        {!canEdit && (
+          <p className="flex items-start gap-1.5 text-xs leading-relaxed text-gray-500 md:max-w-xs">
+            <Lock size={14} className="mt-0.5 shrink-0" aria-hidden />
+            {text.detail.editLocked}
+          </p>
         )}
-        <AppButton
-          onClick={onEdit}
-          color="primary"
-          variantStyle="outline"
-          startIcon={<Pencil size={16} />}
-          className="flex-1 md:flex-none"
-        >
-          {text.detail.edit}
-        </AppButton>
-        <AppButton
-          onClick={onDelete}
-          color="danger"
-          variantStyle="outline"
-          startIcon={<Trash2 size={16} />}
-          className="flex-1 md:flex-none"
-        >
-          {text.detail.delete}
-        </AppButton>
       </div>
     </div>
   );

@@ -1228,7 +1228,7 @@ export const id: Dictionary = {
       },
       row: {
         title: "Klik baris untuk mengubah penerima",
-        body: "Formulir Ubah Penerima terbuka: nama, email, perusahaan, nomor telepon, jabatan, dan alamat. Datanya sama dengan di Kontak, jadi perubahannya ikut terlihat di sana. Untuk memasukkan penerima ke grup broadcast, buka grupnya di menu Grup. Untuk mengeluarkannya dari grup, buka orangnya di menu Kontak, tab WhatsApp.",
+        body: "Formulir Ubah Penerima terbuka: nama, email, perusahaan, nomor telepon, jabatan, dan alamat. Datanya sama dengan di Kontak, jadi perubahannya ikut terlihat di sana. Untuk memasukkan penerima ke grup broadcast atau mengeluarkannya, buka grupnya di menu Grup.",
         preview: "Setelah baris diklik",
       },
       select: {
@@ -1331,7 +1331,7 @@ export const id: Dictionary = {
       },
       row: {
         title: "Klik baris untuk membuka grup",
-        body: "Halaman grup punya dua tab. Di Penerima, tambah anggota dengan Tambah Penerima (Buat Manual atau Impor dari Kontak) atau Impor dari file, lalu pantau impornya di Riwayat Impor. Di Broadcast (kampanye) terkirim, lihat broadcast yang pernah dikirim ke grup ini beserta jumlah Terkirim, Sampai, Dibaca, dan Gagal. Untuk mengeluarkan seseorang dari grup, buka orangnya di menu Kontak, tab WhatsApp.",
+        body: "Halaman grup punya dua tab. Di Penerima, tambah anggota dengan Tambah Penerima (Buat Manual atau Impor dari Kontak) atau Impor dari file, lalu pantau impornya di Riwayat Impor. Di Broadcast (kampanye) terkirim, lihat broadcast yang pernah dikirim ke grup ini beserta jumlah Terkirim, Sampai, Dibaca, dan Gagal. Untuk mengeluarkan orang dari grup, centang orangnya lalu klik Keluarkan: orangnya tetap ada di daftar Penerima.",
         preview: "Setelah baris diklik",
       },
       select: {
@@ -5069,6 +5069,42 @@ export const id: Dictionary = {
       addRecipient: "Tambah Penerima",
       emptyRecipientsTitle: "Belum ada penerima",
       emptyRecipientsDescription: "Tambah atau impor penerima ke grup broadcast ini.",
+      actions: {
+        remove: "Keluarkan dari grup",
+      },
+      bulk: {
+        remove: "Keluarkan ({count})",
+        removeAll: "Keluarkan semua",
+      },
+      toasts: {
+        removed: "Penerima berhasil dikeluarkan dari grup",
+        removedMany: {
+          one: "{count} penerima berhasil dikeluarkan dari grup",
+          other: "{count} penerima berhasil dikeluarkan dari grup",
+        },
+        removedAll: "Semua penerima berhasil dikeluarkan dari grup",
+        removeFailed: "Gagal mengeluarkan penerima dari grup",
+      },
+      removeOne: {
+        title: "Keluarkan Penerima",
+        description: "Yakin ingin mengeluarkan {name} dari grup ini? Orangnya tetap ada di daftar Penerima.",
+      },
+      removeMany: {
+        title: "Keluarkan Penerima",
+        description: {
+          one: "Yakin ingin mengeluarkan {count} penerima yang dipilih dari grup ini? Orangnya tetap ada di daftar Penerima.",
+          other: "Yakin ingin mengeluarkan {count} penerima yang dipilih dari grup ini? Orangnya tetap ada di daftar Penerima.",
+        },
+      },
+      removeAll: {
+        title: "Keluarkan Semua Penerima",
+        description: "{warning} Yakin ingin mengeluarkan {all} dari grup ini? Ini hanya mengosongkan grup: data penerimanya tetap disimpan.",
+        warning: "PERINGATAN:",
+        all: "semua penerima",
+        confirm: "Keluarkan Semua",
+      },
+      remove: "Keluarkan",
+      cancel: "Batal",
       view: "Lihat",
       emptyCampaignsTitle: "Belum ada kampanye",
       emptyCampaignsDescription: "Kampanye broadcast yang dikirim ke grup ini akan muncul di sini.",

@@ -26,6 +26,7 @@ import {
   useGroupBroadcasts,
 } from '@/lib/hooks/useGroupBroadcasts';
 import { useListRefresh } from '@/lib/hooks/useListRefresh';
+import { useSalesChanged } from '@/lib/store/salesChanges';
 import { usePageTour } from '@/lib/hooks/usePageTour';
 import { useT } from '@/lib/hooks/useT';
 import { dateLocale, formatText, pluralText } from '@/lib/utils/language';
@@ -83,6 +84,7 @@ export default function GroupBroadcastingClient() {
     batchIndex: pagination.pageIndex,
     firstBatchKey: groupBroadcastsKey({ ...listParams, page: 1 }),
   });
+  useSalesChanged(['broadcast_group'], () => void listRefresh.refreshAfterSave());
 
   const handleStateChange = (state: SuperTableState) => {
     setPagination({

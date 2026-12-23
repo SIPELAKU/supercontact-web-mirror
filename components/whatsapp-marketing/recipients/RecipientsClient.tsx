@@ -19,6 +19,7 @@ import {
 import { exportAllPages } from '@/lib/utils/exportAllPages';
 import { deleteToast } from './recipientRules';
 import { useListRefresh } from '@/lib/hooks/useListRefresh';
+import { useSalesChanged } from '@/lib/store/salesChanges';
 import RecipientsTable from './RecipientsTable';
 import AddRecipientModal from './AddRecipientModal';
 import { ImportFileModal } from '@/components/import-history/ImportFileModal';
@@ -91,6 +92,7 @@ export default function RecipientsClient() {
     batchIndex: page - 1,
     firstBatchKey: waRecipientsKey({ ...listParams, page: 1 }),
   });
+  useSalesChanged(['recipient', 'broadcast_group'], () => void listRefresh.refreshAfterSave());
   useImportDataChanged('recipients', () => void listRefresh.refreshAfterSave());
 
   // Handlers

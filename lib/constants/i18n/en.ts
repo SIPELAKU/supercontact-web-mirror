@@ -1276,7 +1276,7 @@ export const en = {
       },
       row: {
         title: "Click a row to edit the recipient",
-        body: "The Edit Recipient form opens: name, email, company, phone number, position and address. The details are the same as in Contacts, so the change shows there too. To put a recipient in a broadcast group, open the group under Groups. To take them out of a group, open the person under Contacts, WhatsApp tab.",
+        body: "The Edit Recipient form opens: name, email, company, phone number, position and address. The details are the same as in Contacts, so the change shows there too. To put a recipient in a broadcast group or take them out, open the group under Groups.",
         preview: "After clicking a row",
       },
       select: {
@@ -1379,7 +1379,7 @@ export const en = {
       },
       row: {
         title: "Click a row to open the group",
-        body: "The group page has two tabs. Under Recipients, add members with Add Recipient (Create manually or Import from Contacts) or Import from a file, then follow the import in Import History. Under Broadcast (campaign) sent, see the broadcasts sent to this group with their Sent, Delivered, Read and Failed counts. To take someone out of the group, open the person under Contacts, WhatsApp tab.",
+        body: "The group page has two tabs. Under Recipients, add members with Add Recipient (Create manually or Import from Contacts) or Import from a file, then follow the import in Import History. Under Broadcast (campaign) sent, see the broadcasts sent to this group with their Sent, Delivered, Read and Failed counts. To take people out of the group, tick them and click Remove: they stay on the Recipients list.",
         preview: "After clicking a row",
       },
       select: {
@@ -5272,6 +5272,43 @@ export const en = {
       addRecipient: "Add Recipient",
       emptyRecipientsTitle: "No recipients found",
       emptyRecipientsDescription: "Add or import recipients to this broadcast group.",
+      actions: {
+        remove: "Remove from group",
+      },
+      bulk: {
+        remove: "Remove ({count})",
+        removeAll: "Remove all",
+      },
+      toasts: {
+        removed: "Recipient removed from group successfully",
+        removedMany: {
+          one: "{count} recipient removed from group successfully",
+          other: "{count} recipients removed from group successfully",
+        },
+        removedAll: "All recipients removed from group successfully",
+        removeFailed: "Failed to remove recipients from group",
+      },
+      // {name}, {count}, {warning} and {all} are written in bold.
+      removeOne: {
+        title: "Remove Recipient",
+        description: "Are you sure you want to remove {name} from this group? They stay on the Recipients list.",
+      },
+      removeMany: {
+        title: "Remove Recipients",
+        description: {
+          one: "Are you sure you want to remove {count} selected recipient from this group? They stay on the Recipients list.",
+          other: "Are you sure you want to remove {count} selected recipients from this group? They stay on the Recipients list.",
+        },
+      },
+      removeAll: {
+        title: "Remove All Recipients",
+        description: "{warning} Are you sure you want to remove {all} from this group? This only empties the group: the recipients themselves are kept.",
+        warning: "WARNING:",
+        all: "all recipients",
+        confirm: "Remove All",
+      },
+      remove: "Remove",
+      cancel: "Cancel",
       view: "View",
       emptyCampaignsTitle: "No campaigns found",
       emptyCampaignsDescription: "Broadcast campaigns sent to this group will appear here.",

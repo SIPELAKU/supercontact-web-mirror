@@ -647,7 +647,7 @@ describe("restoreMessages", () => {
 });
 
 describe("pageSuggestions", () => {
-  const page = ["Cara tambah kontak?", "Cara import?", "Cara hapus?", "Cara cari?"].map((question, index) => ({
+  const page = ["Cara tambah kontak?", "Cara import?", "Cara hapus?", "Cara cari?", "Cara gabung?"].map((question, index) => ({
     id: `q${index}`,
     question,
     article_id: "g1",
@@ -661,14 +661,19 @@ describe("pageSuggestions", () => {
     expect(pageSuggestions([], page)).toEqual(page);
   });
 
-  it("the first three under a reply without its own, also after a reload", () => {
-    const first = ["Cara tambah kontak?", "Cara import?", "Cara hapus?"];
+  it("the first four under a reply without its own, also after a reload", () => {
+    const first = ["Cara tambah kontak?", "Cara import?", "Cara hapus?", "Cara cari?"];
     expect(questions(after())).toEqual(first);
     expect(questions(restoreMessages([{ user_text: "halo", reply: reply() }], () => "s1"))).toEqual(first);
   });
 
   it("leaves out what was already asked", () => {
-    expect(questions(after({}, " cara IMPORT? "))).toEqual(["Cara tambah kontak?", "Cara hapus?", "Cara cari?"]);
+    expect(questions(after({}, " cara IMPORT? "))).toEqual([
+      "Cara tambah kontak?",
+      "Cara hapus?",
+      "Cara cari?",
+      "Cara gabung?",
+    ]);
   });
 
   it("asked ones come back when nothing else is left, never an empty place", () => {
@@ -677,7 +682,7 @@ describe("pageSuggestions", () => {
         addReply([...list, user(`u${index}`, question, "sending")], `u${index}`, reply(), `r${index}`, NOW),
       [],
     );
-    expect(questions(asked)).toEqual(["Cara cari?", "Cara tambah kontak?", "Cara import?"]);
+    expect(questions(asked)).toEqual(["Cara cari?", "Cara gabung?", "Cara tambah kontak?", "Cara import?"]);
     expect(pageSuggestions(asked, page.slice(0, 3))).toEqual(page.slice(0, 3));
   });
 
@@ -695,7 +700,7 @@ describe("pageSuggestions", () => {
     const own = reply({ follow_up_questions: [page[3]] });
     const asked = addReply([user("u1", "halo", "sending")], "u1", own, "r1", NOW, "/contact");
     expect(pageSuggestions(asked, page, "/contact")).toEqual([]);
-    expect(pageSuggestions(asked, page, "/sales/product")).toEqual(page.slice(0, 3));
+    expect(pageSuggestions(asked, page, "/sales/product")).toEqual(page.slice(0, 4));
   });
 
   it("none while a card is there, or the last message is the user's", () => {

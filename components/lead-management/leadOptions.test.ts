@@ -4,6 +4,7 @@ import { id } from "@/lib/constants/i18n/id";
 import {
   LEAD_STATUS_VALUES,
   companySizeOptions,
+  industryOptions,
   labelOf,
   leadSourceOptions,
   leadStatusOptions,
@@ -28,6 +29,20 @@ describe("lead options", () => {
       bgColor: "bg-[#FFF0E8]",
       textColor: "text-orange-700",
     });
+  });
+
+  it("offer every industry the API accepts, in both languages", () => {
+    expect(industryOptions(id.leads).slice(1).map((o) => [o.value, o.label])).toEqual([
+      ["Healthcare", "Kesehatan"],
+      ["Finance", "Keuangan"],
+      ["Logistics", "Logistik"],
+      ["Manufacturing", "Manufaktur"],
+      ["SaaS", "SaaS"],
+      ["Customer Support", "Layanan Pelanggan"],
+      ["Technology", "Teknologi"],
+      ["Other", "Lainnya"],
+    ]);
+    for (const option of industryOptions(en.leads).slice(1)) expect(option.label).toBe(option.value);
   });
 
   it("lead the selects with the empty choice", () => {

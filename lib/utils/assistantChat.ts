@@ -26,6 +26,7 @@ import { newEditForm, type EditFormState } from "./assistantForm";
 
 // Limits of POST /assistant/chat.
 export const MAX_MESSAGE_LENGTH = 1000;
+export const MAX_NOTE_LENGTH = 500;
 export const MAX_HISTORY_MESSAGES = 10;
 export const MAX_HISTORY_CONTENT = 2000;
 
@@ -101,6 +102,8 @@ export interface AssistantReplyMessage {
   // null hides 👍/👎.
   logId: string | null;
   vote: boolean | null;
+  // The box that asks what was wrong, after a 👎 given just now.
+  noteOpen?: boolean;
   // "The AI is down": shown, but not part of the conversation.
   unavailable: boolean;
   outcome?: AssistantOutcome | null;
@@ -399,7 +402,19 @@ export function canVote(message: AssistantMessage | undefined): message is Assis
 }
 
 export function setVote(messages: AssistantMessage[], messageId: string, vote: boolean | null): AssistantMessage[] {
-  return patchMessage<AssistantReplyMessage>(messages, messageId, "assistant", (message) => ({ ...message, vote }));
+  return patchMessage<AssistantReplyMessage>(messages, messageId, "assistant", (message) => ({
+    ...message,
+    vote,
+    noteOpen: vote === false,
+  }));
+}
+
+/** The note was sent, or the user does not want to write one. The 👎 stays. */
+export function closeNote(messages: AssistantMessage[], messageId: string): AssistantMessage[] {
+  return patchMessage<AssistantReplyMessage>(messages, messageId, "assistant", (message) => ({
+    ...message,
+    noteOpen: false,
+  }));
 }
 
 /** What the user sent with a form, on the last sent form that does not show it yet. */

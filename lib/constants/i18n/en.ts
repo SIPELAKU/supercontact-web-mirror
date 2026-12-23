@@ -2051,10 +2051,13 @@ export const en = {
     },
     industries: {
       Healthcare: "Healthcare",
+      Finance: "Finance",
       "Customer Support": "Customer Support",
       Logistics: "Logistics",
       Manufacturing: "Manufacturing",
       SaaS: "SaaS",
+      Technology: "Technology",
+      Other: "Other",
     },
     companySizes: {
       "1-50 Employees": "1 - 50 Employees",
@@ -10969,6 +10972,13 @@ export const en = {
     helpful: "This answer helped",
     notHelpful: "This answer did not help",
     feedbackThanks: "Thanks for your feedback",
+    feedbackNote: {
+      label: "What was missing? (optional)",
+      placeholder: "Example: the steps don't match",
+      send: "Send",
+      skip: "Skip",
+      failed: "Your feedback could not be sent. Please try again.",
+    },
     chats: {
       title: "Chat list",
       search: "Search chats…",

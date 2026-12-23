@@ -38,6 +38,7 @@ import {
   applyFormSubmit,
   buildHistory,
   canVote,
+  closeNote,
   MAX_MESSAGE_LENGTH,
   patchCard,
   patchEditForm,
@@ -330,6 +331,22 @@ export function useAssistantChat(path: string) {
     }
   };
 
+  /** What was wrong with a 👎 answer. False: not saved, the box stays open. */
+  const sendNote = async (messageId: string, typed: string): Promise<boolean> => {
+    const message = latest.current.find((item) => item.id === messageId);
+    const note = typed.trim();
+    if (message?.role !== "assistant" || !message.logId || !note) return false;
+    try {
+      await sendAssistantFeedback(await token(), message.logId, false, note);
+    } catch {
+      return false;
+    }
+    update((list) => closeNote(list, messageId));
+    return true;
+  };
+
+  const skipNote = (messageId: string) => update((list) => closeNote(list, messageId));
+
   useEffect(() => () => current.current?.abort.abort(), []);
 
   return {
@@ -349,6 +366,8 @@ export function useAssistantChat(path: string) {
     deleteChat,
     decide,
     vote,
+    sendNote,
+    skipNote,
     typeInForm,
     pickFormRecord,
     submitForm,

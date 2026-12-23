@@ -382,9 +382,14 @@ export function cancelAssistantForm(token: string, formId: string): Promise<Assi
   return request(token, `/forms/${formId}/cancel`, { method: "POST" });
 }
 
-export async function sendAssistantFeedback(token: string, logId: string, helpful: boolean): Promise<void> {
+export async function sendAssistantFeedback(
+  token: string,
+  logId: string,
+  helpful: boolean,
+  note?: string,
+): Promise<void> {
   await request(token, `/chat/${logId}/feedback`, {
     method: "POST",
-    body: JSON.stringify({ helpful }),
+    body: JSON.stringify({ helpful, ...(note ? { note } : {}) }),
   });
 }

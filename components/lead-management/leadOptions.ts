@@ -16,7 +16,16 @@ type ChipColors = Pick<DealStage, "bgColor" | "textColor">;
 export const LEAD_STATUS_VALUES = ["New", "Contacted", "Qualified", "Unqualified"] as const;
 export const LEAD_SOURCE_VALUES = ["Web Form", "WhatsApp", "Manual Entry"] as const;
 export const LEAD_TAG_VALUES = ["Urgent", "Renewal", "High Value", "Trial User"] as const;
-export const INDUSTRY_VALUES = ["Healthcare", "Customer Support", "Logistics", "Manufacturing", "SaaS"] as const;
+export const INDUSTRY_VALUES = [
+  "Healthcare",
+  "Finance",
+  "Logistics",
+  "Manufacturing",
+  "SaaS",
+  "Customer Support",
+  "Technology",
+  "Other",
+] as const;
 export const COMPANY_SIZE_VALUES = ["1-50 Employees", "51-200 Employees", "201+ Employees"] as const;
 
 const STATUS_COLORS: Record<(typeof LEAD_STATUS_VALUES)[number], ChipColors> = {

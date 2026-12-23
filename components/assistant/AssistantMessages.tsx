@@ -11,6 +11,7 @@ import { ActionCard } from "./ActionCard";
 import { AssistantMarkdown } from "./AssistantMarkdown";
 import { ContactCards } from "./ContactCards";
 import { EditForm } from "./EditForm";
+import { FeedbackNote } from "./FeedbackNote";
 import { QuestionBox } from "./QuestionBox";
 import { RobotIcon } from "./icons";
 
@@ -68,7 +69,7 @@ export const AssistantMessages = ({ chat, path, suggestions, suggestionsLoading,
       aria-live="polite"
       className={cn(
         "relative min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain bg-[#F7F8FB] p-3.5 text-[13.5px] leading-normal",
-        "[&::-webkit-scrollbar]:w-1.5 [&::-webkit-scrollbar-thumb]:rounded-full [&::-webkit-scrollbar-thumb]:bg-gray-300 [&::-webkit-scrollbar-track]:bg-transparent",
+        "scrollbar-on-hover",
       )}
     >
       <Bubble>{text.greeting}</Bubble>
@@ -301,6 +302,13 @@ const Reply = ({ message, followUps, chat, fresh, onAsk, onRetry, onNavigate }: 
           {message.vote !== null && text.feedbackThanks}
         </span>
       </div>
+    )}
+    {message.noteOpen && (
+      <FeedbackNote
+        messageId={message.id}
+        onSend={(note) => chat.sendNote(message.id, note)}
+        onSkip={() => chat.skipNote(message.id)}
+      />
     )}
     <Questions questions={followUps} onAsk={onAsk} />
     {onRetry && (

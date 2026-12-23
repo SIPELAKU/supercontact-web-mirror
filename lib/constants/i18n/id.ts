@@ -1562,6 +1562,47 @@ export const id: Dictionary = {
         preview: "Setelah diklik: ekspor (kiri) dan tampilan (kanan)",
       },
     },
+    emailMailingLists: {
+      welcome: {
+        title: "Selamat datang di halaman Mailing List",
+        body: "Mailing list adalah kelompok subscriber yang dikirimi kampanye email yang sama. Saat membuat kampanye di menu Kampanye, pilih Mailing List di bagian Penerima. Orang yang ada di lebih dari satu list yang dipilih hanya dikirimi sekali. Kita lihat fiturnya satu per satu, sekitar 1 menit.",
+      },
+      add: {
+        title: "Tambah mailing list",
+        body: "Klik Tambah Mailing List, isi Nama, lalu klik Buat List. Namanya tidak boleh sama dengan mailing list lain di perusahaan Anda. List baru masih kosong: subscriber ditambahkan dari halaman list itu.",
+        preview: "Setelah Tambah Mailing List diklik",
+      },
+      search: {
+        title: "Cari dan urutkan",
+        body: "Ketik nama mailing list. Beberapa kata dicari bersamaan: pelanggan vip menemukan nama yang berisi kedua kata itu. Tekan / di keyboard untuk langsung ke kolom cari. Pakai Urutkan untuk menyusun daftar menurut nama, jumlah subscriber, atau tanggal dibuat.",
+        bodyPhone: "Ketik nama mailing list. Beberapa kata dicari bersamaan: pelanggan vip menemukan nama yang berisi kedua kata itu. Pakai Urutkan untuk menyusun daftar menurut nama, jumlah subscriber, atau tanggal dibuat.",
+        preview: "Setelah Urutkan diklik",
+      },
+      count: {
+        title: "Jumlah subscriber",
+        body: "Banyaknya anggota list yang masih ada di daftar Subscriber; yang sudah dihapus dari sana tidak dihitung. Kampanye ke list ini dikirim ke mereka, kecuali orang yang sudah berhenti berlangganan dari email Anda.",
+      },
+      row: {
+        title: "Klik baris untuk membuka list",
+        body: "Halaman list punya dua tab. Di Subscriber, tambah anggota lewat Tambah Subscriber (Manual atau Impor dari Kontak) atau Impor dari file, dan pantau impornya di Riwayat. Centang orangnya lalu klik Keluarkan, atau Keluarkan semua: mereka keluar dari list tapi tetap ada di daftar Subscriber. Kampanye Terkirim berisi kampanye yang pernah dikirim ke list ini dan angkanya.",
+        preview: "Setelah baris diklik",
+      },
+      actions: {
+        title: "Aksi untuk satu mailing list",
+        body: "Di menu ⋮, Ubah mengganti nama list. Hapus menghapus list-nya saja dan tidak bisa dibatalkan: anggotanya tetap ada di daftar Subscriber, dan kampanye yang sudah terkirim ke list ini tetap ada di menu Kampanye beserta statistiknya.",
+        preview: "Setelah menu ⋮ diklik",
+      },
+      empty: {
+        title: "Mailing list Anda akan muncul di sini",
+        body: "Setelah mailing list dibuat, setiap list tampil sebagai satu baris seperti contoh ini, dengan jumlah subscribernya. Klik barisnya untuk membuka list dan menambah subscriber, atau pakai menu ⋮.",
+        preview: "Contoh setelah mailing list dibuat",
+      },
+      view: {
+        title: "Ekspor dan atur tampilan",
+        body: "Unduh daftar mailing list ke Excel atau CSV. Di sebelahnya, pilih kolom yang ditampilkan, kerapatan baris, dan layar penuh.",
+        preview: "Setelah diklik: ekspor (kiri) dan tampilan (kanan)",
+      },
+    },
   },
   products: {
     title: "Produk",

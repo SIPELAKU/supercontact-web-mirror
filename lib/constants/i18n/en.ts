@@ -1610,6 +1610,47 @@ export const en = {
         preview: "After clicking: export (left) and view (right)",
       },
     },
+    emailMailingLists: {
+      welcome: {
+        title: "Welcome to Mailing Lists",
+        body: "A mailing list is a group of subscribers who get the same email campaign. When you create a campaign under Campaigns, choose Mailing List under Recipients. Someone in more than one of the chosen lists gets it only once. Let's go through the features one by one. It takes about a minute.",
+      },
+      add: {
+        title: "Add a mailing list",
+        body: "Click Add Mailing List, fill in Name, then click Create List. The name must differ from the other mailing lists in your company. A new list is empty: subscribers are added on that list's page.",
+        preview: "After clicking Add Mailing List",
+      },
+      search: {
+        title: "Search and sort",
+        body: "Type a mailing list name. Several words are searched together: vip customers finds names that contain both words. Press / on the keyboard to jump to the search box. Use Sort to order the list by name, number of subscribers or creation date.",
+        bodyPhone: "Type a mailing list name. Several words are searched together: vip customers finds names that contain both words. Use Sort to order the list by name, number of subscribers or creation date.",
+        preview: "After clicking Sort",
+      },
+      count: {
+        title: "Number of subscribers",
+        body: "How many members of the list are still on the Subscribers list; those deleted from it are not counted. A campaign to this list goes to them, except people who have unsubscribed from your emails.",
+      },
+      row: {
+        title: "Click a row to open the list",
+        body: "The list page has two tabs. Under Subscribers, add members with Add Subscriber (Manual or Import from Contacts) or Import from a file, and follow the import in History. Tick people and click Remove, or Remove all: they leave the list but stay on the Subscribers list. Sent Campaigns holds the campaigns sent to this list, with their figures.",
+        preview: "After clicking a row",
+      },
+      actions: {
+        title: "Actions for one mailing list",
+        body: "In the ⋮ menu, Edit renames the list. Delete removes only the list and cannot be undone: its members stay on the Subscribers list, and campaigns already sent to this list stay under Campaigns with their statistics.",
+        preview: "After clicking the ⋮ menu",
+      },
+      empty: {
+        title: "Your mailing lists will appear here",
+        body: "Once mailing lists are created, each one shows as a row like in this example, with its number of subscribers. Click a row to open the list and add subscribers, or use the ⋮ menu.",
+        preview: "Example once mailing lists are created",
+      },
+      view: {
+        title: "Export and view options",
+        body: "Download the mailing lists to Excel or CSV. Next to it, choose the columns shown, the row density and full screen.",
+        preview: "After clicking: export (left) and view (right)",
+      },
+    },
   },
   // The product list (/sales/product), the Add/Update Product modal and the
   // image field.

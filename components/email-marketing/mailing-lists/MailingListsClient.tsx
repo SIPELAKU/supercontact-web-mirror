@@ -8,11 +8,16 @@ import { notify } from '@/lib/notifications';
 import MailingListsTable from '@/components/email-marketing/mailing-lists/MailingListsTable';
 import AddMailingListModal from '@/components/email-marketing/mailing-lists/modals/AddMailingListModal';
 import EditMailingListModal from '@/components/email-marketing/mailing-lists/modals/EditMailingListModal';
+import { PageTour } from '@/components/tour/PageTour';
+import { TourButton } from '@/components/tour/TourButton';
+import { EMAIL_MAILING_LIST_PREVIEWS } from '@/components/tour/previews/MailingListPreviews';
 import PageHeader from '@/components/ui/page-header';
 import type { SuperTableState } from '@/components/ui/super-table';
 import { fetchMailingLists } from '@/lib/api';
 import { mailingListsKey, useDeleteMailingList, useMailingLists } from '@/lib/hooks/useMailingLists';
 import { useListRefresh } from '@/lib/hooks/useListRefresh';
+import { usePageTour } from '@/lib/hooks/usePageTour';
+import { EMAIL_MAILING_LIST_EMPTY_TOUR, EMAIL_MAILING_LIST_TOUR } from '@/lib/tours/emailMailingLists';
 import { MailingList } from '@/lib/types/email-marketing';
 import { AppButton } from '@/components/ui/app-button';
 import { ConfirmationPopup } from '@/components/ui/confirmation-popup';
@@ -53,6 +58,10 @@ export default function MailingListsClient() {
 
   const lists = data?.data?.mailing_lists || [];
   const totalCount = data?.data?.total || 0;
+
+  // The guide waits for the list, so it counts the rows the table shows.
+  const hasLoaded = data !== undefined && !isLoading && !isError;
+  const tour = usePageTour(lists.length === 0 ? EMAIL_MAILING_LIST_EMPTY_TOUR : EMAIL_MAILING_LIST_TOUR, { ready: hasLoaded });
 
   // Loading state and batch-1 refresh around every write on this page. A
   // plain refetch is not enough: the lazy table keeps a batch whose row count
@@ -161,6 +170,7 @@ export default function MailingListsClient() {
           bordered Paper. */}
       <PageHeader
         title={text.title}
+        titleAction={tour.enabled && <TourButton ref={tour.buttonRef} onClick={tour.start} disabled={!hasLoaded} />}
         description={text.description}
         breadcrumbs={[
           { label: nav("Email Marketing"), href: "/email-marketing" },
@@ -168,6 +178,7 @@ export default function MailingListsClient() {
         ]}
         actions={
           <AppButton
+            data-tour="mailing-list-add"
             variantStyle="primary"
             startIcon={<Plus size={16} />}
             onClick={handleOpenAddModal}
@@ -212,6 +223,8 @@ export default function MailingListsClient() {
         variant="danger"
         isLoading={deleteMutation.isPending}
       />
+
+      <PageTour tour={tour} text={t.tour.emailMailingLists} previews={EMAIL_MAILING_LIST_PREVIEWS} />
     </div>
   );
 }

@@ -20,6 +20,7 @@ import { WA_TEMPLATE_EMPTY_TOUR, WA_TEMPLATE_TOUR } from "./waTemplates";
 import { EMAIL_OVERVIEW_EMPTY_TOUR, EMAIL_OVERVIEW_TOUR } from "./emailOverview";
 import { EMAIL_SUBSCRIBER_EMPTY_TOUR, EMAIL_SUBSCRIBER_TOUR } from "./emailSubscribers";
 import { EMAIL_CAMPAIGN_EMPTY_TOUR, EMAIL_CAMPAIGN_TABLE, EMAIL_CAMPAIGN_TOUR } from "./emailCampaigns";
+import { EMAIL_MAILING_LIST_EMPTY_TOUR, EMAIL_MAILING_LIST_TOUR } from "./emailMailingLists";
 import { afterEvent, shouldAutoShow } from "./rules";
 import type { TourDefinition } from "./types";
 
@@ -1429,6 +1430,111 @@ describe("the Campaigns guide", () => {
     }
     for (const label of ["In Queue", "Failed"]) {
       expect(text.actions.preview).toContain(label);
+    }
+  });
+});
+
+describe("the Mailing Lists guide", () => {
+  const TOOLBAR = ["mailing-list-add", "table-search", "table-sort", "table-view"];
+  const ROWS = ["mailing-list-count", "table-row", "row-actions"];
+  const stepsWith = (names: string[]) =>
+    visibleSteps(EMAIL_MAILING_LIST_TOUR.steps, (step) => step.targets!.some((name) => names.includes(name))).map(
+      (step) => step.id,
+    );
+  const PAGE_CODE = readFileSync("components/email-marketing/mailing-lists/MailingListsClient.tsx", "utf8");
+
+  it("has 7 steps with mailing lists", () => {
+    expect(stepsWith([...TOOLBAR, ...ROWS])).toEqual(["welcome", "add", "search", "count", "row", "actions", "view"]);
+  });
+
+  it("shows where the mailing lists will appear instead of the rows while there are none", () => {
+    expect(stepsWith([...TOOLBAR, "table-empty"])).toEqual(["welcome", "add", "search", "empty", "view"]);
+  });
+
+  it("is picked from the list the table shows, once it has loaded", () => {
+    expect(PAGE_CODE).toContain("const hasLoaded = data !== undefined && !isLoading && !isError;");
+    expect(PAGE_CODE).toContain("lists.length === 0 ? EMAIL_MAILING_LIST_EMPTY_TOUR : EMAIL_MAILING_LIST_TOUR");
+  });
+
+  it("highlights only the first row for what every row has", () => {
+    const rowSteps = EMAIL_MAILING_LIST_TOUR.steps.filter((step) => (step.targets ?? []).some((name) => ROWS.includes(name)));
+    expect(rowSteps.map((step) => [step.id, step.first])).toEqual([["count", 1], ["row", 1], ["actions", 1]]);
+  });
+
+  describe("after it was seen without mailing lists", () => {
+    const now = Date.parse("2026-12-23T08:00:00Z");
+    const { key } = EMAIL_MAILING_LIST_TOUR;
+    const after = (event: "completed" | "dismissed", { version }: TourDefinition) =>
+      afterEvent(undefined, event, { key, version }, now);
+
+    it("comes once more when there are mailing lists", () => {
+      const seen = after("completed", EMAIL_MAILING_LIST_EMPTY_TOUR);
+      expect(shouldAutoShow(seen, EMAIL_MAILING_LIST_EMPTY_TOUR.version, now)).toBe(false);
+      expect(shouldAutoShow(seen, EMAIL_MAILING_LIST_TOUR.version, now)).toBe(true);
+    });
+
+    it("stays away for who refused it, and does not come back when the list is empty again", () => {
+      expect(shouldAutoShow(after("dismissed", EMAIL_MAILING_LIST_EMPTY_TOUR), EMAIL_MAILING_LIST_TOUR.version, now)).toBe(false);
+      expect(shouldAutoShow(after("completed", EMAIL_MAILING_LIST_TOUR), EMAIL_MAILING_LIST_EMPTY_TOUR.version, now)).toBe(false);
+    });
+  });
+
+  it("has a key of its own, which the API accepts", () => {
+    const keys = [
+      PRODUCT_TOUR, LEADS_TOUR, PIPELINE_TOUR, QUOTATION_TOUR, QUOTATION_APPROVAL_TOUR, SMART_CAPTURE_TOUR, CONTACT_TOUR,
+      WA_RECIPIENT_TOUR, WA_TEMPLATE_TOUR, WA_GROUP_TOUR, WA_BROADCAST_TOUR, EMAIL_OVERVIEW_TOUR, EMAIL_SUBSCRIBER_TOUR,
+      EMAIL_CAMPAIGN_TOUR,
+    ].map((tour) => tour.key);
+    expect(keys).not.toContain(EMAIL_MAILING_LIST_TOUR.key);
+    // TOUR_KEY_PATTERN of the API (app/schemas/page_tour_schema.py), at most 64 characters.
+    expect(EMAIL_MAILING_LIST_TOUR.key).toMatch(/^[a-z0-9]+([._-][a-z0-9]+)*$/);
+    expect(EMAIL_MAILING_LIST_TOUR.key.length).toBeLessThanOrEqual(64);
+  });
+
+  it("points only at anchors that exist in the page's code", () => {
+    expectAnchorsInCode(EMAIL_MAILING_LIST_TOUR, [
+      "components/email-marketing/mailing-lists/MailingListsClient.tsx",
+      "components/email-marketing/mailing-lists/MailingListsTable.tsx",
+    ]);
+  });
+
+  it.each(["id", "en"] as const)("names buttons, fields, tabs and menus as the app does (%s)", (language) => {
+    const dictionary = DICTIONARIES[language];
+    const { table, tour, emailLists, emailComposer, emailSubscribers } = dictionary;
+    const text = tour.emailMailingLists;
+    const { addForm, actions, detail } = emailLists;
+    const nav = (name: string) => navLabel(dictionary, name);
+    // "Keluarkan ({count})" is "Keluarkan" in a sentence.
+    const word = (label: string) => label.replace(/ \(\{count\}\)$/, "");
+
+    // Where a list is used: the recipients of a new campaign.
+    for (const label of [nav("Campaigns"), emailComposer.recipients, emailComposer.picker.sourceMailingList]) {
+      expect(text.welcome.body).toContain(label);
+    }
+
+    for (const label of [emailLists.add, addForm.name, addForm.create]) {
+      expect(text.add.body).toContain(label);
+    }
+    expect(text.add.preview).toContain(emailLists.add);
+
+    expect(text.search.body).toContain(table.sort);
+    expect(text.search.preview).toContain(table.sort);
+    expect(text.search.bodyPhone).not.toContain("/");
+
+    // The number counts only who is still a subscriber (Contact.is_subscriber in the API).
+    expect(text.count.body).toContain(nav("Subscribers"));
+
+    for (const label of [
+      detail.tabs.subscribers, detail.addSubscriber, emailSubscribers.form.manual, emailSubscribers.form.fromContacts,
+      detail.import, detail.history, word(detail.bulk.remove), detail.bulk.removeAll, detail.tabs.campaigns,
+      // Taken out of the list, they stay subscribers.
+      nav("Subscribers"),
+    ]) {
+      expect(text.row.body).toContain(label);
+    }
+
+    for (const label of [actions.edit, actions.delete, nav("Subscribers"), nav("Campaigns")]) {
+      expect(text.actions.body).toContain(label);
     }
   });
 });

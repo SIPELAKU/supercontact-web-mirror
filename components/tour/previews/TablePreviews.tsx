@@ -122,14 +122,15 @@ export const DropdownPreview = ({ options }: { options: string[] }) => (
   </Panel>
 );
 
-interface BulkButton {
+export interface BulkButton {
   label: string;
   danger?: boolean;
   /** How AppButton draws it, when it is not a filled one: `outline`, green `success`, or a pale `soft` fill. */
   look?: "outline" | "success" | "soft";
 }
 
-const bulkButtonClass = ({ danger, look }: BulkButton) => {
+/** How a bulk bar draws an AppButton; also for a bulk bar inside a bigger picture. */
+export const bulkButtonClass = ({ danger, look }: Pick<BulkButton, "danger" | "look">) => {
   switch (look) {
     case "outline":
       return danger ? "border border-red-500 py-[3px] text-red-500" : "border border-[#5479EE] py-[3px] text-[#5479EE]";

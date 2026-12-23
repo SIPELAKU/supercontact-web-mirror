@@ -9,6 +9,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.234.0] - 2026-12-23
+
+### Detail Versi 1.234.0
+
+#### ✨ Leads: pilihan industri Keuangan, Teknologi, dan Lainnya
+
+- **Deskripsi:**
+
+  - **Latar belakang:** pilihan industri di web berbeda dengan API. "Layanan Pelanggan" bisa dipilih tetapi ditolak API, dan "Keuangan" diterima API tetapi tidak bisa dipilih.
+  - **Perubahan:** form Tambah Lead dan Detail Lead sekarang punya 8 industri, sama dengan API: Kesehatan, Keuangan, Logistik, Manufaktur, SaaS, Layanan Pelanggan, Teknologi, dan Lainnya.
+  - **🧪 Testing:** 1 tes baru untuk 8 pilihan dan labelnya di dua bahasa. Tes manual belum.
+
+#### 💄 SmartSales Assistant: scrollbar hanya tampil saat kursor di dalam kotak chat
+
+- **Deskripsi:** scrollbar di isi chat dan daftar chat tersembunyi, dan muncul saat kursor masuk ke kotak chat, sama seperti sidebar. Lebar isi chat tidak bergeser.
+- **🧪 Testing:** hanya gaya tampilan, tanpa tes otomatis. Tes manual belum.
+
+#### ✨ SmartSales Assistant: catatan saat jawaban tidak membantu
+
+- **Deskripsi:**
+
+  - **Perubahan:** setelah klik 👎, muncul kotak "Apa yang kurang? (opsional)" dengan tombol **Kirim** dan **Lewati**. 👎 sudah tersimpan saat diklik, jadi catatannya boleh dilewati. Catatan yang belum dikirim tidak hilang saat panel ditutup.
+  - **Rilis:** butuh BE minimal **1.191.0** dengan migration `assistantfb01`. Dengan BE lama, 👎 tetap tersimpan tetapi catatannya tidak.
+- **🧪 Testing:** 3 tes baru: kapan kotaknya muncul dan tertutup, isi yang dikirim ke API, dan penolakan dari API. Tes manual belum.
+
+---
+
 ## [1.233.0] - 2026-12-23
 
 ### Detail Versi 1.233.0
@@ -16,6 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Email Marketing › Subscriber: panduan langkah demi langkah
 
 - **Deskripsi:**
+
   - **Latar belakang:** halaman Subscriber (`/email-marketing/subscribers`) belum punya panduan. Beberapa hal tidak terlihat dari layarnya:
     - Subscriber yang ditambahkan atau diimpor juga tercatat di Kontak. Kalau email atau nomor teleponnya sudah dipakai kontak lain, kontak itu yang dipakai
     - Orang yang berhenti berlangganan dari email tetap tampil di daftar, tetapi tidak dikirimi kampanye lagi
@@ -42,8 +70,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Gambar menu baris dan contoh baris pindah dari `RecipientPreviews.tsx` ke `components/tour/previews/QuickRowPreviews.tsx`, dipakai bersama oleh Penerima dan Subscriber. Gambar Penerima tidak berubah: HTML kesembilan gambarnya sebelum dan sesudah dibandingkan
     - `FormField` di `components/tour/previews/parts.tsx` mendapat `empty`: isian formulir baru yang tidak punya placeholder digambar kosong, bukan garis abu-abu (yang berarti data)
   - **Rilis:** tidak butuh perubahan BE selain API `/user-profile/page-tours` yang dipakai 1.218.0. API itu sudah di DEV; per 23 Des 2026 belum di staging dan PROD. Tanpa API itu panduan tidak muncul sendiri, tetapi tombol **Panduan** tetap berfungsi.
-
 - **🧪 Testing:**
+
   - **Tes baru:** 34 tes. Yang dicek:
     - Jumlah langkah dengan dan tanpa subscriber, penanda ⋮ hanya kalau ada subscriber, dan panduan muncul lagi setelah ada subscriber
     - Key diterima pola API dan tidak sama dengan panduan lain; penanda ada di kode halaman
@@ -76,6 +104,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Email Marketing › Ringkasan: panduan langkah demi langkah
 
 - **Deskripsi:**
+
   - **Latar belakang:** halaman Ringkasan Email Marketing (`/email-marketing`) belum punya panduan. Beberapa hal tidak terlihat dari layarnya:
     - Kartu **Terkirim 30 hari terakhir** hanya menghitung kampanye berstatus Sent, sedangkan Total di bawahnya menghitung semua kampanye
     - Tingkat dibuka dihitung dari email yang sampai, dan bisa tetap "—" kalau server pengirim tidak melaporkan email sampai dan dibuka
@@ -94,6 +123,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Technical Notes:**
     - Langkahnya ada di `lib/tours/emailOverview.ts` dengan key `email-marketing.overview`. Belum ada kampanye memakai versi 1, yang lengkap versi 2. Kalau isinya nanti diperbarui untuk semua orang, naikkan versinya 2 angka
     - Penanda baru di `OverviewClient.tsx`:
+
       - `email-add-campaign`: tombol Tambah Kampanye
       - `email-stat-audience`, `email-stat-sent`, `email-stat-open-rate`: kartu angka (lewat prop `tour` di `StatCard`)
       - `email-latest-head` dan `email-latest-row`: judul daftar dan barisnya, hanya kalau ada kampanye
@@ -104,8 +134,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Di layar pendek, langkah Kampanye terbaru hanya menyorot judul daftar dan baris pertama, supaya kartunya muat di atasnya
     - Cek penanda di tes (`expectAnchorsInCode`) sekarang juga mengenali prop `tour="..."` milik komponen yang meneruskannya ke `data-tour`
   - **Rilis:** tidak butuh perubahan BE selain API `/user-profile/page-tours` yang dipakai 1.218.0. API itu sudah di DEV; per 23 Des 2026 belum di staging dan PROD. Tanpa API itu panduan tidak muncul sendiri, tetapi tombol **Panduan** tetap berfungsi. Halaman ini ada di menu semua pengguna, sama seperti sebelumnya, jadi panduannya juga.
-
 - **🧪 Testing:**
+
   - **Tes baru:** 21 tes. Yang dicek:
     - Jumlah langkah dengan kampanye, tanpa kampanye, dan saat angka gagal dimuat, serta panduan muncul lagi setelah ada kampanye
     - Key diterima pola API dan tidak sama dengan panduan lain; penanda ada di kode halaman, termasuk kondisi kosong/ada kampanye
@@ -137,10 +167,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🐛 WhatsApp Marketing › Penerima: perbaikan dari jawaban BE (F1–F6)
 
 - **Deskripsi:**
+
   - **Latar belakang:** saat membuat panduan Penerima (1.227.0) ditemukan 6 masalah lama. BE sudah menjawab dan menyetujui rencana FE pada 23 Des 2026 (`doc\bug fixing\TASK_2026_12_22_BE_wa_recipients_bugs.md`). BE 1.186.0 menambah pemeriksaan Nama dan Nomor Telepon saat mengubah, dan angka hapus untuk penerima yang dicentang.
   - **Perubahan:**
     - **F1, Ekspor "Semua baris":** dulu hanya berisi baris yang sudah dimuat tabel. Contoh: dengan 60 penerima dan 25 yang sudah dimuat, filenya hanya berisi 25. Sekarang semua halaman diambil dari server dengan pencarian dan urutan yang sedang dipakai, 500 baris per permintaan dan berurutan, jadi filenya berisi 60
     - **F2, aturan Tambah dan Ubah Penerima:**
+
       - **Wajib diisi:** Nama (minimal 3 huruf) dan Nomor Telepon, keduanya bertanda *
       - **Boleh kosong:** Email
       - **Tidak lagi dibatasi:** Jabatan, yang dulu minimal 3 huruf
@@ -169,8 +201,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - F1, F2, F4, dan F5 aman dengan BE mana pun
     - F3 dan F6 lengkap dengan BE ≥ 1.186.0 (sudah di DEV; staging dan PROD belum per 23 Des 2026)
     - Dengan BE lama, mengosongkan isian tetap berhasil, dan Hapus untuk yang dicentang menampilkan pesan lama (jumlah yang diminta)
-
 - **🧪 Testing:**
+
   - **Tes baru:** 25 tes di `components/whatsapp-marketing/recipients/recipientRules.test.ts`. Yang dicek:
     - Ekspor: semua halaman, 500 baris, satu per satu, berhenti di halaman pendek dan di batas halaman, dengan pencarian dan urutan saat ini
     - Aturan isian, termasuk contoh dari md BE (hanya email, nama "Al", jabatan "IT"), dan tanda * di Nama dan Nomor Telepon
@@ -216,22 +248,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Smart Capture: alasan nomor telepon tidak valid di tabel Calon Klien
 
 - **Deskripsi:**
+
   - **Latar belakang:** di halaman detail magnet, kolom **Pesan Error** di tabel Calon Klien Terbaru kosong kalau nomor teleponnya tidak valid. Pengguna hanya melihat Status Telepon "Invalid" tanpa tahu sebabnya. BE 1.185.0 menambahkan field `phone_error` berisi kode alasannya, dan meminta FE menampilkannya (F9 di `doc\bug fixing\TASK_2026_12_22_BE_smart_capture_bugs.md`).
   - **Perubahan:** kolom **Pesan Error** sekarang menampilkan alasannya:
 
-    | `phone_error` | Indonesia | Inggris |
-    |---|---|---|
-    | `too_short` | Nomor telepon terlalu pendek | Phone number is too short |
-    | `too_long` | Nomor telepon terlalu panjang | Phone number is too long |
-    | `invalid_characters` | Nomor telepon berisi huruf atau simbol | Phone number contains letters or symbols |
-    | `invalid`, atau kode baru yang belum dikenal | Nomor telepon tidak valid | Phone number is not valid |
-    | kosong | tidak ada pesan | tidak ada pesan |
+    | `phone_error`                                | Indonesia                              | Inggris                                  |
+    | ---------------------------------------------- | -------------------------------------- | ---------------------------------------- |
+    | `too_short`                                  | Nomor telepon terlalu pendek           | Phone number is too short                |
+    | `too_long`                                   | Nomor telepon terlalu panjang          | Phone number is too long                 |
+    | `invalid_characters`                         | Nomor telepon berisi huruf atau simbol | Phone number contains letters or symbols |
+    | `invalid`, atau kode baru yang belum dikenal | Nomor telepon tidak valid              | Phone number is not valid                |
+    | kosong                                         | tidak ada pesan                        | tidak ada pesan                          |
+
 
     - Kalau email juga gagal, alasan nomor tampil di baris pertama dan pesan email dari BE di baris kedua. Pesan email tetap tampil apa adanya, tidak diterjemahkan
     - Kolom **Status Telepon** tidak berubah, dan urutan menurut Pesan Error tetap memakai pesan email saja (sesuai permintaan BE)
   - **Technical Notes:** teksnya di `smartCapture.submissions.phoneErrors` (`id.ts`, `en.ts`), dipilih lewat `phoneErrorText()` di `components/smart-capture/magnetRules.ts`. Kode diterjemahkan FE karena BE hanya mengirim kode, bukan kalimat.
   - **Rilis:** butuh BE ≥ 1.185.0 (sudah di DEV). Dengan BE lama, field-nya tidak ada dan kolomnya tampil seperti sebelumnya.
-
 - **🧪 Testing:** dihitung bersama 1.230.1 di bawah.
 
 ---
@@ -243,6 +276,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🐛 Smart Capture: perbaikan dari jawaban BE (F1–F8)
 
 - **Deskripsi:**
+
   - **Latar belakang:** saat membuat panduan Smart Capture (1.225.0) ditemukan 6 masalah lama. BE sudah menjawab dan menyetujui rencana FE pada 23 Des 2026 (`doc\bug fixing\TASK_2026_12_22_BE_smart_capture_bugs.md`). Bug `valid_leads` dan `stats` diperbaiki BE di 1.185.0.
   - **Perubahan:**
     - **F1, tulisan di bawah Total Dilihat:** "Total pengunjung unik ke tautan/formulir magnet" menjadi "Berapa kali formulir dibuka". BE memang menghitung setiap pembukaan, bukan pengunjung unik
@@ -262,8 +296,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Belum diperbaiki:**
     - Membuka alamat `/smart-capture/edit/{id}` langsung untuk magnet terbit masih menampilkan formulir ubah, dan BE menolaknya saat disimpan. Dari aplikasi tombolnya sudah tidak ada
   - **Rilis:** F2–F6 aman dengan BE mana pun. F1, F7, dan F8 menjelaskan angka versi BE 1.185.0 (sudah di DEV; staging dan PROD belum per 23 Des 2026). Rilis ke PROD sebaiknya bersama atau setelah BE 1.185.0, supaya teksnya cocok dengan angkanya.
-
 - **🧪 Testing (1.230.1 dan 1.231.0):**
+
   - **Tes baru:** 19 tes di `components/smart-capture/magnetRules.test.ts`. Yang dicek:
     - Pilihan status hanya Aktif dan Nonaktif, di kode dan di kamus
     - Tombol Ubah hanya untuk Draf, dan keterangan kunci untuk yang lain
@@ -295,6 +329,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ WhatsApp Marketing › Broadcast: panduan langkah demi langkah
 
 - **Deskripsi:**
+
   - **Latar belakang:** halaman Broadcast belum punya panduan. Banyak hal penting tidak terlihat dari layarnya:
     - Hanya template Approved yang bisa dipilih, dan penerimanya diambil dari menu Penerima atau Grup
     - Variabel bisa diisi placeholder dengan kata cadangan (`{{contact.name||Tamu}}`)
@@ -317,6 +352,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Technical Notes:**
     - Langkahnya ada di `lib/tours/waBroadcasts.ts` dengan key `whatsapp-marketing.broadcasts`. Daftar kosong memakai versi 1, yang lengkap versi 2. Kalau isinya nanti diperbarui untuk semua orang, naikkan versinya 2 angka
     - Penanda baru:
+
       - `broadcast-create`: tombol Buat Broadcast
       - `broadcast-status`: chip status di baris pertama
       - `broadcast-stats`: angka pengiriman di baris pertama
@@ -324,8 +360,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
       Tampilan tabel tidak berubah
     - Teks langkah Buat broadcast dan Status dibuat pendek agar kartunya muat di layar 1366×650 tanpa menutupi tombol atau chip yang disorot
   - **Rilis:** tidak butuh perubahan BE selain API `/user-profile/page-tours` yang dipakai 1.218.0. API itu sudah di DEV; per 23 Des 2026 belum di staging dan PROD. Tanpa API itu panduan tidak muncul sendiri, tetapi tombol **Panduan** tetap berfungsi. Halaman ini hanya untuk pengguna dengan izin `broadcasts`, sama seperti sebelumnya.
-
 - **🧪 Testing:**
+
   - **Tes baru:** 30 tes. Yang dicek:
     - Jumlah langkah dengan broadcast dan dengan daftar kosong, dan panduan muncul lagi setelah ada broadcast
     - Key diterima pola API dan tidak sama dengan panduan lain; penanda ada di kode halaman
@@ -355,6 +391,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ WhatsApp Marketing › Grup: panduan langkah demi langkah
 
 - **Deskripsi:**
+
   - **Latar belakang:** halaman Grup Broadcast belum punya panduan. Beberapa hal penting tidak terlihat dari layarnya: grup dipakai saat membuat broadcast (menu Broadcast → **Pilih Penerima** → **Grup Broadcast**), orang yang ada di lebih dari satu grup terpilih hanya dikirimi sekali, angka **Penerima** hanya menghitung anggota yang masih ada di daftar Penerima, anggota ditambahkan dari halaman grup tetapi dikeluarkan dari menu Kontak (tab WhatsApp), **Duplikat** menyalin anggotanya dengan akhiran (duplicate), dan **Hapus** hanya menghapus grupnya (anggotanya tetap di Penerima dan Kontak).
   - **Perubahan:**
     - Tombol **Panduan** di samping judul, dan panduan yang muncul sendiri untuk yang belum pernah melihatnya. Isinya: Tambah Grup (Nama Grup Broadcast, nama tidak boleh sama, grup baru masih kosong), cari dan urutkan, jumlah penerima, klik baris (tab Penerima dengan Tambah Penerima, Impor, dan Riwayat Impor; tab Broadcast (kampanye) terkirim dengan Terkirim, Sampai, Dibaca, dan Gagal; cara mengeluarkan anggota), centang beberapa grup, menu ⋮ (Duplikat, Ubah, Hapus), serta tampilan. 8 langkah. Halaman ini tidak punya filter dan ekspor
@@ -366,7 +403,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Gambar menu tampilan (`ViewPreview` di `TablePreviews.tsx`) bisa tanpa bagian Kepadatan dan Layar penuh (`density`, `fullScreen`), karena tabel Grup tidak menyalakannya. Gambar panduan lain tidak berubah
     - `bulkButtonLook` di `previewChecks.ts` menganggap `color="primary"` sama dengan tanpa warna, karena itu warna bawaan AppButton (tombol Duplikat di bilah centang Grup)
   - **Rilis:** tidak butuh perubahan BE selain API `/user-profile/page-tours` yang dipakai 1.218.0 (sudah di DEV; per 22 Des 2026 belum di staging dan PROD). Tanpa API itu panduan tidak muncul sendiri, tetapi tombol **Panduan** tetap berfungsi. Halaman ini hanya untuk pengguna dengan izin `broadcast_groups`, sama seperti sebelumnya.
-
 - **🧪 Testing:** 26 tes baru: jumlah langkah dengan grup dan daftar kosong; muncul lagi setelah ada grup; key diterima pola API dan tidak sama dengan panduan lain; penanda ada di kode halaman; nama tombol, isian, tab, angka broadcast, menu, dan aksi di teks (id dan en); kolom, kolom yang bisa diurutkan (sama dengan kunci urut API), aksi baris, tombol bilah centang beserta gayanya, tombol jendela Tambah Grup, isi menu tampilan, serta tab, tombol, dan kolom halaman grup di gambar sama dengan kodenya; tidak ada data di gambar. 10 kesalahan sengaja (penanda diganti, urutan tombol bilah centang, Kepadatan dinyalakan di tabel, nama karangan di gambar halaman grup, urutan tombol halaman grup, menu Kontak dihapus dari teks baris, kalimat Penerima 1.228.1 dikembalikan, nama aksi Ubah diganti, kolom dibuat tidak bisa diurutkan, urutan tombol jendela Tambah Grup) semuanya tertangkap. Seluruhnya 1906 dari 1908 lulus: 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih. Lint tidak bisa dijalankan di mesin pengembang (config `next/typescript` tidak ditemukan ESLint 8.57). Dites di browser (Chrome) dengan data karangan dan API tiruan: dengan grup (8 langkah), daftar kosong (5 langkah, lalu muncul lagi lengkap setelah ada grup), laptop 1440×900, layar pendek 1366×650 mode gelap bahasa Inggris, dan HP 390×844; jendela Tambah Grup dan menu tampilan asli dibandingkan dengan gambarnya. Di layar 1366×650, kartu langkah baris menutupi sebagian besar baris yang disorot, sama seperti panduan Kontak, Penerima, dan Template; di laptop dan HP tidak tertutup. **Belum dites:** API asli dari BE, membuat grup dan menambah anggota sungguhan setelah panduan, Safari/iPhone, dan `next build`.
 
 ---
@@ -378,9 +414,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🐛 WhatsApp Marketing › Penerima: kalimat tentang grup di panduan
 
 - **Deskripsi:**
+
   - **Masalah:** langkah klik baris di panduan Penerima (1.227.0) menulis bahwa penerima dimasukkan atau dikeluarkan dari grup broadcast lewat menu Grup. Yang benar: halaman grup hanya bisa menambah anggota (Tambah Penerima dan Impor). Untuk mengeluarkan seseorang dari grup, bukanya di menu Kontak, tab WhatsApp (**Keluarkan dari Grup Broadcast**). BE punya API untuk mengeluarkan anggota dari grup, tetapi halaman grup belum memakainya.
   - **Perubahan:** kalimat itu diganti (id dan en): masuk grup lewat menu Grup, keluar grup lewat menu Kontak, tab WhatsApp. Versi panduan tidak dinaikkan, karena yang berubah hanya kalimatnya, jadi panduan tidak muncul lagi untuk yang sudah menyelesaikannya.
-
 - **🧪 Testing:** kalimatnya dicocokkan dengan halaman grup (`group-broadcasting/[id]/page.tsx`, tanpa aksi keluarkan) dan `ContactWhatsAppTab.tsx`. Tes nama di panduan Penerima diperluas: teks baris harus memuat nama menu Kontak dan tab WhatsApp, dan kalimat lama yang dikembalikan dengan sengaja tertangkap. Tidak ada tes baru.
 
 ---
@@ -392,6 +428,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ WhatsApp Marketing › Template: panduan langkah demi langkah
 
 - **Deskripsi:**
+
   - **Latar belakang:** halaman Template belum punya panduan. Beberapa hal penting tidak terlihat dari layarnya: hanya template berstatus **Approved** yang bisa dipakai untuk broadcast, pengajuan persetujuan ada di halaman detail (**Ubah** → **Kategori WhatsApp** → **Ajukan Persetujuan**), WhatsApp meminta contoh untuk setiap variabel, **Duplikat** membuat salinan berakhiran `_duplicate` yang harus diajukan lagi, dan template Approved tidak bisa dihapus.
   - **Perubahan:**
     - Tombol **Panduan** di samping judul, dan panduan yang muncul sendiri untuk yang belum pernah melihatnya. Isinya: Buat Template (Nama Template, Bahasa Template, Jenis Konten, Tambah Variabel, Pratinjau Pesan, contoh variabel), filter Status Persetujuan dan Bahasa, cari dan urutkan, alur status persetujuan (Not submitted → Received → Pending → Approved/Rejected, serta Paused/Disabled dari WhatsApp), klik baris (halaman Detail Template dan cara mengajukan), centang beberapa template, menu ⋮ (Duplikat, Hapus), serta tampilan. 9 langkah
@@ -407,7 +444,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Pratinjau HP di gambar memakai warna WhatsApp lewat style, bukan class `bg-white`/`bg-[#F0F2F5]`: di mode gelap class itu digelapkan di seluruh aplikasi (`globals.css`), sehingga teks pesan tidak terlihat. Halaman Tambah Template aslinya juga tetap berwarna WhatsApp di mode gelap
     - `checkNoRecordData` di `previewChecks.ts` menerima daftar kata dari API (status dan jenis konten) yang boleh tampil apa adanya
   - **Rilis:** tidak butuh perubahan BE selain API `/user-profile/page-tours` yang dipakai 1.218.0 (sudah di DEV; per 22 Des 2026 belum di staging dan PROD). Tanpa API itu panduan tidak muncul sendiri, tetapi tombol **Panduan** tetap berfungsi. Halaman ini hanya untuk pengguna dengan izin `omnichannel:setup`, sama seperti sebelumnya.
-
 - **🧪 Testing:** 32 tes baru: jumlah langkah dengan satu akun, dengan dua akun, dan daftar kosong; tanpa akun tidak ada panduan; muncul lagi setelah ada template; key diterima pola API; penanda ada di kode halaman; nama tombol, isian, status, dan aksi di teks (id dan en); kolom, kolom yang bisa diurutkan, filter (dropdown atau pilihan sesuai jumlah opsinya), aksi baris, tombol bilah centang beserta gayanya, jenis konten, isian halaman detail, dan tombol formulir Ubah di gambar sama dengan kodenya; warna WhatsApp pada pratinjau HP tetap di mode gelap; tidak ada data di gambar. 9 kesalahan sengaja (penanda diganti, urutan tombol bilah centang, jenis konten dibuat bisa diurutkan, nama karangan di gambar detail, urutan isian detail, nama tombol Ajukan Persetujuan diganti, panduan tanpa akun, urutan jenis konten, gelembung pesan kembali ke `bg-white`) semuanya tertangkap. Seluruhnya 1880 dari 1882 lulus: 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih. Lint tidak bisa dijalankan di mesin pengembang (config `next/typescript` tidak ditemukan ESLint 8.57). Dites di browser (Chrome) dengan data karangan dan API tiruan: satu akun (9 langkah), dua akun (10 langkah), daftar kosong (6 langkah, lalu muncul lagi lengkap setelah ada template), tanpa akun (tidak ada panduan dan tombol), laptop 1440×900, layar pendek 1366×650 mode gelap bahasa Inggris, dan HP 390×844. Di layar 1366×650, kartu langkah baris menutupi sebagian besar baris yang disorot, sama seperti panduan Kontak dan Penerima; di laptop dan HP tidak tertutup. **Belum dites:** API asli dari BE, membuat dan mengajukan template sungguhan setelah panduan, Safari/iPhone, dan `next build`.
 
 ---
@@ -419,6 +455,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ WhatsApp Marketing › Penerima: panduan langkah demi langkah
 
 - **Deskripsi:**
+
   - **Latar belakang:** halaman Penerima belum punya panduan. Ada beberapa hal yang tidak terlihat dari layarnya: penerima yang ditambahkan atau diimpor juga tercatat di Kontak, **Hapus** hanya mengeluarkan orang itu dari daftar Penerima (datanya tetap di Kontak atau Subscriber), **Hapus Semua Data** di bilah centang mengosongkan seluruh daftar, dan ikon tempat sampah di setiap baris ada di luar menu ⋮.
   - **Perubahan:**
     - Tombol **Panduan** di samping judul, dan panduan yang muncul sendiri untuk yang belum pernah melihatnya. Isinya: Tambah Penerima (Buat Manual atau Impor dari Kontak, Nama dan Nomor Telepon, Grup Broadcast), Impor beserta empat langkahnya, Riwayat Impor (termasuk impor ke Grup Broadcast), cari dan urutkan, klik baris (formulir Ubah Penerima), centang beberapa penerima, ikon tempat sampah dan menu ⋮, serta ekspor dan tampilan. 9 langkah. Halaman ini tidak punya filter
@@ -431,7 +468,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Gambar jendela Impor dan Riwayat Impor pindah dari gambar Kontak ke `ImportPreviews.tsx`, dengan pilihan modulnya, supaya dipakai Kontak dan Penerima (nanti Subscriber). Gambar Kontak tidak berubah
     - Fungsi bantu test untuk membaca tombol bilah centang dari kode halaman pindah ke `previewChecks.ts` (`bulkButtonsIn`), dipakai test gambar Kontak dan Penerima
   - **Rilis:** tidak butuh perubahan BE selain API `/user-profile/page-tours` yang dipakai 1.218.0 (sudah di DEV; per 22 Des 2026 belum di staging dan PROD). Tanpa API itu panduan tidak muncul sendiri, tetapi tombol **Panduan** tetap berfungsi.
-
 - **🧪 Testing:** 33 tes baru: jumlah langkah dengan penerima dan daftar kosong; muncul lagi setelah ada penerima; key diterima pola API; penanda ada di kode halaman; langkah aksi menyorot ikon tempat sampah lalu ⋮; urutan guliran (elemen terakhir dulu, lalu yang pertama); nama tombol, langkah impor, status, menu, dan aksi di teks (id dan en); kolom, kolom yang bisa diurutkan, aksi baris dan aksi yang disematkan, tombol bilah centang beserta gayanya, dan dua kolom formulir di gambar sama dengan kodenya; langkah impor dan nama modul di gambar impor bersama; tidak ada data di gambar. 7 kesalahan sengaja (penanda diganti, urutan tombol bilah centang, Hapus tidak lagi disematkan, nama karangan di gambar, urutan isian formulir, label Tinjau duplikat diganti, hanya satu ikon yang disorot) semuanya tertangkap. Seluruhnya 1848 dari 1850 lulus: 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih. Lint tidak bisa dijalankan di mesin pengembang (config `next/typescript` tidak ditemukan ESLint 8.57). Dites di browser (Chrome) dengan data karangan dan API tiruan: dengan penerima (9 langkah), daftar kosong (7 langkah, lalu muncul lagi lengkap setelah ada penerima), laptop 1440×900, layar pendek 1366×650 mode gelap bahasa Inggris, dan HP 390×844. Di layar 1366×650, kartu langkah baris menutupi sebagian besar baris yang disorot (kartunya lebih tinggi dari ruang di atas dan di bawah), sama seperti panduan lain; di laptop dan HP tidak tertutup. **Belum dites:** API asli dari BE, impor dan Riwayat Impor sungguhan setelah panduan, Safari/iPhone, dan `next build`.
 
 ---
@@ -443,9 +479,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🐛 Kontak: kalimat langkah Periksa di panduan
 
 - **Deskripsi:**
+
   - **Masalah:** langkah Impor di panduan Kontak (1.226.0) menulis bahwa langkah Periksa menunjukkan baris yang sama dengan kontak lama. Yang benar: Periksa hanya membaca file sebelum dikirim, yaitu baris yang muncul lebih dari sekali di file, baris yang tidak valid, dan baris tanpa email maupun telepon. Pencocokan dengan kontak lama terjadi saat impor berjalan, dan terlihat di Riwayat Impor sebagai **Menunggu tinjauan**, yang sudah dijelaskan di langkah berikutnya.
   - **Perubahan:** kalimat itu diganti (id dan en). Versi panduan tidak dinaikkan, karena yang berubah hanya kalimatnya, jadi panduan tidak muncul lagi untuk yang sudah menyelesaikannya.
-
 - **🧪 Testing:** kalimatnya dicocokkan dengan `ImportCheckStep.tsx` dan `importFileDuplicates.ts`. Tes panduan Kontak yang ada tetap lulus. Tidak ada tes baru.
 
 ---
@@ -457,6 +493,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Kontak: panduan langkah demi langkah
 
 - **Deskripsi:**
+
   - **Latar belakang:** Produk, Calon Klien, Pipeline, Penawaran, Persetujuan Penawaran, dan Smart Capture sudah punya panduan. Di Kontak, langkah impor dan Riwayat Impor (termasuk status Menunggu tinjauan) tidak dijelaskan di mana pun, filter Tipe Pelanggan, Wilayah, dan Tag baru muncul setelah pilihannya dibuat, pencarian beberapa kata tidak terlihat, dan **Hapus Semua Data** di bilah centang menghapus semua kontak perusahaan, bukan hanya yang dicentang.
   - **Perubahan:**
     - Tombol **Panduan** di samping judul, dan panduan yang muncul sendiri untuk yang belum pernah melihatnya. Isinya: Tambah Kontak (hanya Nama wajib, Data Komersial, Gabungkan ke kontak lama), Impor beserta empat langkahnya, Riwayat Impor beserta tombol di kolom Aksi, Filter, cari dan urutkan, klik baris (lima tab halaman kontak), centang beberapa kontak, menu ⋮, serta ekspor dan tampilan. 10 langkah
@@ -470,7 +507,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Ikon dan warna tombol Riwayat Impor serta warna chip statusnya pindah ke `IMPORT_ACTION_BUTTONS` dan `importStatusColor()` di `importJobState.ts`, dipakai jendela Riwayat Impor dan gambar panduan. Tampilan Riwayat Impor (Kontak, Subscriber, Penerima) tidak berubah
     - Gambar bersama: pilihan filter bisa berupa garis abu-abu atau kotak dropdown, tombol bilah centang bisa bergaya outline, hijau, atau lembut, chip bisa bergaris (`outlined`), dan formulir bisa tiga kolom (`FormFields`). Gambar halaman lain tidak berubah
   - **Rilis:** tidak butuh perubahan BE selain API `/user-profile/page-tours` yang dipakai 1.218.0 (sudah di DEV; per 22 Des 2026 belum di staging dan PROD). Tanpa API itu panduan tidak muncul sendiri, tetapi tombol **Panduan** tetap berfungsi.
-
 - **🧪 Testing:** 28 tes baru: jumlah langkah dengan kontak dan daftar kosong; muncul lagi setelah ada kontak; key diterima pola API; penanda ada di kode halaman; nama tombol, langkah impor, status, tab, dan aksi di teks (id dan en); kolom, urutan, aksi baris, tombol bilah centang beserta gayanya, kolom formulir, langkah impor, dan tab halaman kontak di gambar sama dengan kodenya; tidak ada data di gambar; dan warna chip Riwayat Impor per status. 6 kesalahan sengaja (penanda diganti, urutan tombol, label diganti, nama karangan di gambar, kolom Wilayah bisa diurutkan, urutan langkah impor) semuanya tertangkap. Seluruhnya 1815 dari 1817 lulus: 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih. Lint tidak bisa dijalankan di mesin pengembang (config `next/typescript` tidak ditemukan ESLint 8.57). Dites di browser (Chrome) dengan data karangan dan API tiruan: dengan kontak (10 langkah), daftar kosong (8 langkah, lalu muncul lagi lengkap setelah ada kontak), laptop 1440×900, layar pendek 1366×650 mode gelap bahasa Inggris, dan HP 390×844. Di layar 1366×650, kartu langkah baris menutupi sebagian besar baris yang disorot dan kartu Riwayat Impor sedikit menyentuh tombolnya (kartunya lebih tinggi dari ruang di atas dan di bawah); di laptop dan HP tidak tertutup. **Belum dites:** API asli dari BE, impor dan Riwayat Impor sungguhan setelah panduan, Safari/iPhone, dan `next build`.
 
 ---
@@ -482,6 +518,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Smart Capture: panduan langkah demi langkah
 
 - **Deskripsi:**
+
   - **Latar belakang:** Produk, Calon Klien, Pipeline, Penawaran, dan Persetujuan Penawaran sudah punya panduan. Di Smart Capture, menu ubah status tersembunyi di chip status, aksi Duplikat dan Hapus ada di menu ⋮ dan bilah centang, Draf dan magnet nonaktif ada di tab lain, dan tidak terlihat bahwa isi magnet yang sudah terbit tidak bisa diubah lagi.
   - **Perubahan:**
     - Tombol **Panduan** di samping judul, dan panduan yang muncul sendiri untuk yang belum pernah melihatnya. Isinya: arti tiga angka ringkasan, Tambah Magnet beserta tiga bagiannya (Atur Hadiah, Formulir Dinamis, Pesan Pembuka), tab Aktif dan Nonaktif, cari dan urutkan, klik baris (detail atau halaman ubah untuk Draf), chip status, centang beberapa magnet, dan menu ⋮. 9 langkah
@@ -495,7 +532,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Penanda baru: `capture-stats`, `capture-add`, `capture-tabs`, dan `capture-status`. Langkah lain memakai penanda tabel yang sudah ada (`table-row`, `row-select`, `row-actions`, dan lainnya). Tidak ada langkah Tampilan, karena menu tampilan tabel ini dimatikan
     - Gambar bersama: tombol di bilah centang (`BulkPreview`) pindah ke baris kedua kalau tidak muat, bukan terpotong. Gambar Produk dan Calon Klien tidak berubah karena tombolnya muat satu baris. `FormPanel` bisa satu kolom
   - **Rilis:** tidak butuh perubahan BE selain API `/user-profile/page-tours` yang dipakai 1.218.0 (sudah di DEV; per 22 Des 2026 belum di staging dan PROD). Tanpa API itu panduan tidak muncul sendiri, tetapi tombol **Panduan** tetap berfungsi.
-
 - **🧪 Testing:** 26 tes baru: jumlah langkah dengan magnet dan tab kosong; muncul lagi setelah ada magnet; key diterima pola API; penanda ada di kode halaman; nama tombol, tab, angka ringkasan, dan aksi di teks (id dan en); kolom, urutan, aksi baris, dan tombol centang gambar sama dengan tabel; menu chip status dan warnanya sama dengan tabel; dan tidak ada data di gambar. Seluruhnya 1787 dari 1789 lulus: 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih. Lint tidak bisa dijalankan di mesin pengembang (config `next/typescript` tidak ditemukan ESLint 8.57). Dites di browser (Chrome) dengan data karangan dan API tiruan: tab Aktif dengan magnet (9 langkah), tab kosong (6 langkah, lalu muncul lagi lengkap setelah ada magnet), tab Nonaktif dengan Draft dan Inactive, laptop 1440×900, layar pendek 1366×650 mode gelap bahasa Inggris, dan HP 390×844. Di HP, kartu panduan sedikit menutupi bagian bawah ringkasan (tiga kotak angka bersusun setinggi setengah layar); langkah lain tidak tertutup. **Belum dites:** API asli dari BE, aksi sungguhan (ubah status, duplikat, hapus) setelah panduan, Safari/iPhone, dan `next build`.
 
 ---
@@ -507,6 +543,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Persetujuan Penawaran: panduan langkah demi langkah
 
 - **Deskripsi:**
+
   - **Latar belakang:** Produk, Calon Klien, Pipeline, dan Penawaran sudah punya panduan. Di antrean Persetujuan Penawaran, tombol Setujui dan Tolak tersembunyi di menu ⋮, pengajuan yang sudah diputuskan tidak tampil kecuali filternya dicentang, dan akibat setiap keputusan pada penawaran (Terkirim atau kembali ke Draft) tidak terlihat di tabel.
   - **Perubahan:**
     - Tombol **Panduan** di samping judul, dan panduan yang muncul sendiri untuk yang belum pernah melihatnya. Isinya: filter yang sudah diputuskan, cari dan urutkan, cara membaca satu baris (Pemicu, Diskon terbesar, Margin terendah), arti setiap status, Setujui atau Tolak beserta catatannya, dan opsi tampilan. 7 langkah
@@ -520,7 +557,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Warna chip status antrean pindah ke `approvalChip()` di `lib/constants/quotation-status.ts`, dipakai tabel dan gambar panduan. Tampilan tabel tidak berubah
     - Gambar bersama: `ChipPreview` (chip berwarna MUI) pindah ke `parts.tsx`, dan `ViewPreview` bisa menyusun kolom dua-dua untuk tabel yang kolomnya banyak. Gambar Penawaran tidak berubah
   - **Rilis:** tidak butuh perubahan BE selain API `/user-profile/page-tours` yang dipakai 1.218.0 (sudah di DEV; per 22 Des 2026 belum di staging dan PROD). Tanpa API itu panduan tidak muncul sendiri, tetapi tombol **Panduan** tetap berfungsi.
-
 - **🧪 Testing:** 30 tes baru: jumlah langkah dengan pengajuan, hanya yang sudah diputuskan, dan antrean kosong; muncul lagi setelah ada pengajuan; key diterima pola API; penanda ada di kode halaman; nama tombol, kolom, dan status di teks (id dan en); kolom, urutan, dan menu gambar sama dengan tabel; warna chip dari aturan yang sama; akibat keputusan sama dengan teks halaman; dan tidak ada data di gambar. Seluruhnya 1760 dari 1763 lulus: 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`, dan 1 tes Reload broadcast yang lulus 3 kali saat dijalankan sendiri (hanya kalah waktu saat semua tes berjalan bersamaan). tsc bersih. Lint tidak bisa dijalankan di mesin pengembang (config `next/typescript` tidak ditemukan ESLint 8.57). Dites di browser (Chrome) dengan data karangan dan API tiruan: Admin dengan pengajuan (7 langkah), antrean kosong (5 langkah, lalu muncul lagi lengkap setelah ada pengajuan), pengguna tanpa hak menyetujui (Akses ditolak, tanpa panduan), laptop 1440×900, layar pendek 1366×650 mode gelap bahasa Inggris, dan HP 390×844. Di semua langkah kartu tidak menutupi bagian yang disorot. **Belum dites:** API asli dari BE, keputusan sungguhan (Setujui/Tolak) setelah panduan, Safari/iPhone, dan `next build`.
 
 ---
@@ -532,10 +568,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🐛 Panduan: panduan lengkap kadang tidak muncul lagi setelah halaman berisi data
 
 - **Deskripsi:**
+
   - **Latar belakang:** halaman dengan dua versi panduan (Pipeline dan Penawaran) memakai versi 1 selama datanya belum ada, dan versi 2 setelah ada data. Yang sudah menyelesaikan versi 1 seharusnya melihat versi 2 sekali. Saat halaman dimuat, browser memeriksa pilihan tersimpan untuk versi 1 ("final"), lalu data datang dan halaman berganti ke versi 2. Keputusan "buka sendiri atau tidak" diambil tepat saat itu, masih dengan hasil pemeriksaan versi 1, sehingga panduan lengkap tidak terbuka. Ditemukan saat menguji Persetujuan Penawaran, dan terjadi atau tidak bergantung pada urutan muatnya.
   - **Perubahan:** hasil pemeriksaan browser di `usePageTourStatus` hanya berlaku untuk key dan versi yang diperiksanya. Saat versinya berganti, panduan menunggu pemeriksaan ulang sebelum memutuskan.
   - **Rilis:** aman, tidak butuh perubahan API. Produk dan Calon Klien (satu versi) tidak terpengaruh.
-
 - **🧪 Testing:** dites di browser (Chrome, data karangan, API tiruan): selesaikan panduan pada daftar kosong, lalu muat ulang dengan data. Persetujuan Penawaran: sebelum perbaikan panduan lengkap tidak terbuka, sesudahnya terbuka dengan "1 dari 7". Penawaran: sesudah perbaikan tetap terbuka dengan "1 dari 7". Tidak ada tes unit untuk hook ini (tes berjalan tanpa DOM).
 
 ---
@@ -547,6 +583,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Penawaran: panduan langkah demi langkah
 
 - **Deskripsi:**
+
   - **Latar belakang:** Produk, Calon Klien, dan Pipeline sudah punya panduan. Di halaman Penawaran, isi menu ⋮ berbeda menurut status, dan arti setiap status (misalnya kapan penawaran perlu disetujui) tidak terlihat di layar.
   - **Perubahan:**
     - Tombol **Panduan** di samping judul, dan panduan yang muncul sendiri untuk yang belum pernah melihatnya. Isinya: Buat Penawaran, filter, cari dan urutkan, arti setiap status, isi menu ⋮, serta ekspor dan tampilan. 7 langkah, sama untuk semua peran
@@ -558,7 +595,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Penanda baru: `quotation-add` (tombol Buat Penawaran) dan `quotation-status` (sel status, bukan chip-nya, karena chip yang sama dipakai di halaman detail)
     - Gambar bersama: `FilterPreview` bisa menggambar rentang tanggal, dan `MenuPreview` bisa menggambar tindakan yang mati serta versi rapat untuk dua menu berdampingan. Gambar Produk, Calon Klien, dan Pipeline tidak berubah
   - **Rilis:** tidak butuh perubahan BE selain API `/user-profile/page-tours` yang dipakai 1.218.0 (sudah di DEV; per 21 Des 2026 belum di staging dan PROD). Tanpa API itu panduan tidak muncul sendiri, tetapi tombol **Panduan** tetap berfungsi.
-
 - **🧪 Testing:** 23 tes baru: jumlah langkah dengan dan tanpa penawaran, muncul lagi setelah ada penawaran, penanda di kode halaman, nama tombol dan status di teks (id dan en), kolom dan tindakan gambar sama dengan tabel, aturan setiap tindakan sama dengan tabel, dan tidak ada data di gambar. Seluruhnya 1731 dari 1733 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih. Lint tidak bisa dijalankan di mesin pengembang (config `next/typescript` tidak ditemukan ESLint 8.57). Dites di browser (Chrome) dengan data karangan dan API tiruan: Admin dengan penawaran (7 langkah), daftar kosong (6 langkah, lalu muncul lagi lengkap setelah ada penawaran), laptop 1440×900, layar pendek 1366×650 mode gelap bahasa Inggris, dan HP 390×844. Di semua langkah kartu tidak menutupi bagian yang disorot. **Belum dites:** API asli dari BE, peran Staff dengan data asli, Safari/iPhone, dan `next build`.
 
 ---
@@ -570,12 +606,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🐛 Halaman Masuk dan situs publik: bahasa yang dipilih langsung tampil, tidak menunggu ketikan pertama
 
 - **Deskripsi:**
+
   - **Latar belakang:** dengan pilihan EN tersimpan, halaman Masuk tampil dalam bahasa Indonesia, lalu berubah sendiri ke bahasa Inggris begitu pengguna mengetik. Saat halaman dibuka, pilihan tersimpan dipasang ke teks situs (`strings`), tetapi efek lain di `LanguageContext` langsung mengembalikannya ke bahasa Indonesia sebelum halaman digambar ulang. Halaman baru membaca teks Inggris saat digambar ulang lagi, misalnya karena ketikan. Ada sejak 1.142.0.
   - **Perubahan:** bahasa `strings` dipasang saat bahasanya ditentukan, sebelum halaman di bawahnya digambar. Efeknya sekarang hanya mengatur `<html lang>`.
   - **Hasil:** Masuk, Daftar, Lupa password, verifikasi OTP, Password baru, Verifikasi email, dan halaman pemasaran langsung tampil dalam bahasa yang dipilih. Saat halaman pertama kali dimuat, bahasa Indonesia masih bisa terlihat sekilas sebelum berganti, karena server tidak tahu pilihan yang tersimpan di browser.
   - **⚠️ PROD:** tidak ada yang berubah selama tombol bahasa disembunyikan (`HIDDEN_FEATURES.languageSwitch`): pilihan tersimpan tidak dibaca, dan situs tetap mulai dalam bahasa Indonesia.
   - **Rilis:** aman, tidak butuh perubahan API.
-
 - **🧪 Testing:** 6 tes baru di `lib/context/LanguageContext.test.ts`, yang meniru urutan React tanpa DOM. Dengan kode lama, 2 di antaranya gagal dengan gejala yang sama ("Selamat datang kembali" padahal bahasanya en). Dites di browser (Chrome, profil uji baru): pilihan EN tersimpan langsung menampilkan "Welcome back" dan `<html lang="en">` tanpa mengetik; tanpa pilihan tampil "Selamat datang kembali".
 
 ---
@@ -587,6 +623,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Pipeline: panduan langkah demi langkah
 
 - **Deskripsi:**
+
   - **Latar belakang:** halaman Produk dan Calon Klien sudah punya panduan. Papan Pipeline punya aturan yang tidak terlihat di layar, misalnya deal kedaluwarsa dihapus permanen setelah 30 hari, dan deal Won atau Lost tidak bisa diubah lagi.
   - **Perubahan:**
     - Tombol **Panduan** di samping judul, dan panduan yang muncul sendiri untuk yang belum pernah melihatnya. Isinya: ringkasan angka, filter, cari, kelola tahapan, tambah deal, kolom, menu ⋮ kolom, klik kartu, dan memindahkan kartu. Admin 10 langkah, peran lain 8 (tanpa kelola tahapan dan menu ⋮)
@@ -599,7 +636,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `PipelineBoard` memberi tahu halamannya lewat `onContentChange` saat kolomnya sudah tergambar dan apakah ada deal. Panduan baru dibuka setelah itu
     - Kerangka panduan: `data-tour-scroll` untuk papan yang digeser ke samping, `firstWhenSmall` untuk menyorot lebih sedikit di layar kecil, dan `noPreviewOnPhone` untuk gambar yang tidak berlaku di HP
   - **Rilis:** tidak butuh perubahan BE selain API `/user-profile/page-tours` yang dipakai 1.218.0 (BE 1.181.0, sudah di DEV; staging dan PROD masih 1.174.1 per 21 Des 2026). Tanpa API itu panduan tidak muncul sendiri, tetapi tombol **Panduan** tetap berfungsi.
-
 - **🧪 Testing:** 29 tes baru: jumlah langkah per peran dan keadaan papan, muncul lagi setelah ada deal, penanda di kode halaman, nama tombol di teks (id dan en), isi gambar, dan panduan menunggu form yang terbuka. Seluruhnya 1702 dari 1704 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih. Dites di browser (Chrome) dengan data karangan dan API tiruan: Admin, Staff, tanpa deal, tanpa tahapan, deal hanya di kolom terakhir, laptop, layar pendek, HP, mode gelap bahasa Inggris, dan tautan notifikasi. Produk dan Calon Klien dicek ulang di laptop dan HP. **Belum dites:** API asli dari BE, Safari/iPhone, dan `next build`.
 
 ---
@@ -639,6 +675,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Calon Klien: panduan langkah demi langkah
 
 - **Deskripsi:**
+
   - **Latar belakang:** setelah halaman Produk, halaman Calon Klien juga perlu panduan untuk pengguna baru, dengan cara yang sama.
   - **Perubahan:**
     - Panduan di Penjualan › Calon Klien, dengan aturan muncul, tombol **Panduan**, dan **Jangan tampilkan lagi** yang sama seperti Produk. Statusnya disimpan terpisah dari Produk
@@ -653,7 +690,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Gambar form (`FormPanel`, `FormButtons` di `parts.tsx`) dan cek gambar (`previewChecks.ts`) sekarang dipakai bersama oleh Produk dan Calon Klien. Gambar Produk tidak berubah
     - Daftar calon klien memakai query yang sama dengan tabel, jadi tidak ada panggilan API tambahan
   - **Rilis:** tidak butuh perubahan BE selain API `/user-profile/page-tours` yang dipakai 1.218.0 (BE 1.181.0, sudah di DEV; staging dan PROD masih 1.174.1 per 21 Des 2026), karena BE tidak menyimpan daftar key. Tanpa API itu panduan tidak muncul sendiri, tetapi tombol **Panduan** tetap berfungsi.
-
 - **🧪 Testing:** 17 tes baru: jumlah langkah dengan data dan tanpa data, penanda di kode halaman, nama tombol di teks (id dan en), kolom dan aksi di gambar sama dengan tabel asli, urutan pilihan Filter, dan isi gambar. Seluruhnya 1660 dari 1662 lulus (setelah digabung dengan 1.219.0), 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih. Dites di browser (Chrome) dengan data karangan dan API tiruan: laptop, layar pendek, HP, mode gelap bahasa Inggris, daftar kosong, dan Kanban lalu Panduan. Produk dicek ulang di laptop dan HP. **Belum dites:** API asli dari BE, Safari/iPhone, dan `next build`.
 
 ---
@@ -731,6 +767,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Produk: panduan langkah demi langkah
 
 - **Deskripsi:**
+
   - **Latar belakang:** pengguna baru yang membuka halaman Produk tidak tahu fungsi setiap tombol, dan tidak ada penjelasan di halamannya.
   - **Perubahan:**
     - Saat halaman Produk dibuka dan daftarnya sudah tampil, muncul panduan. Layar digelapkan, fitur yang dibahas disorot, dan di sebelahnya ada kartu penjelasan dengan tombol **Kembali**, **Lanjut**, dan **Jangan tampilkan lagi**
@@ -750,7 +787,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `PageHeader` punya prop baru `titleAction`. Halaman yang tidak memakainya tidak berubah
     - Tidak ada library baru
   - **Rilis:** butuh API `/user-profile/page-tours` dari BE, yang belum ada di DEV per 21 Des 2026. Tanpa API itu panduan **tidak muncul sendiri**, tetapi tombol **Panduan** tetap berfungsi, dan pilihan **Selesai** atau **Jangan tampilkan lagi** dikirim begitu API-nya ada. Jadi aman dirilis sebelum BE. Flag `pageTour` di `lib/config/featureFlags.ts` hanya untuk menyembunyikan semuanya.
-
 - **🧪 Testing:** 57 tes baru: aturan kapan muncul, tabel perubahan status yang sama dengan BE, salinan di localStorage, panggilan API, penanda di halaman, teks tombol, dan isi gambar. Seluruhnya 1539 dari 1541 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, dan `next build` berhasil. Dites di browser (Chrome) dengan API tiruan yang dibuat dari md BE: pengguna baru, tutup ✕ lalu 24 jam dan 3 kali, Selesai lalu browser kedua, Jangan tampilkan lagi dari tombol Panduan, koneksi putus, API belum ada, dua pengguna di satu browser, dan API lambat. Tampilan dites untuk Admin, Staff, katalog kosong, HP, tablet, laptop kecil, mode gelap, bahasa Inggris, API error, data lambat, dan ubah ukuran jendela. API DEV yang belum punya alamat ini menjawab 404, dan itu sama dengan skenario "API belum ada" di atas. **Belum dites:** API asli dari BE, dan Safari/iPhone.
 
 ---
@@ -762,6 +798,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ SmartSales Assistant: form edit di dalam chat
 
 - **Deskripsi:**
+
   - **Latar belakang:** untuk mengubah kontak lewat chat, asisten bertanya 3 kali berturut-turut (kontak mana → data apa → nilai barunya). Satu alur hanya bisa mengubah satu data, Jabatan dan Alamat tidak muncul sebagai pilihan, dan alur yang panjang sering kena batas kuota AI.
   - **Perubahan:**
     - "update kontak afif" sekarang memunculkan form di dalam chat, sudah terisi data lama. Pengguna mengganti yang perlu (boleh beberapa sekaligus), lalu klik **Lanjut**. Setelah itu muncul kartu konfirmasi "lama → baru" seperti biasa, dan data baru tersimpan setelah klik **Ya**
@@ -779,7 +816,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Aturan form ada di `lib/utils/assistantForm.ts`, tampilannya di `components/assistant/EditForm.tsx`
     - Kartu: tautan dan muat ulang data memakai `action.result.record`. Halaman yang dimuat ulang per jenis data diatur di satu tabel (`RELOAD_AFTER_SAVE`). `action.tool` dan id pilihan kartu dianggap teks bebas. Tampilan "lama → baru" dipakai untuk kartu yang punya `target`
   - **Rilis:** butuh API 1.178.0 atau lebih baru (sudah di DEV), termasuk untuk memuat ulang halaman Contacts setelah klik Ya.
-
 - **🧪 Testing:** 37 tes baru, termasuk form "deal" buatan untuk memastikan form tidak khusus kontak. Seluruhnya 1482 dari 1484 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. 9 kesalahan yang sengaja dimasukkan semuanya tertangkap tes. tsc bersih, build berhasil, lint tanpa error untuk file yang diubah. Tampilan dites di browser (Edge) dengan jawaban API tiruan: 44 pemeriksaan form + 151 pemeriksaan lama lulus, termasuk mode gelap dan ukuran HP. Bentuk data sudah dicocokkan dengan kode API 1.178.0. **Belum dites:** percakapan dengan AI yang asli, Safari/iPhone.
 
 ---
@@ -791,6 +827,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ SmartSales Assistant: koreksi langsung dari kartu dan penanda pilihan ganda
 
 - **Deskripsi:**
+
   - **Latar belakang:** untuk membetulkan data di kartu konfirmasi, pengguna harus tahu sendiri bahwa koreksinya diketik di kotak pesan bawah.
   - **Perubahan:**
     - Kartu konfirmasi dan kartu "kontak sudah ada" punya pilihan terakhir "Lainnya (ketik sendiri)". Kalau dipilih, muncul kotak isian dan tombol Kirim, misalnya untuk menulis "nomornya salah, harusnya 081299998888"
@@ -801,7 +838,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Pilihan "Lainnya" dikirim API (`kind: "other"` di `action.options`). Isinya dikirim sebagai pesan chat biasa, bukan ke `/confirm`
     - `action.hint` tidak dipakai lagi, karena kalimatnya pindah ke keterangan "Lainnya"
   - **Rilis:** pilihan "Lainnya" butuh API 1.177.1 atau lebih baru (sudah di DEV). Dengan API 1.177.0 kartunya tetap jalan, hanya tanpa "Lainnya".
-
 - **🧪 Testing:** 1 tes baru. Seluruhnya 1445 dari 1447 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, build berhasil, lint tanpa error untuk file yang diubah. Tampilan dites di browser (Edge) dengan jawaban API tiruan: 144 pemeriksaan lulus, termasuk mode gelap dan ukuran HP. Bentuk jawabannya sudah dicocokkan dengan kode API 1.177.1. **Belum dites:** percakapan dengan AI yang asli.
 
 ---
@@ -813,6 +849,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ SmartSales Assistant: tombol chat dan panel asisten AI di dalam aplikasi
 
 - **Deskripsi:**
+
   - **Latar belakang:** pengguna akan bisa bertanya cara memakai SmartSales dan menyuruh AI mengerjakan sesuatu, dimulai dari kontak (cari, lihat, buat, ubah). Versi ini berisi sisi tampilannya. API-nya (`/assistant/*`) baru ada di DEV (1.177.0), belum di staging dan PROD.
   - **Perubahan:**
     - Tombol chat bulat dengan ikon bot di kanan bawah semua halaman aplikasi. Tombol bisa digeser, dan posisinya diingat di browser itu
@@ -835,10 +872,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `fetchWithTimeout` sekarang menerima `signal` dari pemanggil, dipakai tombol stop. Pemanggil lama tidak mengirim `signal`, jadi perilakunya sama
     - Dependency baru: `react-markdown` untuk menampilkan jawaban AI. HTML dan gambar di dalam jawaban tidak ditampilkan
   - **Rilis:** butuh API 1.177.0 atau lebih baru. Sebelum rilis ke staging atau PROD yang API-nya belum sampai versi itu, ubah `aiAssistant` menjadi `true`. Jalankan `npm install` karena ada dependency baru.
-
 - **🧪 Testing:** 43 tes baru (aturan percakapan, jawaban pertanyaan, posisi tombol, pembatalan permintaan). Seluruhnya 1444 dari 1446 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, build berhasil. Lint tanpa error untuk file yang diubah. Tampilan dites di browser (Edge) dengan jawaban API tiruan: 128 pemeriksaan lulus, termasuk mode gelap dan ukuran HP. Bentuk permintaan dan jawabannya sudah dicocokkan dengan API 1.177.0. **Belum dites:** percakapan dengan AI yang asli, Safari, Firefox, dan HP sungguhan.
 
 ---
+
 ## [1.214.1] - 2026-12-16
 
 ### Detail Versi 1.214.1
@@ -846,15 +883,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🐛 Lupa password: menekan Enter tidak lagi mengirim kode dua kali
 
 - **Deskripsi:**
+
   - **Latar belakang:** di `/forgot-password`, satu kali Enter mengirim dua permintaan kode OTP, jadi pengguna bisa menerima dua email. Form menangani Enter sendiri, padahal browser juga mengirim form saat Enter ditekan. Enter di kolom kosong juga tetap mengirim permintaan. Bug lama, bukan dari pekerjaan bahasa.
   - **Perubahan:** form dikirim lewat satu jalur saja (tombol `type="submit"`), sama seperti halaman Masuk dan Daftar.
   - **Hasil:** satu Enter atau satu klik mengirim satu permintaan. Selama permintaan berjalan, Enter berikutnya diabaikan.
   - **⚠️ Yang terlihat berubah di PROD:** kalau kolom kosong atau isinya bukan alamat email, tidak ada permintaan yang dikirim. Untuk email yang formatnya salah, browser menampilkan pesannya sendiri.
   - **Rilis:** aman, tidak butuh perubahan API.
-
 - **🧪 Testing:** dites di browser (Edge) dengan permintaan ke server dicegat, sebelum dan sesudah perbaikan. Satu Enter: 2 → 1 permintaan. Enter tiga kali cepat: 6 → 1. Enter di kolom kosong: 1 → 0. Klik tombol tetap 1, dan pengalihan ke halaman OTP serta pesan error dari API tetap sama.
 
 ---
+
 ## [1.214.0] - 2026-12-16
 
 ### Detail Versi 1.214.0
@@ -862,6 +900,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Halaman password, verifikasi email, Bandingkan, dan sisa teks situs publik dalam Bahasa Indonesia dan Inggris (P)
 
 - **Deskripsi:**
+
   - **Latar belakang:** langkah P, langkah terakhir dari rencana bahasa. Situs publik sudah punya tombol ID/EN, tetapi beberapa halaman masih hanya satu bahasa.
   - **Perubahan:**
     - Lupa password, verifikasi OTP, password baru, dan verifikasi email: sebelumnya hanya Inggris (pesan validasinya hanya Indonesia), sekarang mengikuti pilihan bahasa
@@ -885,10 +924,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `ComparisonClient` menerima `data` dalam dua bahasa: `{ id, en }`
     - Tes baru `lib/utils/strings.test.ts`: teks publik harus ada di kedua bahasa dengan tempat angka (`{0}`) yang sama
   - **Rilis:** aman, tidak butuh perubahan API.
-
 - **🧪 Testing:** 1401 dari 1403 tes lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa error. Versi lama dan baru dijalankan berdampingan di luar repo dalam kedua bahasa (158 kondisi per bahasa: kode benar dan salah, kirim ulang, token hilang, validasi, jaringan putus, ganti bahasa): data yang dikirim ke API dan pengalihan halaman identik, dan teksnya hanya berbeda seperti daftar di atas. HTML dari server tetap Bahasa Indonesia. Belum dites manual di browser.
 
 ---
+
 ## [1.213.0] - 2026-12-16
 
 ### Detail Versi 1.213.0
@@ -916,6 +955,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ⚡ Halaman publik tidak lagi ikut mengunduh kamus bahasa aplikasi
 
 - **Deskripsi:**
+
   - **Latar belakang:** pengaturan bahasa di layout utama ikut memuat kamus Indonesia dan Inggris milik aplikasi. Akibatnya, 44 halaman publik (beranda, harga, blog, login, help center, penawaran publik, survei CSAT) mengunduh sekitar 190 KB teks yang tidak mereka pakai. Ini baru terjadi di dev, belum di PROD.
   - **Perubahan:** halaman publik hanya memuat pengaturan bahasa dan beberapa teks pendek yang memang mereka tampilkan. Tampilan dan fungsinya tidak berubah.
   - **Hasil (JavaScript saat pertama dibuka, gzip):** beranda 582 → 394 KB, harga 520 → 332 KB, login 504 → 316 KB, halaman Smart Capture publik 436 → 247 KB. Halaman di dalam aplikasi tetap (dashboard 840 → 841 KB).
@@ -923,10 +963,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - File baru `lib/constants/i18n/settings.ts` (pilihan bahasa) dan `lib/constants/i18n/shared.ts` (teks toast, 404, dan error)
     - `lib/utils/contactDuplicate.ts` ikut dimuat di semua halaman lewat `lib/api`, jadi sekarang hanya mengambil tipe dari kamus
     - Aturannya ada di `TRANSLATION_GUIDE.md` bagian 7, dan dijaga tes baru di `lib/utils/language.test.ts`
-
 - **🧪 Testing:** 1397 dari 1399 tes lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa error. Versi lama dan baru dijalankan berdampingan di luar repo dalam mode Inggris (136 kondisi: data lengkap, kosong, dan loading, ekspor, semua jenis field kustom, data ditolak dan tersimpan, error, hanya baca, ganti bahasa): data yang dikirim ke API identik, dan teksnya hanya berbeda seperti daftar di atas. Ukuran diukur dengan build produksi di salinan terpisah, sebelum dan sesudah perubahan. Belum dites manual di browser.
 
 ---
+
 ## [1.212.0] - 2026-12-16
 
 ### Detail Versi 1.212.0
@@ -934,6 +974,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Data Intelligence › Imports, Data Sources, ICP Builder, Compliance, dan Prospecting dalam Bahasa Indonesia dan Inggris (M8h)
 
 - **Deskripsi:**
+
   - **Latar belakang:** langkah M8h, halaman Data Intelligence yang terakhir. Semuanya berbahasa Inggris di kedua mode, kecuali kotak cari dan filter tabel yang selalu berbahasa Indonesia.
   - **Perubahan:**
     - Imports (`/data-intelligence/imports`): tabel job, aksi Hentikan, Lanjutkan, Rollback, dan Ulangi beserta konfirmasi dan notifikasinya, serta dialog detail job
@@ -951,10 +992,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Grup baru di kamus: `importCenter`, `dataSources`, `icp`, `compliance`, dan `prospecting`. Imports memakai ulang teks `importHistory`
     - Ganti bahasa tidak memuat ulang data, termasuk muat ulang otomatis job impor setiap 5 detik dan daftar deal yang sedang dibuka
   - **Rilis:** aman, tidak butuh perubahan API.
-
 - **🧪 Testing:** 1384 dari 1386 tes lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa error. Versi lama dan baru dijalankan berdampingan di luar repo dalam mode Inggris (412 kondisi: semua status job dan aksinya, muat ulang otomatis, membuat dan menghapus ICP, entri pengecualian, permintaan subjek data, kredit cukup, kurang, dan tanpa batas, error, loading, data kosong, ganti bahasa): data yang dikirim ke API identik, dan teksnya hanya berbeda seperti daftar di atas. Belum dites manual di browser.
 
 ---
+
 ## [1.211.0] - 2026-12-16
 
 ### Detail Versi 1.211.0
@@ -962,6 +1003,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Data Intelligence › profil perusahaan dan People dalam Bahasa Indonesia dan Inggris (M8g)
 
 - **Deskripsi:**
+
   - **Latar belakang:** langkah M8g. Profil perusahaan dan halaman People (`/data-intelligence/people`) berbahasa Inggris di kedua mode, kecuali kartu "Data komersial", "Atribut perusahaan", dan kotak cari People yang selalu berbahasa Indonesia.
   - **Perubahan:**
     - Profil perusahaan: header, tombol, dan keempat tab (Ringkasan, Orang & Organisasi, Sinyal, Sumber)
@@ -979,10 +1021,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Crawl website yang sedang ditunggu tidak terganggu saat ganti bahasa; notifikasi hasilnya mengikuti bahasa saat itu
     - Ganti bahasa tidak memuat ulang data
   - **Rilis:** aman, tidak butuh perubahan API.
-
 - **🧪 Testing:** 1384 dari 1386 tes lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa error. Versi lama dan baru dijalankan berdampingan di luar repo dalam mode Inggris (255 kondisi: semua tab, hasil pencarian dan perusahaan tersimpan, dengan dan tanpa izin ubah, verifikasi, tautan media sosial, crawl, simpan data komersial dan atribut, error, loading, ganti bahasa): data yang dikirim ke API identik, dan teksnya hanya berbeda seperti daftar di atas. Belum dites manual di browser.
 
 ---
+
 ## [1.210.0] - 2026-12-16
 
 ### Detail Versi 1.210.0
@@ -990,6 +1032,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Data Intelligence › Companies dalam Bahasa Indonesia dan Inggris (M8f)
 
 - **Deskripsi:**
+
   - **Latar belakang:** langkah M8f. Halaman Companies (`/data-intelligence/companies`) berbahasa Inggris di kedua mode, kecuali beberapa teks tabel dan bantuan filter yang selalu berbahasa Indonesia.
   - **Perubahan:**
     - Tab Jelajahi (Discover), Tersimpan (Saved), dan Daftar (Lists): tombol, kartu angka, tabel, pesan kosong, konfirmasi, dan notifikasi
@@ -1008,10 +1051,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Warna label keyakinan dan N/A dihitung dari nilai aslinya, jadi tidak berubah saat ganti bahasa
     - Ganti bahasa tidak memuat ulang data dan tidak mengganggu impor yang sedang berjalan; notifikasi hasilnya mengikuti bahasa saat itu
   - **Rilis:** aman, tidak butuh perubahan API.
-
 - **🧪 Testing:** 1384 dari 1386 tes lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa error. Versi lama dan baru dijalankan berdampingan di luar repo dalam mode Inggris (310 kondisi: filter, cari, simpan, hapus, cetak, ekspor, daftar statis dan dinamis, impor 1 sampai 10.001 baris, impor gagal dan dihentikan, error, loading, ganti bahasa): data yang dikirim ke API identik, dan teksnya hanya berbeda seperti daftar di atas. Belum dites manual di browser.
 
 ---
+
 ## [1.209.0] - 2026-12-16
 
 ### Detail Versi 1.209.0
@@ -1019,6 +1062,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Inbox dalam Bahasa Indonesia dan Inggris (M8e)
 
 - **Deskripsi:**
+
   - **Latar belakang:** langkah M8e. Inbox (`/inbox`, chat antar pengguna satu perusahaan) berbahasa Inggris di kedua mode.
   - **Perubahan:**
     - Daftar chat, pencarian, dan halaman Mulai Percakapan
@@ -1033,10 +1077,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Nilai lama sematan yang dikirim ke API tetap `24h`, `7d`, `30d`
     - Ganti bahasa tidak memutus koneksi WebSocket dan tidak memuat ulang chat. Pratinjau "Mengirim berkas" yang sudah tampil di daftar baru ikut bahasa saat ada pesan berikutnya
   - **Rilis:** aman, tidak butuh perubahan API.
-
 - **🧪 Testing:** 1384 dari 1386 tes lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa error. Versi lama dan baru dijalankan berdampingan di luar repo dalam mode Inggris (118 kondisi: cari, buka chat, kirim lewat WebSocket dan API, pesan masuk, unggah, rekam suara, sematkan, hapus, pilih pesan, pratinjau gambar, error, loading, ganti bahasa): data yang dikirim ke API identik, dan teksnya hanya berbeda di format jam dan tanggal. Belum dites manual di browser.
 
 ---
+
 ## [1.208.0] - 2026-12-16
 
 ### Detail Versi 1.208.0
@@ -1044,6 +1088,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Chat Omnichannel dalam Bahasa Indonesia dan Inggris (M8d)
 
 - **Deskripsi:**
+
   - **Latar belakang:** langkah M8d. Halaman Omnichannel berbahasa Inggris di kedua mode, kecuali bagian analisis penjualan yang sebagian berbahasa Indonesia di kedua mode.
   - **Perubahan:**
     - Daftar kontak (`/omnichannel`): pencarian, filter kanal dan waktu, form kontak baru, muat ulang, dan sinkron penuh
@@ -1064,10 +1109,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Waktu ringkas dipindah ke `lib/utils/shortDistance.ts` dengan tes
     - Ganti bahasa tidak memuat ulang percakapan dan tidak menghapus pesan yang sedang ditulis
   - **Rilis:** aman, tidak butuh perubahan API.
-
 - **🧪 Testing:** 1384 dari 1386 tes lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa error. Versi lama dan baru halaman Omnichannel dijalankan berdampingan di luar repo dalam mode Inggris (400 kondisi: filter, kontak baru dan duplikat, kirim pesan dan file, balas email, akun ganda, status, prioritas, tag, catatan, tiket, hapus, terima chat, error, loading, ganti bahasa): data yang dikirim ke API identik, dan teksnya hanya berbeda di hal yang disebut di atas. Belum dites manual di browser.
 
 ---
+
 ## [1.207.0] - 2026-12-16
 
 ### Detail Versi 1.207.0
@@ -1075,6 +1120,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Form buat dan ubah Smart Capture dalam Bahasa Indonesia dan Inggris (M8c)
 
 - **Deskripsi:**
+
   - **Latar belakang:** langkah M8c, bagian terakhir dari Smart Capture. Form buat dan ubah berbahasa Inggris di kedua mode.
   - **Perubahan:**
     - Langkah 1: server SMTP, nama kampanye, unggah dan pratinjau file, email pengiriman
@@ -1088,10 +1134,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Grup `smartCapture` bertambah `editor`, `reward`, `formBuilder`, `messageTemplate`, dan `share`
     - Ganti bahasa tidak memuat ulang data kampanye dan tidak menghapus isian form
   - **Rilis:** aman, tidak butuh perubahan API.
-
 - **🧪 Testing:** 1375 dari 1377 tes lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa error. Versi lama dan baru dijalankan berdampingan di luar repo dalam mode Inggris (171 kondisi: validasi, unggah, pratinjau, hapus file, semua tipe kolom, opsi, urutan, variabel, simpan draf, terbitkan, error, loading, ganti bahasa): teks dan data yang dikirim ke API identik. Belum dites manual di browser.
 
 ---
+
 ## [1.206.0] - 2026-12-16
 
 ### Detail Versi 1.206.0
@@ -1099,6 +1145,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Smart Capture (daftar dan detail) dalam Bahasa Indonesia dan Inggris (M8b)
 
 - **Deskripsi:**
+
   - **Latar belakang:** langkah M8b. Halaman Smart Capture berbahasa Inggris di kedua mode, kecuali placeholder pencarian yang berbahasa Indonesia di kedua mode. Form buat dan ubah dikerjakan di langkah berikutnya (M8c).
   - **Perubahan:**
     - Daftar (`/smart-capture`): kartu ringkasan, tab, kolom tabel, aksi per baris dan massal, konfirmasi hapus, dan notifikasi
@@ -1114,10 +1161,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Grup baru `smartCapture` di kamus
     - Perilaku tabel tidak berubah; kolomnya dibuat ulang hanya saat bahasa berganti
   - **Rilis:** aman, tidak butuh perubahan API.
-
 - **🧪 Testing:** 1375 dari 1377 tes lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc dan lint bersih. Versi lama dan baru dijalankan berdampingan di luar repo dalam mode Inggris (248 kondisi: tab, urutan, pencarian, duplikat, hapus, ubah status, kirim ulang, error dengan dan tanpa pesan, loading, data kosong, ganti bahasa): data yang dikirim ke API identik, dan teksnya hanya berbeda di hal yang disebut di atas. Belum dites manual di browser.
 
 ---
+
 ## [1.205.0] - 2026-12-16
 
 ### Detail Versi 1.205.0
@@ -1125,6 +1172,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Catatan, Notifikasi, dan Pengaturan Profil dalam Bahasa Indonesia dan Inggris (M8a)
 
 - **Deskripsi:**
+
   - **Latar belakang:** langkah M8a, bagian pertama dari halaman yang tersisa. Keempat bagian di bawah berbahasa Inggris di kedua mode.
   - **Perubahan:**
     - Catatan (`/notes`): pencarian, urutan, waktu pengingat ("2 jam lagi", "3 hari yang lalu"), form tambah dan ubah, konfirmasi hapus, dan notifikasi
@@ -1139,10 +1187,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Jam di form catatan tetap format 24 jam di kedua bahasa
     - Ganti bahasa tidak memuat ulang notifikasi atau profil, dan tidak mengulang pesan error
   - **Rilis:** aman, tidak butuh perubahan API.
-
 - **🧪 Testing:** 1375 dari 1377 tes lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa error. Versi lama dan baru dijalankan berdampingan di luar repo dalam mode Inggris (213 kondisi: daftar, form, konfirmasi, error, loading, data kosong, ganti bahasa): teks dan data yang dikirim ke API identik. Belum dites manual di browser.
 
 ---
+
 ## [1.204.0] - 2026-12-16
 
 ### Detail Versi 1.204.0
@@ -1150,6 +1198,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Settings › Web Widget dan Pusat Bantuan dalam Bahasa Indonesia dan Inggris (M7l)
 
 - **Deskripsi:**
+
   - **Latar belakang:** langkah M7l, langkah terakhir untuk Settings. Kedua halaman berbahasa Inggris di kedua mode, sedangkan bagian "Tutup otomatis" di Web Widget berbahasa Indonesia di kedua mode.
   - **Perubahan:**
     - Web Widget: form buat widget, pilihan widget, semua pengaturan, tombol cepat, deteksi halaman, dan panduan pemasangan
@@ -1168,10 +1217,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `followUpRows` dan `fallbackReasonHint` menerima teks sebagai parameter kedua, bawaannya Inggris
     - Nilai bawaan yang dikirim ke API ("Chat with us", "Support Assistant") tidak ikut bahasa aplikasi
   - **Rilis:** aman, tidak butuh perubahan API.
-
 - **🧪 Testing:** 1375 dari 1377 tes lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa error. Versi lama dan baru dijalankan berdampingan di luar repo dalam mode Inggris (640 kondisi: semua kolom dan sakelar, tombol cepat, semua jenis jawaban bot, kelima tab, dialog, error, loading, data kosong): data yang dikirim ke API identik, dan teksnya hanya berbeda di hal yang disebut di atas. Belum dites manual di browser.
 
 ---
+
 ## [1.203.0] - 2026-12-16
 
 ### Detail Versi 1.203.0
@@ -1179,6 +1228,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Settings › WhatsApp, SMS, Messenger, Instagram, Email, dan Integrasi dalam Bahasa Indonesia dan Inggris (M7k)
 
 - **Deskripsi:**
+
   - **Latar belakang:** langkah M7k. Halaman kanal dan integrasi berbahasa Inggris di kedua mode, sedangkan kartu "Pengirim platform", teks pencarian tabel, dan nama bulan di log koneksi berbahasa Indonesia di kedua mode.
   - **Perubahan:**
     - WhatsApp, SMS, Messenger, Instagram, dan Email › Accounts: form hubungkan akun, petunjuk isian, daftar akun terhubung, ubah nama, hapus, aktifkan lagi, sakelar otomatisasi alur, dan notifikasi
@@ -1196,10 +1246,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `AccountList` dipakai bersama oleh semua kanal, jadi daftar akun di halaman Web Widget ikut diterjemahkan. Form Web Widget sendiri dikerjakan di langkah M7l
     - `PROVIDER_LABELS` diganti fungsi `providerLabel(provider, names)`, dan `placeholder` di `AccountSelect` sekarang wajib diisi (semua pemakainya sudah mengisi)
   - **Rilis:** aman, tidak butuh perubahan API.
-
 - **🧪 Testing:** 1375 dari 1377 tes lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih. Lint menunjukkan 4 error lama di dua file `ConnectionStatusModal.tsx` (hook dipanggil setelah `return`), sudah ada sebelum perubahan ini dan tidak diubah. Versi lama dan baru dijalankan berdampingan di luar repo dalam mode Inggris (495 kondisi: hubungkan, ubah, hapus, aktifkan lagi, filter, ekspor, tes koneksi, log, error, loading, data kosong): data yang dikirim ke API identik, dan teksnya hanya berbeda di hal yang disebut di atas. Belum dites manual di browser.
 
 ---
+
 ## [1.202.0] - 2026-12-16
 
 ### Detail Versi 1.202.0
@@ -1207,6 +1257,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Settings › Peran, Organisasi, dan Tagihan dalam Bahasa Indonesia dan Inggris (M7j)
 
 - **Deskripsi:**
+
   - **Latar belakang:** langkah M7j. Ketiga halaman berbahasa Inggris di kedua mode, sedangkan teks pencarian di tabelnya (serta nama filter di Organisasi) berbahasa Indonesia di kedua mode.
   - **Perubahan:**
     - Peran: tabel, form Tambah dan Ubah Peran, judul kelompok izin ("Conversations" → "Percakapan"), konfirmasi, dan notifikasi
@@ -1225,10 +1276,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Baris baru di kartu paket sekarang memakai `\n` di kamus dengan `whitespace-pre-line`, bukan `<br />`
     - Enam file tidak dipakai halaman mana pun dan tidak diubah: `AddPermissionsButton`, `AddPermissionsModal`, `EditPermissionsButton`, `DeleteRolesPermissionsButton`, `DepartmentsTableError`, `DepartmentsTableNotFound`
   - **Rilis:** aman, tidak butuh perubahan API.
-
 - **🧪 Testing:** 1375 dari 1377 tes lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa error. Versi lama dan baru dijalankan berdampingan di luar repo dalam mode Inggris (259 kondisi: tambah, ubah, hapus, error, loading, data kosong, keempat jenis paket): data yang dikirim ke API identik, dan teksnya hanya berbeda di hal yang disebut di atas. Belum dites manual di browser.
 
 ---
+
 ## [1.201.1] - 2026-12-16
 
 ### Detail Versi 1.201.1
@@ -1236,16 +1287,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🐛 Header kolom rata kanan: ikon drag dan titik 3 kembali di sebelah kanan teks
 
 - **Deskripsi:**
+
   - **Masalah:** di Quotation Approvals, ikon drag dan titik 3 pada header "Value" tampil di sebelah kiri teks, sedangkan di kolom lain di sebelah kanan.
   - **Penyebab:** library tabel (Material React Table) membalik seluruh isi header kalau kolomnya rata kanan.
   - **Perbaikan:** urutan header kolom rata kanan sekarang sama dengan kolom lain (teks, ikon urut, drag, titik 3), dan tetap merapat ke kanan di atas angkanya.
   - **Halaman yang ikut berubah:** semua tabel dengan kolom rata kanan, yaitu Quotations, Quotation Approvals, satuan dan varian produk, Discount Policies, dan Promotions. Isi baris dan fungsi tabel tidak berubah.
   - **Technical Notes:** satu aturan gaya di `muiTableHeadCellProps` (`components/ui/super-table/hooks/useTableConfig.tsx`), berlaku untuk sel header dengan kelas `MuiTableCell-alignRight`.
   - **Rilis:** aman, tidak butuh perubahan API.
-
 - **🧪 Testing:** SuperTable asli dirender dengan kode lama dan baru di luar repo, lalu dibandingkan lewat gambar dari browser: kolom rata kanan dengan dan tanpa ikon urut, sebelum dan sesudah diurutkan, serta kolom rata kiri yang tidak berubah. Belum dites manual di aplikasi.
 
 ---
+
 ## [1.201.0] - 2026-12-16
 
 ### Detail Versi 1.201.0
@@ -1253,6 +1305,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Settings › Agen dan Pengguna dalam Bahasa Indonesia dan Inggris (M7i)
 
 - **Deskripsi:**
+
   - **Latar belakang:** langkah M7i. Kedua halaman berbahasa Inggris di kedua mode, sedangkan nama data dan teks pencarian di tabelnya (serta filter jabatan di Pengguna) berbahasa Indonesia di kedua mode.
   - **Perubahan:**
     - Agen: tab Daftar Agen, Grup, dan Keahlian, beserta dialog kelola agen, anggota grup, dan form tambah/ubah
@@ -1268,10 +1321,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `DEPARTMENT_OPTIONS` di `userFormOptions.ts` menjadi `departmentOptions(placeholder)`, karena pilihan pertamanya berisi teks "Select department"
     - Lima file di `components/users` tidak dipakai halaman mana pun dan tidak diubah: `AddUserButton`, `ExportButton`, `TabelFilterUsers`, `UsersTableError`, `UsersTableNotFound`
   - **Rilis:** aman, tidak butuh perubahan API.
-
 - **🧪 Testing:** 1375 dari 1377 tes lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa error. Versi lama dan baru dijalankan berdampingan di luar repo dalam mode Inggris (306 kondisi: tambah, ubah, hapus, error, loading, data kosong, dengan dan tanpa hak akses): data yang dikirim ke API identik, dan teksnya hanya berbeda di hal yang disebut di atas. Belum dites manual di browser.
 
 ---
+
 ## [1.200.0] - 2026-12-16
 
 ### Detail Versi 1.200.0
@@ -1279,6 +1332,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Settings › Routing, Tanda Tangan Saya, Makro, Otomasi, Survei CSAT, Scorecard QA, dan Balasan Cepat dalam Bahasa Indonesia dan Inggris (M7h)
 
 - **Deskripsi:**
+
   - **Latar belakang:** langkah M7h, lanjutan grup Bantuan di Settings. Ketujuh halaman berbahasa Inggris di kedua mode, sedangkan nama data dan teks pencarian di tabelnya berbahasa Indonesia di kedua mode.
   - **Perubahan:**
     - Ketujuh halaman: penjelasan, form, tabel, validasi, konfirmasi hapus, dan notifikasi
@@ -1294,10 +1348,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Grup baru di `ticketSettings`: `routing`, `signature`, `macros`, `automation`, `csat`, `qaScorecards`, dan `cannedReplies`
     - Status dan prioritas tiket dibaca dari `tickets`, prioritas percakapan dan nama tombol "Ambil berikutnya" dari `workspace`
   - **Rilis:** aman, tidak butuh perubahan API.
-
 - **🧪 Testing:** 1375 dari 1377 tes lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc dan lint bersih. Versi lama dan baru dijalankan berdampingan di luar repo dalam mode Inggris (288 kondisi: tambah, ubah, hapus, error, loading, data kosong, dengan dan tanpa hak akses): data yang dikirim ke API identik, dan teksnya hanya berbeda di nama data, teks pencarian tabel, dan format tanggal CSAT. Belum dites manual di browser.
 
 ---
+
 ## [1.199.0] - 2026-12-16
 
 ### Detail Versi 1.199.0
@@ -1305,6 +1359,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Settings › Kategori, Field Kustom, Formulir Tiket, Kebijakan SLA, SLA Percakapan, dan Jam Kerja dalam Bahasa Indonesia dan Inggris (M7g)
 
 - **Deskripsi:**
+
   - **Latar belakang:** langkah M7g, paruh pertama grup Bantuan di Settings. Keenam halaman berbahasa Inggris di kedua mode, sedangkan nama data dan teks pencarian di tabelnya berbahasa Indonesia di kedua mode.
   - **Perubahan:**
     - Keenam halaman: penjelasan, form, tabel, validasi, konfirmasi hapus, dan notifikasi
@@ -1318,7 +1373,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `slaTargetTime` (baru) menggantikan dua salinan `formatMinutes` yang sama di kedua halaman SLA
     - `WEEKDAY_LABELS` dihapus dari `lib/types/TicketSettings.ts`, nama hari dibaca dari kamus
   - **Rilis:** aman, tidak butuh perubahan API.
-
 - **🧪 Testing:** 1375 dari 1377 tes lulus (2 tes baru: target waktu SLA dalam kedua bahasa), 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa error. Versi lama dan baru dijalankan berdampingan di luar repo dalam mode Inggris (139 kondisi: tambah, ubah, hapus, error, data kosong, dengan dan tanpa hak akses): data yang dikirim ke API identik, dan teksnya hanya berbeda di nama data dan teks pencarian tabel. Belum dites manual di browser.
 
 ---
@@ -1330,6 +1384,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Settings › Kebijakan Diskon, Promosi, dan Template Penawaran dalam Bahasa Indonesia dan Inggris (M7f)
 
 - **Deskripsi:**
+
   - **Latar belakang:** langkah M7f, langkah terakhir untuk grup Penjualan di Settings. Ketiga halaman berbahasa Indonesia di kedua mode.
   - **Perubahan:**
     - Kebijakan Diskon: kotak penjelasan, tabel, filter, form, validasi, konfirmasi arsip, dan notifikasi
@@ -1350,7 +1405,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Grup baru di `catalogSettings`: `discountPolicies`, `promotions`, `quotationTemplates`. `catalogSettings.common` bertambah `scope` dan `nextQuotations`
     - `promotion.ts`: label dan kalimat petunjuk pindah ke kamus, yang tersisa daftar nilainya (`PROMOTION_SCOPES`, `PROMOTION_DISCOUNT_TYPES`), batas, dan `promoChipLabel`
   - **Rilis:** aman, tidak butuh perubahan API.
-
 - **🧪 Testing:** 1373 dari 1375 tes lulus (2 tes baru: label cakupan dan jenis potongan promosi, serta batas panjang kode dan nama), 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint bersih. Versi lama dan baru dijalankan berdampingan di luar repo (119 kondisi: tambah, ubah, arsip, error, pratinjau promosi, dengan dan tanpa hak akses): data yang dikirim ke API identik, dan teks Indonesia hanya berbeda di istilah yang disamakan. Belum dites manual di browser.
 
 ---
@@ -1362,6 +1416,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Settings › Daftar Harga dan Kurs Mata Uang dalam Bahasa Indonesia dan Inggris (M7e)
 
 - **Deskripsi:**
+
   - **Latar belakang:** langkah M7e. Kedua halaman berbahasa Indonesia di kedua mode, sedangkan pesan gagal memuat dan teks tabel kosong di Daftar Harga berbahasa Inggris di kedua mode.
   - **Perubahan:**
     - Daftar Harga: penjelasan, tabel, filter, form, validasi, konfirmasi, dan notifikasi
@@ -1385,7 +1440,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `price-list.ts`: label pindah ke kamus, yang tersisa daftar nilainya (`PRICE_LIST_ROUNDINGS`, `ASSIGNMENT_TARGET_TYPES`)
     - `priceGrid.ts`: `formatDateShort` dan `formatValidityRange` menerima bahasa tanggal dan teksnya dari pemanggil. `priceWindowLabel` dan label bawaan berbahasa Indonesia dihapus, status harga dibaca dari `productDetail.prices.windows`
   - **Rilis:** aman, tidak butuh perubahan API.
-
 - **🧪 Testing:** 1371 dari 1373 tes lulus (3 tes baru: tanggal dan masa berlaku dalam bahasa Inggris, serta label pembulatan), 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint bersih. Versi lama dan baru dijalankan berdampingan di luar repo (187 kondisi: tambah, ubah, arsip, hapus, error, pratinjau massal, dan tiga mata uang perusahaan): data yang dikirim ke API identik, dan teks Indonesia hanya berbeda di istilah yang disamakan. Belum dites manual di browser.
 
 ---
@@ -1397,6 +1451,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Settings › Tipe Pelanggan, Segmen Pelanggan, Kanal Penjualan, dan Wilayah dalam Bahasa Indonesia dan Inggris (M7d)
 
 - **Deskripsi:**
+
   - **Latar belakang:** langkah M7d. Keempat halaman berbahasa Indonesia di kedua mode, sedangkan pesan gagal memuat dan teks tabel kosong berbahasa Inggris di kedua mode.
   - **Perubahan:**
     - Tipe Pelanggan, Segmen Pelanggan, Kanal Penjualan, dan Wilayah: penjelasan, tabel, filter, form, validasi, konfirmasi, dan notifikasi
@@ -1415,7 +1470,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `commercial-context.ts`: label pindah ke kamus, yang tersisa daftar nilainya (`SALES_CHANNEL_TYPES`, `REGION_LEVELS`, `SEGMENT_FIELD_OPTIONS`). `COMMERCIAL_STATUS_LABELS` dan `COMMERCIAL_STATUS_OPTIONS` dihapus karena tidak dipakai
     - `describeCriteria` menerima teks dari kamus, bawaannya bahasa Inggris
   - **Rilis:** aman, tidak butuh perubahan API.
-
 - **🧪 Testing:** 1368 dari 1370 tes lulus (1 tes baru, memastikan batas angka di pesan error sama dengan aturannya), 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint bersih. Versi lama dan baru dijalankan berdampingan di luar repo (183 kondisi: tambah, ubah, arsip, error, impor wilayah, dan semua jenis syarat): data yang dikirim ke API identik, dan teks Indonesia hanya berbeda di istilah yang disamakan. Belum dites manual di browser.
 
 ---
@@ -1427,6 +1481,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Settings › Satuan, Kategori Produk, Tag Kontak, Field Kustom, dan Asisten Penjualan dalam Bahasa Indonesia dan Inggris (M7c)
 
 - **Deskripsi:**
+
   - **Latar belakang:** langkah M7c. Kelima halaman berbahasa Indonesia di kedua mode, sedangkan pesan gagal memuat dan teks tabel kosong berbahasa Inggris di kedua mode.
   - **Perubahan:**
     - Satuan, Kategori Produk, dan Tag Kontak: penjelasan, tabel, filter, form, validasi, konfirmasi, dan notifikasi
@@ -1443,7 +1498,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `custom-field-entities.ts`: label pindah ke kamus, yang tersisa `CUSTOM_FIELD_ENTITY_TYPES` dan `FIELD_TYPES`
     - `validateTagDraft` mengembalikan kunci error, bukan kalimat
   - **Rilis:** aman, tidak butuh perubahan API.
-
 - **🧪 Testing:** 1367 dari 1369 tes lulus (1 tes baru), 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint bersih. Versi lama dan baru dijalankan berdampingan di luar repo (tambah, ubah, validasi, arsip, pulihkan, error API): data yang dikirim ke API sama, dan teks mode Indonesia hanya berbeda pada istilah di atas serta teks Inggris yang kini diterjemahkan. Tes manual belum.
 
 ---
@@ -1455,6 +1509,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Settings › Setup Cepat dalam Bahasa Indonesia dan Inggris (M7b)
 
 - **Deskripsi:**
+
   - **Latar belakang:** langkah M7b. Halaman Setup Cepat (`/settings/onboarding`) berbahasa Indonesia di kedua mode.
   - **Perubahan:**
     - Wizard Pasang Paket Industri: langkah, data perusahaan, nama modul, pratinjau, hasil pemasangan, dan notifikasi
@@ -1471,7 +1526,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Aturan di `stageMappingRules.ts` dan `previewInstall.ts` menerima teks dari kamus, bawaannya bahasa Inggris. Cara memilih, memeriksa, dan mengirim tahapan tidak berubah
     - `MODULE_LABELS` pindah ke `quickSetup.modules`. Modul baru dari API tetap tampil dengan kuncinya
   - **Rilis:** aman, tidak butuh perubahan API.
-
 - **🧪 Testing:** 1366 dari 1368 tes lulus (1 tes baru), 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint bersih. Teks mode Indonesia dibandingkan dengan versi lama lewat render di luar repo: pemetaan tahapan, pratinjau tahapan, Checklist Aktivasi, Riwayat, dan langkah pertama wizard, yang berbeda hanya istilah di atas. Tes manual belum.
 
 ---
@@ -1483,6 +1537,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Settings › Perusahaan dan Tokoh Kunci dalam Bahasa Indonesia dan Inggris (M7a)
 
 - **Deskripsi:**
+
   - **Latar belakang:** langkah M7a, bagian pertama Settings. Halaman Perusahaan masih bercampur: kartu pengaturan quotation berbahasa Indonesia, sisanya bahasa Inggris, di kedua mode.
   - **Perubahan:**
     - Halaman Perusahaan (`/settings/general/company`): kartu statistik, profil, struktur organisasi, tokoh kunci, sinyal terbaru, dokumen, dan pengaturan quotation, termasuk dialog, validasi, dan notifikasinya
@@ -1501,7 +1556,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `LocalizationProvider` di dalam `CompanyProfileClient` dihapus, karena menutupi bahasa kalender dari provider aplikasi
     - `CompanyAbout` juga dipakai Company 360 di Data Intelligence, jadi ikut berubah di sana
   - **Rilis:** aman, tidak butuh perubahan API.
-
 - **🧪 Testing:** 1365 dari 1367 tes lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa error. Tes manual belum.
 
 ---
@@ -1513,6 +1567,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Email Marketing › halaman buat dan ubah Kampanye dalam Bahasa Indonesia dan Inggris (M6d)
 
 - **Deskripsi:**
+
   - **Latar belakang:** langkah M6d, bagian terakhir Email Marketing. Halaman penyusun kampanye masih bercampur: sebagian besar bahasa Inggris, sedangkan pengirim dan tab editor bahasa Indonesia, di kedua mode.
   - **Perubahan:**
     - Halaman Buat dan Ubah Kampanye: judul, breadcrumb, kolom, pesan validasi, info pengirim, draft yang dipulihkan, tombol, konfirmasi keluar, dan notifikasi
@@ -1530,7 +1585,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Error validasi di `CampaignComposer` disimpan sebagai kunci kamus, jadi pesannya ikut berganti saat bahasa diganti
     - `campaignEditBlockedReason` dan `campaignDeleteBlockedReason` dihapus dari `lib/constants/campaign-status.ts` karena tidak dipakai lagi
   - **Rilis:** aman, tidak butuh perubahan API.
-
 - **🧪 Testing:** 1365 dari 1367 tes lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa error. Teks Inggris panduan dibandingkan dengan versi lama: sama persis. Tes manual belum.
 
 ---
@@ -1542,6 +1596,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ⚡ Semua tabel › Mengetik di kotak search tidak lagi berat
 
 - **Deskripsi:**
+
   - **Latar belakang:** teks search disimpan sebagai state seluruh tabel, jadi setiap huruf menggambar ulang semua baris yang tampil. Jeda 500 ms yang sudah ada hanya menunda request ke server. Makin banyak baris termuat, makin berat mengetiknya. Perilaku lama, bukan dari pekerjaan bahasa.
   - **Perubahan:** teks yang sedang diketik sekarang disimpan di kotak search saja. Tabel menerimanya satu kali, setelah berhenti mengetik. Berlaku untuk semua tabel yang memakai `SuperTable` (67 berkas).
   - **Yang terlihat berubah:**
@@ -1557,7 +1612,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `features.globalFilterDebounce` tetap berlaku kalau diisi
   - **Pengukuran** (jsdom, React production, median per huruf): 25 baris 150 → 2 ms, 50 baris 255 → 2 ms, 250 baris 1.500 → 2 ms. Sel yang digambar ulang per huruf: 0.
   - **Rilis:** aman, tanpa perubahan teks atau API. Komponen bersama, jadi cek beberapa tabel dari modul berbeda sebelum ke staging.
-
 - **🧪 Testing:** 8 tes baru di `searchDraft.test.ts`. Seluruhnya 1365 dari 1367 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa error. Uji `SuperTable` asli di luar repo lulus: link `?p=3&q=`, Esc, X, tabel client, dan search setelah batch 2. Tes manual belum.
 
 ---
@@ -1569,6 +1623,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🐛 Email Marketing › Status kampanye di daftar langsung berubah tanpa F5
 
 - **Deskripsi:**
+
   - **Latar belakang:** penyebabnya sama dengan 1.190.2 (Subscriber dan Mailing List). Tabel infinite scroll hanya mengganti satu batch kalau jumlah baris atau ID baris pertama/terakhirnya berubah. Hentikan pengiriman dan Kirim ulang hanya mengubah status, jadi chip tetap menampilkan status lama dan aksi Hapus tetap terkunci sampai F5. Dengan lebih dari satu batch termuat, kampanye yang dihapus bisa tetap tampil dan hasil duplikat tidak muncul. Ditemukan dari kode, bug lama.
   - **Perubahan:** di daftar Kampanye (`/email-marketing/campaigns`), setelah Hentikan pengiriman, Kirim ulang, Duplikat, dan Hapus (satu atau banyak), daftar dimuat ulang dari batch pertama.
   - **Yang terlihat berubah:** selama aksi berjalan, tabel tampil memuat sebentar. Kalau sebelumnya sudah di-scroll melewati batch pertama, daftar kembali ke atas. Sama dengan Subscriber, Mailing List, dan WA Marketing.
@@ -1577,7 +1632,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Mutation hook di `lib/hooks/useCampaigns.ts` memakai `markListsStale` untuk daftar, supaya tidak ada request ganda; `useUpdateCampaign` tetap me-refetch detail kampanyenya, karena halaman detail menampilkan status yang sama
     - Key query baru: `campaignsKey`
   - **Rilis:** aman, tanpa perubahan teks.
-
 - **🧪 Testing:** 3 tes baru di `lib/hooks/emailMarketingListKeys.test.ts` (key daftar kampanye, mutation hanya menandai usang, update tetap me-refetch detail). Seluruhnya 1357 dari 1359 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc dan lint bersih. Tes manual belum.
 
 ---
@@ -1589,6 +1643,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Email Marketing › daftar dan statistik Kampanye dalam Bahasa Indonesia dan Inggris (M6c)
 
 - **Deskripsi:**
+
   - **Latar belakang:** langkah M6c, lanjutan M6b (1.190.x) di branch yang sama (`feat/language-wa-marketing`). Daftar Kampanye, halaman kampanye, dan statistiknya masih bahasa Inggris di mode Indonesia, dengan beberapa teks bahasa Indonesia yang tertanam di kode (pencarian, filter status) sehingga tetap Indonesia di mode Inggris.
   - **Perubahan:**
     - **Daftar Kampanye (`/email-marketing/campaigns`):** judul, keterangan, breadcrumb, tombol Tambah Kampanye, kolom tabel, angka, persen Tingkat Dibuka, dan tanggal Dikirim ikut bahasa, pencarian, filter Status ("Semua status"), aksi baris (Hentikan pengiriman / Kirim ulang / Ubah / Duplikat / Hapus) beserta alasan saat tidak bisa diubah atau dihapus, aksi massal Duplikat (N) / Hapus (N), tampilan kosong dan hasil filter kosong, konfirmasi hapus satu dan banyak, semua notifikasi.
@@ -1607,7 +1662,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Label filter status subscriber di panel statistik pindah ke kamus (`stats.statusOptions`); nilainya tetap nilai API
     - Nama sheet ekspor tetap `statusLabel(status)` (bahasa Inggris), seperti ekspor WA
   - **Rilis:** aman, dengan perubahan teks bahasa Inggris di atas.
-
 - **🧪 Testing:** tsc dan lint bersih. Vitest: 1354 dari 1356 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. Tes manual belum.
 
 ---
@@ -1619,6 +1673,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🐛 Email Marketing › Data yang diubah langsung tampil tanpa F5 (Subscriber dan Mailing List)
 
 - **Deskripsi:**
+
   - **Latar belakang:** setelah Ubah Subscriber lalu Simpan, tabel tetap menampilkan nama lama, dan modal yang dibuka lagi juga berisi data lama. Data baru muncul hanya setelah halaman di-reload (F5). BE sudah menyimpan dengan benar.
   - **Penyebab:** tabel memakai SuperTable mode infinite scroll. Mode ini menyimpan sendiri baris yang sudah dimuat per batch, dan hanya mengganti satu batch kalau jumlah barisnya atau ID baris pertama/terakhirnya berubah. Mengubah nama tidak mengubah ketiganya, jadi data baru dari API diabaikan. Dengan lebih dari satu batch termuat, baris yang dihapus atau dikeluarkan juga bisa tetap tampil, dan baris baru tidak muncul. Keterbatasan ini sudah tercatat di `useListRefresh`, dan obatnya sudah dipakai di semua tabel WA Marketing dan Kontak, tapi belum di Email Marketing. Bug lama, kemungkinan besar juga ada di PROD.
   - **Perubahan:**
@@ -1633,7 +1688,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Query dan state tabel daftar Mailing List pindah dari `MailingListsTable` ke `MailingListsClient`, seperti halaman Subscriber; tabelnya sekarang hanya menampilkan data
     - Daftar kampanye (Email Marketing › Kampanye) belum disentuh; dicek di M6c
   - **Rilis:** aman, tanpa perubahan teks.
-
 - **🧪 Testing:** tes baru `lib/hooks/emailMarketingListKeys.test.ts` (11 tes): key batch pertama sama dengan key query untuk ketiga daftar, dan semua mutation Subscriber / Mailing List hanya menandai usang tanpa refetch. Seluruhnya 1354 dari 1356 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc dan lint bersih. Tes manual belum.
 
 ---
@@ -1645,6 +1699,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🔧 Email Marketing › Urutan hook di modal Subscriber dan Mailing List dirapikan
 
 - **Deskripsi:**
+
   - **Latar belakang:** lint menandai 1 error dan 1 warning lama di modal Email Marketing. Di modal Ubah Subscriber dan Ubah Mailing List, `useState(showCloseConfirmation)` dipanggil sesudah `if (open && !data) return …`. React mewajibkan hook dipanggil dengan jumlah dan urutan yang sama di setiap render. Kalau modal sempat tampil tanpa data lalu datanya datang, jumlah hook berubah dan React bisa error ("Rendered more hooks than during the previous render"). Belum pernah terjadi karena modal selalu dibuka bersama datanya, tapi bisa terjadi kalau cara membukanya berubah.
   - **Perubahan:**
     - **Modal Ubah Subscriber dan Ubah Mailing List:** baris `useState(showCloseConfirmation)` dipindah ke atas, bersama `useState` lainnya, sebelum early return. Hanya urutan yang berubah.
@@ -1655,7 +1710,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `components/email-marketing/mailing-lists/modals/EditMailingListModal.tsx`
     - `components/email-marketing/subscribers/modals/AddSubscriberModal.tsx`
   - **Rilis:** aman.
-
 - **🧪 Testing:** lint ketiga file bersih (sebelumnya 1 error + 1 warning). tsc bersih. Vitest: 1343 dari 1345 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`.
 
 ---
@@ -1667,12 +1721,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Email Marketing › Mailing List dalam Bahasa Indonesia dan Inggris (M6b)
 
 - **Deskripsi:**
+
   - **Latar belakang:** langkah M6b modul Email Marketing, lanjutan M6a (1.189.0) di branch yang sama (`feat/language-wa-marketing`). Daftar dan halaman Mailing List masih bahasa Inggris di mode Indonesia.
   - **Perubahan:**
     - **Daftar Mailing List (`/email-marketing/mailing-lists`):** judul, keterangan, breadcrumb, tombol Tambah Mailing List, kolom tabel, jumlah dan tanggal ikut bahasa, pencarian, aksi baris (Ubah / Hapus), tampilan kosong, pesan gagal muat, konfirmasi hapus, notifikasi.
     - **Modal Tambah / Ubah Mailing List:** judul, label, placeholder, pesan wajib isi (ikut bahasa walau bahasa diganti saat pesan tampil), tombol, konfirmasi buang data, notifikasi.
     - **Halaman Mailing List (`/email-marketing/mailing-lists/[id]`):** keterangan "N subscriber di list ini.", breadcrumb, tombol kembali, Riwayat / Impor / Tambah Subscriber, tab Subscriber / Kampanye Terkirim, kolom kedua tabel (angka, persen Tingkat Dibuka, dan tanggal ikut bahasa), pencarian, tampilan kosong, aksi Pratinjau / Keluarkan dari list / Lihat statistik, aksi massal Keluarkan (N) / Keluarkan semua, ketiga konfirmasi keluarkan, notifikasi, halaman gagal muat.
-  - **Belum termasuk:** nama mailing list, email dan data subscriber, subjek kampanye, pesan error dari server (data); nama berkas ekspor tetap "Mailing Lists", "<nama list> Subscribers"; modal statistik kampanye (dari aksi Lihat statistik) menyusul di M6c.
+  - **Belum termasuk:** nama mailing list, email dan data subscriber, subjek kampanye, pesan error dari server (data); nama berkas ekspor tetap "Mailing Lists", "<nama list></nama> Subscribers"; modal statistik kampanye (dari aksi Lihat statistik) menyusul di M6c.
   - **⚠️ Yang terlihat berubah di PROD (mode Inggris):**
     - Pencarian daftar "Cari nama mailing list" menjadi "Search mailing list name"; pencarian subscriber di halaman list "Cari email atau nama" menjadi "Search email or name".
     - "subscriber(s)" di keterangan halaman, notifikasi keluarkan banyak, dan konfirmasi keluarkan banyak menjadi bentuk tunggal atau jamak sesuai jumlah ("1 subscriber in this list.", "2 subscribers in this list.").
@@ -1682,7 +1737,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Kolom `MailingListsTable` pindah ke dalam komponen (`useMemo`)
     - Modal Tambah / Ubah Mailing List menyimpan pesan wajib isi sebagai kunci, bukan kalimat
   - **Rilis:** aman, dengan perubahan teks bahasa Inggris di atas.
-
 - **🧪 Testing:** tes baru `detail-columns.test.ts` (4 tes: judul kolom Inggris dan Indonesia, format angka dan persen per bahasa, "—" saat belum ada yang terkirim); seluruhnya 1343 dari 1345 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih. Lint: 1 error lama di baris yang tidak diubah (`useState` sesudah early return di `EditMailingListModal`). Tes manual belum.
 
 ---
@@ -1694,9 +1748,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Email Marketing › Ringkasan dan Subscriber dalam Bahasa Indonesia dan Inggris (M6a)
 
 - **Deskripsi:**
+
   - **Latar belakang:** langkah M6a, awal modul Email Marketing (M6 dipecah: M6a Ringkasan + Subscriber, M6b Mailing List, M6c daftar dan statistik Kampanye, M6d penyusun Kampanye). Dikerjakan di branch yang sama dengan M5 (`feat/language-wa-marketing`). Halaman Email Marketing masih bahasa Inggris di mode Indonesia.
   - **Perubahan:**
-    - **Ringkasan (`/email-marketing`):** judul, keterangan, breadcrumb, tombol Tambah Kampanye, 4 kartu angka (label, keterangan "Total N kampanye", "Sepanjang waktu: X dari N terkirim", "Belum ada data pengiriman"), angka dan persen ikut format bahasa, daftar Kampanye terbaru ("Dikirim <tanggal>", "Belum dikirim", "N penerima", tanggal ikut bahasa), tampilan kosong dan pesan gagal muat.
+    - **Ringkasan (`/email-marketing`):** judul, keterangan, breadcrumb, tombol Tambah Kampanye, 4 kartu angka (label, keterangan "Total N kampanye", "Sepanjang waktu: X dari N terkirim", "Belum ada data pengiriman"), angka dan persen ikut format bahasa, daftar Kampanye terbaru ("Dikirim <tanggal></tanggal>", "Belum dikirim", "N penerima", tanggal ikut bahasa), tampilan kosong dan pesan gagal muat.
     - **Subscriber (`/email-marketing/subscribers`):** judul, keterangan, breadcrumb, tombol Riwayat / Impor / Tambah Subscriber, menu ⋮ (Hapus semua subscriber), kolom tabel, pencarian, tampilan kosong, aksi baris dan aksi massal (Simpan Sebagai, Duplikat, Hapus), konfirmasi hapus dan hapus semua, semua notifikasi.
     - **Modal Tambah / Ubah Subscriber** (juga dibuka dari halaman Mailing List): judul, pilihan Manual / Impor dari Kontak, label, placeholder, pesan wajib isi (ikut bahasa walau bahasa diganti saat pesan tampil), Kolom Kustom, tombol, konfirmasi buang data, notifikasi.
     - **Popup pratinjau subscriber** (dari halaman Mailing List): label, tanggal ikut bahasa, chip Berlangganan / Tidak Berlangganan, Info Tambahan.
@@ -1709,7 +1764,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Grup `emailOverview` dan `emailSubscribers` (form, preview) di `lib/constants/i18n/en.ts` dan `id.ts`
     - Modal Tambah / Ubah Subscriber menyimpan pesan wajib isi sebagai kunci (`{ key }`), bukan kalimat; pesan server tetap teks apa adanya
   - **Rilis:** aman, dengan perubahan teks bahasa Inggris di atas.
-
 - **🧪 Testing:** tidak ada tes baru (tidak ada logika baru di luar komponen); seluruhnya 1339 dari 1341 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih. Lint: 1 error dan 1 warning lama di baris yang tidak diubah (`useState` sesudah early return di `EditSubscriberModal`, dependensi useEffect di `AddSubscriberModal`). Tes manual belum.
 
 ---
@@ -1721,6 +1775,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ WhatsApp Marketing › form Buat Template dalam Bahasa Indonesia dan Inggris (M5d)
 
 - **Deskripsi:**
+
   - **Latar belakang:** langkah M5d, langkah terakhir modul WhatsApp Marketing, lanjutan M5a–M5c (1.185.0–1.187.0) di branch yang sama. Form Buat Template dan form Ubah di halaman detail Template masih campuran bahasa Inggris dan Indonesia di kedua mode.
   - **Perubahan:**
     - **Halaman Buat Template (`/whatsapp-marketing/template-broadcasting/create`):** judul, breadcrumb, tombol kembali, pilihan Akun WhatsApp, tombol Buat / Batal, semua notifikasi (nama wajib, akun wajib, berhasil, gagal).
@@ -1742,7 +1797,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `MediaUploadField` menyimpan jenis error, bukan kalimat; prop `label` default dari kamus
     - `AddVariableSamplesModal` menamai bagian dari kamus `samples.fields` (kunci field template), kunci lain tetap ditulis seperti sebelumnya
   - **Rilis:** aman, dengan perubahan teks bahasa Inggris di atas.
-
 - **🧪 Testing:** tidak ada tes baru (tidak ada logika baru di luar komponen); seluruhnya 1339 dari 1341 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih. Lint: 2 warning lama di baris yang tidak diubah (dependensi useEffect di `AddVariableSamplesModal`, alt ikon `Image` di `ContentTypeSelector`). Tes manual belum.
 
 ---
@@ -1754,6 +1808,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ WhatsApp Marketing › daftar dan detail Template dalam Bahasa Indonesia dan Inggris (M5c)
 
 - **Deskripsi:**
+
   - **Latar belakang:** langkah M5c modul WhatsApp Marketing, lanjutan M5a–M5b (1.185.0–1.186.0) di branch yang sama. Daftar Template dan halaman detail Template masih bahasa Inggris di mode Indonesia.
   - **Perubahan:**
     - **Daftar Template (`/whatsapp-marketing/template-broadcasting`):** judul, breadcrumb, pilihan Akun WhatsApp, kolom tabel, tanggal ikut bahasa, pencarian, label filter Status Persetujuan dan Bahasa (pilihan bahasa "Inggris" / "Indonesia"), tombol Buat Template, aksi massal dan alasan tombol Hapus dinonaktifkan (template sudah disetujui), menu ⋮, tampilan kosong, pesan gagal muat, konfirmasi hapus, semua notifikasi.
@@ -1769,7 +1824,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Grup `waTemplates` di `lib/constants/i18n/en.ts` dan `id.ts`
     - `bulkDeleteBlockReason(rows, forms?, locale?)` di `templateDeletion.ts`: teks default bahasa Inggris; konstanta `APPROVED_DELETE_REASON` dihapus (tidak dipakai lagi)
   - **Rilis:** aman, dengan perubahan kecil teks bahasa Inggris di atas.
-
 - **🧪 Testing:** 1 tes baru di `templateDeletion.test.ts` (alasan hapus massal dalam bahasa Indonesia); tes bahasa Inggris lama tidak berubah. Seluruhnya 1339 dari 1341 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint bersih. Tes manual belum.
 
 ---
@@ -1781,6 +1835,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ WhatsApp Marketing › Grup Broadcast dan Penerima dalam Bahasa Indonesia dan Inggris (M5b)
 
 - **Deskripsi:**
+
   - **Latar belakang:** langkah M5b modul WhatsApp Marketing, lanjutan M5a (1.185.0) di branch yang sama. Halaman Grup Broadcast, detail grup, dan Penerima masih bahasa Inggris di mode Indonesia, dengan beberapa teks bahasa Indonesia di mode Inggris.
   - **Perubahan:**
     - **Grup Broadcast (`/whatsapp-marketing/group-broadcasting`):** judul, breadcrumb, tombol Tambah Grup, kolom tabel, tanggal dan angka ikut bahasa, pencarian, menu ⋮, aksi massal, tampilan kosong, konfirmasi hapus (satu / banyak), semua notifikasi.
@@ -1800,7 +1855,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Konfirmasi hapus grup menyimpan nama grup (bukan kalimat jadi) supaya teks ikut bahasa
     - `AddRecipientModal` dan modal grup menyimpan kunci error, bukan kalimat
   - **Rilis:** aman, dengan perubahan kecil teks bahasa Inggris di atas.
-
 - **🧪 Testing:** tidak ada tes baru (tidak ada logika baru di luar komponen); seluruhnya 1338 dari 1340 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih. Lint: 1 warning lama (dependensi useEffect di `AddRecipientModal`). Tes manual belum.
 
 ---
@@ -1812,6 +1866,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ WhatsApp Marketing › Broadcast dalam Bahasa Indonesia dan Inggris (M5a)
 
 - **Deskripsi:**
+
   - **Latar belakang:** langkah pertama modul WhatsApp Marketing (M5a dari M5a–M5d). Halaman Broadcast masih bahasa Inggris di mode Indonesia, dengan beberapa teks bahasa Indonesia di mode Inggris.
   - **Perubahan:**
     - **Daftar broadcast (`/whatsapp-marketing/broadcasting-wa`):** judul, breadcrumb, tombol Buat Broadcast, kolom tabel, chip status (Draf / Dalam antrean / Sedang dikirim / Terkirim / Gagal), label filter Status, kolom Statistik Pengiriman (huruf singkat + keterangan saat kursor diarahkan), tanggal ikut bahasa, pencarian, menu ⋮ (Lihat, Duplikat, Ubah, Hapus) dan alasan tombolnya nonaktif, tampilan kosong.
@@ -1830,7 +1885,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `StatCard` menerima `exportLabel`; `recipientExport.ts` tidak berubah
     - `broadcastStatusChip(status, labels)` dengan default bahasa Inggris (tes lama tidak berubah)
   - **Rilis:** aman, dengan perubahan kecil teks bahasa Inggris di atas.
-
 - **🧪 Testing:** 1 tes baru (`broadcastStatusChip` dalam bahasa Indonesia), tes lama tetap lulus tanpa diubah; seluruhnya 1338 dari 1340 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih. Lint: 4 error + 4 warning lama di modal Buat/Ubah (`key` di `renderTags`, dependensi useEffect), tidak berasal dari perubahan ini. Tes manual belum.
 
 ---
@@ -1842,6 +1896,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Support › Flows dan Flow Studio dalam Bahasa Indonesia dan Inggris (M4g)
 
 - **Deskripsi:**
+
   - **Latar belakang:** langkah M4g, langkah terakhir modul Support, lanjutan M4d–M4f (1.181.0–1.183.0) di branch yang sama. Halaman Flows dan Flow Studio masih campuran: sebagian besar bahasa Inggris di mode Indonesia, sebagian bahasa Indonesia di mode Inggris.
   - **Perubahan:**
     - **Daftar alur (`/support/flows`):** judul, keterangan, breadcrumb, tombol Alur Baru, kolom tabel, nama channel dan pemicu, chip Terbit/Draf, tanggal ikut bahasa, pencarian, menu Hapus, tampilan kosong, pesan tanpa akses.
@@ -1864,7 +1919,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `flowGraph.ts`: `BRANCH_LABEL` dihapus; `branchLabel(branch, labels)` dan `edgeDisplayProps(branch, labels)` dengan default bahasa Inggris; FlowStudio menampilkan label garis lewat `displayEdges` sesuai bahasa
     - `FlowPropertiesPanel`: `TRIGGER_TYPE_OPTIONS` / `CHANNEL_LABELS` diganti `TRIGGER_TYPES` / `FLOW_CHANNELS` (nilai API saja); `richText` untuk nama cabang berwarna di dalam kalimat
   - **Rilis:** aman, dengan perubahan teks bahasa Inggris di atas.
-
 - **🧪 Testing:** tidak ada tes baru (tidak ada logika baru di luar komponen); seluruhnya 1337 dari 1339 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa masalah. Tes manual belum.
 
 ---
@@ -1876,6 +1930,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Editor Artikel dan Galeri Template Basis Pengetahuan dalam Bahasa Indonesia dan Inggris (M4f)
 
 - **Deskripsi:**
+
   - **Latar belakang:** langkah M4f modul Support, lanjutan M4d (1.181.0) dan M4e (1.182.0) di branch yang sama. Editor artikel dan Galeri Template masih bahasa Inggris di mode Indonesia.
   - **Perubahan:**
     - **Editor artikel (`/knowledge-base/articles/new` dan `/[id]`):** judul halaman, chip Hanya baca, statistik "N dilihat · N membantu", breadcrumb, tombol Riwayat / Terbitkan / Batalkan terbit / Arsipkan / Simpan draf / Simpan / Hapus, konfirmasi hapus, semua kolom (Judul, Isi, Ringkasan, Kategori, Section, Bahasa, Label, Publik), semua notifikasi.
@@ -1898,7 +1953,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `lib/utils/pageDetection.ts`: `pageUrlError(value, current, text)` dengan default bahasa Inggris
     - `KbTemplateGallery`: `STEP_LABELS` dihapus (kamus); `CountBadge` menerima teks jadi
   - **Rilis:** aman, dengan perubahan kecil teks bahasa Inggris di atas.
-
 - **🧪 Testing:** 1 tes baru (`pageUrlError` dalam bahasa Indonesia), tes lama tetap lulus tanpa diubah; seluruhnya 1337 dari 1339 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa masalah. Tes manual belum.
 
 ---
@@ -1910,6 +1964,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Basis Pengetahuan (daftar, kategori, placeholder, pencarian) dalam Bahasa Indonesia dan Inggris (M4e)
 
 - **Deskripsi:**
+
   - **Latar belakang:** langkah M4e modul Support, lanjutan M4d (1.181.0) di branch yang sama. Daftar Basis Pengetahuan dan halaman pendukungnya masih campuran: sebagian bahasa Inggris di mode Indonesia, sebagian bahasa Indonesia di mode Inggris.
   - **Perubahan:**
     - **Daftar artikel (`/knowledge-base`):** judul, keterangan, tombol Galeri Template / Kategori / Artikel baru, tab status, pilihan section, kolom tabel, tanggal ikut bahasa, pencarian, menu ⋮ (Ubah, Isi placeholder), tampilan kosong.
@@ -1934,7 +1989,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `KbStatusBadge.tsx` kini `"use client"` (memakai `useT`); label status di kamus
     - `KnowledgeArticleListClient`: `STATUS_VERB` dihapus (kamus `bulk.changed`); `BulkAction` dapat `disabledHint`; dependensi `columns` dilengkapi (`canFill`)
   - **Rilis:** aman, dengan perubahan teks bahasa Inggris di atas.
-
 - **🧪 Testing:** tidak ada tes baru (perubahan hanya teks di komponen); seluruhnya 1336 dari 1338 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa masalah. Tes manual belum.
 
 ---
@@ -1946,6 +2000,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Semua Pekerjaan, Analitik Bantuan dan Review QA dalam Bahasa Indonesia dan Inggris (M4d)
 
 - **Deskripsi:**
+
   - **Latar belakang:** langkah M4d modul Support. Halaman Semua Pekerjaan (`/support/all`), Analitik (`/support/analytics`) dan Review QA (`/support/qa`) masih bahasa Inggris di mode Indonesia.
   - **Perubahan:**
     - **Semua Pekerjaan:** judul, keterangan, tab Semua / Tiket / Percakapan, pencarian, pilihan status (Terbuka, Menunggu, Dikerjakan, Ditahan, Ditunda, Selesai, Ditutup, Diarsipkan), "Ditugaskan ke saya", baris (chip Tiket / nama kanal, "(tanpa subjek)", Penanggung jawab, Belum ditugaskan, status, prioritas, waktu "5 mnt"), tampilan kosong dan gagal, "12 item · Halaman 1 dari 2", Sebelumnya / Berikutnya. Filter tetap mengirim nilai API yang sama.
@@ -1966,7 +2021,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `lib/utils/deflectionReport.ts`: `resolvedWithoutAgentView(summary, caption)` dengan default bahasa Inggris
     - `qaShared.tsx`: `SUBJECT_TYPE_LABEL` dihapus (label di kamus); pengecekan skor yang sama di dua dialog dipindah ke satu fungsi `collectQaScores`
   - **Rilis:** aman, dengan perubahan kecil teks bahasa Inggris di atas.
-
 - **🧪 Testing:** tes `deflectionReport` disesuaikan ke teks Inggris dan ditambah 1 tes bahasa Indonesia; seluruhnya 1336 dari 1338 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa masalah. Tes manual belum.
 
 ---
@@ -1978,6 +2032,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Workspace dan AI Copilot dalam Bahasa Indonesia dan Inggris (M4c)
 
 - **Deskripsi:**
+
   - **Latar belakang:** langkah M4c modul Support. Workspace agen (`/support/workspace`) dan drawer AI Copilot masih bahasa Inggris di mode Indonesia.
   - **Perubahan:**
     - **Rail kiri:** judul, status agen (Online / Sedang pergi / Offline), grup dan nama tampilan (Ditugaskan ke saya, Live & belum ditugaskan, Semua terbuka, Selesai, Ditunda), Tampilan tersimpan (kosong, hapus + konfirmasi, notifikasi), "Simpan tampilan ini", Ambil pekerjaan (Ambil berikutnya, Antrean kosong, Atur routing).
@@ -1995,7 +2050,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `workspaceViews.ts`: `label` dihapus, `group` jadi kode (`myWork`/`teamQueues`); label di kamus
     - Peringatan lint `items` di `WorkspaceClient` sudah ada sebelumnya, tidak diubah
   - **Rilis:** aman, dengan perubahan kecil teks bahasa Inggris di atas.
-
 - **🧪 Testing:** tes lama tetap lulus tanpa diubah; 4 tes baru (`formatRelativeTime` dan `getSlaTargetState` dalam bahasa Inggris dan Indonesia); seluruhnya 1335 dari 1337 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa masalah baru. Tes manual belum.
 
 ---
@@ -2007,6 +2061,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Halaman Detail Tiket dalam Bahasa Indonesia dan Inggris (M4b)
 
 - **Deskripsi:**
+
   - **Latar belakang:** langkah M4b, lanjutan M4a (1.178.0) di branch yang sama. Halaman detail tiket (`/support/tickets/[id]`) masih bahasa Inggris di mode Indonesia.
   - **Perubahan:**
     - **Kepala halaman:** breadcrumb, tombol kembali, pemberitahuan "sudah digabungkan ke tiket lain", tombol Review QA / Tautkan / Gabungkan / Ubah / Hapus, pilihan "Terapkan Makro...", "… juga sedang melihat", konfirmasi hapus.
@@ -2023,7 +2078,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `lib/types/Ticket.ts`: `TICKET_LINK_TYPE_LABELS` dan `TICKET_LINK_TYPE_OPTIONS` diganti `TICKET_LINK_TYPES` (urutan pilihan); labelnya pindah ke kamus
     - `TicketCommentThread`: rantai ternary kanal diganti peta kamus (kanal yang tidak dikenal tetap "Public Reply" dan keterangan "email", seperti sebelumnya)
   - **Rilis:** aman, dengan perubahan kecil teks bahasa Inggris di atas.
-
 - **🧪 Testing:** tes lama tetap lulus tanpa diubah; seluruhnya 1331 dari 1333 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa masalah. Tes manual belum.
 
 ---
@@ -2035,6 +2089,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Daftar dan Form Tiket dalam Bahasa Indonesia dan Inggris (M4a)
 
 - **Deskripsi:**
+
   - **Latar belakang:** langkah M4a, awal modul Support (M4). Halaman Tickets masih bahasa Inggris di mode Indonesia, sementara sebagian filter, pencarian dan notifikasinya justru berbahasa Indonesia di mode Inggris.
   - **Perubahan:**
     - **Daftar Tickets (`/support/tickets`):** judul dan breadcrumb, tombol Tambah Tiket / Cetak PDF, kolom, "Belum ditugaskan", waktu Diperbarui ("3 jam yang lalu"), aksi baris Ubah/Hapus, tampilan kosong, pencarian, filter (Status, Prioritas, Tipe, Agen, "Semua agen"), bar aksi massal (Tugaskan, Ubah status, Hapus (n)), konfirmasi hapus, semua notifikasi, judul dan kolom hasil Cetak PDF.
@@ -2048,7 +2103,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `lib/hooks/useCountdown.ts`: parameter `text` (default bahasa Inggris, hasil sama seperti sebelumnya); `formatDuration` diekspor dengan parameter satuan
     - `TicketTable`: dependensi `agentOptions` yang tidak perlu di `useMemo` kolom dihapus (peringatan lint lama hilang); `TicketStatusBadge`: variabel `variant` yang tidak dipakai dihapus
   - **Rilis:** aman, dengan perubahan kecil teks bahasa Inggris di atas.
-
 - **🧪 Testing:** tes lama tetap lulus tanpa diubah; tes baru `valueLabel` dan `formatDuration` (satuan Inggris dan Indonesia); seluruhnya 1331 dari 1333 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa masalah. Tes manual belum.
 
 ---
@@ -2060,6 +2114,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Riwayat Impor, Progress Impor dan Save As dalam Bahasa Indonesia dan Inggris (L2c-b)
 
 - **Deskripsi:**
+
   - **Latar belakang:** langkah L2c-b, lanjutan L2c-a (1.176.0). Riwayat Impor, kartu progress di kanan bawah, dialog duplikat saat impor berhenti, dan modal Save As masih bahasa Inggris di mode Indonesia; Riwayat Impor justru punya teks Indonesia ("impor", "Cari nama berkas") di mode Inggris.
   - **Perubahan:**
     - **Riwayat Impor** (Contact, Subscribers, Mailing List, Recipients, Group): judul per modul, subjudul, kolom, chip status job (Antre diproses, Diproses, Menunggu tinjauan, Selesai, Gagal, Dihentikan, Dibatalkan, …) beserta tooltip-nya, jumlah Dibuat/Diperbarui/Dilewati/Gagal, tanggal (nama bulan), tooltip aksi (Tinjau, Hentikan, Lanjutkan, Rollback, Ulangi), notifikasi aksi, Muat ulang, pilihan muat ulang otomatis, pencarian, tampilan kosong.
@@ -2074,7 +2129,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `lib/utils/importDuplicate.ts`: `importDuplicateActionLabel(action, applyToAll, text)` (default bahasa Inggris)
     - Peringatan lint `react-hooks/exhaustive-deps` di `ImportHistoryModal` (`handleAction`) sudah ada sebelumnya, tidak diubah
   - **Rilis:** aman, dengan perubahan kecil teks bahasa Inggris di atas.
-
 - **🧪 Testing:** tes lama tetap lulus tanpa diubah; 2 tes baru (kartu progress dan tombol duplikat dalam bahasa Indonesia); seluruhnya 1328 dari 1330 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa masalah baru. Tes manual belum.
 
 ---
@@ -2086,6 +2140,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Modal Import dalam Bahasa Indonesia dan Inggris (L2c-a)
 
 - **Deskripsi:**
+
   - **Latar belakang:** langkah L2c-a. Modal Import dipakai bersama oleh Contact, Subscribers, Mailing List, Recipients dan Group, dan seluruh teksnya bahasa Inggris, juga di mode Indonesia.
   - **Perubahan:**
     - **Kerangka modal:** judul per modul (Impor Kontak / Subscriber / Penerima), nama langkah (Unggah, Petakan Kolom, Periksa, Pratinjau), deskripsi langkah, tombol Kembali / Batal / Lanjut / Impor N …, pop-up batal impor.
@@ -2107,7 +2162,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `lib/utils/language.ts`: `pluralText(forms, count, locale, values)` untuk bentuk tunggal/jamak
     - Riwayat Impor, kartu progress, dialog duplikat dari server dan SaveAsModal diterjemahkan di L2c-b (1.177.0)
   - **Rilis:** aman.
-
 - **🧪 Testing:** tes lama dengan teks Inggris tetap lulus tanpa diubah; 8 tes baru (kode masalah baris, teks Indonesia, alasan nomor telepon, kode mapping, pilihan field, pesan gagal unggah, `pluralText`); seluruhnya 1326 dari 1328 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa masalah. Tes manual belum.
 
 ---
@@ -2119,6 +2173,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Form Penawaran dan Dialognya dalam Bahasa Indonesia dan Inggris (M3g-b)
 
 - **Deskripsi:**
+
   - **Latar belakang:** langkah M3g-b, bagian kedua modul Quotation. Form tambah/detail penawaran (`/sales/quotation/add`, `/sales/quotation/[id]`) bercampur Inggris dan Indonesia di kedua mode: judul kartu dan label klien bahasa Inggris, sisanya (baris produk, ringkasan, banner, dialog Kirim, pratinjau PDF, riwayat persetujuan) bahasa Indonesia.
   - **Perubahan:**
     - **Header dan banner:** judul, breadcrumb, tombol kembali, banner status untuk tiap status (menunggu persetujuan, siap dikirim, pengiriman gagal, terkirim, diterima, ditolak, kedaluwarsa, digantikan revisi) dengan tanggal sesuai bahasa, tombol Kirim / Setujui / Tolak / Batalkan pengajuan / Revisi / Tandai diterima / Tandai ditolak.
@@ -2141,7 +2196,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Dialog Kirim menyimpan kegagalan sebagai jenis (`noEmail`, `pdf`, baris gagal, atau pesan API), teksnya dipilih saat tampil
     - Tanggal di banner, riwayat persetujuan, riwayat pengiriman dan tanggal kedaluwarsa baca-saja memakai locale bahasa
   - **Rilis:** aman, dengan perubahan teks bahasa Inggris di atas.
-
 - **🧪 Testing:** 4 tes baru untuk teks bahasa Inggris di `priceSource` dan `quotationForm` (tes lama dengan teks Indonesia tetap lulus tanpa diubah); seluruhnya 1319 dari 1321 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa masalah. Tes manual belum.
 
 ---
@@ -2153,6 +2207,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Daftar Penawaran dan Persetujuan Penawaran dalam Bahasa Indonesia dan Inggris (M3g-a)
 
 - **Deskripsi:**
+
   - **Latar belakang:** langkah M3g-a, bagian pertama modul Quotation. Daftar penawaran (`/sales/quotation`) bercampur Inggris dan Indonesia di kedua mode; halaman Persetujuan (`/sales/quotation/approvals`) seluruhnya bahasa Indonesia, juga di mode Inggris.
   - **Perubahan:**
     - **Daftar penawaran:** judul, breadcrumb, tombol Buat Penawaran, kolom, tanggal (nama bulan), chip status (Draft / Menunggu Persetujuan / Terkirim / Diterima / Ditolak / Kedaluwarsa), filter Status dan Kedaluwarsa, kolom pencarian, tampilan kosong.
@@ -2169,7 +2224,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Halaman detail menyimpan pesan API atau "" saat gagal; teks cadangan dipilih saat tampil
     - Form tambah/detail penawaran, dialog Kirim dan pratinjau PDF diterjemahkan di M3g-b (1.175.0)
   - **Rilis:** aman, dengan perubahan teks bahasa Inggris di atas.
-
 - **🧪 Testing:** tes status penawaran memanggil teks Indonesia dari kamus (pesan sama dengan sebelumnya) + 2 tes baru untuk label dan alasan bahasa Inggris; seluruhnya 1315 dari 1317 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa masalah. Tes manual belum.
 
 ---
@@ -2181,6 +2235,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Halaman Calon Klien (Leads) dalam Bahasa Indonesia dan Inggris (M3f)
 
 - **Deskripsi:**
+
   - **Latar belakang:** langkah M3f. Halaman Calon Klien (`/lead-management`) sebelumnya seluruhnya bahasa Inggris, juga di mode Indonesia, kecuali beberapa teks Indonesia (kolom/filter "Kanal", "Sumber", kolom pencarian, "Kanal Penjualan").
   - **Perubahan:**
     - **Header:** judul (Calon Klien / Leads), breadcrumb, tab Tampilan Tabel / Tampilan Kanban, tombol Tambah Calon Klien.
@@ -2200,7 +2255,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Pilihan status/tag di-memo: `SelectDealStage` membaca ulang pilihan setiap kali `data` berubah
     - Pencarian di tabel tetap mencari nilai API (mis. "Qualified"), bukan label Indonesia
   - **Rilis:** aman, dengan perubahan teks bahasa Inggris di atas.
-
 - **🧪 Testing:** 4 tes baru (`components/lead-management/leadOptions.test.ts`); seluruhnya 1313 dari 1315 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa error (2 peringatan lama di `add-lead-form.tsx` dan `SelectDealStage.tsx`, bukan dari baris yang diubah). Tes manual belum.
 
 ---
@@ -2212,6 +2266,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Halaman Detail Produk dalam Bahasa Indonesia dan Inggris (M3e)
 
 - **Deskripsi:**
+
   - **Latar belakang:** langkah M3e, menyelesaikan modul Products. Halaman detail (`/sales/product/[id]`) sebelumnya seluruhnya bahasa Indonesia, juga di mode Inggris.
   - **Perubahan:**
     - **Header:** tombol kembali, breadcrumb, Ubah produk, chip status/tipe/satuan/varian, "Varian dari …".
@@ -2229,7 +2284,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Header detail memakai `t.products.statuses` / `types` dari M3d; tipe produk di kotak "Diwarisi dari produk induk" kini memakai label, bukan nilai mentah (`goods`)
     - Belum diterjemahkan: pemilih produk komponen (`CatalogProductPicker`, milik Settings)
   - **Rilis:** aman, dengan perubahan teks bahasa Inggris di atas.
-
 - **🧪 Testing:** tes validasi varian kini memanggil teks Indonesia dari kamus (pesan sama dengan sebelumnya) + 1 tes baru untuk bahasa Inggris; seluruhnya 1309 dari 1311 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa error (2 peringatan lama di `ProductUnitsTab.tsx`, bukan dari baris yang diubah). Tes manual belum.
 
 ---
@@ -2241,6 +2295,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🌐 Tabel (SuperTable) dalam Bahasa Indonesia dan Inggris (L2a)
 
 - **Deskripsi:**
+
   - **Latar belakang:** teks bawaan tabel dipakai di hampir semua halaman (±87 file) dan sebelumnya campur: sebagian bahasa Indonesia ("Urutkan", "Semua tipe", footer "Menampilkan … dari …"), sebagian bahasa Inggris ("Filters", "Actions", menu tampilan, dialog ekspor). Ditunda dari L2b ke branch sendiri, lalu dikerjakan setelah keputusan B.
   - **Perubahan (semua tabel sekaligus):**
     - **Toolbar:** pencarian (placeholder bawaan, hapus pencarian), tombol urutkan dan menunya, tombol dan panel Filter, chip filter aktif, "Semua {filter}" / "Any {filter}", Hapus semua filter, Ekspor data, Opsi tampilan (Kerapatan: Rapat / Nyaman / Longgar, Layar penuh, Kolom).
@@ -2259,7 +2314,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `SearchField`, `ErrorState`: teks bawaan dari kamus bila halaman tidak mengirim teksnya sendiri
     - Isi berkas ekspor (Yes/No, format tanggal) tidak diubah
   - **Rilis:** aman, dengan perubahan teks bahasa Inggris di atas.
-
 - **🧪 Testing:** tes kamus yang ada (key dan tanda tempat EN/ID sama, tidak ada teks kosong) mencakup grup baru; seluruhnya 1308 dari 1310 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa error (2 peringatan lama di `SuperTable.tsx`, bukan dari baris yang diubah). Tes manual belum.
 
 ---
@@ -2271,6 +2325,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🌐 Mode Inggris Kini Bahasa Inggris Penuh (keputusan B)
 
 - **Deskripsi:**
+
   - **Latar belakang:** sampai 1.169.0, teks yang di PROD sudah bahasa Indonesia tetap ditampilkan bahasa Indonesia di mode Inggris (keputusan A), supaya PROD tidak berubah. Akibatnya mode Inggris campur. User memutuskan B (10 Des 2026): mode Inggris selalu bahasa Inggris.
   - **Perubahan (mode Inggris):**
     - **Contact:** Customer Type, Region, placeholder pencarian, dialog tag massal, bagian Commercial Details di form, nama field di dialog kontak duplikat.
@@ -2284,7 +2339,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Tes baru: tidak ada label Inggris menu yang tertinggal dari menu yang dihapus; tes label tipe produk, nama field duplikat, dan nama menu diperbarui ke teks Inggris
     - `TRANSLATION_GUIDE.md` bagian 6: `en.ts` selalu bahasa Inggris
   - **Rilis:** aman, tapi teks bahasa Inggris di PROD berubah seperti di atas.
-
 - **🧪 Testing:** seluruhnya 1308 dari 1310 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, `en.ts` tidak lagi berisi teks bahasa Indonesia (dicek dengan pencarian kata). Tes manual belum.
 
 ---
@@ -2296,6 +2350,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Daftar Produk dalam Bahasa Indonesia dan Inggris (M3d)
 
 - **Deskripsi:**
+
   - **Latar belakang:** langkah M3d dari modul Sales. Products dipecah dua: M3d daftar produk + modal Tambah/Perbarui Produk (ini), M3e halaman detail produk (varian, satuan, isi paket, daftar harga).
   - **Perubahan:**
     - **Header:** judul (Produk), breadcrumb (Penjualan › Katalog Produk), tombol pintas ke Settings.
@@ -2316,7 +2371,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `ProductImageUploadField`: `PRODUCT_IMAGE_RULE_COPY` dihapus; pesan error lokal disimpan sebagai jenis pesan, supaya ikut bahasa
     - Belum diterjemahkan: panel daftar harga di modal Perbarui (ikut M3e), isi tabel (L2a)
   - **Rilis:** aman naik ke mana pun.
-
 - **🧪 Testing:** Vitest 3 tes baru (`lib/constants/product-type.test.ts`: label bawaan sama dengan PROD, label bahasa Indonesia dengan nilai API tetap, `readProductType`); seluruhnya 1307 dari 1309 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc dan lint bersih. Tes manual belum.
 
 ---
@@ -2328,6 +2382,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Editor Tahapan Pipeline dalam Bahasa Indonesia dan Inggris (M3c)
 
 - **Deskripsi:**
+
   - **Latar belakang:** langkah M3c, bagian terakhir Pipeline: semua tempat tahapan diatur.
   - **Perubahan:**
     - **Papan Pipeline:** menu ⋮ kolom (Ubah / Hapus, alasan tidak bisa dihapus), pop-up dan notifikasi hapus tahap, ikon tahap penawaran beserta tooltip-nya, tampilan "Atur pipeline Anda" saat belum ada tahapan.
@@ -2345,7 +2400,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `useStageDraft` dan `useStageManager` memakai `useT()` untuk pesan validasi dan notifikasi
     - Ikut terpakai di Setup Cepat (pemetaan tahapan blueprint) karena memakai komponen yang sama; teks Setup Cepat sendiri ikut modul Settings
   - **Rilis:** aman naik ke mana pun.
-
 - **🧪 Testing:** Vitest 2 tes baru (jumlah dan batas tahap, alasan diblokir, judul hapus termasuk tahap tanpa nama, validasi nama dalam bahasa Indonesia); tes lama `stageRules` tetap lulus tanpa diubah (bahasa Inggris sama). Seluruhnya 1304 dari 1306 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc dan lint bersih. Tes manual belum.
 
 ---
@@ -2357,6 +2411,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Dialog Deal Pipeline dalam Bahasa Indonesia dan Inggris (M3b)
 
 - **Deskripsi:**
+
   - **Latar belakang:** langkah M3b, lanjutan papan Pipeline (M3a): dialog yang terbuka dari tombol Tambah Deal dan dari klik kartu deal.
   - **Perubahan:**
     - **Perbarui Pipeline** (klik kartu): judul, semua label dan placeholder, pesan validasi, catatan deal tertutup, tombol, pop-up buang dan pop-up simpan sebagai Won/Lost, notifikasi berhasil/gagal/deal tidak ditemukan.
@@ -2373,7 +2428,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `AiRecommendationButton`: langkah "AI sedang…" dari kamus; state gagal menyimpan jenis pesan, bukan teksnya, supaya ikut bahasa
     - Belum diterjemahkan: pesan cadangan dari store (`Failed to create pipeline`, `Unexpected response`) yang muncul hanya bila API tidak memberi pesan
   - **Rilis:** aman naik ke mana pun.
-
 - **🧪 Testing:** Vitest 3 tes baru (`validateItem` dalam bahasa Indonesia termasuk tanggal lampau, `toLeadOption` dalam bahasa Indonesia); seluruhnya 1302 dari 1304 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc dan lint bersih. Tes manual belum.
 
 ---
@@ -2385,6 +2439,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Papan Pipeline dalam Bahasa Indonesia dan Inggris (M3a)
 
 - **Deskripsi:**
+
   - **Latar belakang:** langkah M3a, bagian pertama modul Sales. Pipeline dipecah tiga karena besar: M3a papan (ini), M3b dialog Add Deal / Update Deal, M3c editor tahapan (gear, menu kolom, Settings › Tahapan Penjualan).
   - **Perubahan:**
     - **Header:** judul dan breadcrumb (Penjualan › Pipeline Peluang).
@@ -2399,7 +2454,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `lib/store/pipeline`: `Metric.label` diganti `Metric.id` (`totalValue` / `averageDealSize` / `winRate`); `PipelineStats` mengambil labelnya dari kamus. Opsi "All" di daftar penanggung jawab tetap di store, labelnya diganti saat dirender
     - `SelectDealStage` (dipakai juga di Leads) belum diubah: placeholder bawaan "Select Data" dan "Search..." ikut modul Leads
   - **Rilis:** aman naik ke mana pun.
-
 - **🧪 Testing:** tes store diperbarui (urutan kartu statistik kini dicek lewat `id`); seluruhnya 1299 dari 1301 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc dan lint bersih. Tes manual belum.
 
 ---
@@ -2411,6 +2465,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Halaman Detail Contact dalam Bahasa Indonesia dan Inggris (M2b)
 
 - **Deskripsi:**
+
   - **Latar belakang:** langkah M2b, lanjutan M2a: halaman detail kontak (`/contact/detail/[id]`). Dengan ini modul Contact selesai, kecuali modal Import/Riwayat Impor/Simpan Sebagai (L2c) dan isi tabel (L2a).
   - **Perubahan:**
     - **Halaman:** breadcrumb, tombol kembali, tab (Ringkasan, Aktivitas, Email, WhatsApp, Percakapan), "{jabatan} di {perusahaan}", tombol Ubah, pesan kontak tidak ditemukan, pop-up hapus.
@@ -2431,7 +2486,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `ContactNotes`: `aria-label` tab "basic tabs example" diganti nama tab
     - Belum diterjemahkan: daftar pesan dan kotak balas (`MessageList`, `MessageInput`, milik Omnichannel), waktu relatif "5m"/"now" (milik Support)
   - **Rilis:** aman naik ke mana pun; dibangun di atas 1.164.0 (M2a) dan 1.163.0 (L2b).
-
 - **🧪 Testing:** Vitest 2 tes baru (`conversationStatusLabel`: bahasa Inggris sama dengan label Support, bahasa Indonesia, status tak dikenal tampil apa adanya); seluruhnya 1299 dari 1301 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, lint tanpa error (peringatan lama di `ContactDetailClient`, `ContactHeader`, `OmnichannelClient`, bukan dari baris yang diubah). Tes manual lolos 9 Des (user).
 
 ---
@@ -2443,6 +2497,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Halaman Contact (daftar) dalam Bahasa Indonesia dan Inggris (M2a)
 
 - **Deskripsi:**
+
   - **Latar belakang:** langkah M2a dari penerjemahan bertahap: halaman daftar Contact (`/contact`) beserta modal-modalnya. Halaman detail Contact menyusul di M2b; modal Import (dipakai juga oleh WA Recipients, Email Subscribers, dan Mailing List) jadi langkah sendiri; isi tabel (search, sort, footer) menunggu L2a.
   - **Perubahan:**
     - **Halaman:** judul dan breadcrumb, judul kolom, nama filter (Tipe Pelanggan, Wilayah, Tag, Sumber) dan pilihan Sumber, placeholder pencarian, tampilan kosong, tombol Import History / Import / Add Contact (juga versi ikon di HP), menu baris (Ubah / Duplikat / Hapus), tombol aksi massal (Tag, Simpan Sebagai, Duplikat, Hapus, Hapus Semua Data), judul cetak.
@@ -2471,7 +2526,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `EditContactModal`: variabel lokal `text` (isi respons) diganti nama `body` karena bentrok dengan teks kamus
     - Belum diterjemahkan: `SaveAsModal` (dipakai juga oleh WA, Email, dan Smart Capture), modal Import dan Import History, isi SuperTable
   - **Rilis:** aman naik ke mana pun; butuh 1.163.0 (L2b) karena dibangun di atas branch itu.
-
 - **🧪 Testing:** Vitest 5 tes baru (label sumber dan pilihan filter dalam bahasa Indonesia, nilai API tidak berubah; nama field, alasan duplikat, dan kolom Lama/Baru dalam bahasa Indonesia; key objek seperti `toString` tidak dianggap nama field); seluruhnya 1297 dari 1299 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch` yang memang gagal selama kedua flag `false` di dev. tsc bersih, lint bersih (3 peringatan lama di `OmnichannelClient.tsx`, bukan dari baris yang diubah). Tes manual lolos 9 Des (user).
 
 ---
@@ -2483,6 +2537,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Komponen Bersama dalam Bahasa Indonesia dan Inggris (L2b)
 
 - **Deskripsi:**
+
   - **Latar belakang:** potongan kecil yang dipakai banyak halaman sekaligus (kalender, pop-up konfirmasi, tombol tutup dialog, tombol kembali, dan sebagainya). Diterjemahkan sekali, semua halaman yang memakainya ikut berganti bahasa. Tabel (SuperTable) sengaja belum disentuh; dikerjakan di branch terpisah.
   - **Perubahan (hanya teks bawaan; teks yang dikirim halaman sendiri tetap sampai modulnya diterjemahkan):**
     - **Kalender (semua date picker MUI di aplikasi):** nama bulan dan hari, tombol bulan sebelumnya/berikutnya, dan tombol bawaan (Batal, Hapus, Hari ini) mengikuti bahasa.
@@ -2503,7 +2558,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `DraftNotice` tidak dipakai di halaman mana pun, jadi tidak diterjemahkan
     - Tidak diubah: date picker yang memasang `LocalizationProvider` sendiri (AddTaskModal, AddNote, EditNote dengan `enGB`; CompanyProfileClient), ikut modulnya masing-masing
   - **Rilis:** aman naik ke mana pun.
-
 - **🧪 Testing:** Vitest 3 tes baru (`lib/utils/dateFnsLocale.test.ts`: "07 Des 2026" / "07 Dec 2026", bahasa Inggris sama dengan bawaan date-fns sebelumnya, nama bulan/hari kalender); seluruhnya 1292 dari 1294 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch` yang memang gagal selama kedua flag `false` di dev. tsc bersih, lint bersih (`next/core-web-vitals`). HTML server `/`, `/price`, `/company` identik dengan sebelum perubahan (`lang="id"`, teks sama) setelah `<Toaster>` dipindah. Tes browser halaman aplikasi butuh login, jadi belum dilakukan otomatis; tes manual belum.
 
 ---
@@ -2515,6 +2569,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Halaman Dashboard dalam Bahasa Indonesia dan Inggris
 
 - **Deskripsi:**
+
   - **Latar belakang:** halaman pertama yang isinya ikut berganti bahasa (langkah M1 dari penerjemahan bertahap). Sebelumnya hanya Sidebar, menu Settings, dan Topbar yang berganti.
   - **Perubahan:**
     - Semua teks Dashboard berganti bahasa: judul dan breadcrumb, kartu Filters, tombol Export, pilihan periode, tiga kartu statistik, Sales Funnel (judul, tab, nama tahap, tooltip), Product Performance (judul, pilihan periode, tooltip, tombol Detail), tabel Top Deal, pesan kosong, dan pesan gagal memuat.
@@ -2533,7 +2588,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `lib/utils/language.ts`: `dateLocale(language)` (`id-ID` / `en-US`) untuk format tanggal, siap dipakai modul berikutnya
     - Pesan error Dashboard menyimpan pesan dari API saja; pesan bawaan diambil dari kamus saat tampil, jadi ikut berganti bahasa
   - **Rilis:** aman naik ke mana pun; selama `languageSwitch` `true`, yang berubah di layar hanya dua hal di atas.
-
 - **🧪 Testing:** Vitest 2 tes baru (pilihan periode dalam dua bahasa, format tanggal id/en); seluruhnya 1289 dari 1291 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch` yang memang gagal selama kedua flag itu `false` di dev (sudah gagal di `origin/dev` sebelum perubahan ini). 1 dari 1 mutasi tertangkap (satu teks Indonesia dihapus, tsc gagal). tsc bersih, lint bersih (`next/core-web-vitals`). Tes browser Dashboard butuh login, jadi tidak dilakukan otomatis. Tes manual (user, 8 Des): semua bagian Dashboard dan modal Detail berganti bahasa tanpa reload (lolos); judul ID diubah dari "Dashboard" ke "Dasbor" atas permintaan user.
 
 ---
@@ -2577,11 +2631,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🐛 Nama Menu Sidebar Terpotong
 
 - **Deskripsi:**
+
   - **Masalah:** menu induk di Sidebar tampil terpotong, misalnya "WhatsApp Marketing" terbaca "WhatsApp Marketin", tanpa tanda apa pun.
   - **Root Cause:** teks menu induk (yang punya panah) dibatasi lebar tetap 140px untuk animasi buka/ciut Sidebar, padahal ruang yang tersedia di samping ikon dan panah sekitar 164px.
   - **Perbaikan:** teks menu mengambil seluruh ruang yang tersedia; nama yang masih terlalu panjang diakhiri "…". Menu tanpa panah (sebelumnya dibatasi 180px) memakai aturan yang sama. Animasi buka/ciut Sidebar tetap.
   - **Impact:** nama menu tampil utuh di kedua bahasa. Bug ini juga ada di mode Inggris sebelum terjemahan.
-
 - **🧪 Testing:** Vitest 4 tes baru (17 tes bahasa lulus; seluruhnya 1289 dari 1290 lulus, satu yang gagal adalah tes lama `themeSwitch` yang memang gagal selama flag itu `false` di dev). 1 dari 1 mutasi tertangkap (aplikasi tidak lagi Inggris selama tombol disembunyikan), dan 3 `@ts-expect-error` membuktikan kunci yang salah ketik, kunci grup, dan nama menu ditolak TypeScript. tsc bersih, lint bersih (memakai `next/core-web-vitals` saja). Chrome headless di dev server: sebelum perbaikan, setelah tombol EN ditekan, 5 dari 5 teks Home tetap Indonesia; sesudah perbaikan, 5 dari 5 teks Home berganti ke Inggris dan tetap Inggris setelah pindah ke `/price` lewat link. HTML server `/`, `/price`, `/company` identik dengan sebelum perubahan (`lang="id"`, judul dan seluruh teks sama). `<T>` belum dipakai di halaman mana pun; pengecekan di browser dilakukan saat halaman pertama memakainya. Tes manual: semua nama menu Sidebar dan Settings di kedua bahasa sudah dicek (lolos); tes Home, perpindahan halaman, dan HTML untuk Google belum.
 
 ---
@@ -2593,6 +2647,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🛍️ Web Widget: Kartu Produk Selalu di Bawah Chat
 
 - **Deskripsi:**
+
   - **Masalah (temuan PO):** di halaman produk, begitu pengunjung klik salah satu pertanyaan di kartu produk, chat terbuka dan kartu beserta pertanyaan lainnya hilang. Pengunjung tidak bisa lanjut bertanya yang lain.
   - **Sekarang:** hanya ada satu kartu, dan kartu itu selalu menjadi elemen paling bawah di chat. Kartu mengikuti halaman yang sedang dibuka pengunjung.
     - Pesan pengunjung (klik pertanyaan atau ketik sendiri) dan balasan bot atau agen masuk di atas kartu. Kartu tidak pernah disembunyikan selama menunggu balasan.
@@ -2619,8 +2674,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Sekarang widget membaca riwayat chat sekali (`GET /public/widget/conversation`) setelah setiap pesan lanjutan terkirim, jadi jawaban tetap muncul walaupun frame WebSocket hilang.
     - Frame WebSocket yang datang belakangan tidak membuat jawaban dobel (disaring berdasarkan id).
   - Hanya perubahan widget; tidak ada perubahan API.
-
 - **🧪 Testing:**
+
   - `lib/utils/widgetPageContext.test.ts`: tes kartu lama (sisipan per waktu) diganti tes memori kartu, pertanyaan tersisa, dan "Lihat semua". 14 tes lulus.
   - Cek browser dengan API tiruan (widget hasil build, halaman uji):
     - Home: kartu penuh dengan 5 pertanyaan + "Lihat semua (7)", ✕ mengembalikan sapaan, quick action tetap ada;
@@ -2641,6 +2696,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🌙 Dark Mode Website Publik, Tahap 3: Empat Halaman Produk
 
 - **Deskripsi:**
+
   - **Masuk daftar siap gelap:** `/produk` (CRM Sales, CRM Services, Omnichannel, Ticket).
   - **Warna tetap di `sx` diganti** dengan cara yang sama seperti tahap 2 (`var(--dk-…, warnaAsli)`; mode terang tidak berubah):
     - kartu fitur, tabel perbandingan, FAQ, visual kolaborasi dan integrasi di `crm-sales`, `crm-services`, `public-omnichannel`, `ticket-public`;
@@ -2651,8 +2707,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Helper baru `pastelTileSx()` di `lib/constants/theme.ts`: pastel tetap di mode terang; di mode gelap warna permukaan gelap dengan sedikit rona pastelnya, satu tingkat lebih gelap dari kartu, sehingga semua kotak seragam dan ikon tetap berwarna.
     - Dipakai di `CrmSalesFeatures`, `CrmServicesFeatures`, `OmniIntegration`, `TicketFeatures`. Pola yang sama (`iconBg`, `bgTint`) ada di 14 halaman Solusi untuk tahap 4.
   - **Hotfix lint:** tanda kutip di contoh pesan pelanggan pada visual tiket (`TicketHero.tsx`) diganti `&quot;` (`react/no-unescaped-entities`, error lama). Tampilan sama.
-
 - **🧪 Testing:**
+
   - `lib/utils/theme.test.ts`: `/produk/*` ikut pilihan. 9 tes lulus; 1 tes flag lama gagal seperti sebelumnya.
   - `lib/constants/theme.test.ts`: +1 tes `pastelTileSx`.
   - Screenshot satu halaman penuh keempat halaman Produk di mode gelap: tabel, FAQ, kartu, visual, dan blok Panduan terbaca.
@@ -2667,6 +2723,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🌙 Dark Mode Website Publik, Tahap 2: Navbar, Beranda, Price, Company
 
 - **Deskripsi:**
+
   - **Masuk daftar siap gelap:** `/` (Beranda), `/price`, `/company`.
     - Beranda dicocokkan **persis** lewat daftar baru `DARK_READY_PUBLIC_EXACT`, karena prefix `/` akan mencakup semua halaman.
     - `isDarkReadyPath()` dan skrip anti-kedip ikut.
@@ -2684,8 +2741,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Kartu kolom pastel (Negosiasi, Berhasil) tetap pastel dengan teks gelap, masih terbaca.
     - Gelembung balasan agen di visual Omnichannel memakai tint biru gelap dengan teks terang.
     - Isi lain halaman Produk/Solusi tetap untuk tahap berikutnya.
-
 - **🧪 Testing:**
+
   - `lib/utils/theme.test.ts`: daftar halaman diperbarui (`/`, `/price`, `/company` ikut pilihan; `/blog`, `/solusi`, `/produk`, `/help` tetap terang; `/` tidak mencakup `/blog/x` di skrip boot). 9 tes lulus; 1 tes flag lama gagal seperti sebelumnya (`themeSwitch` `false` di dev).
   - Screenshot satu halaman penuh: Beranda, Price, Company di mode gelap (judul, FAQ, form, kartu harga, logo terbaca) dan Beranda di mode terang (tidak berubah).
   - Screenshot slide hero mode gelap: Beranda, CRM Sales, CRM Services, Omnichannel, Ticket, Keuangan sudah dilihat. 13 visual Solusi lain diproses dengan pola yang sama tetapi belum dilihat satu per satu.
@@ -2700,6 +2757,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🌙 Dark Mode Website Publik, Tahap 1: Login, Register, Lupa Password, Akun
 
 - **Deskripsi:**
+
   - **Kebutuhan:** tema gelap juga untuk website publik, bertahap per kelompok halaman. Keputusan user:
     - tombol tema di Navbar, dengan satu pilihan yang sama untuk website dan aplikasi;
     - pengunjung baru selalu terang;
@@ -2714,8 +2772,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `ThemeSwitch` sekarang tersembunyi di halaman yang belum siap gelap.
     - Latar halaman `bg-[#F5F6FA]` / `bg-[#F5F5FA]` jadi latar gelap lewat aturan global. Sisanya (kartu putih, input, teks) sudah tertangani aturan global yang ada.
   - **Navbar dan Footer pindah ke tahap 2.** Keduanya hanya tampil di halaman yang belum siap gelap, jadi warnanya baru bisa dilihat bersama Beranda.
-
 - **🧪 Testing:**
+
   - `lib/utils/theme.test.ts`: tes aturan halaman diperbarui:
     - login/register/forgot/new-password/email-verification ikut pilihan;
     - `/`, `/price`, `/blog`, `/solusi` tetap terang;
@@ -2736,13 +2794,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🐛 Logout: "Kembali ke Beranda" Tidak Lagi Berkedip ke Dashboard
 
 - **Deskripsi:**
+
   - **Masalah:** setelah logout dari menu profil, klik **Kembali ke Beranda** di halaman login hanya berkedip: URL sempat pindah ke `/dashboard` lalu kembali ke `/login`.
   - **Root Cause (dugaan kuat, belum direproduksi di browser):** logout hanya mengosongkan state lalu pindah ke `/login` lewat navigasi client-side. Router cache Next.js masih menyimpan jawaban server dari saat masih login, yaitu `/` → `/dashboard` (middleware mengalihkan user yang login). Klik `/` memakai jawaban lama itu, lalu halaman dashboard melihat user sudah logout dan mengembalikannya ke `/login`. Cookie sendiri sudah terhapus dengan benar.
   - **Perbaikan:** `logout()` di `lib/context/AuthContext.tsx` sekarang memuat ulang halaman penuh ke `/login` (`window.location.replace`), sehingga cache rute dari sesi lama ikut hilang. Ini cara yang sama dengan logout setelah deactivate akun di halaman Profile.
     - Hanya dari halaman aplikasi (`isAppPath`). Cookie kedaluwarsa yang ketahuan di halaman publik (mis. blog) tetap membiarkan pengunjung di halamannya.
   - **Impact:** logout terasa sebagai satu kali muat ulang halaman, bukan perpindahan halus.
-
 - **🧪 Testing:**
+
   - `tsc` bersih, ESLint bersih.
   - **Cek manual:** login, buka beberapa halaman, logout dari menu profil, lalu di halaman login klik **Kembali ke Beranda** → halaman beranda publik terbuka tanpa berkedip ke dashboard.
 
@@ -2755,6 +2814,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🌙 Dark Mode: Data Intelligence (Companies, People), Settings › Roles, Settings › Billing
 
 - **Deskripsi:**
+
   - **Masalah:** di mode gelap, beberapa bagian keempat halaman ini masih memakai warna terang yang ditulis langsung di kode, sehingga tampil seperti tempelan putih/pastel di atas latar gelap.
   - **Perbaikan:**
     - **Chip pastel** (Industry, Status, confidence di tabel Companies; seniority "C-Suite" dll. di People; peran Administrator/Manager/Support di Roles dan dialog Add Permissions): helper baru `pastelChipSx()` di `lib/constants/theme.ts`. Di mode terang chip tetap pastel yang sama; di mode gelap jadi tile tipis dengan teks lebih terang (`darkChip()`), sama seperti chip di halaman lain. Daftar status khusus di `CompanyTable` juga dirapikan jadi satu tabel warna.
@@ -2764,8 +2824,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - **Billing:** kartu Current Plan, kotak "Cycle Ends At", ikon plan, dan tombol "Current Plan" di kartu Free Trial memakai token gelap. Kartu Exclusive (biru) tidak berubah.
     - **Global (`app/globals.css`):** `text-[#262B43]/90` (12 tempat, mis. dialog Add/Edit Role) ikut jadi teks terang, dan garis pemisah `bg-[#E2E8F0]` jadi garis gelap.
   - **Mode terang tidak berubah**, kecuali kotak Min / Max di atas (warna terang lain tetap sebagai nilai cadangan).
-
 - **🧪 Testing:**
+
   - `lib/constants/theme.test.ts`: +1 tes `pastelChipSx` (8 tes lulus bersama tes palet gelap).
   - Screenshot mode gelap dengan API tiruan: Billing (kartu gelap), tab Companies (gelap), Roles (tabel + header); filter Employee Count di tema terang dan gelap. Chip berwarna belum terlihat di screenshot karena data tiruannya kosong; perlu dicek manual dengan data DEV.
   - `tsc` bersih, ESLint tanpa error (1 peringatan lama `react-hooks/exhaustive-deps` di `CompaniesWorkspaceClient.tsx` baris 337, bukan dari perubahan ini).
@@ -2779,12 +2839,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 💄 Web Widget: Avatar Bot di Chat Memakai Foto dari Settings
 
 - **Deskripsi:**
+
   - **Masalah:** avatar kecil di samping pesan bot selalu ikon robot (dari redesign 1.152.0), walaupun **Bot Avatar URL** di Settings › Web Widget sudah diisi dan header sudah memakai foto itu.
   - **Perubahan:** jika Bot Avatar URL diisi, avatar di samping pesan bot memakai foto yang sama dengan header. Jika kosong, tetap ikon robot. Jika foto gagal dimuat, yang terlihat warna brand.
   - **Keamanan:** URL ketikan admin masuk ke stylesheet, jadi hanya `http(s)` dan data gambar base64 yang dipakai. Karakter yang bisa merusak `url("...")` (`"`, `'`, `(`, `)`, `\`, `<`, `>`) di-encode. Dikerjakan oleh `botAvatarCss()` di `lib/utils/widgetHeader.ts`.
   - Tombol peluncur tetap ikon chat (1.157.1).
-
 - **🧪 Testing:**
+
   - `lib/utils/widgetHeader.test.ts`: +5 tes `botAvatarCss` (URL biasa, karakter berbahaya di-encode termasuk backslash, data base64, `javascript:`/relatif/kosong → ikon robot).
   - Tes browser dengan API tiruan: config dengan Bot Avatar URL → aturan CSS avatar pesan bot memakai URL itu; tanpa URL → ikon robot; peluncur tetap tanpa foto.
   - `tsc` bersih, ESLint bersih, `npm run build:widget` sukses.
@@ -2798,6 +2859,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Web Widget: Warna Gradasi Pilihan Sendiri (Gradient Color)
 
 - **Deskripsi:**
+
   - **Kebutuhan:** tenant bisa memilih warna kedua gradasi widget sendiri (BE v1.176.0, field `brand_gradient_color`, format `#RRGGBB` atau `null`).
   - **Settings › Web Widget**, di bawah Brand Color:
     - Toggle **Gradient** (mati = `null`) + color picker **Gradient Color**. Toggle menyala saat halaman dibuka jika warnanya sudah tersimpan.
@@ -2812,8 +2874,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Teks tetap terbaca:** warna yang terlalu terang untuk teks putih digelapkan sedikit, dengan rona yang sama, sampai kontras minimal 3:1 (WCAG untuk teks besar/ikon). Contoh: `#5BC557` (kontras 2,2:1) menjadi `#4DA74A`. Pratinjau di Settings menampilkan warna hasil akhir yang sama.
   - Fungsi warna bersama di `lib/utils/widgetColors.ts` (`isHexColor`, `readableGradientEnd`), dipakai widget dan Settings.
   - **Beda dengan usulan BE:** BE mengusulkan gradasi hanya di header + launcher. Keputusan user: gradasi dipakai di semua tempat yang bergradasi, supaya tampilan seragam. Kalau mati, polos seperti usulan BE.
-
 - **🧪 Testing:**
+
   - `lib/utils/widgetColors.test.ts`: 5 tes (format `#RRGGBB` saja, warna gelap tidak diubah, hijau logo digelapkan tetap hijau ≥ 3:1, putih/kuning aman).
   - Tes browser dengan API tiruan:
     - Settings: toggle mati tanpa picker; nyala → picker `#5BC557` + pratinjau; Save → PUT `"#5BC557"`; dimatikan → PUT `null`.
@@ -2830,14 +2892,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 💄 Kartu Produk Widget: Semua Pertanyaan Tampil
 
 - **Deskripsi:**
+
   - **Masalah:** kartu produk hanya menampilkan 2 pertanyaan pertama, padahal artikel bisa punya sampai 20. Angka 2 berasal dari rancangan awal (kartu ringkas), bukan permintaan PO.
   - **Keputusan:** PO tidak menentukan jumlahnya, jadi tidak ada alasan membatasi. Semua pertanyaan yang diisi admin ditampilkan.
   - **Perubahan:** kartu menampilkan **semua** pertanyaan artikel, sesuai urutan di editor. Tombol-tombolnya turun ke baris berikutnya bila tidak muat.
     - `lib/utils/widgetPageContext.ts`: `PAGE_CARD_QUESTIONS` 2 → 20, sebagai batas pengaman saja (sama dengan maksimal pertanyaan per artikel).
     - Teks bantuan di form Questions & answers diganti: "They appear as buttons on the widget's product card in this order".
   - **Butuh BE:** `CARD_QUESTION_COUNT` di BE masih 2, jadi sampai BE ikut diubah, widget tetap hanya menerima 2 pertanyaan.
-
 - **🧪 Testing:**
+
   - `lib/utils/widgetPageContext.test.ts`: tes diganti menjadi "semua pertanyaan, berurutan", ditambah batas 20 (7 tes, lulus). `tsc` bersih, ESLint bersih, `npm run build:widget` sukses.
   - **Cek manual (setelah BE):** artikel dengan 5 pertanyaan → kartu menampilkan 5 tombol sesuai urutan editor.
 
@@ -2850,11 +2913,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 💄 Web Widget: Tombol Peluncur Kembali ke Ikon Chat
 
 - **Deskripsi:**
+
   - **Masalah:** sejak widget memakai avatar bot, tombol bulat di pojok situs (saat widget tertutup) menampilkan foto avatar. Menurut user, ikon chat seperti sebelumnya lebih bagus dan lebih jelas sebagai tombol chat.
   - **Perubahan:** tombol peluncur **selalu** menampilkan ikon chat, dan berubah menjadi panah bawah saat terbuka. Avatar bot tetap tampil di **header panel saat widget dibuka**, tidak berubah.
   - **Technical Notes:** cabang foto di pembuatan `.bubble-face` serta CSS `.bubble-face.photo` dan `.bubble img` dihapus dari `widget/src/widget.ts`.
-
 - **🧪 Testing:**
+
   - `tsc --noEmit` bersih, `npm run build:widget` sukses.
   - **Cek manual:** widget dengan Bot Avatar URL terisi → tombol tertutup berupa ikon chat; klik → header panel menampilkan avatar bot.
 
@@ -2867,6 +2931,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Web Widget: Kartu Produk dari Halaman yang Sedang Dibuka (Mode URL)
 
 - **Deskripsi:**
+
   - **Kebutuhan:** PO ingin widget tahu pengunjung sedang melihat produk/jasa apa, lalu menjelaskannya dari Knowledge Base tanpa pengunjung harus bertanya dulu.
   - **Perubahan di `widget/src/widget.ts`** (hanya jika widget memakai mode `url`; mode `off` atau API lama = widget persis seperti sebelumnya, tanpa request tambahan):
     - **Saat panel dibuka:** widget mengirim `POST /public/widget/page-context` dengan URL halaman lengkap. Pengunjung yang tidak membuka widget tidak menimbulkan request apa pun.
@@ -2877,8 +2942,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - **Hasil per URL disimpan di memori** selama halaman terbuka. Request yang gagal tidak pernah ditampilkan ke pengunjung (layar awal biasa).
   - Logika murni dipisah ke `lib/utils/widgetPageContext.ts`: membaca balasan BE, aturan "kartu hanya jika produk berganti", dan penempatan kartu di antara pesan menurut waktu.
   - **Butuh BE:** `page-context` serta field baru di `/start` dan `/messages`. Sebelum BE naik, mode `url` tidak bisa dipilih (lihat 1.154.0), jadi tidak ada efek ke pengunjung.
-
 - **🧪 Testing:**
+
   - `lib/utils/widgetPageContext.test.ts`: 6 tes. Cek mutasi: membuang aturan "hanya jika produk berganti" membuat tesnya gagal.
   - Tes browser dengan API tiruan, halaman uji + `public/widget.js` hasil build:
     - **Mode URL, 12 cek lulus:**
@@ -2902,6 +2967,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Artikel KB: Form Pertanyaan & Jawaban + Generate dengan AI
 
 - **Deskripsi:**
+
   - **Kebutuhan:** kartu produk di widget butuh pertanyaan yang sering ditanyakan beserta jawabannya. Field `question_variants` yang sudah ada di BE tidak bisa dipakai, karena isinya cara lain menanyakan hal yang **sama** (untuk pencarian), tanpa jawaban, dan tidak pernah tampil ke pengunjung.
   - **Form baru "Questions & answers"** di editor artikel, di bawah Excerpt (`components/knowledge/ArticleFaqEditor.tsx`). **Field yang sudah ada tidak berubah.**
     - Baris bisa ditambah sampai 20. Tiap baris berisi pertanyaan (maks. 200) + jawaban (maks. 2000), tombol naik/turun (dua teratas tampil di widget), dan hapus. Artikel baru mulai dengan 1 baris kosong.
@@ -2916,8 +2982,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `faq_items` dikirim dengan `id` lama, lalu id dari balasan BE diambil supaya simpan berikutnya mempertahankannya.
   - Logika form di `lib/utils/kbFaq.ts`.
   - **Butuh BE:** form ini hanya tampil jika `GET /knowledge/page-detection` ada. API lama: form tidak tampil dan `faq_items` tidak dikirim.
-
 - **🧪 Testing:**
+
   - `lib/utils/kbFaq.test.ts`: 10 tes. Cek mutasi: membuang pengecekan duplikat membuat 2 tes gagal.
   - Tes browser editor dengan API tiruan, **19 cek lulus**:
     - AI menambah 2 pertanyaan dan melewati duplikat;
@@ -2937,13 +3003,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Artikel KB: Field Page URLs (Deteksi Halaman, Mode URL)
 
 - **Deskripsi:**
+
   - Field **Page URLs** di editor artikel (`components/knowledge/ArticlePageUrlsField.tsx`). Tampil hanya jika minimal satu web widget memakai mode URL (`GET /knowledge/page-detection` → `active_modes`).
   - **Pengisian:** tempel URL lengkap lalu Enter. Harus diawali `https://`, maks. 20 per artikel, tanpa duplikat di artikel yang sama. **URL tidak dirapikan** (query, huruf besar, garis miring disimpan apa adanya), karena BE mencocokkannya persis.
   - **Disimpan per mode:** `page_markers: { url: [...] }`, dan hanya dikirim saat field tampil. Jika semua widget Mati, field tersembunyi tapi **data di BE tidak dihapus**. Saat mode URL dinyalakan lagi, URL terakhir muncul kembali. Struktur ini siap untuk mode lain nanti tanpa mengganggu data mode URL.
   - **URL dipakai artikel lain** (409 `page_marker_taken`): chip yang bentrok ditandai merah dan muncul nama artikel pemiliknya. Tandanya hilang saat daftar URL diubah.
   - Tipe & helper bersama: `lib/utils/pageDetection.ts` (mode, validasi URL, baca 409), `lib/types/knowledge.ts`, `lib/api/knowledge.ts`, `lib/hooks/useKnowledge.ts`.
-
 - **🧪 Testing:**
+
   - `lib/utils/pageDetection.test.ts`: 8 tes (mode lama/tidak dikenal = off, URL dengan/tanpa query dianggap berbeda, batas 20, baca 409).
   - Tes browser: URL tersimpan tampil; URL tanpa `https://` ditolak dengan pesan; PATCH berisi kedua URL; 409 menampilkan "already used on the article 'Artikel Lain'".
   - API lama (404): field tidak tampil dan PATCH tanpa `page_markers`.
@@ -2957,12 +3024,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Settings › Web Widget: Pilihan Deteksi Halaman (Off / URL)
 
 - **Deskripsi:**
+
   - Section baru **Page detection** di Settings › Web Widget (`components/omnichannel/PageDetectionSettings.tsx`), dengan dua pilihan: **Off** (default) dan **URL**.
   - Saat **URL** dipilih, muncul peringatan bahwa URL harus sama persis termasuk bagian setelah `?`, beserta link ke Knowledge Base.
   - Field `page_detection_mode` dikirim bersama config. Section **hanya tampil jika BE sudah mengirim field itu**, karena API lama membuangnya saat simpan dan pilihan akan kembali ke Off tanpa kabar.
   - Setelah simpan, cache mode di editor KB ikut di-refresh.
-
 - **🧪 Testing:**
+
   - Tes browser dengan API tiruan: section tampil; peringatan muncul setelah memilih URL; PUT berisi `page_detection_mode: "url"` dan field lain tetap. API tanpa field → section tidak tampil.
 
 ---
@@ -2974,6 +3042,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Ping Kehadiran Agen agar Status Otomatis Offline
 
 - **Deskripsi:**
+
   - **Masalah:** status agen (Online/Away/Offline) hanya berubah kalau agen menekan tombolnya sendiri di Workspace. Agen yang sudah logout atau menutup browser tetap terbaca Online, jadi fotonya tetap tampil di web widget dan ia tetap bisa mendapat chat dari routing.
   - **Perbaikan (bersama BE):** dashboard sekarang mengirim ping `POST /agents/me/presence/heartbeat` (tanpa body) saat dibuka, lalu setiap 60 detik:
     - `lib/hooks/usePresenceHeartbeat.ts` (baru), dipasang di `components/layout/AuthenticatedLayout.tsx`, jadi berlaku di **semua halaman dashboard**, bukan hanya Workspace;
@@ -2983,8 +3052,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `lib/api/agents.ts` → `sendPresenceHeartbeat()`; `AgentProfile` mendapat field `last_seen_at`.
   - Tombol Online/Away/Offline tidak berubah. Ping hanya mencatat waktu; status pilihan agen tetap.
   - **Rollout:** aturan BE "online = status Online + ping < 180 detik" masih dikunci saklar `AGENT_PRESENCE_HEARTBEAT_REQUIRED` (default mati). **Setelah versi ini live, kabari BE untuk menyalakan saklarnya.** Sebelum endpoint BE ter-deploy, ping dibalas 404 tanpa efek apa pun ke pengguna.
-
 - **🧪 Testing:**
+
   - `tsc --noEmit` bersih, ESLint 4 file: tidak ada masalah.
   - Tes browser `/contact` dengan API tiruan: user dengan `omnichannel:use` mengirim ping saat halaman dibuka lalu di detik ke-63 (satu interval). User tanpa permission itu: 0 ping dalam 31 detik. Di mode dev, ping pertama terkirim dua kali karena React Strict Mode; di build produksi hanya sekali.
   - **Cek manual (setelah BE live):**
@@ -3001,6 +3070,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 💄 Semua Scrollbar Seperti Scrollbar Sidebar
 
 - **Deskripsi:**
+
   - **Masalah (feedback PO):** scrollbar halaman dan tabel (misalnya Products) masih bawaan browser: lebar, kotak, dan selalu tampil. Ini tidak konsisten dengan sidebar, yang sejak 1.151.3 memakai scrollbar tipis yang hanya muncul saat kursor di atasnya.
   - **Perbaikan:** `app/globals.css` → satu aturan global di `@layer base` untuk **semua** area scroll (halaman, tabel vertikal/horizontal, dropdown, modal, panel):
     - tipis 6 px, bulat, warna slate seperti sidebar, dan ikut mode gelap;
@@ -3009,8 +3079,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - lebarnya tetap dicadangkan, jadi isi tidak bergeser saat scrollbar muncul, dan scroll dengan mouse/touchpad/keyboard tetap jalan saat scrollbar tersembunyi;
     - Firefox: `scrollbar-width: thin` dengan aturan hover yang sama.
   - **Catatan teknis:** Chrome tidak menggambar ulang scrollbar saat elemen yang di-scroll itu sendiri di-hover, hanya saat induknya di-hover. Karena itu aturannya `:hover > ::-webkit-scrollbar-thumb` (meng-hover area scroll berarti juga meng-hover induknya). Utility yang sudah ada (`scrollbar-on-hover` di sidebar, `scrollbar-hide`) tetap berlaku karena berada di layer utilities.
-
 - **🧪 Testing:**
+
   - Tes Chrome headless di `/sales/product` (40 produk tiruan): kursor di sidebar → scrollbar tabel tidak terlihat, scrollbar halaman tipis terlihat; kursor di tabel → scrollbar vertikal dan horizontal tabel muncul tipis dan bulat. Tidak ada elemen yang memakai `scrollbar-width`/`scrollbar-color` standar, yang bisa mematikan gaya ini di Chrome.
   - **Cek manual:** Products, Contacts, dropdown panjang, modal panjang, dan mode gelap: scrollbar tersembunyi sampai kursor masuk area, lalu muncul tipis dan bulat.
 
@@ -3023,16 +3093,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🐛 Pencarian Tabel Mengirim Request di Setiap Huruf
 
 - **Deskripsi:**
+
   - **Masalah:** di tabel yang mencari ke server (misalnya `/contact?q=tanaka`), mengetik dengan kecepatan normal mengirim satu request per huruf: `t`, `ta`, `tan`, `tana`, `tanak`, `tanaka`. Debounce sebenarnya ada, tapi hanya 300 ms, lebih pendek dari jeda antarhuruf orang mengetik biasa (±300–400 ms).
   - **Perbaikan:** `components/ui/super-table/hooks/useTableState.ts` → debounce pencarian default SuperTable naik dari **300 ms** ke **500 ms**. Berlaku untuk semua tabel SuperTable (Contact, Leads, Recipients, dll.); belum ada tabel yang mengatur `globalFilterDebounce` sendiri. Baris lama tetap tampil selama pencarian berjalan, jadi tabel tidak berkedip.
-
 - **🧪 Testing:**
-  - Tes browser `/contact` dengan API tiruan, mengetik "tanaka":
 
-    | Jeda antarhuruf | Sebelum | Sesudah |
-    |---|---|---|
-    | 120 ms | 1 request | 1 request |
-    | 400 ms | 6 request | **1 request** |
+  - Tes browser `/contact` dengan API tiruan, mengetik "tanaka":
+    | Jeda antarhuruf | Sebelum   | Sesudah             |
+    | --------------- | --------- | ------------------- |
+    | 120 ms          | 1 request | 1 request           |
+    | 400 ms          | 6 request | **1 request** |
   - **Cek manual:** buka `/contact`, ketik nama dengan kecepatan biasa, dan lihat tab Network: hanya satu request `/contacts?...&search=` setelah berhenti mengetik.
 
 ---
@@ -3044,6 +3114,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🐛 Assigned To Lead: Daftar Orang Langsung Muncul Tanpa Mengetik
 
 - **Deskripsi:**
+
   - **Masalah (feedback PO):**
     - di **Detail Lead**, dropdown Assigned To baru muncul setelah pengguna mengetik. Klik pada field yang kosong atau yang sudah berisi nama assignee tidak menampilkan apa pun;
     - di **Create Lead** dan **Detail Lead**, hanya 10 user pertama yang diambil lalu disaring di browser. User ke-11 dan seterusnya tidak pernah muncul walaupun namanya diketik lengkap.
@@ -3053,8 +3124,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - aturan scope tetap: Admin/Manager melihat semua anggota, role lain hanya dirinya sendiri;
     - tampilan baris tetap sama (nama, email, posisi), juga pesan Loading, error, dan "No users found";
     - logika daftar user lama di kedua form dihapus.
-
 - **🧪 Testing:**
+
   - `tsc --noEmit` bersih; ESLint pada 3 file: 0 error (1 warning lama di `add-lead-form.tsx`, bukan dari perubahan ini).
   - **Cek manual:**
     - Create Lead → klik Assigned To tanpa mengetik → 5 orang muncul → pilih satu → tersimpan.
@@ -3070,11 +3141,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🐛 Teks Tooltip "Volume by Priority" Tidak Terlihat di Mode Gelap
 
 - **Deskripsi:**
+
   - **Masalah (feedback PO):** di Support › Analytics tab Tickets (`/support/analytics`, juga `/support/tickets/dashboard`), grafik **Volume by Priority** menampilkan tooltip yang angkanya (`count : 61`) berwarna hitam di atas latar gelap, jadi tidak terbaca.
   - **Penyebab:** setiap batang diberi warna sendiri lewat `Cell` (Low biru, Medium oranye, dst.), sehingga `Bar` tidak punya warna dasar. Recharts lalu memakai hitam untuk teks nilai di tooltip. Grafik lain tidak kena karena `Bar`-nya punya `fill`.
   - **Perbaikan:** `components/support/tickets/dashboard/TicketDashboardClient.tsx` → tooltip grafik ini memakai `itemStyle={{ color: "inherit" }}`, jadi teksnya mengikuti warna teks kartu: terang di mode gelap, gelap di mode terang.
-
 - **🧪 Testing:**
+
   - **Cek manual:** `/support/analytics` tab Tickets, mode gelap → arahkan kursor ke batang Low/Medium/High/Urgent → label dan `count : N` terbaca. Ulangi di mode terang → teks tetap gelap dan terbaca.
 
 ---
@@ -3086,6 +3158,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🔧 Sembunyikan Kembali Tombol Light/Dark Sebelum Rilis ke PROD
 
 - **Deskripsi:**
+
   - **Tujuan:** mode gelap belum selesai dicek di semua halaman. Selama ini tombolnya sengaja ditampilkan di DEV (`themeSwitch: false`) supaya progresnya bisa dilihat. Sebelum naik ke PROD, tombol itu disembunyikan lagi.
   - **Perubahan:** `lib/config/featureFlags.ts` → `HIDDEN_FEATURES.themeSwitch: true`.
   - **Dampak bagi pengguna:**
@@ -3094,8 +3167,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - skrip awal yang memasang mode gelap sebelum halaman tampil tidak dimuat, jadi tidak ada kedipan gelap saat halaman dibuka;
     - pekerjaan mode gelap yang sudah ada (1.148.0–1.151.3) tetap di kode dan tidak berpengaruh selama tombol disembunyikan.
   - **Untuk menampilkan lagi:** ubah kembali ke `themeSwitch: false` (atau hapus barisnya) setelah semua halaman selesai dicek dalam mode gelap.
-
 - **🧪 Testing:**
+
   - Vitest `lib/utils/theme.test.ts`: 10/10 lulus, termasuk "the switch is hidden for now" yang sebelumnya gagal selama tombol ditampilkan di DEV, dan "a hidden switch keeps everything light, whatever was saved".
   - **Cek manual:** buka halaman aplikasi mana pun → tombol bulan/matahari di Topbar tidak ada dan halaman terang. Di browser yang sebelumnya memakai Dark, halaman juga harus terang.
 
@@ -3108,6 +3181,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Add Deal Multi-Produk + Rekomendasi Produk AI
 
 - **Deskripsi:**
+
   - **Tujuan:** satu Client/Lead bisa langsung mendapat banyak produk dalam satu kali simpan. Setiap produk menjadi kartu pipeline sendiri di kolom stage masing-masing. Produk bisa diambil dari rekomendasi AI untuk lead tersebut.
   - **Alur baru Add Deal** (tombol **Add Deal** di Pipeline):
     1. **Step 1 – Client:** pilih Client/Account (lead Contacted/Qualified, sama seperti sebelumnya) dan Assign To (terisi otomatis dari PIC lead; hanya Admin/Manager yang bisa mengganti), lalu **Next step**.
@@ -3131,8 +3205,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **API:** `GET /pipelines/recommended-products?lead_id=&limit=&refresh=` dan `POST /pipelines/bulk` (`client_account`, `lead_id`, `assigned_to`, `items[]`).
   - File: `components/pipeline/add-deal/` (baru: `AddDealsDialog.tsx`, `AiRecommendationButton.tsx`, `DealItemForm.tsx`, `DealItemList.tsx`, `DealFormParts.tsx`, `dealItems.ts` + test), `components/pipeline/AddDealModal.tsx` (kini khusus Update), `components/pipeline/pipeline-board/PipelineBoard.tsx`, `lib/api/pipelines.ts`, `lib/store/pipeline/index.ts`, `app/globals.css` (utilitas `ai-*`).
   - **Rilis:** membutuhkan API **≥ 1.172.0** di environment tujuan (DEV sudah 1.172.0 sejak 27 Nov 2026 sore).
-
 - **🧪 Testing:**
+
   - Vitest `dealItems.test.ts`: 12 tes lulus (produk dari AI wajib dilengkapi, tanggal hari ini boleh dan kemarin tidak, qty bilangan bulat > 0, probability wajib, produk ganda, bentuk body bulk termasuk `assigned_to` kosong dan notes kosong → null, format tanggal lokal, batas jumlah rekomendasi 1–20, pemetaan error 422 per `loc`, 404 per `details.index`, dan error umum).
   - Chrome headless dengan API mock, 20/20 cek lulus: step 1 dan error "Client is required", Assign To terisi dari lead, step 2 kosong, dropdown memanggil `limit=3` lalu `limit=5` dan Refresh mengirim `refresh=true`, input 25 menonaktifkan panah, alasan dan keterangan sumber tampil, tombol Added, Escape hanya menutup dropdown, baris AI meminta data yang kurang, Save deals tertahan (tidak ada POST) dan baris bergaris kuning, Delete, Edit Product menampilkan field yang kurang, Cancel, form + Add Product menampilkan error wajib, dan SKU yang sudah ada tertanda "Already added".
   - tsc bersih, lint file yang diubah bersih, vitest 1241/1242 (yang gagal `theme.test.ts` karena `themeSwitch: false` sengaja di dev, tidak terkait).
@@ -3148,6 +3222,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 💄 Tombol Kembali Seragam di Semua Halaman Detail
 
 - **Deskripsi:**
+
   - **Masalah:** halaman detail/turunan punya tombol kembali dengan bentuk dan posisi berbeda-beda: tombol "← Back" di kanan header (Email Campaign detail, New/Edit), baris tombol sendiri di bawah header ("← Back to Magnets" di Smart Capture detail, "← Back to Templates" di WA Template detail, "← Back to Group Broadcasting" di WA Group Broadcasting detail), link biru "← Key People" di profil Key People, sementara halaman detail lain tidak punya tombol kembali sama sekali (hanya breadcrumb).
   - **Perbaikan:**
     - komponen baru `components/ui/back-button.tsx` (`BackButton` + `useResolvedHref`): panah ← kotak 36px dengan tooltip. Bila berupa link, daftar yang dituju kembali ke halaman/pencarian/urutan terakhir (sama seperti breadcrumb). Bila halaman harus bertanya dulu (perubahan belum disimpan), memakai `onBack`;
@@ -3156,8 +3231,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - panah baru di halaman detail yang sebelumnya hanya punya breadcrumb: Contact detail, Ticket detail, Mailing List detail, Quotation builder/detail, WA Create Template, Settings › Organization detail, Segmen Pelanggan detail, Daftar Harga detail, serta Data Intelligence ICP detail, Company profile, dan Prospect profile.
   - **Tidak diubah:** tombol "Back to …" di tampilan error/tidak ditemukan (itu tombol utama di sana), layar kerja penuh (Omnichannel conversation, Flow Studio, Workspace di HP), dan link keluar wizard ICP.
   - File: `components/ui/back-button.tsx` (baru), `components/ui/page-header.tsx`, `lib/types/Pipeline.ts`, `components/settings/SettingsPageHeader.tsx`, `components/email-marketing/campaigns/{CampaignDetailClient,CampaignComposer}.tsx`, `components/email-marketing/mailing-lists/MailingListDetailClient.tsx`, `components/smart-capture/detail/SmartCaptureDetailClient.tsx`, `components/whatsapp-marketing/templates/{detail/TemplateDetailClient,create/CreateTemplateClient}.tsx`, `app/(app)/whatsapp-marketing/group-broadcasting/[id]/page.tsx`, `components/omnichannel/key-people/KeyPersonProfileClient.tsx`, `app/(app)/settings/{organization/[id],sales/customer-segments/[id],sales/price-lists/[id]}/page.tsx`, `components/contact/detail/ContactDetailClient.tsx`, `components/support/tickets/detail/TicketDetailClient.tsx`, `components/quotation/QuotationFormClient.tsx`, `app/(app)/data-intelligence/icp/[id]/page.tsx`, `components/data-intelligence/{company-profile/CompanyProfile360Client,prospecting/ProspectProfileClient}.tsx`.
-
 - **🧪 Testing:**
+
   - tsc bersih; lint pada file yang diubah tidak ada temuan baru.
   - Cek otomatis di browser untuk tombol kembali dihentikan di tengah jalan (terlalu lama), jadi belum ada hasil browser untuk versi ini.
   - Belum dites manual.
@@ -3171,6 +3246,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 💄 Header Halaman Seragam: Smart Capture, Knowledge Base, Product Detail, dan Jarak Halaman Lain
 
 - **Deskripsi:**
+
   - **Masalah:** header halaman Smart Capture berbeda dari halaman lain. Kartunya hanya selebar teks judul, tidak selebar halaman, dan jarak ke kartu statistik di bawahnya dua kali lebih besar. Saat diperiksa ke semua halaman, beberapa halaman lain juga tidak memakai header standar (`PageHeader`) dan membuat header sendiri tanpa kartu, serta beberapa halaman memakai padding yang berbeda.
   - **Akar masalah:**
     - Smart Capture: `PageHeader` dibungkus `div` flex-row. Di layar `sm` ke atas kartu menyusut ke lebar isinya, dan margin bawah kartu (24px) tidak bisa bergabung dengan jarak `space-y-6` karena ada di dalam flex, jadi jaraknya 48px. Dari 53 file yang memakai `PageHeader`, hanya ini yang dibungkus seperti itu;
@@ -3184,8 +3260,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - padding halaman Quotation, Omnichannel, Notifications, dan 4 halaman Data Intelligence disamakan dengan halaman standar (`px-4 sm:px-6 md:px-8 pt-6`), jadi posisi kartu header dan jarak di bawahnya sama di semua halaman.
   - **Tidak diubah (memang berbeda):** halaman Settings (header sendiri di samping menu Settings), Support Workspace, Flow Studio, dan tampilan percakapan Omnichannel (layar kerja penuh tanpa header halaman). Tombol "Back to Magnets" di detail Smart Capture juga dibiarkan.
   - File: `components/ui/page-header.tsx`, `lib/types/Pipeline.ts` (`PageHeaderProps`), `components/smart-capture/SmartCaptureClient.tsx`, `components/smart-capture/create/CreateSmartCaptureClient.tsx`, `components/knowledge/{KnowledgeCategoriesClient,KnowledgePlaceholdersClient,KbTemplateGallery,KnowledgeArticleEditorClient}.tsx`, `components/product/ProductDetailClient.tsx`, `app/(app)/sales/quotation/[id]/page.tsx`, `components/quotation/{QuotationApprovalsClient,QuotationFormClient}.tsx`, `components/omnichannel/OmnichannelClient.tsx`, `app/(app)/notifications/page.tsx`, `app/(app)/data-intelligence/compliance/{dsr,suppression}/page.tsx`, `components/data-intelligence/{imports/ImportCenterClient,sources/DataSourcesClient}.tsx`.
-
 - **🧪 Testing:**
+
   - Chrome headless dengan API mock, 14 halaman, diukur terhadap halaman pembanding WhatsApp › Recipients (kartu selebar kolom, 24px di bawah topbar, jarak 24px ke blok berikutnya): Smart Capture, Smart Capture Add, KB Categories, Fill placeholders, Template Gallery, New article, Edit article, Product detail, Quotation approvals, Omnichannel, Notifications, Data Sources semuanya sama. Notifications 15px lebih sempit karena scrollbar yang memang selalu tampil di halaman itu (`overflow-y-scroll`, tidak diubah).
   - Dicek di halaman yang sama: tombol panah, breadcrumb, deskripsi, semua tombol aksi, badge "Draft", angka views/helpful, dan 6 chip produk tampil. Mode gelap dicek untuk Smart Capture, Smart Capture Add, dan KB Categories.
   - tsc bersih, `npm run build` berhasil, vitest 1229/1230 lulus (yang gagal `theme.test.ts` "switch is hidden", karena `themeSwitch: false` sengaja di dev, tidak terkait).
@@ -3201,6 +3277,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🐛 Ikon Quick Action di Widget Sama Semua, Tidak Sesuai yang Dipilih di Settings
 
 - **Deskripsi:**
+
   - **Masalah:** di Home widget, semua kartu quick action memakai ikon yang sama (bintang abu-abu), padahal ikonnya sudah diisi di Settings › Web Widget. Ini terjadi pada widget yang quick action-nya dibuat oleh **Setup Cepat**.
   - **Akar masalah:**
     - template industri di BE (`app/db/seeds/data/industry_blueprints/*.json`, `widget_quick_actions`) mengisi `icon` dengan **emoji**, misalnya banking: 🏦 📋 💳 🔒. Ada 64 emoji berbeda di semua template;
@@ -3213,8 +3290,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - **Settings › Web Widget:** pratinjau menampilkan emoji dari template, dan dropdown Icon menampilkan "🏦 From template" sebagai pilihan pertama. Admin bisa mempertahankannya atau mengganti ke salah satu dari 8 ikon.
   - File: `lib/utils/widgetQuickActionIcon.ts` (baru), `widget/src/widget.ts`, `components/omnichannel/QuickActionsBuilder.tsx`, `lib/types/omnichannel.ts` (komentar).
   - **Rilis:** tidak perlu perubahan BE. Tampilan widget berubah di semua situs klien saat versi ini naik.
-
 - **🧪 Testing:**
+
   - Vitest `widgetQuickActionIcon.test.ts`: 6 tes lulus (kunci dengan huruf besar/spasi; 10 emoji dari template; bendera; kata, teks campur emoji, dan string kosong menghasilkan null). Dicek juga bahwa tes gagal kalau pengecekan huruf di `quickActionEmoji` dihapus.
   - Widget di Chrome headless dengan API mock:
     - quick action banking (🏦 📋 💳 🔒): keempat emoji tampil;
@@ -3235,6 +3312,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 💄 Tampilan Baru Widget Chat: Lebih Modern, Jelas Kapan Bot yang Menjawab
 
 - **Deskripsi:**
+
   - **Tujuan:** widget chat di situs klien terlihat lebih modern dan pengunjung tahu bahwa jawaban pertama bisa datang dari bot. **Hanya tampilan yang berubah.** Alur, fitur, teks, API, dan ukuran serta sudut kotak panel (16px) tetap sama.
   - **Warna** mengikuti tema dan logo SmartSales:
     - warna default (biru logo `#5479EE`) memakai gradasi biru ke arah hijau logo (`#5BC557`, dicampur 45% supaya teks putih tetap terbaca);
@@ -3273,8 +3351,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Logika toggle panel tidak berubah; hanya penyembunyiannya ditunda 160ms (`showPanel`) untuk animasi tutup.
   - File: `widget/src/widget.ts`.
   - **Rilis:** `public/widget.js` dibangun ulang saat `npm run build`, jadi tampilan baru langsung berlaku di semua situs klien begitu versi ini naik. Tidak perlu perubahan BE.
-
 - **🧪 Testing:**
+
   - Bundel widget dibangun dengan esbuild (seperti `build:widget`), lalu dibuka di halaman tiruan situs klien di Chrome headless dengan API mock. Skenario yang dicek:
     - form nama + email: kosong, dikirim kosong (kedua kolom merah dengan pesan error), dan kolom Email sedang aktif;
     - Home (atas, bawah, kartu di-hover) dan chat berisi jawaban bot dengan 👍/👎, saran, dan kartu agen;
@@ -3298,6 +3376,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 💄 Scrollbar Sidebar Utama dan Sidebar Settings Lebih Rapi, Hanya Muncul Saat Di-hover
 
 - **Deskripsi:**
+
   - **Masalah:** saat menu sidebar lebih tinggi dari layar (layar pendek atau grup menu dibuka), muncul scrollbar bawaan browser yang tebal dan selalu terlihat. Ini terjadi di sidebar utama dan di sidebar Settings (misalnya saat grup Sales dibuka).
   - **Perbaikan:**
     - utilitas baru `scrollbar-on-hover` di `app/globals.css`: scrollbar tipis 6px, ujung bulat, tanpa track;
@@ -3308,8 +3387,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - Warnanya memakai `--color-slate-300`/`--color-slate-400`, jadi otomatis gelap di mode gelap.
   - Firefox (tanpa `::-webkit-scrollbar`) memakai `scrollbar-width: thin` dan `scrollbar-color` dengan aturan hover yang sama.
   - File: `app/globals.css`, `components/layout/Sidebar.tsx`, `components/settings/SettingsSidebar.tsx`.
-
 - **🧪 Testing:** Chrome headless, tinggi window dibuat pendek supaya menu ter-scroll:
+
   - **Sidebar utama** (window 380px): lebar scrollbar 6px.
     - **Terang:** kursor di luar sidebar, scrollbar tidak terlihat. Kursor di logo sidebar, scrollbar abu-abu muda. Kursor di scrollbar, warnanya lebih gelap.
     - **Gelap:** sama, dengan abu-abu gelap yang tetap terlihat di sidebar gelap.
@@ -3327,15 +3406,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Mode Gelap: Menu Profil di Topbar dan Analytics Dashboard (Masih Disembunyikan)
 
 - **Deskripsi:**
+
   - **Masalah:** di mode gelap, menu profil (klik avatar di Topbar) masih memakai warna terang yang ditulis di `sx`:
+
     - baris My Profile / My Inbox menjadi putih saat di-hover (`#f5f7fc`), sehingga teksnya tidak terbaca;
     - kotak ikon pucat (`#e7e9fc`);
     - badge paket ("EXCLUSIVE", "TRIAL") memakai `success.light`/`warning.light` bawaan MUI, yang di mode gelap berupa pastel menyala.
   - **Perbaikan** (`components/layout/ProfileDropdown.tsx`):
+
     - hover baris memakai `themed("raised")`, kotak ikon `themed("tint")`;
     - ikon memakai biru brand terang (`--dk-accent`) di mode gelap;
     - badge paket memakai `darkChip` (hijau untuk paket berbayar, oranye untuk Trial).
   - **Analytics Dashboard** (`components/analytics/AnalyticsDashboardClient.tsx`, hex di `sx` diganti `themed()` seperti di Dashboard):
+
     - tombol Export dan tombol periode Last 30 days / This Month;
     - kotak legend total per orang di Sales Trend dan teks totalnya;
     - lintasan progress bar Team Performance Overview;
@@ -3344,8 +3427,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
     Grafik, kartu statistik dan kolom input sudah gelap lewat aturan dan komponen bersama.
   - **Rilis:** aman naik selama `HIDDEN_FEATURES.themeSwitch` masih `true`. Mode terang tidak berubah.
-
 - **🧪 Testing:** lint dan tsc bersih. Chrome dengan API mock, menu dibuka dan baris di-hover dengan mouse, paket Exclusive dan Trial:
+
   - **Gelap:** kotak ikon `rgb(26, 35, 64)`, ikon `rgb(143, 164, 243)`, hover baris `rgb(31, 41, 55)`, badge Exclusive hijau 18% dengan teks hijau terang, badge Trial oranye 18% dengan teks oranye terang.
   - **Terang:** semua nilainya sama dengan aslinya (kotak `#E7E9FC`, ikon `#4C5CFF`, hover `#F5F7FC`, badge `#4CAF50`/`#1B5E20` dan `#FF9800`/`#E65100`).
   - Analytics Dashboard (data tiruan untuk kelima endpoint, baris Ranking di-hover dengan mouse):
@@ -3363,6 +3446,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Mode Gelap: Support (Workspace, Tickets), Leads, Email Marketing, Smart Capture, dan Warna Hex Global (Masih Disembunyikan)
 
 - **Deskripsi:**
+
   - **Masalah:** di mode gelap, badge jumlah "Assigned to me" di Support Workspace masih putih (`bg-[#E1E8FC]`), dan teks biru brand yang gelap (`#3E63D8`) kurang terbaca di atas tint gelap.
   - **Perbaikan** (aturan global di `app/globals.css`, hanya di mode gelap):
     - `bg-[#E1E8FC]` dan `bg-[#DDE4FC]`, yang di mode terang sedikit lebih pekat daripada `#EEF2FD`, menjadi biru brand 28% (sebelumnya `#DDE4FC` ikut menjadi tint biasa). Badge tetap terlihat di atas baris aktif yang berwarna tint.
@@ -3370,12 +3454,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `border-[#C7D5F8]` menjadi garis gelap.
     - **Teks biru brand yang gelap** (`text-[#3E63D8]`, `text-[#3f5fd0]`, `text-[#3F66E0]`, ±45 kali, termasuk `hover:` dan varian opacity) memakai `--dk-accent`.
     - **Abu-abu sangat muda yang ditulis sebagai hex** menjadi warna kolom input gelap (`--dk-field`): `bg-[#F6F6F8]`, `bg-[#fafafa]`, `bg-[#F8F9FC]`, `bg-[#F3F4F6]`, `bg-[#FAFAF6]`, `bg-[#F1F5F9]`, `bg-[#F0F2F5]`, `bg-[#F7F8FB]`. Kelas `dark:` di sebelahnya tetap menang. Contoh di Tickets yang sebelumnya putih:
+
       - kotak balasan "Write a reply…" di detail tiket;
       - input email Followers & CC dan pencarian kontak;
       - input Side conversations.
     - `bg-[#F4F7FE]` (kebiruan) masuk ke kelompok tint.
     - **Description di Add/Edit Ticket** memakai `!bg-white` (putih dengan `!important`, jadi tidak tercakup aturan `bg-white`). Sekarang ditambah `dark:!bg-[var(--dk-field)]`.
     - **Pastel berwarna yang ditulis sebagai hex**, dipakai untuk badge status lead, tag lead, dan prioritas, menjadi warna tipis dari warnanya sendiri:
+
       - oranye: `#FFF0E8`, `#FFF7ED`, `#FFF4E5`, `#FEF5E7`; kuning: `#FFFBEB`;
       - merah: `#FFE8E8`, `#FCE8E8`, `#FFEBEB`;
       - pink: `#FFE8F0`, `#FFF5F7`;
@@ -3385,6 +3471,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
       Warna solid (`#FFB02E`, `#F34E4E`, dll.) tidak disentuh.
     - **Teks hex gelap:**
+
       - `#262B43` (12 kali), `#0D121B`, `#374151` menjadi teks terang;
       - `#617589`, `#6B7280` menjadi abu-abu terang (`--dk-muted`);
       - `#2980B9`, `#6B21A8`, `#C0392B` menjadi biru, ungu, merah muda.
@@ -3414,17 +3501,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - avatar platform di Omnichannel › Company activity (`bg-slate-800 text-white`) dan angka di filter jumlah karyawan Data Intelligence (`bg-gray-800 text-white`): sebelumnya teks putih di atas abu-abu terang. Sekarang ditambah `dark:bg-[var(--dk-raised)]`;
     - overlay hover thumbnail template quotation (Settings › Quotation Templates dan pemilih template di form) dan backdrop sidebar detail percakapan Omnichannel: sebelumnya selubung putih. Sekarang `dark:…bg-black/40`.
   - **Rilis:** aman naik selama `HIDDEN_FEATURES.themeSwitch` masih `true`.
-
 - **🧪 Testing:** Chrome dengan API mock, elemen uji dengan kelas-kelas di atas:
+
   - **Gelap:** `#E1E8FC` dan `#DDE4FC` menjadi biru brand 28%; `#E8F0FF`, `#EFF6FF`, `#E8F4FD` menjadi `rgb(26, 35, 64)`; tiga teks biru menjadi `rgb(143, 164, 243)`, dengan varian `/70` dan `/60` tetap transparan; `border-[#C7D5F8]` menjadi `#374151`.
   - **Terang:** semua nilainya sama dengan aslinya.
-
   - Abu-abu muda:
+
     - **Gelap:** `#F6F6F8`, `#fafafa`, `#F3F4F6`, `#F0F2F5` menjadi `rgb(11, 17, 32)`; `#F4F7FE` menjadi `rgb(26, 35, 64)`.
     - **Terang:** semua tetap seperti aslinya.
   - Description `!bg-white dark:!bg-[var(--dk-field)]`: gelap `rgb(11, 17, 32)`, terang putih.
   - Kelas `dark:` lama tetap menang: catatan kontak `rgb(11, 17, 32)`, area chat `rgb(3, 7, 18)`.
   - Halaman Leads dan form Add Lead:
+
     - **Gelap:**
       - tombol view: latar `#0B1120`, terpilih `#1F2937`;
       - New `#1F2937` dengan teks `#9CA3AF`;
@@ -3435,14 +3523,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
       - input form `#0B1120` dengan teks putih, tinggi 48px.
     - **Terang:** semua nilainya sama dengan aslinya (`#F0F2F5`, `#EBEBEB`, `#F7EEFF`, `#E8F4FD`, `#FCE8E8`, ikon tanpa filter, input putih dengan teks hitam).
   - Halaman New Campaign:
+
     - **Gelap:** header tab `#1F2937`; toolbar dan latar area tulis `#111827`; label "Isi Email" terang; kotak mailing list kosong `#0B1120`; label "Recipient Source" `#F3F4F6`; area tulis email tetap putih.
     - **Terang:** semuanya sama dengan aslinya (`#F9FAFB`, putih, `#374151`).
   - Smart Capture, list dan detail (4 magnet, 10 status email/telepon):
+
     - **Gelap:** chip Active hijau 18% dengan teks `rgb(92, 191, 128)`; badge tab `rgb(26, 35, 64)` dengan teks `rgb(143, 164, 243)` dan `rgb(31, 41, 55)`; garis menu status `#374151`; semua 10 chip status menjadi warnanya sendiri 18% dengan teks terang (Failed merah terang); hover tombol Back `rgb(31, 41, 55)`.
     - **Terang:** semua nilainya sama dengan aslinya (`#DCFCE7`/`#16A34A`, `#EEF2FF`/`#5479EE`, `#F8FAFC`, garis menu `#F1F5F9`, 10 chip sesuai tabel warna lama, hover Back putih).
   - `hover:bg-white` dan `group-hover:bg-white` (elemen uji, di-hover dengan mouse): gelap `rgb(31, 41, 55)`, terang tetap putih.
   - Teks Live Preview: gelap `rgb(144, 161, 185)` (terbaca di kartu navy), terang tetap `oklch(0.704 0.04 256.788)` (slate-400).
   - Latar gelap tetap (elemen uji dengan kelas yang sama, overlay di-hover dengan mouse):
+
     - **Gelap:** avatar dan angka `rgb(31, 41, 55)` dengan teks putih, overlay dan backdrop hitam 40%.
     - **Terang:** tetap slate-800/gray-800, overlay slate-900 30%, backdrop gray-900 20%.
   - Lint 0 error di file yang diubah, kecuali 8 error `react/no-unescaped-entities` di `EmailTemplateGuideDialog.tsx` yang sudah ada sebelumnya (jumlah sama di HEAD). tsc bersih.
@@ -3452,13 +3543,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🐛 Klik Status Lead Magnet Langsung Membuka Halaman Detail
 
 - **Deskripsi:**
+
   - **Masalah:** di daftar Smart Capture, klik chip status (Active/Inactive) di sebuah baris seharusnya membuka menu ubah status. Menunya sempat muncul, tetapi klik yang sama juga dihitung sebagai klik baris, sehingga halaman langsung pindah ke detail magnet dan status tidak bisa diubah dari daftar.
   - **Penyebab:** sejak refactor SuperTable 2026-08-26 (`5f1a49d`), tabel tidak lagi memeriksa klik di chip sendiri. SuperTable hanya mengabaikan klik di elemen bertanda `data-st-no-row-click`, dan chip status tidak diberi tanda itu.
   - **Perbaikan:** chip status di `LeadMagnetsTable` diberi `data-st-no-row-click`.
   - **Tabel lain:** semua tabel lain yang memakai row click sudah dicek. Tidak ada kontrol interaktif lain di dalam sel yang belum bertanda (toggle Active di pengaturan tiket sudah bertanda).
   - **Tidak disembunyikan flag:** perbaikan ini juga berlaku di mode terang.
-
 - **🧪 Testing:** lint dan tsc bersih. Chrome dengan API mock, klik mouse sungguhan:
+
   - **Dengan perbaikan:** klik chip membuka menu ("Set as Inactive") dan tetap di `/smart-capture`. Klik item menu mengirim `PATCH /smart-captures/status` `{"smart_capture_ids":["s1"],"status":"Inactive"}` dan tetap di halaman. Klik sel lain di baris tetap membuka `/smart-capture/detail/s1`.
   - **Tanpa tanda** (dihapus dari DOM, sama dengan kode lama): klik chip langsung pindah ke detail tanpa menu, persis seperti laporan.
   - Belum dites manual.
@@ -3466,6 +3558,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 💄 Tombol "Coba lagi" di Alert Harga Quotation
 
 - **Deskripsi:**
+
   - **Masalah:** di Create dan detail Quotation, alert merah "Harga belum bisa dihitung" berisi tombol "Coba lagi" yang berantakan:
     - tombol `AppButton` outline biru diselipkan ke dalam teks deskripsi, jadi biru di atas merah;
     - tombol ikut menyusut sehingga teksnya terpotong dua baris;
@@ -3475,7 +3568,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Form quotation memakai properti itu; deskripsinya tinggal teks pesan dan kode error.
     - Halaman uji `/test/alerts` diberi satu contoh alert bertombol.
   - **Tidak disembunyikan flag:** perubahan ini juga terlihat di mode terang.
-
 - **🧪 Testing:** tsc dan lint bersih. Di `/test/alerts`, gelap dan terang: tombol `rgb(255, 255, 255)` dengan teks `rgb(243, 78, 78)`, tinggi 32px (satu baris), tepat di tengah secara vertikal. Belum dicek di halaman quotation dengan error harga sungguhan.
 
 ---
@@ -3487,21 +3579,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Mode Gelap per Halaman, Lanjutan (Masih Disembunyikan)
 
 - **Deskripsi:**
+
   - Perbaikan mode gelap dari pengecekan halaman demi halaman. Semuanya hanya berlaku di mode gelap. Selama `HIDDEN_FEATURES.themeSwitch` masih `true`, tidak ada yang terlihat berubah.
   - **Toast dan alert (`AppAlert`):** kotak ikon putih di atas warna hijau, merah, kuning atau biru berubah jadi hitam di mode gelap. Penyebabnya, `bg-white` di mode gelap dijadikan permukaan gelap. Sekarang kotak itu tetap putih. Ini berlaku di semua toast (`notify.*`) dan alert di halaman.
   - **Pola untuk putih yang harus tetap putih** (di atas warna solid): tambahkan `dark:bg-white` di samping `bg-white`.
   - **Tint biru brand yang ditulis sebagai hex**, diatur global di `app/globals.css`:
+
     - kelasnya `bg-[#EEF2FD]`, `bg-[#DDE4FC]`, `bg-[#EEF2FF]`, `bg-[#F5F8FF]`, dipakai ±60 kali untuk header tabel, chip terpilih, dan baris hover;
     - di mode gelap, keempatnya menjadi tint biru gelap (`--dk-tint`), termasuk `hover:` (biru brand 28%) dan ring fokus;
     - contohnya header tabel Field/Existing/New di dialog duplikat Import, yang sebelumnya putih kebiruan.
   - **Import History:** dropdown Auto-refresh (sebelumnya `backgroundColor: 'white'` sehingga teks putih tidak terbaca) memakai warna kolom input.
   - **Tombol (`AppButton`), di mode gelap:**
+
     - hover varian `text` (misalnya tombol **Urutkan** di tabel) sebelumnya `#DDE4FC` yang menyala, sekarang biru brand transparan 16%;
     - latar varian `soft` menjadi warna tombolnya sendiri yang transparan 16% (hover 24%), bukan pastel;
     - warna `gray` sedikit lebih terang (`#9CA3AF`) supaya terbaca.
 
     Diatur lewat `theme.palette.mode`, jadi mode terang tidak berubah.
   - **Tema MUI mode gelap: `primary.light`** sebelumnya tetap `#DDE4FC`, sekarang `#1E2A4F` (`DARK_BRAND_LIGHT` di `lib/theme.ts`). Semua yang memakainya ikut gelap:
+
     - bar aksi massal di tabel ("2 selected", Save As, Duplicate, Delete);
     - kartu terpilih di pemilih penerima Email;
     - kotak ikon di Email Overview;
@@ -3510,8 +3606,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Token baru `accent`** (`#8FA4F3`): biru brand untuk teks dan garis di mode gelap, karena biru brand aslinya terlalu gelap di atas latar gelap. Dipakai lewat `themed("accent", "#4F70DD")`.
   - **Header tabel (SuperTable):** material-react-table memberi header yang menempel di atas (sticky) `opacity: 0.97`. Di mode gelap, teks baris yang lewat di bawahnya ikut terlihat menembus header. Sekarang di mode gelap header buram penuh (`muiTableHeadProps`). Mode terang tetap 0.97.
   - **Rilis:** aman naik selama flag masih `true`.
-
 - **🧪 Testing:** tsc bersih, lint 0 error. Chrome dengan API mock:
+
   - Di `/test/alerts`, kotak ikon keempat varian (failed, warning, info, success) bernilai `rgb(255, 255, 255)` di mode gelap maupun terang.
   - Elemen uji dengan kelas tint biru:
     - **Gelap:** keempatnya `rgb(26, 35, 64)`; dengan `:hover` dipaksa, biru brand 28%.
@@ -3537,6 +3633,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 💄 Detail Kontak: Activity dan Task Mengisi Layar
 
 - **Deskripsi:**
+
   - **Masalah (masukan BO):** di tab Activity, daftar Activity dan Task punya tinggi tetap (200px dan 150px). Di layar besar banyak ruang kosong di bawahnya.
   - **Perbaikan:**
     - Di layar `md` ke atas (lebar ≥768px), halaman tab Activity dibuat setinggi layar dikurangi Topbar. Daftar Activity dan Task mengisi sisa ruang sampai bawah, masing-masing dengan scroll sendiri, dan halaman tidak perlu di-scroll.
@@ -3552,18 +3649,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `ContactDetailClient.tsx`: `FILL_SCREEN` (`md:h-[max(calc(100dvh-52px),880px)]`, flex kolom) hanya di tab Activity; grid `md:grid-rows-[minmax(0,1fr)]`
     - `ContactNotes.tsx` dan `ContactTasks.tsx`: kolom `md:h-full`, daftar `md:flex-1 md:min-h-0` (batas `max-h` lama hanya di HP)
   - **Tidak disembunyikan flag:** langsung terlihat setelah naik.
-
 - **🧪 Testing:** lint dan tsc bersih. Chrome dengan API mock (12 catatan, 10 task), diukur di tujuh ukuran layar:
 
-  | Ukuran | Halaman di-scroll | Daftar Activity | Daftar Task |
-  |---|---|---|---|
-  | 1920×969 | tidak (0px) | 234px | 405px |
-  | Tablet 820×1180 | tidak (0px) | 445px | 616px |
-  | 1536×730 | 202px | 197px | 368px |
-  | 1366×657 | 275px | 197px | 368px |
-  | 1280×720 | 212px | 197px | 368px |
-  | 1024×768 | 164px | 197px | 368px |
-  | HP 390×844 | 446px, seperti sebelumnya | 200px | 150px |
+  | Ukuran           | Halaman di-scroll         | Daftar Activity | Daftar Task |
+  | ---------------- | ------------------------- | --------------- | ----------- |
+  | 1920×969        | tidak (0px)               | 234px           | 405px       |
+  | Tablet 820×1180 | tidak (0px)               | 445px           | 616px       |
+  | 1536×730        | 202px                     | 197px           | 368px       |
+  | 1366×657        | 275px                     | 197px           | 368px       |
+  | 1280×720        | 212px                     | 197px           | 368px       |
+  | 1024×768        | 164px                     | 197px           | 368px       |
+  | HP 390×844      | 446px, seperti sebelumnya | 200px           | 150px       |
 
   Di semua ukuran, kedua daftar bisa di-scroll.
 
@@ -3572,6 +3668,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 💄 Kotak Kirim Pesan Dirapikan
 
 - **Deskripsi:**
+
   - **Masalah:** di kotak kirim pesan (percakapan di detail kontak dan Omnichannel), tombol Lampiran, AI Copilot dan Kirim bertumpuk tiga. Tumpukan itu lebih tinggi daripada kotak teks dan menonjol ke atas, dan ketiga tombolnya berbeda ukuran.
   - **Perbaikan:**
     - Kotak teks dan tombol sama tinggi. Lampiran dan AI berdampingan sejajar dengan tepi atas kotak, Kirim selebar keduanya sejajar dengan tepi bawah.
@@ -3579,8 +3676,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Di mode gelap, kotak teks memakai warna kolom input.
   - **Technical Notes:** `components/omnichannel/MessageInput.tsx`. Tombol Kirim diatur lewat `sx`, karena kelas Tailwind tidak bisa menimpa gaya MUI (`p-2` lama tidak berpengaruh). Tombol AI hanya tampil untuk user yang punya akses; tanpa tombol AI, tombol Lampiran mengisi lebar penuh.
   - **Tidak disembunyikan flag:** tata letak baru juga terlihat di mode terang.
-
 - **🧪 Testing:** lint dan tsc bersih. Chrome dengan API mock (percakapan WhatsApp terbuka), gelap dan terang:
+
   - kotak teks tinggi 90px;
   - tombol Lampiran 36px, tepi atasnya sejajar dengan kotak;
   - tombol Kirim 36px, tepi bawahnya sejajar dengan kotak.
@@ -3596,6 +3693,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🐛 Pipeline Kosong Tanpa Tanda Loading
 
 - **Deskripsi:**
+
   - **Masalah:** board Pipeline kadang tampil kosong tanpa skeleton atau pesan apa pun, sehingga terlihat seperti tidak ada deal. Setelah halaman di-reload, deal muncul lagi. Ada tiga penyebab:
     1. Sebelum role user diketahui, board belum dimuat. Tetapi karena status loading awalnya "tidak loading", yang tampil kolom kosong.
     2. Daftar user untuk filter Assigned To ikut mematikan status loading board. Kalau daftar user datang lebih dulu, skeleton hilang sementara deal belum datang.
@@ -3609,14 +3707,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `lib/store/pipeline/index.ts`: `loading` awalnya `true`; `fetchActiveUser()` tanpa parameter `isSilent` dan tidak lagi mengubah `loading`; flag baru `boardLoadFailed`, diisi hanya oleh load board terakhir
     - `components/pipeline/pipeline-board/BoardLoadError.tsx` (baru), dipasang di `PipelineBoard.tsx`
   - **Tidak disembunyikan flag:** perubahan ini langsung terlihat oleh semua user setelah naik.
-
 - **🧪 Testing:** Vitest 4 tes baru di store:
+
   - status awal `loading`;
   - skeleton tetap tampil saat daftar user datang lebih dulu;
   - load yang gagal ditandai, dan load berikutnya menghapus tandanya;
   - reload diam-diam yang gagal tetap mempertahankan board.
 
   Satu tes lama disesuaikan (`fetchActiveUser` tanpa `isSilent`); total 27 tes store lulus. Chrome dengan API mock di server dev:
+
   - board dibuat lambat 6 detik: yang tampil skeleton, tanpa kolom kosong, lalu board muncul;
   - board selalu gagal: pesan dan tombol Try again tampil, dan setelah API pulih Try again memuat board.
 
@@ -3631,6 +3730,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Mode Gelap: Kartu, Kolom Input, Grafik, Warna Badge, Notifikasi, dan Dashboard (Masih Disembunyikan)
 
 - **Deskripsi:**
+
   - **Masalah:** setelah fondasi 1.148.0, mode gelap di Dashboard masih kurang rapi:
     - Kartu tidak terlihat karena warnanya sama dengan latar halaman.
     - Kolom input dan dropdown tetap putih terang.
@@ -3668,12 +3768,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Untuk warna hex di `sx`: pakai `themed(token, warnaTerang)`, atau `".dark &": { ... }` untuk warna yang dihitung (chip, ikon)
     - `app/dark-palette.css` (dibuat oleh `scripts/dark-palette.mjs` dari nilai warna Tailwind, diimpor `globals.css`): versi gelap 17 skala warna. Jangan diedit manual; jalankan `node scripts/dark-palette.mjs > app/dark-palette.css`. Ada tes yang gagal kalau file ini tidak sesuai dengan generatornya.
   - **Rilis:** aman naik selama `themeSwitch` masih `true`.
-
 - **🧪 Testing:** tsc bersih, lint 0 error di file yang diubah. Vitest 7 tes baru:
+
   - token di CSS dan di kode sama, dan hanya diisi di `.dark`;
   - `dark-palette.css` sesuai generator, diimpor, dan hanya berlaku di `.dark`.
 
   Total 1219 lulus; 1 gagal, yaitu tes flag, karena flag sedang dimatikan di lokal untuk mencoba. Panel notifikasi di Chrome dengan API mock, gelap dan terang: di mode gelap semua teks terbaca; di mode terang warnanya sama dengan sebelumnya (`indigo-50/40`, tag `amber-100`/`amber-700`, badge `indigo-100`/`indigo-600`). Dashboard di Chrome dengan API mock di server dev:
+
   - Mode gelap: latar `#030712`, kartu `#111827` bergaris tepi, input `#0B1120`, header tabel `#1A2340`, badge transparan, grid dan teks grafik redup.
   - Mode terang: nilainya sama dengan sebelumnya (input `#FFFFFF`, track tombol `#F0F2F5`, header tabel `#EEF2FD`, badge `#DCFCE7`, grid `#F0F0F0`, teks grafik `#666`).
   - Belum dites manual.
@@ -3687,6 +3788,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Fondasi Tema Terang/Gelap untuk Aplikasi (Disembunyikan)
 
 - **Deskripsi:**
+
   - **Masalah:** aplikasi hanya punya tampilan terang. BO meminta pilihan terang/gelap, yang akan dikerjakan bertahap untuk semua halaman.
   - **Perbaikan (tahap pertama, fondasi):**
     - Tombol tema (ikon bulan/matahari) di Topbar aplikasi, di kiri lonceng notifikasi (dan di kiri tombol bahasa kalau tombol itu juga ditampilkan). Pilihan **Light/Dark** disimpan di browser dan berlaku di tab lain juga.
@@ -3703,7 +3805,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `app/globals.css`: di `.dark`, skala `--color-gray-*` dan `--color-slate-*` dibalik, token brand/surface gelap, `color-scheme: dark`; `bg-white`, `text-black`, `border-white` diganti lewat `:where(.dark)` supaya varian hover/focus tetap menang
     - `app/layout.tsx`: `ThemeModeProvider`, skrip tema di `<head>` (hanya kalau switch tidak disembunyikan), `<body>` `bg-[#ffffff]` → `bg-white` (warna sama)
   - **Rilis:** aman naik selama flag masih `true`.
-
 - **🧪 Testing:** Vitest 12 tes baru (semua 1213 lulus dengan flag `true`; satu tes sengaja gagal kalau flag dimatikan, supaya tidak ter-commit dalam keadaan mati), tsc bersih, lint 0 error. Chrome dengan API mock: 6 cek dengan flag menyala (tanpa tombol, tetap terang walau tersimpan Dark, tanpa skrip tema, latar/Topbar/menu MUI putih) dan 11 cek dengan flag dihapus sementara (tombol, berubah gelap dan tersimpan, Topbar/latar/teks abu-abu gelap, teks putih di tombol biru tetap putih, menu MUI gelap, reload langsung gelap tanpa kedipan, website publik tetap terang, kembali ke aplikasi gelap lagi, kembali ke terang). Belum dites manual.
 
 ---
@@ -3715,6 +3816,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Setup Cepat: Tahapan Awal dan Quotation dari Template Dipasangkan Otomatis
 
 - **Deskripsi:**
+
   - **Masalah:** tahapan pertama template selalu dianggap pengganti Prospect hanya karena urutannya, dan tahapan template yang berfungsi untuk quotation tidak dikenali, sehingga Proposal tidak pernah ikut diganti dan user harus menebak.
   - **Perbaikan:**
     - Template kini menandai tahapan **awal** dan tahapan **quotation** (API 1.171.2), seperti tahapan menang/kalah. Contoh: Pendaftaran Vendor = tahapan awal, Penawaran Harga = tahapan quotation.
@@ -3726,7 +3828,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `stageMappingRules.ts`: `readBlueprintStages` menyimpan `entry`/`quotation`; `isPairedStage`; `allowedTargets` dan `createBlockReason` memperlakukan entry/quotation/won/lost sebagai pasangan tetap; `initialPlan` memasangkan berdasarkan `outcome` (aturan "tahapan pertama → Prospect" dihapus)
     - `BlueprintStage.outcome` kini `entry | quotation | open | won | lost`; `StageMappingSection` menampilkan pasangan tetap untuk keempatnya
   - **Rilis:** butuh **API 1.171.2**, yang ada di branch BE `fix/blueprint-stages` (commit `125f6d6`) dan akan dinaikkan bersamaan dengan FE ini. Kontraknya sudah dicocokkan dengan kode branch itu: validasi `apply_blueprint_plan` sama dengan aturan FE, dan 27 template industri masing-masing punya tepat 1 tahapan awal (tahapan pertama), 1 quotation, 1 menang, 1 kalah. Dengan API lama, template belum menandai tahapan awal, sehingga tahapan pertama tidak lagi otomatis mengganti Prospect dan akan ditawarkan sebagai tahapan baru. Jangan naik sebelum API 1.171.2.
-
 - **🧪 Testing:** Vitest semua 1201 lulus (tes aturan ditulis ulang untuk data template 1.171.2), 7 dari 7 mutasi aturan baru tertangkap, tsc bersih, lint 0 error di folder yang diubah. Chrome dengan API mock: 31 cek alur utama Setup Cepat (pilihan awal berdasarkan fungsi, pasangan tetap tahapan awal/quotation/menang, alasan di tooltip, dropdown hanya tahapan biasa, hasil pipeline, batas 8, pratinjau, Pasang sama dengan pratinjau, tahapan berubah setelah pratinjau), perusahaan tanpa tahapan 6 cek, tanpa akses 2, Manager 2, server tanpa daftar 2, dan data asli template Multi Financing dari branch BE `fix/blueprint-stages` 4 cek (Prospek → Prospect, Simulasi & Pengajuan → Proposal). Belum dites manual.
 
 ---
@@ -3738,6 +3839,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Pipeline Kosong Bisa Langsung ke Setup Cepat, dan Teks Batas 8 Tahapan
 
 - **Deskripsi:**
+
   - **Masalah:**
     - Pipeline yang belum punya tahapan hanya menawarkan setup manual, tanpa jalan ke template industri di Setup Cepat.
     - Kalau perusahaan tanpa tahapan membuka Setup Cepat, yang muncul hanya "Atur tahapan pipeline dulu" dengan link kembali ke Pipeline, jadi user bisa bolak-balik tanpa ujung.
@@ -3750,7 +3852,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `PipelineSetupEmpty`: prop `showTemplateLink` (bawaan aktif) dan konstanta `SETUP_CEPAT_HREF`
     - `StageMappingSection`: prop `onCreateDefaultStages`, `creatingDefaults`; `BlueprintWizard` memakai `useSetupPipelineStages({ mode: "default" })`, memuat ulang tahapan, lalu mencentang modul
     - Setup tahapan tetap lewat `POST /pipeline-stages/setup` oleh Admin, sesuai keputusan BE bahwa Setup Cepat tidak membuat tahapan sebelum pipeline di-setup.
-
 - **🧪 Testing:** Vitest semua 1199 lulus, tsc bersih, lint 0 error di folder yang diubah. Chrome dengan API mock: Setup Cepat tanpa tahapan 6 cek (tombol, body setup Default, modul tercentang, tabel muncul dengan Prospect baru), alur utama Setup Cepat 30 cek, halaman Pipeline 67 cek (termasuk link Setup Cepat dan teks batas 8), Settings tanpa tahapan 3 cek. Belum dites manual.
 
 ---
@@ -3762,6 +3863,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Settings › Tahapan Penjualan Memakai Editor yang Sama dengan Halaman Pipeline
 
 - **Deskripsi:**
+
   - **Masalah:** halaman Settings › Sales › Tahapan Penjualan masih memakai tabel lama (urutan dengan panah, kolom "Arti" open/won/lost, probabilitas, teks berbahasa Indonesia) yang sudah tidak cocok dengan API 1.170.0 dan berbeda dari pengaturan tahapan di halaman Pipeline. Halaman itu hanya diberi keterangan "still under development".
   - **Perbaikan:**
     - Halaman ini sekarang menampilkan **editor yang sama** dengan tombol gear di halaman Pipeline, langsung di halaman (tanpa modal): catatan aturan, "Show inactive stages", geser untuk mengurutkan, ganti nama dengan saran atau "Custom name…", warna (Palette/Wheel), tambah tahapan sebelum Closed - Won, hapus, Activate/Deactivate, tanda Required dan Quotation, batas 8 tahapan, dan pratinjau.
@@ -3776,7 +3878,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `PipelineStagesTab.tsx` dihapus
     - Di layar di bawah `lg` bilah Save memakai `fixed`, karena layout aplikasi memakai `overflow-x-hidden` yang membuat `sticky` tidak bekerja saat seluruh halaman di-scroll
   - **Rilis:** butuh API 1.170.0 ke atas (sama dengan halaman Pipeline).
-
 - **🧪 Testing:** Vitest semua 1199 lulus, tsc bersih, lint 0 error (config `next/core-web-vitals` saja). Chrome dengan API mock: 14 cek halaman Settings untuk Admin (editor sama tanpa modal, tabel lama hilang, status bilah, Discard, Save mengirim rename dan tahapan baru lalu tetap di halaman, Activate langsung tersimpan, bilah terlihat dan tidak menutupi konten di desktop dan HP 390 px), 2 cek non-Admin, 3 cek perusahaan tanpa tahapan. Regresi dialog gear di halaman Pipeline: 65 cek Admin + 4 cek Staff lulus. Belum dites manual.
 
 ---
@@ -3788,6 +3889,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Setup Cepat: Pilih Tahapan Template Mana yang Mengganti Tahapan Lama
 
 - **Deskripsi:**
+
   - **Masalah:** memasang modul "Tahapan penjualan" dari blueprint selalu menambah tahapan baru setelah tahapan yang sudah ada. Perusahaan yang sudah berjalan jadi punya dua set tahapan (misalnya Prospect dan Prospek), dan sejak batas 8 tahapan, tahapan template sering tidak terpasang sama sekali.
   - **Perbaikan:**
     - Di langkah **Isi data & modul**, kalau "Tahapan penjualan" dicentang, muncul daftar tahapan dari template dengan penjelasan singkat tiga pilihan. Tiap tahapan punya tiga tombol: **Ganti nama** (salah satu tahapan Anda diberi nama dari template; deal di dalamnya tetap), **Tambah baru**, atau **Lewati**. Kalau Ganti nama dipilih, muncul pilihan "Tahapan Anda yang diganti" dan hasilnya ditulis di bawahnya, misalnya “Prospect” → “Prospek” · 12 deal tetap di dalamnya. Tahapan menang/kalah langsung menggantikan Closed - Won/Closed - Lost tanpa perlu memilih.
@@ -3807,7 +3909,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Body install: `pipeline_stage_plan: [{ index, action: "assign" | "create" | "skip", stage_id }]`, dikirim hanya kalau modul dicentang dan API mengirim `pipeline_stages` di detail blueprint
     - `usePipelineStages(includeInactive, enabled)`; `previewCanInstall`/`installButtonLabel` menghitung ganti nama
   - **Rilis:** butuh API 1.171.1 (sudah di DEV): detail blueprint mengirim `pipeline_stages`, dan rencana yang hanya ganti nama tetap diterima walau perusahaan sudah lebih dari 8 tahapan. Dengan API lebih lama, bagian ini menampilkan penjelasan dan pemasangan berjalan dengan cara lama.
-
 - **🧪 Testing:** Vitest semua 1199 lulus (tes baru untuk aturan pemetaan, error per tahapan, dan tombol Pasang), 25 dari 26 mutasi aturan tertangkap (satu sisanya tidak mengubah perilaku, karena baris "Tambah baru"/"Lewati" selalu tanpa `stage_id`), tsc bersih, lint 0 error (config `next/core-web-vitals` saja). Chrome dengan API mock: 30 cek alur utama (warna hasil pipeline, tiga tombol pilihan, hasil pipeline, error seluruh rencana mengunci Pasang, pilihan awal, batas 8, menang/kalah, tahapan yang sudah dipilih, body pratinjau, error per tahapan, Ubah pilihan menyimpan pilihan, body Pasang sama dengan pratinjau, tahapan berubah setelah pratinjau, modul dilepas, lebar HP 390 px) + 3 cek perusahaan tanpa tahapan + 2 cek tanpa akses pipeline + 2 cek bukan Admin + 2 cek server tanpa daftar tahapan. Kontrak dicocokkan dengan kode BE 1.171.1 (`get_blueprint_summary`, `apply_blueprint_plan`), plus 4 cek dengan data tahapan asli template Multi Financing dari BE. Bentuk tahapan di 28 template BE sudah dicek: semua `{name, outcome, default_probability}`, tanpa warna. Belum dites manual.
 
 ---
@@ -3819,6 +3920,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Setup dan Pengaturan Stage Pipeline dari Halaman Pipeline
 
 - **Deskripsi:**
+
   - **Masalah:** daftar stage, warna, dan kunci Won/Lost di halaman Pipeline ditulis tetap di kode (6 nama). Stage lain milik perusahaan tampil abu-abu, tidak bisa dipilih di Add Deal maupun filter, dan kalau "Closed - Won" diganti nama, deal di sana tidak lagi terkunci. Perusahaan baru juga tidak bisa memilih stage sendiri.
   - **Perbaikan:**
     - **Perusahaan tanpa stage:** board diganti layar "Set up your pipeline" dan Add Deal dinonaktifkan. Admin klik **+ Set Up Stages** lalu memilih **Default** (6 stage) atau **Customize**. Selain Admin hanya melihat "Your pipeline isn't set up yet. Ask an Admin to set it up."
@@ -3845,7 +3947,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Kalau satu request Save gagal, request sebelumnya tetap tersimpan (tidak ada endpoint batch); pesan API ditampilkan dan daftar dimuat ulang.
     - Tidak diubah: label funnel Dashboard, filter ICP `"Closed - Won"`, industry blueprint.
   - **Rilis:** butuh API 1.170.0 (sudah di DEV). Jangan naik ke staging/PROD sebelum API di sana 1.170.0, karena board lama tidak mengirim `color`/`outcome` baru dan setup tidak ada.
-
 - **🧪 Testing:** Vitest 45 tes baru/diubah (semua 1167 lulus), 15 dari 16 mutasi tertangkap (sisanya mutasi yang hasilnya identik), tsc bersih, lint 0 error (config `next/core-web-vitals` saja). Chrome dengan API mock yang menyimpan state: 65 cek Admin (batas 8 stage dan perusahaan di atas batas, nama stage panjang tidak terpotong, tanda Quotation, scrollbar pratinjau tersembunyi, setup Customize sampai body request, Custom name + Cancel, tab Wheel, pratinjau satu baris dan geser dengan drag, board, menu titik tiga, Edit, catatan aturan gear, Show inactive, Activate, Discard, Save yang gagal di tengah, pilihan Add Deal, lebar HP 390 px) dan 4 cek Staff. Kontrak dicocokkan dengan openapi DEV 1.170.0. Belum dites manual.
 
 ---
@@ -3857,6 +3958,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Pilihan Bahasa Indonesia/Inggris untuk Aplikasi (Disembunyikan)
 
 - **Deskripsi:**
+
   - **Masalah:** aplikasi setelah login hanya berbahasa Inggris. Website publik sudah punya tombol ID/EN, tapi pilihannya tidak tersimpan (setelah refresh kembali ke ID) dan tidak terhubung ke aplikasi.
   - **Perbaikan (tahap 1 dari penerjemahan bertahap):**
     - Tombol bahasa di Topbar aplikasi (ikon bahasa + EN/ID), dengan menu English dan Bahasa Indonesia.
@@ -3871,7 +3973,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Menu Sidebar dipindah ke `lib/config/sidebarNav.ts`; nama menu tetap bahasa Inggris dan terjemahannya ada di `navLabels` pada kamus `id`
     - Komponen baru `components/layout/LanguageSwitch.tsx`
   - **Rilis:** aman naik ke mana pun selama flag masih `true`, karena tidak ada yang berubah di layar.
-
 - **🧪 Testing:** Vitest 13 tes baru (semua 1123 lulus), 5 dari 5 mutasi tertangkap, tsc bersih, lint bersih (memakai `next/core-web-vitals` saja karena config `next/typescript` tidak tersedia di eslint-config-next 14.2.5 yang terpasang). Chrome dengan API mock: 8 cek dengan flag menyala (tidak ada tombol, aplikasi tetap Inggris walau tersimpan "id", website publik seperti sebelumnya) dan 11 cek dengan flag dihapus (ganti ke Indonesia, tersimpan setelah refresh, terhubung dua arah dengan website publik, muat di lebar HP 390 px). Belum dites manual.
 
 ---
@@ -3883,6 +3984,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Halaman Profil Key People Seperti My Profile
 
 - **Deskripsi:**
+
   - **Masalah:** panel Full Profile hanya mengulang isi kartu Key People.
   - **Perbaikan:**
     - **Full Profile** membuka halaman profil sendiri (`/settings/general/company/key-people/{id}`) dengan tampilan seperti My Profile: banner, foto besar, nama dengan status online, jabatan dan departemen, cabang dan negara, serta tanggal bergabung.
@@ -3897,7 +3999,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `components/omnichannel/key-people/KeyPersonProfileClient.tsx`, `CopyIconButton.tsx`
     - Field baru dari API 1.169.0: `country`, `language`, `timezone`, `joined_at`
   - **Rilis:** butuh API 1.169.0. Dengan API lama halaman tetap berjalan tanpa negara, bahasa, jam lokal, dan tanggal bergabung.
-
 - **🧪 Testing:** Vitest 4 tes helper (semua 1110 lulus), 9 dari 10 mutasi tertangkap (satu sisanya pengaman kosong yang hasilnya sama karena zona waktu kosong juga ditolak `Intl`), tsc dan lint bersih. Chrome dengan API mock: 14 cek lulus, termasuk My Profile yang menampilkan semua isi sebelumnya, ditambah 9 cek di lebar HP 390 px. Belum dites manual.
 
 ---
@@ -3909,11 +4010,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Header Widget Menampilkan Perusahaan Saat Ditangani Agen
 
 - **Deskripsi:**
+
   - **Masalah:** setelah agen menerima chat, header widget masih menampilkan foto dan nama bot, sehingga pelanggan mengira masih bicara dengan bot.
   - **Perbaikan:** setelah agen Accept, foto dan nama di header berganti menjadi logo dan nama perusahaan, juga setelah reload. Perusahaan tanpa logo menampilkan huruf awal namanya. Saat chat baru dimulai, header kembali ke bot. Tombol bulat widget tetap memakai foto bot. API lama yang belum mengirim data perusahaan tidak mengubah header.
   - **Technical Notes:** `lib/utils/widgetHeader.ts` (`headerIdentity`), `renderHeaderIdentity` di `widget/src/widget.ts`, field `company_name` dan `company_logo_url` di `GET /public/widget/config`.
   - **Rilis:** butuh API 1.168.0.
-
 - **🧪 Testing:** Vitest 5 tes helper, mutasi tertangkap semua. Chrome dengan API mock: 8 cek lulus. Belum dites manual.
 
 ---
@@ -3925,6 +4026,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Key People: Foto, Telepon, Status, dan Link Departemen
 
 - **Deskripsi:**
+
   - **Perbaikan:**
     - Foto tampil kalau ada, dan inisial kalau tidak ada.
     - Telepon bisa diklik untuk membuka WhatsApp (`0812…` diubah ke `62812…`), dengan ikon salin.
@@ -3933,7 +4035,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Panel Full Profile menampilkan status, WhatsApp, link departemen, dan About yang sekarang terisi.
   - **Technical Notes:** `whatsappLink` dan `presenceBadge` di `lib/utils/keyPeople.ts`, field `department_id`, `phone`, `avatar_url`, `presence`, dan `bio` dari API.
   - **Rilis:** butuh API 1.168.0. Dengan API lama halaman tetap berjalan tanpa data baru itu.
-
 - **🧪 Testing:** Vitest untuk helper dan mapper, mutasi tertangkap semua. Chrome dengan API mock: 8 cek lulus. Belum dites manual.
 
 ---
@@ -3945,11 +4046,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Kirim Ulang Undangan User
 
 - **Deskripsi:**
+
   - **Masalah:** kalau email undangan tidak sampai, user baru tidak punya cara masuk, karena password-nya ada di email itu.
   - **Perbaikan:** di Settings › Users, menu aksi baris user berstatus **Pending** memuat **Resend invitation**. Email baru dikirim dengan link dan password baru, dan link lama tidak berlaku lagi. User yang sudah aktif tidak mendapat pilihan ini.
   - **Technical Notes:** `resendInvitation` di `lib/api/manage-users.ts`, `useResendInvitation`, prop `onResendInvitation` di `TableListUsers`, `POST /manage-users/{id}/resend-invitation`.
   - **Rilis:** butuh API 1.168.0.
-
 - **🧪 Testing:** Chrome dengan API mock: 4 cek lulus (Pending mendapat pilihan, Active tidak, request terkirim, pesan sukses menyebut email). Belum dites manual.
 
 ---
@@ -3961,10 +4062,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🐛 Badge Notifikasi di Tombol Widget Tidak Terpotong Lagi
 
 - **Deskripsi:**
+
   - **Root Cause:** tombol bulat widget memakai `overflow: hidden` supaya foto bot ikut bulat. Badge merah diletakkan sedikit di luar lingkaran, jadi ikut terpotong.
   - **Perbaikan:** sudut bulat dipindah ke foto di dalam tombol, `overflow: hidden` di tombol dihapus, dan padding bawaan tombol dibuang supaya foto tetap memenuhi lingkaran. Badge tampil utuh, termasuk angka dua digit dan widget di kiri bawah. Bentuk tombol tidak berubah.
   - **Technical Notes:** CSS `.bubble` dan `.bubble img` di `widget/src/widget.ts`.
-
 - **🧪 Testing:** Chrome dengan API mock: 5 cek. Sebelum diperbaiki kelimanya gagal, sesudahnya kelimanya lulus (tombol dengan foto, tanpa foto, angka 12, dan posisi kiri bawah), dan foto bot tetap bulat penuh. Belum dites manual.
 
 ---
@@ -3976,6 +4077,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Halaman Key People Bisa Dipakai Sepenuhnya
 
 - **Deskripsi:**
+
   - **Masalah:** di Settings › Company Profile › Key People, tombol Full Profile, ⋮, dan jabatan tidak melakukan apa pun, titik "online" selalu hijau, setiap kartu bertuliskan "No description provided.", dan hanya 12 orang pertama yang tampil dan bisa dicari.
   - **Perbaikan:**
     - Tombol ⋮ dihapus (keputusan BO). Jabatan tampil sebagai teks biasa, dan titik status palsu dihapus. Keduanya menunggu data BE.
@@ -3990,7 +4092,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `lib/utils/keyPeople.ts`: `personInitials`, `keyPeoplePageCount`, `departmentLine`
     - `components/omnichannel/key-people/ContactLine.tsx`, `KeyPersonProfileDrawer.tsx`
   - **Rilis:** tidak perlu API baru. Foto, telepon, link jabatan, dan status online menyusul setelah BE menambah field.
-
 - **🧪 Testing:** Vitest 10 tes (semua 1096 lulus), 12 mutasi tertangkap, tsc dan lint bersih. Chrome dengan API mock: 18 cek lulus. Belum dites manual.
 
 ---
@@ -4002,6 +4103,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Kolom Branch di Add User dan Edit User
 
 - **Deskripsi:**
+
   - **Masalah:** daftar branch baru muncul setelah mengetik, jadi saat diklik kolomnya terlihat rusak. Departemen yang belum punya branch tidak bisa dipakai dari form ini.
   - **Perbaikan:**
     - Saat kolom Branch diklik, branch departemen terpilih langsung tampil (maksimal 10). Mengetik menyaring daftar, dan sisa yang tersembunyi ditulis "Type to find N more".
@@ -4015,7 +4117,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `components/users/users-modal/userFormOptions.ts`: daftar Department, Level, dan Position yang tadinya disalin di dua form
     - Branch baru = data departemen baru (`POST /departments` dengan `department` dan `branch`), karena nama departemen di API hanya empat pilihan tetap
   - **Rilis:** tidak perlu API baru.
-
 - **🧪 Testing:** Vitest 9 tes helper (semua 1086 lulus), 12 mutasi tertangkap, tsc dan lint bersih. Chrome dengan API mock: 18 cek lulus di Add User. Edit User memakai komponen yang sama, tapi belum dicek di browser. Belum dites manual.
 
 ---
@@ -4027,7 +4128,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 💄 Pesan Sukses Add User Menyebut Email Undangan
 
 - **Deskripsi:** setelah user ditambahkan, pesan sukses berbunyi "Invitation sent to {email}. Ask them to check the spam folder too.", supaya admin tahu user baru harus membuka email undangan. Pesan saat branch belum dipilih dari daftar juga diperjelas.
-
 - **🧪 Testing:** dicek di Chrome dengan API mock (bagian dari cek Add User di 1.136.0). Belum dites manual.
 
 ---
@@ -4058,7 +4158,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 💄 Keterangan Business Hours di Pengaturan Widget
 
 - **Deskripsi:** pengaturan Web Widget menjelaskan bahwa jadwal Business Hours menentukan kapan tim dianggap tersedia.
-
 - **🧪 Testing:** Vitest 4 tes pada helper ini (semua 1079 lulus, berkurang karena helper lama dihapus), 7 mutasi tertangkap, tsc dan lint bersih. Chrome dengan API mock: 6 cek lulus untuk kartu laporan, 28 cek Accept dan widget, 4 cek chat selesai, dan 6 cek pesan "Masih di sana?". Belum dites dengan API asli dan belum dites manual.
 
 ---
@@ -4070,6 +4169,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Pilihan Bantuan Saat Bot Tidak Punya Jawaban
 
 - **Deskripsi:**
+
   - **Masalah:** saat bot tidak menemukan jawaban, pelanggan hanya mendapat teks "belum menemukan jawabannya" tanpa pilihan lanjutan.
   - **Perbaikan:**
     - **Widget:** di bawah balasan itu muncul "Mungkin maksud Anda:" berisi artikel terdekat dan tombol quick action. Klik artikel mengirim judulnya sebagai pertanyaan, klik tombol berlaku seperti quick action di layar Home. Pilihan hilang setelah ada pesan baru, tetap ada setelah reload, dan tidak tampil saat agen sudah diminta atau chat selesai. Kartu tawaran agen tetap di bawahnya.
@@ -4080,7 +4180,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `components/omnichannel/answerBotHints.ts`: `followUpRows`
     - Field baru dari API: `suggestions` pada pesan, `topik_sama`, `cari`, `alasan_tanya_balik` pada respons Playground. Selama API belum mengirim, tampilan tidak berubah
   - **Rilis:** aman naik sebelum API, karena field-nya tambahan.
-
 - **🧪 Testing:** Vitest untuk helper ini dan semua 1083 tes lulus, 17 mutasi tertangkap, tsc dan lint bersih. Chrome dengan API mock: 16 cek lulus untuk pilihan di widget. Tampilan di Bot Playground belum dicek di browser. Belum dites dengan API asli dan belum dites manual.
 
 ---
@@ -4092,6 +4191,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Chat Widget yang Selesai dan Tombol Mulai Chat Baru
 
 - **Deskripsi:**
+
   - **Masalah:** pelanggan tidak tahu chat sudah selesai. Pesan yang dikirim setelah Solved bisa tidak dibalas siapa pun, dan chat Closed hanya menampilkan "Gagal — ketuk untuk mencoba lagi".
   - **Perbaikan:**
     - Saat chat menjadi Solved, Closed, atau Archived, widget menampilkan "Chat ini sudah selesai. Terima kasih!" dan kolom ketik diganti tombol **Mulai chat baru**. Kartu tawaran agen disembunyikan. Survei CSAT tetap muncul di chat lama.
@@ -4104,7 +4204,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `widget/src/widget.ts`: `setChatEnded`, `placeComposer`, `startNewChat`, `clearChat` (dipisah dari `resetAll`); `apiFetch` membawa `error.code`
     - Frame WS baru `conversation_ended` dan `conversation_reopened`, error 409 `CONVERSATION_ENDED`, dan field `visitor` di `GET /public/widget/conversation`
   - **Rilis:** naik bersamaan dengan API chat selesai.
-
 - **🧪 Testing:** Vitest 6 tes pada helper ini (semua 1070 lulus), 11 dari 12 mutasi tertangkap (satu sisanya hanya pengaman tipe TypeScript dan tidak mengubah hasil), tsc dan lint bersih. Chrome dengan API mock: 34 cek lulus. Belum dites dengan API asli dan belum dites manual.
 
 ---
@@ -4116,6 +4215,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Survei CSAT Bahasa Indonesia dan "Powered by SmartSales" di Widget
 
 - **Deskripsi:**
+
   - **Masalah:** halaman survei CSAT yang dibaca pelanggan masih berbahasa Inggris, dan widget gratis belum menyebut SmartSales.
   - **Perbaikan:**
     - **Survei CSAT:** semua teks berbahasa Indonesia tanpa pilihan bahasa, termasuk label wajah, daftar alasan, layar terima kasih, link kedaluwarsa, dan judul tab. Kode alasan yang dikirim ke API tidak berubah.
@@ -4124,7 +4224,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `components/csat/CsatSurveyClient.tsx`, `app/(survey)/csat/[token]/page.tsx`
     - `widget/src/widget.ts`: `buildPoweredBy`
   - **Rilis:** tidak perlu API baru.
-
 - **🧪 Testing:** Perubahan teks dan tampilan, jadi tidak ada tes helper baru (semua 1064 Vitest lulus), tsc dan lint bersih. Chrome dengan API mock: 21 cek lulus untuk semua layar survei dan posisi teks di widget. Belum dites dengan data survei asli.
 
 ---
@@ -4136,6 +4235,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Agen Mengambil Chat Widget dengan Accept
 
 - **Deskripsi:**
+
   - **Masalah:** agen tiba-tiba mendapat chat tanpa tahu, pelanggan tiba-tiba melihat "Anda terhubung dengan agen" walaupun belum ada yang membalas, dan quick action langsung masuk ke agen setiap kali bot tidak yakin.
   - **Perbaikan:**
     - **Accept:** chat web widget tetap di Live & unassigned dan All open. Kolom balas diganti tombol **Accept** sampai agen menjadi pemilik chat. Chat yang dipegang agen lain menampilkan "This chat is being handled by …". Berlaku di Workspace, halaman Omnichannel, dan detail kontak. Selama data chat dimuat, kolom balas dan tombol Accept sama-sama belum tampil. Catatan internal tetap bisa dibuat sebelum Accept. Saluran lain tidak berubah.
@@ -4146,7 +4246,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `lib/utils/agentRequest.ts`: `msUntilAgentBusy`, `readAgentRequestedAt`, `readAgentName`, `connectedAgentLine`, status `offline`. `readAgentAssigned` dihapus
     - Frame WS baru `agent_connected`
   - **Rilis:** harus naik bersamaan dengan API Accept. Tanpa API ini, tombol Accept gagal.
-
 - **🧪 Testing:** Vitest 33 tes pada helper ini (semua 1064 lulus), 21 mutasi tertangkap, tsc dan lint bersih. Chrome dengan API mock: 24 cek lulus di Workspace dan widget, ditambah 4 skenario chat yang lambat dimuat (kolom balas tidak muncul sesaat). Belum dites dengan API asli, dan tombol Accept di halaman Omnichannel serta detail kontak belum dicek di browser.
 
 ---
@@ -4158,11 +4257,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🎨 Judul Import History dan Keterangan Widget Language
 
 - **Deskripsi:**
+
   - **Import History:** judul kini menyebut modulnya: *Import History: Contacts*, *Subscribers*, *Mailing Lists*, *Recipients*, atau *Groups*, supaya tidak tertukar. Judul yang sama dipakai saat dibuka dari widget progres.
   - **Settings › Web Widget › Widget Language:** keterangan kini menjelaskan bahwa pilihan ini mengubah tombol dan pesan bawaan widget, bukan artikel. Artikel tetap dalam bahasa saat ditulis.
   - **Dialog duplikat:** tombol mengikuti checkbox. Tidak dicentang: **Skip** dan **Replace**, hanya untuk baris ini. Dicentang: **Skip all** dan **Replace all**.
   - **Technical Notes:** `ImportHistoryModal` kini menerima prop `view`, menggantikan `module`, `targetFilter`, dan `storageKey`. `IMPORT_VIEWS[view].history.label`. `importDuplicateActionLabel`. `job_id` di respons `POST /{module}/bulk` kini wajib, karena API v1.165.0 selalu mengirimnya.
-
 - **🧪 Testing:** 3 tes baru, 1 tes toleransi `job_id` dihapus; 4/4 mutasi tertangkap; 96 file / 1050 tes lolos; tsc bersih. Judul dan tombol dicek di Chrome headless dengan API tiruan.
 
 ---
@@ -4174,6 +4273,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ "Terapkan ke Semua" dan Dialog Duplikat di Semua Modul (T1, T2.8)
 
 - **Deskripsi:**
+
   - **Masalah:** import berhenti di setiap baris yang bentrok, jadi file dengan banyak bentrok harus dijawab satu per satu. Di Subscribers dan Recipients, baris yang cocok dengan kontak lama dilewati diam-diam.
   - **Perbaikan:**
     - Checkbox **Apply to all remaining duplicates in this file** di dialog duplikat: **Skip all** dan **Replace all** berlaku untuk semua sisa baris bentrok di file itu, termasuk semua bagian `(Part i/n)`. **Update selected** nonaktif saat checkbox dicentang.
@@ -4187,7 +4287,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Setelah "apply to all", kartu bagian lain langsung dimuat ulang, supaya tidak menawarkan baris yang sudah terjawab
     - `BulkJob`: `import_group_id`, `duplicate_policy`
   - **Rilis:** butuh API v1.165.0. Di API yang lebih lama, checkbox diabaikan sehingga dialog tetap muncul lagi.
-
 - **🧪 Testing:** 5 tes baru; 7/7 mutasi tertangkap; 96 file / 1048 tes lolos; tsc bersih. Lolos tes manual terhadap DEV v1.165.0.
 
 ---
@@ -4199,6 +4298,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Satu Alur Import untuk Contacts, Subscribers, dan Recipients (T2)
 
 - **Deskripsi:**
+
   - **Masalah:** ketiga modul punya modal import sendiri (sekitar 2.100 baris) dengan perilaku berbeda. Hanya Contact yang punya langkah Check, template dari aturan yang sama, dan widget progres. Di Subscribers, duplikat dalam file dilewati diam-diam. Di Subscribers dan Recipients, satu email tidak valid bisa menggagalkan satu bagian file.
   - **Perbaikan:**
     - Satu komponen `ImportFileModal` untuk kelima halaman: Contacts, Subscribers, Detail Mailing List, Recipients, dan Detail Group. Yang berbeda hanya pengaturan di `IMPORT_VIEWS`.
@@ -4223,7 +4323,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `mapFileRows` di `importFileRead.ts`, `useImportDataChanged`, `watchedView` (data lama di localStorage dianggap Contacts)
     - Dihapus: `ImportContactModal`, `ImportSubscriberModal`, `ImportWaRecipientModal`, `uploadImportJob`, `sendImportPart`, `ImportUploadError`, `components/import-history/importModules.ts`, prop `zIndex` di `AppDialog`
     - API `/recipients/bulk/{job_id}/rows` tidak lagi dipakai web
-
 - **🧪 Testing:** 20 tes baru bersih (tes untuk fungsi yang dihapus ikut dihapus); 21/21 mutasi tertangkap; 96 file / 1043 tes lolos; tsc bersih; lint file baru bersih. Alur modal kelima halaman dijalankan di Chrome headless dengan API tiruan. Semua modul lolos tes manual di DEV v1.165.0.
 
 ---
@@ -4235,11 +4334,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🐛 Header Kolom Actions Tidak Terpotong
 
 - **Deskripsi:**
+
   - **Masalah:** teks **Actions** di header tabel terpotong di tepi kanan, di tabel yang memakai `rowActions` (Contacts, Subscribers, dan lainnya).
   - **Root Cause:** kolom `mrt-row-actions` dibuat selebar 56px, cukup untuk satu tombol ⋮, tapi teks header butuh 52px ditambah padding 24px. Teksnya keluar 8px dari sel.
   - **Perbaikan:** kolom aksi di `SuperTable` kini 80px untuk semua tabel, sama seperti tabel yang memakai `renderRowActions`.
   - **Impact:** kolom aksi tabel `rowActions` melebar 24px.
-
 - **🧪 Testing:** tanpa tes unit karena hanya ukuran kolom. Diukur di Chrome headless dengan data tiruan: di Contacts dan Subscribers, teks kini berakhir 16px sebelum tepi sel, sebelumnya 8px melewati tepi sel. tsc bersih; 96 file / 1043 tes lolos.
 
 ---
@@ -4251,6 +4350,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Pilihan Kolom Tersimpan di Semua Tabel (T4)
 
 - **Deskripsi:**
+
   - **Masalah:** kolom yang disembunyikan lewat **View options › Columns** kembali tampil semua setelah halaman di-refresh. Fitur simpannya sudah ada, tapi baru dipakai tabel Knowledge Articles.
   - **Perbaikan:** pilihan kolom kini tersimpan di browser untuk semua tabel yang punya menu kolom (61 tabel), terpisah per tabel. Tabel bisa memilih tidak ikut dengan `features.rememberColumnVisibility: false`.
   - **Perilaku yang perlu diketahui:**
@@ -4261,7 +4361,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Tabel yang pilihannya masih kosong tidak menulis key `st_cv_*`, jadi tabel yang tidak pernah diubah tidak menambah isi localStorage
     - Tabel dengan `columnVisibility: false` tidak membaca atau menulis pilihan
     - Baris `rememberColumnVisibility: true` di Knowledge Articles dihapus karena sudah menjadi bawaan
-
 - **🧪 Testing:** 8 tes baru (`columnVisibilityStorage.test.ts`); 7/7 mutasi tertangkap; 95 file / 1023 tes lolos; tsc bersih; build OK.
 
 ---
@@ -4273,11 +4372,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🐛 Tombol Save di Web Widget Menempel ke Dasar Layar (T3)
 
 - **Deskripsi:**
+
   - **Masalah:** di `/settings/web-widget`, bar **Save Settings** berhenti 32px di atas dasar layar, dan isi form masih terlihat di bawahnya.
   - **Root Cause:** posisi `sticky` dihitung setelah dikurangi padding kolom yang di-scroll (`md:p-8` di `SettingsContent`).
   - **Perbaikan:** `lg:-bottom-8` pada bar, hanya di layar `lg` ke atas karena di bawah ukuran itu yang di-scroll adalah halamannya. Padding `SettingsContent` tidak diubah karena dipakai semua halaman Settings.
   - **Impact:** berlaku selama form terlihat di layar. Di akhir form, bar berhenti di tepi bawah kartu form lalu ikut ter-scroll, karena di bawahnya masih ada kartu lain.
-
 - **🧪 Testing:** CSS saja, tanpa tes unit. Diukur di Chrome headless dengan tiruan struktur yang sama: celah 32px menjadi 0px saat form terlihat. Halaman aslinya menunggu tes manual.
 
 ---
@@ -4289,6 +4388,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Chat Langsung di Pesan Terbaru, Pesan Lama Dimuat saat Scroll (FE-8)
 
 - **Deskripsi:**
+
   - **Masalah:**
     - Setiap kali daftar pesan berubah, layar digeser **pelan-pelan** ke bawah (`scrollIntoView({ behavior: "smooth" })`). Gambar yang selesai dimuat setelahnya menambah tinggi chat, jadi layar berhenti di tengah, bukan di pesan terbaru.
     - Pesan baru selalu menarik layar ke bawah, walaupun staff sedang membaca pesan lama.
@@ -4308,7 +4408,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `lib/hooks/useOlderMessages.ts`: `useOlderMessages` (halaman 2, 3, …; reset per percakapan; jawaban untuk percakapan sebelumnya diabaikan) dan `useConversationMessages` (gabungan + pesan yang sudah tampil)
     - `MessageList`: props opsional `onLoadOlder`, `hasOlder`, `isLoadingOlder`, `loadOlderFailed`, `replySentKey`; `useLayoutEffect` + `ResizeObserver` + `IntersectionObserver`. `WorkspaceComposer` mendapat `onReplySent`
     - Muat pesan lama baru aktif di Workspace. ConversationPanel, ConversationView, TicketConversationPanel, ContactChannelChat, dan ContactConversationDrawer mendapat perilaku scroll baru, tapi tetap hanya halaman 1
-
 - **🧪 Testing:** 13 tes baru (`conversationMessages.test.ts`); 13/14 mutasi tertangkap (1 setara); 86 file / 936 tes lolos; tsc bersih. API dicek di `origin/dev` v1.164.1: `page` ≥ 1, `limit` ≤ 100, halaman 1 = terbaru, `total_messages`
 
 ---
@@ -4320,6 +4419,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🔧 Tabel Penerima Broadcast WA: Filter Dikirim sebagai Satu Objek
 
 - **Deskripsi:**
+
   - **Masalah:** filter tabel *Recipients Status* (modal statistik broadcast) disambungkan satu per satu sebagai parameter berurutan: `useBroadcastRecipients(id, page, limit, search, status, sortBy, sortOrder)` → `fetchBroadcastRecipients(token, id, page, limit, search, status, sortBy, sortOrder)`, 8 parameter yang urutannya mudah tertukar. Satu filter baru berarti mengubah 3 file di 4 tempat. Rencana ini disepakati 25 Okt dan dikerjakan atas permintaan developer.
   - **Perbaikan:**
     - Modal menyimpan `state.filters` tabel apa adanya. Hook dan API menerima satu objek query `{ page, limit, search, sortBy, sortOrder, filters }`.
@@ -4330,7 +4430,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - tipe `BroadcastRecipientsQuery` (`lib/types/whatsapp-marketing.ts`); query key hook berisi objek query dengan filter yang terisi saja
     - id filter harus sama dengan nama query param API. Filter yang nilainya objek (misalnya rentang tanggal) tidak punya bentuk umum dan perlu dipetakan dulu
     - export CSV/Excel di kartu statistik (`fetchAllBroadcastRecipients`) tidak berubah
-
 - **🧪 Testing:** 7 tes baru `filterParams.test.ts` + 1 tes API (filter generik); tes API dan tes reload lama diubah ke objek query dan tetap lolos; mutasi 10/10 (1 setara, `append` vs `set`); 94 file / 1001 tes lolos; tsc bersih
 
 ---
@@ -4349,9 +4448,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🔧 Langkah Check: Label Kelompok Duplikat yang Digabung Otomatis (FE-6)
 
 - **Deskripsi:**
+
   - **Masalah:** kelompok yang barisnya saling melengkapi (misalnya satu baris punya Position, baris lain punya Address) diberi label *Identical, kept once*, padahal barisnya tidak sama.
   - **Perbaikan:** label menjadi **Same contact, merged automatically**, teks dialog *"No value in these rows contradicts another, so they are merged into one row automatically."*, dan tombolnya selalu **Merge into one row** (sebelumnya *Keep once*). Cara menggabung tidak berubah.
-
 - **🧪 Testing:** tidak ada logika baru (helper sama dengan 1.126.2, sudah dikunci tes); 93 file / 993 tes lolos; tsc bersih. Simulasi merge dengan branch FE-9 (`git merge-tree`): hanya `CHANGELOG.md` yang konflik
 
 ---
@@ -4363,6 +4462,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🐛 Import Contact: CSV Dibaca Apa Adanya (UTF-8, Nol di Depan Nomor HP)
 
 - **Deskripsi:**
+
   - **Masalah:**
     - **Nomor HP kehilangan 0 di depan.** SheetJS mengubah sel CSV yang berupa angka menjadi number, jadi `081234567890` terbaca `81234567890`, lalu API menyimpannya sebagai `+81234567890` (nomor Jepang). Akibatnya juga, duplikat di dalam file antara `0812…` dan `+62 812…` tidak terdeteksi. Bug ini sudah ada sebelum branch ini.
     - **Huruf non-ASCII rusak.** CSV tanpa BOM dibaca sebagai Windows-1252, jadi file UTF-8 (Google Sheets, kebanyakan editor) membuat `tökö` menjadi `tÃ¶kÃ¶`. Nama atau alamat seperti `José` ikut tersimpan rusak tanpa error. Pada email, satu alamat rusak membuat **seluruh part** ditolak 422 (`Invalid email format: budi@tÃ¶kÃ¶.com`).
@@ -4372,7 +4472,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Technical Notes:**
     - `lib/utils/importFileRead.ts` (murni): `decodeUtf8`, `importFileReadArgs(fileName, bytes)` → argumen `XLSX.read`; dipakai `ImportContactModal.parseFile`
     - Recipient dan Subscribers membaca CSV dengan cara lama dan punya bug yang sama; tidak diubah (aturan ruang lingkup), dicatat di `TUGAS_FE_2026-11-05.md`
-
 - **🧪 Testing:** 5 tes baru `importFileRead.test.ts`; 12 contoh email baru. **49 contoh email dicocokkan langsung ke `EmailStr` API** (pydantic 2.12.5 + email-validator 2.3.0 di `.venv` BE): 0 beda. Mutasi: aturan email 7/7, pembacaan file 5/5; 93 file / 993 tes lolos; tsc bersih
 
 ---
@@ -4384,13 +4483,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🔧 Widget Progres: Import yang Selesai Tidak Lagi Menampilkan Bar (FE-1)
 
 - **Deskripsi:**
+
   - **Masalah:** kartu import yang sudah selesai tetap menampilkan bar progres dan `12 / 12`, sehingga tidak jelas apakah import masih berjalan, apalagi saat informasi dari API datang terlambat (job menunggu worker).
   - **Perbaikan:** begitu semua bagian file selesai, bar diganti keterangan:
     - semua Completed: ikon centang hijau, **Import completed** · N rows;
     - berakhir lain: ikon silang abu-abu, **Import failed** / **Import stopped** / **Import rolled back**, atau **Import ended: Failed, Stopped** kalau bagiannya berakhir berbeda.
     - Baris di bawahnya tetap hitungan *Created · Updated · Skipped · Failed*. Selama berjalan atau menunggu jawaban duplikat, kartu tetap seperti sebelumnya.
   - **Technical Notes:** `importDockCard` mendapat `headline` (null selama berjalan); status berakhir pindah dari `summary` ke `headline`
-
 - **🧪 Testing:** tes `importJobState.test.ts` diperbarui (+1 tes); 5/5 mutasi tertangkap; tsc bersih
 
 ---
@@ -4402,6 +4501,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Import Contact: Menjawab Baris yang Bentrok (FE-3, FE-4)
 
 - **Deskripsi:**
+
   - **Masalah:** sejak API v1.164.0, import Contact berhenti (`Waiting for Review`) di baris yang cocok dengan kontak lama tapi datanya berbeda. Web hanya bisa Stop atau Rollback (1.125.1), belum bisa menjawab barisnya.
   - **Perbaikan:**
     - Dialog **Duplicate contact found — row N**:
@@ -4425,7 +4525,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - tipe `ImportPendingDuplicate` (`lib/utils/contactDuplicate.ts`); `BulkJob.pending_duplicate`
     - API `answerImportDuplicate` (`POST /{module}/bulk/{job_id}/duplicate-resolution`) + hook `useAnswerImportDuplicate`: job baru langsung masuk cache widget, daftar Import History ditandai stale
     - `importJobActions` mendapat `review` (`ImportHistoryAction`); kartu widget mendapat `openLabel`. Dialog widget tertutup sendiri kalau baris dijawab di tempat lain, supaya tidak muncul lagi saat job berhenti di baris berikutnya
-
 - **🧪 Testing:** 11 tes baru (`importDuplicate.test.ts`, bentuk data dari API v1.164.0) + tes tombol Review; 15/15 mutasi tertangkap; 92 file / 987 tes lolos; tsc bersih
 
 ---
@@ -4437,6 +4536,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🐛 Import Contact: Kiriman 2.000 Baris dan Aturan Email Mengikuti API (FE-5, FE-6)
 
 - **Deskripsi:**
+
   - **Ukuran kiriman (FE-5 + FE-9):**
     - **Masalah:** `kontak_10000.csv` dibalas **413** oleh nginx DEV (batas body 1 MiB, 10.000 kontak ±1,08 MB), dan BE mencatat kiriman 10.000 baris dibalas **502** karena memori API.
     - **Perbaikan:** Contact kini mengikuti `IMPORT_CHUNK_SIZE` = **2.000 baris** per job (keputusan user, menggantikan 1.000 baris yang sempat dipasang khusus Contact). File 10.000 baris = 5 job, 25.000 baris = 13 job `(Part i/13)`. Baris `IMPORT_CHUNK_SIZE` sama persis dengan branch FE-9 (`fix/import-chunk-2000`), jadi tidak konflik saat digabung.
@@ -4446,7 +4546,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Technical Notes:**
     - `lib/utils/contactImportRules.ts`: `isImportEmail` menggantikan `EMAIL_PATTERN`
     - `CONTACT_IMPORT_PART_ROWS` dihapus; `uploadImportParts` memakai `chunkSize` default
-
 - **🧪 Testing:** 3 tes email baru (37 contoh, termasuk semua contoh BE-7); tes `uploadImportParts` disesuaikan ke 2.000 baris; 16/16 mutasi email tertangkap; 91 file / 976 tes lolos; tsc bersih
 
 ---
@@ -4458,6 +4557,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🔧 Import History & Widget Mengikuti API v1.164.0 (sebagian FE-4)
 
 - **Deskripsi:**
+
   - **Masalah:** API DEV v1.164.1 sudah menghentikan import Contact di baris yang bentrok dengan kontak lama (`Waiting for Review`) dan mengisi field kosong kontak lama secara otomatis (`updated_rows`). Di web, job yang menunggu tampil dengan chip abu-abu **tanpa tombol apa pun**, jadi tidak bisa di-Stop atau di-Rollback (Q-8). Kontak yang diubah import juga tidak terhitung di mana pun.
   - **Perbaikan:**
     - Import History: status `Waiting for Review` tampil sebagai chip **merah** dengan tooltip, dan mendapat tombol **Stop** dan **Rollback**. Continue setelah Stop menanyakan baris yang sama lagi (perilaku API).
@@ -4467,7 +4567,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Technical Notes:**
     - `importJobActions(status)` (murni, `components/import-history/importJobState.ts`) menentukan tombol per status; `ImportHistoryModal` merender dari daftar itu dan `ACTION_BUTTONS`. Tombol untuk status lain sama persis dengan sebelumnya (dikunci tes)
     - tipe `BulkJob` mendapat `updated_rows?`; `importDockCard` mendapat `updated`
-
 - **🧪 Testing:** 3 tes baru (`importJobState.test.ts`), termasuk tombol semua status lama; 8/8 mutasi tertangkap; 91 file / 973 tes lolos; tsc bersih
 
 ---
@@ -4479,6 +4578,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ✨ Widget Progres Import di Pojok Kanan Bawah (FE-1)
 
 - **Deskripsi:**
+
   - **Masalah:** progres import Contact hanya terlihat di modal Import History. Setelah modal ditutup atau pindah halaman, user tidak tahu import sudah sampai mana.
   - **Perbaikan:**
     - Setelah Import Contact dimulai, file itu tampil sebagai **kartu di pojok kanan bawah, di semua halaman yang butuh login**: nama file, bar progres, `processed / total`, dan *Created · Skipped* (plus *Failed* kalau ada).
@@ -4497,7 +4597,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - API: `fetchImportJob` (`GET /{module}/bulk/{job_id}`); error dari `readResponse` kini membawa `status`
     - `ImportHistoryModal` hanya melapor `historyOpen` saat terbuka. Tampilan dan perilakunya di Recipient/Subscribers tidak berubah
     - tipe `BulkJob.status` mendapat `"Waiting for Review"`
-
 - **🧪 Testing:** 11 tes baru (`importJobState.test.ts` 7, `importWatch.test.ts` 4); 12/12 mutasi tertangkap
 
 ---
@@ -4539,8 +4638,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### ♻️ Komponen Duplikat Bisa Dipakai Ulang (FE-2)
 
 - **Deskripsi:** dialog *Contact already exists* (Add Contact, Omnichannel) disusun ulang dari `ConflictChoiceTable` (kolom sebanyak sumber), `ExistingContactSummary`, dan hook `useDuplicateChoices`, yang juga dipakai dialog duplikat di file (FE-6) dan nanti dialog duplikat saat import (FE-3). **Tidak ada perubahan perilaku**: body `keep` ke API tetap sama.
-  - **Technical Notes:** `components/contact/duplicates/`, `lib/hooks/useDuplicateChoices.ts`; `missingChoices` dan `DUPLICATE_SOURCES` di `lib/utils/contactDuplicate.ts`
 
+  - **Technical Notes:** `components/contact/duplicates/`, `lib/hooks/useDuplicateChoices.ts`; `missingChoices` dan `DUPLICATE_SOURCES` di `lib/utils/contactDuplicate.ts`
 - **🧪 Testing:** 36 tes baru (`importJobParts.test.ts` 7, `contactImportRules.test.ts` 11, `importFileDuplicates.test.ts` 14, `importTemplate.test.ts` 4), termasuk isi file tes manual `kontak_validasi_17.csv`; semua mutasi tertangkap (FE-5 6/6, aturan 16/16, duplikat 16/16), tes union-find mencakup baris yang menyambung dua kelompok dan baris berulang dengan email + nomor sama; tes `uploadImportJob` lama lolos tanpa diubah; seluruh suite 91 file / 970 tes lolos; `tsc` bersih
 
 ---
@@ -4552,6 +4651,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🐛 Import Dikirim per 2.000 Baris (FE-9)
 
 - **Deskripsi:**
+
   - **Masalah:** kiriman 10.000 baris dibalas **502** di DEV (file 33.333 baris, 5 Nov), sehingga file besar gagal di kiriman pertama. Kiriman 5.000 baris lolos. Dugaan BE: memori API hampir penuh (`TUGAS_BE_2026-11-05.md` bagian 1). Selain itu, nginx DEV menolak body di atas 1 MiB (413), dan 10.000 kontak ±1,08 MB.
   - **Perbaikan:** semua import mengirim **2.000 baris per kiriman** (keputusan user 5 Nov, sementara sampai memori API dinaikkan):
     - **Contact** dan **Recipient**: tetap satu job per file, dikirim per 2.000 baris (`/rows`).
@@ -4560,7 +4660,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `IMPORT_CHUNK_SIZE` (`lib/utils/importJobUpload.ts`) dari `10_000` ke `2_000`, satu angka untuk ketiga modul
     - `ImportSubscriberModal` memakai `chunkRows()` + `IMPORT_CHUNK_SIZE`, bukan `CHUNK_SIZE = 10000` sendiri
     - komentar yang menyebut 10,000 diperbarui (`ImportWaRecipientModal`, `lib/api/import-jobs.ts`). Komentar di `ImportContactModal` ikut diganti di branch FE-5 (`feat/contact-import-check`), supaya kedua branch tidak konflik
-
 - **🧪 Testing:** 1 tes baru (`chunkRows` default: 4.500 → 2.000 + 2.000 + 500); tes `uploadImportJob` lama tetap lolos tanpa diubah; 85 file / 924 tes lolos; tsc bersih
 
 ---
@@ -4575,15 +4674,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Masalah:** API mengisi Home Headline, Home Subtext, Handoff Label, Response Time Label, dan Greeting Message dengan teks Inggris saat widget dibuat, sehingga widget berbahasa Indonesia tampil campur Inggris. Sejak API v1.163.0 (BE-7.2) kolom-kolom itu disimpan **kosong** dan teks Inggris lama dibersihkan. Widget versi lama menyembunyikan label waktu balas dan gelembung sapaan kalau kolomnya kosong, jadi keduanya **hilang** di DEV. Placeholder di Settings juga menyesatkan (*Hi there 👋*, *How can we help you today?*).
   - **Perbaikan:**
     - Kolom kosong = **teks bawaan sesuai bahasa widget**, kolom berisi = tulisan tenant di semua bahasa:
-
-      | Kolom | Bahasa Indonesia | English |
-      |---|---|---|
-      | Home Headline | Ada yang bisa kami bantu? | How can we help? |
-      | Home Subtext | Greeting Message tenant, kalau tidak: Pilih opsi di bawah atau kirim pesan kepada kami. | … Choose an option below or send us a message. |
-      | Handoff Label | Bicara dengan agen | Talk to a human |
-      | Response Time Label | Biasanya langsung membalas | Usually replies instantly |
-      | Greeting Message (gelembung sapaan) | Halo! Ada yang bisa kami bantu? | Hi! How can we help? |
-
+      | Kolom                               | Bahasa Indonesia                                                                        | English                                         |
+      | ----------------------------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------- |
+      | Home Headline                       | Ada yang bisa kami bantu?                                                               | How can we help?                                |
+      | Home Subtext                        | Greeting Message tenant, kalau tidak: Pilih opsi di bawah atau kirim pesan kepada kami. | … Choose an option below or send us a message. |
+      | Handoff Label                       | Bicara dengan agen                                                                      | Talk to a human                                 |
+      | Response Time Label                 | Biasanya langsung membalas                                                              | Usually replies instantly                       |
+      | Greeting Message (gelembung sapaan) | Halo! Ada yang bisa kami bantu?                                                         | Hi! How can we help?                            |
     - Label waktu balas di header (*Online · …*) dan gelembung sapaan pertama di chat **selalu tampil** lagi.
     - **Settings › Web Widget:** placeholder kelima kolom sama persis dengan yang tampil di widget dan langsung berganti saat Widget Language diganti, sebelum Save. Placeholder Home Subtext mengikuti Greeting Message kalau terisi. Setiap kolom diberi teks bantuan *Leave blank for the default in the widget's language*. Form tidak lagi mengisi teks Inggris otomatis, dan Greeting Message boleh kosong.
     - Pilihan Widget Language **"Automatic (visitor/browser)"** diganti menjadi *"Automatic (embed code, default Indonesian)"*: widget memang tidak membaca bahasa browser, melainkan `data-locale` di kode embed dengan default Bahasa Indonesia.
@@ -4595,10 +4692,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🐛 Workspace: Assignee Langsung Ikut Pemilik Chat (ASG-1)
 
 - **Deskripsi:**
+
   - **Masalah:** sejak API v1.163.0 (ASG-1), chat widget otomatis jadi milik staff yang pertama membalas. Panel kanan Workspace membaca pemilik dari baris daftar (polling 30 detik), bukan dari detail percakapan. Balasan dari Workspace sendiri sudah me-refresh daftar, tapi balasan dari tempat lain (drawer percakapan di detail kontak, atau agen lain lewat WebSocket) hanya me-refresh detail, sehingga kolom **Assignee** bisa tertinggal sampai daftar ter-polling.
   - **Perbaikan:** Assignee dan agen default QA review membaca pemilik dari detail percakapan lebih dulu. Unassign (null) di detail juga langsung tampil.
   - **Technical Notes:** helper `assigneeId` di `workspaceHelpers.ts`, pola yang sama dengan `profileContactId`. Tipe `Conversation` mendapat `assigned_user_id`
-
 - **🧪 Testing:** 9 tes baru (`widgetHomeTexts.test.ts` 6, `workspaceHelpers.test.ts` 3); 7/7 mutasi tertangkap; seluruh suite 85 file / 923 tes lolos; `tsc` bersih; `build:widget` OK
 
 ---
@@ -4631,9 +4728,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 #### 🔧 Riwayat Subscribers Hanya Job Subscriber (FE-6)
 
 - **Deskripsi:**
-  - Riwayat import di halaman Subscribers sekarang memakai `target: subscriber` saja, tidak lagi `subscriber` + `contact`. Import Contact punya riwayat sendiri di halaman Contacts.
 
+  - Riwayat import di halaman Subscribers sekarang memakai `target: subscriber` saja, tidak lagi `subscriber` + `contact`. Import Contact punya riwayat sendiri di halaman Contacts.
 - **Technical Notes:**
+
   - `lib/api/import-jobs.ts`: satu API untuk ketiga modul (`fetchImportJobs`, `actionImportJob`, `sendImportPart`), menggantikan `fetchBulkJobs` / `actionBulkJob` yang khusus Subscribers
   - `lib/hooks/useImportJobs.ts`: `useImportJobs(module, query)`, `useImportJobAction(module)`, `importJobsKey`, menggantikan `useBulkJobs` / `useActionBulkJob` / `bulkJobsKey`
   - `lib/utils/importJobUpload.ts`: `uploadImportJob` (potongan, `/rows`, `finished`), `ImportUploadError` (part ke berapa + detail validasi), `describeUploadError`
@@ -4981,7 +5079,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Perbaikan:**
     - Tabel artikel kini punya **menu aksi ⋮** di kolom paling kanan, **sama seperti tabel lain** (prop standar `rowActions` SuperTable). Isinya **Edit** dan, untuk artikel yang masih punya `{{…}}`, **Isi placeholder (N)**. Tag kuning "N placeholders left" di kolom Status juga bisa diklik. Keduanya membuka modal, bukan halaman artikel.
     - Kolom aksi **menempel di kanan**, jadi tetap terlihat walau tabel di-scroll ke samping.
-    - Modal **"Isi placeholder — <judul>"**:
+    - Modal **"Isi placeholder — <judul></judul>"**:
       - satu kolom per tanda yang tersisa di artikel itu, dengan label dan contohnya;
       - potongan kalimat **dari artikel ini** tempat tanda dipakai (Judul / Ringkasan / Isi), dengan tanda yang sedang diisi ditandai biru;
       - kolom boleh dikosongkan; tanda yang kosong tetap tertinggal;
@@ -5050,15 +5148,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Deskripsi:**
   - **Masalah:** placeholder kolom teks bot berbeda dari teks yang benar-benar dikirim bot saat kolom dikosongkan. Contohnya No-Answer Text menampilkan *"Kami akan menghubungkan Anda dengan tim kami…"*, padahal bot mengirim *"Maaf, kami belum memahami maksud pertanyaan Anda. 🙏 Boleh dijelaskan dengan kalimat lain?"*. Dua teks bantuan juga sudah salah:
+
     - No-Answer: *"Leave blank to stay silent"*;
     - Pesan "masih di sana?": *"Wajib diisi. Dikosongkan berarti fitur ini tidak berjalan"*.
 
     Keduanya keliru karena BE sekarang memakai teks bawaan bila kolom kosong.
   - **Perbaikan:**
+
     - Placeholder **No-Answer Text**, **Greeting Reply**, **Closing Reply**, **Intro Text**, dan **Pesan "masih di sana?"** kini sama persis dengan teks bawaan BE.
     - Placeholder mengikuti pilihan **Widget Language**: English → teks EN; Bahasa Indonesia / Automatic → teks ID. Berubah langsung saat bahasa diganti, sebelum Save.
     - Teks bantuan No-Answer, Intro, dan Pesan "masih di sana?" diperbarui: kolom boleh dikosongkan, dan bot memakai teks yang tampil samar di kolom.
   - **Technical Notes:**
+
     - teks bawaan di `lib/utils/widgetDefaultTexts.ts` (`widgetDefaultText`), disalin dari `answer_bot_service.resolve_*` di BE (1.156.6)
     - kalau BE mengirim `default_texts` di `GET web-widget-config` (BE-7.1), teks dari server dipakai dan salinan FE hanya cadangan per teks
     - `default_texts` adalah output baca-saja: dibuang dari body `PUT` (`widgetConfigPayload`) dan dari tipe `UpdateWebWidgetConfigRequest`
@@ -7282,28 +7383,22 @@ FE disiapkan lebih dulu untuk pekerjaan BE yang sedang berjalan (BE-9, BE-10, BE
 - **CompanyTable — filterValue.some crash**: Fixed runtime crash
   `TypeError: filterValue.some is not a function` pada MRT_SelectCheckbox.
   Root cause: columnFilters di-restore dari URL sebagai string bukan array.
-
 - **useUrlSync.ts — Array serialization**: Serialize & deserialize
   columnFilters kini support array value dengan separator pipe `|`.
   Format: `industry:Tech|Finance` untuk array,
   `status:success` untuk single value.
-
 - **useTableConfig.tsx — Defense layer**: Sanitasi columnFilters
   di state sebelum dipass ke MRT dihapus karena clash dengan internal
   array state mutation MRT saat multiple selection terjadi.
-
 - **CompanyTable — Status filter**: Fix case mismatch antara
   filterSelectOptions vs data API lowercase. Pakai format
   `{ value: "success", label: "Success" }`. Hapus
   `columnFilterModeOptions: undefined` yang konflik.
-
 - **CompanyTable — Status client-side**: API tidak support param
   status, difilter client-side di CompanyIntelligenceClient.
-
 - **CompanyTable — manualFiltering**: Set `manualFiltering={true}`
   konsisten dengan manualPagination & manualSorting. Sebelumnya
   false menyebabkan filter hanya cocokkan baris halaman aktif.
-
 - **CompanyTable — filterFn conflict**: Hapus
   `filterFn: 'arrIncludesSome'` eksplisit dari kolom Industry &
   Location. MRT v3 auto-set filterFn dari filterVariant.
@@ -8127,14 +8222,15 @@ FE disiapkan lebih dulu untuk pekerjaan BE yang sedang berjalan (BE-9, BE-10, BE
 #### ✉️ Enhanced Bulk Import with Custom Column Mapping
 
 - **Import Subscribers Modal**: Enhanced with 3-step wizard and custom column mapping
+
   - Step 1: Upload Excel/CSV file with drag-and-drop
   - Step 2: Map columns with customizable field mapping UI
   - Step 3: Preview data before importing
   - Add custom fields dynamically (e.g., Gender, Company)
   - Combine multiple columns into Name field (first_name + last_name)
   - Fixed endpoint to `/api/proxy/subscribers/bulk`
-
 - **Import Contact Modal**: Added same 3-step wizard with custom column mapping
+
   - Default fields: Name, Email, Phone Number, Position, Company, Address
   - Support for custom fields creation
   - Payload format: `{ "contacts": [...] }`
@@ -8159,12 +8255,12 @@ FE disiapkan lebih dulu untuk pekerjaan BE yang sedang berjalan (BE-9, BE-10, BE
 #### ✉️ Email Marketing - Bulk Import Subscribers
 
 - **Import Subscribers Modal**: Added bulk import functionality for subscribers via Excel/CSV files
+
   - Drag-and-drop file upload with .xlsx and .csv support
   - Auto-mapping of columns (Name, Email, Phone Number)
   - Validation for required fields (Name and Email)
   - Support for both subscriber page and mailing list page imports
   - Uses `/subscribers/bulk` API endpoint with `target` parameter
-
 - **Subscribers Page**: Added Import button next to Add Subscriber button
 - **Mailing List Detail Page**: Added Import button to bulk add subscribers to specific mailing list
 
@@ -8364,7 +8460,6 @@ FE disiapkan lebih dulu untuk pekerjaan BE yang sedang berjalan (BE-9, BE-10, BE
 
 - `components/intelligence-individual/IndividualClient.tsx`
 - `components/intelligence-individual/IndividualCard.tsx`
-
 - **Payload Key Migration**: Standardized the login payload to use `plan_name` (formerly `subscription_status`) and began capturing `plan_expires_at` systematically.
 
 #### Subscription & Billing
@@ -8658,6 +8753,7 @@ FE disiapkan lebih dulu untuk pekerjaan BE yang sedang berjalan (BE-9, BE-10, BE
 #### 💬 Omnichannel Communication System
 
 - **Unified Inbox**: Implemented complete omnichannel communication platform
+
   - Multi-channel support for WhatsApp and Email in a single interface
   - Real-time conversation management with message history
   - Conversation list with unread count, last message preview, and timestamps
@@ -8666,33 +8762,33 @@ FE disiapkan lebih dulu untuk pekerjaan BE yang sedang berjalan (BE-9, BE-10, BE
     - Inbox polls every 10 seconds for new conversations
     - Conversation view polls every 5 seconds for new messages
     - Supports webhook-based message delivery from WhatsApp/Email
-
 - **Account Management**:
+
   - Connect WhatsApp accounts via Twilio integration (phone number, account SID, auth token)
   - Connect Email accounts with Gmail IMAP/SMTP support (email, app password, display name)
   - Account list with delete functionality and confirmation modal
   - Settings page with tabbed interface for managing multiple accounts
-
 - **Conversation Features**:
+
   - Message list with sent/received differentiation and timestamps
   - Message input with text and file upload support
   - Auto-scroll to latest messages
   - Mark conversations as read automatically
   - Delete conversation functionality
   - New conversation modal with dynamic fields based on channel type
-
 - **API Integration**:
+
   - Complete API client with endpoints for accounts, inbox, conversations, and messages
   - React Query hooks for data fetching with proper cache invalidation
   - TypeScript type definitions for all data structures
   - Error handling with user-friendly notifications
   - Fixed API response parsing to handle nested data structures
-
 - **Navigation**:
+
   - Omnichannel menu restored in sidebar with Unified Inbox submenu
   - Accessible from main navigation under Apps section
-
 - **Bug Fixes**:
+
   - Fixed TypeScript errors in AccountList component (button props, modal imports)
   - Fixed ConversationView to handle both API field name variations (contact_name vs external_contact_name)
   - Fixed inbox data parsing to extract conversations from nested response structure
@@ -8932,6 +9028,7 @@ FE disiapkan lebih dulu untuk pekerjaan BE yang sedang berjalan (BE-9, BE-10, BE
 #### 🎯 "My Target Companies" & CRM Integration Refactor
 
 - **"My Target Companies" Page Refactor:**
+
   - Renamed page title to "My Target Companies".
   - Implemented **Tab Navigation**: Added switcher for "Dashboard List" vs "Industry Leaders".
   - **Refactored Filters**: Moved filters (Industry, Location, Search, Export) to a single row and removed input labels for a cleaner, modern look.
@@ -8939,8 +9036,8 @@ FE disiapkan lebih dulu untuk pekerjaan BE yang sedang berjalan (BE-9, BE-10, BE
     - Removed "Insight Score" column to match design.
     - Added "Action" column with a delete button (placeholder functionality).
   - UI Clean Up: Removed boxed "Core Criteria" layout.
-
 - **"Save to CRM" UX Enhancement:**
+
   - Replaced native `alert()` popups with premium `notify` toast notifications (`success` and `error`) across:
     - `Data Intelligence > Industry Leaders > Results Page`
     - `Data Intelligence > Industry Leaders > Profile Page`
@@ -9027,10 +9124,11 @@ FE disiapkan lebih dulu untuk pekerjaan BE yang sedang berjalan (BE-9, BE-10, BE
 #### 🛠️ Error Handling & UX Improvements
 
 - **Global Error Handling:**
+
   - Implemented `handleError` across **Notes** and **Tasks** modules to provide consistent and user-friendly error messages from backend responses.
   - Enhanced `getErrorMessage` utility to properly format field names by replacing underscores with spaces (e.g., `reminder_date` -> `reminder date`).
-
 - **Note Management:**
+
   - **Default Reminder Date:** The "Add Note" modal now automatically pre-fills the reminder date with the current date, improving user convenience.
 
 #### 📁 Files Modified
@@ -9277,11 +9375,12 @@ FE disiapkan lebih dulu untuk pekerjaan BE yang sedang berjalan (BE-9, BE-10, BE
 #### 🖨️ Print Functionality Refactor
 
 - **Reusable Print Infrastructure:**
+
   - Introduced `PrintableTable` component to layout print views consistently.
   - Migrated from manual `window.open` + `document.write` to `react-to-print` for reliability.
   - Fixed issues where zero values were incorrectly displayed as dashes.
-
 - **Module Updates:**
+
   - Standardized print functionality across **Contacts**, **Support Tickets**, **Company Intelligence**, **Organization**, and **User Management** modules.
 
 #### 📁 Files Created
@@ -9354,17 +9453,18 @@ FE disiapkan lebih dulu untuk pekerjaan BE yang sedang berjalan (BE-9, BE-10, BE
 #### ✨ Notification System & Profile Enhancements
 
 - **Integrated Notification System:**
+
   - **Real-time Data:** Replaced mock notifications with real backend data using `/notifications` and `/notifications/unread-count` endpoints.
   - **Read Status Management:** Implemented "Mark as Read" (individual) and "Mark All as Read" functionalities hitting backend `PATCH` endpoints.
   - **Dynamic UI:** Added a live unread count badge to the Topbar and unread highlights (bold text/blue background) in both the modal and main page.
   - **Filtering:** Added an "Only show unread" toggle on the `/notifications` page for better user focus.
-
 - **Profile & Avatar Management:**
+
   - **Binary Avatar Upload:** Implemented new `uploadAvatar` API to support binary image uploads to `/user-profile/avatar`.
   - **Unified Save Flow:** Integrated avatar upload directly into the "Save Changes" workflow in Profile Settings.
   - **Premium Notifications:** Migrated all profile-related success and error messages to use the standard `notify` utility for a consistent, premium UI experience.
-
 - **Technical Fixes:**
+
   - **Proxy Configuration:** Updated `BACKEND_URL` environment variable usage in `route.ts` and `next.config.mjs` for better Vercel compatibility.
   - **Robust API Parsing:** Enhanced API layers to handle nested `data.notifications` structures and various unread count field names.
   - **Bug Fix:** Resolved a `ReferenceError` in `NotificationItem` caused by missing prop destructuring.
@@ -9387,16 +9487,17 @@ FE disiapkan lebih dulu untuk pekerjaan BE yang sedang berjalan (BE-9, BE-10, BE
 #### ✨ Mail Server Management Overhaul
 
 - **Updated Status Management:**
+
   - **Status Switch:** Replaced the "Priority" column with an interactive "Status" switch. Users can now toggle mail servers between `Active` and `Inactive` directly from the list, with immediate visual feedback and API synchronization.
   - **Refined Loading State:** Status toggle loading indicator is now scoped to the specific row being updated, ensuring other rows remain interactive.
-
 - **Enhanced CRUD Operations:**
+
   - **Delete Functionality:** Implemented a dedicated delete confirmation modal with robust error handling to prevent accidental data loss and inform users of dependency constraints.
   - **Refined Edit Modal:** Standardized the `EditMailServerModal` to match the "Add New" experience, including making the password field optional during updates.
   - **Connection Testing:** Added a "Test Connection" feature directly in the mail server list, allowing users to verify SMTP configurations without sending actual emails.
   - **Connection Logs:** Implemented a log viewer modal to display detailed results of connection tests, including error codes and timestamps.
-
 - **Robust Error Handling:**
+
   - **Structured Error Support:** Improved the API client to correctly parse and display structured error messages from the backend, providing users with clear, actionable feedback instead of generic error alerts.
 
 #### 📁 Files Modified
@@ -9419,16 +9520,17 @@ FE disiapkan lebih dulu untuk pekerjaan BE yang sedang berjalan (BE-9, BE-10, BE
 #### ✨ General Enhancements & Bug Fixes
 
 - **Contact Management:**
+
   - **CSV Export:** Fixed `phone` and `position` column mapping in Contact CSV export to ensure accurate data validation.
   - **Import Validation:** Improved error handling in `ImportContactModal` to display specific validation messages from the backend (e.g., duplicate emails).
   - **Phone Validation:** Implemented strict numeric input, length validation (10-15 digits), and real-time error feedback in `AddContact` and `EditContact` modals.
   - **Print Layout:** Refined the "Print Contact List" feature with a clean HTML table layout, branding header, and improved readability.
-
 - **Note & Task Management:**
+
   - **Time Picker Upgrade:** Replaced legacy time pickers with `StaticTimePicker` in `AddNote`, `EditNote`, and `AddTaskModal` for a consistent 24-hour format and better user experience.
   - **Legacy Support:** Added fallback parsing for legacy time formats (e.g., "09:30 AM") in `EditNote` to prevent errors when editing older notes.
-
 - **Technical Fixes:**
+
   - **Date Adapter:** Resolved version mismatch between `@mui/x-date-pickers` and `date-fns` v3 by switching to `AdapterDateFnsV3`.
   - **Type Safety:** Enhanced type definitions for contact export and import structures.
 
@@ -9452,18 +9554,19 @@ FE disiapkan lebih dulu untuk pekerjaan BE yang sedang berjalan (BE-9, BE-10, BE
 #### ✨ Analytics Dashboard Enhancements
 
 - **Universal Date Filter:**
+
   - Added comprehensive filtering system with Date Range Picker, Format Selection (CSV/Excel), and Quick Filters (Last 30 Days / This Month).
   - Integrated filter logic with all analytics charts and summaries.
-
 - **Team Performance Overview:**
+
   - Restored "Team Performance" section with its own independent date range picker.
   - Replaced the temporary "Product Performance" view in this section to align with user requirements.
-
 - **Sales Trend Insights:**
+
   - Added per-person total sales summary above the chart for quick comparison.
   - Applied consistent "Rupiah" formatting to Y-axis (compact) and Tooltips (full currency) for better readability.
-
 - **UX Improvements:**
+
   - Implemented `maxDate={new Date()}` on all date pickers (Dashboard & Analytics) to prevent future date selection.
   - Improved chart legends and visual hierarchy.
 
@@ -9482,15 +9585,16 @@ FE disiapkan lebih dulu untuk pekerjaan BE yang sedang berjalan (BE-9, BE-10, BE
 #### ✨ Feature Enhancements & Bug Fixes
 
 - **Confirmation Dialogs:**
+
   - Standardized all destructive actions (like lead deletion) and form discards to use the new red danger-themed `ConfirmationPopup`.
   - Replaced browser-native `confirm()` and generic warning modals in Lead Detail, Add Lead, and Pipeline Detail for a premium, consistent feel.
-
 - **Quotation Builder:**
+
   - Improved the discount field: switched to a text input with an automatic "%" symbol for better precision and alignment.
   - Aligned the "Notes" and "Discount" fields perfectly within the product table rows.
   - Simplified the interface by removing the "Include All Products" toggle and automatically merging lead items with the global product list.
-
 - **Pipeline & Type Safety:**
+
   - Fixed a TypeScript error where `avatar_initial` was required in `DealCardProps` but could be undefined.
   - Globalized absolute imports for `ConfirmationPopup` to prevent build issues.
 
@@ -9511,33 +9615,34 @@ FE disiapkan lebih dulu untuk pekerjaan BE yang sedang berjalan (BE-9, BE-10, BE
 #### ✨ Feature Enhancements & Bug Fixes
 
 - **Authentication & Core UI:**
+
   - Fixed Auth response parsing to correctly handle nested `role` and `company` fields.
   - Improved profile dropdown to display real-time user role from auth context.
   - Persisted user role and company in `localStorage` for UI consistency and faster loading.
-
 - **Product Management:**
+
   - Implemented smart SKU generation logic: abbreviations for single-word companies (e.g., SOL) and acronyms for multi-word companies (e.g., SGT).
   - Integrated `notify` system for all Product CRUD actions (Create, Update, Delete).
-
 - **Support Tickets:**
+
   - Upgraded agent selection and filtering to use `AppAutocomplete` for a smoother research/selection experience.
   - Integrated dynamic agent fetching from the new `/tickets/assignable-agents` endpoint.
   - Fixed "Unassigned" agent display by correctly mapping nested `assigned_agent` objects.
-
 - **Quotation Module:**
+
   - Added "Include All Products" toggle in product selection for better flexibility.
   - Refined product selection to prioritize lead-specific items by default, reducing manual search time.
   - Added support for `item_others` to allow custom entries in quotations.
   - Implemented Quotation Success Modal with Copy Link, View Quotation, and PDF download features.
   - Standardized Quotation status filters for consistent search performance.
-
 - **Lead & Contact Management:**
+
   - Implemented dynamic, debounced search for Lead Name field in "Add Lead" form, fetching results directly from the contacts API.
   - Added safety client-side filtering for Contact search results to ensure high-relevance matches (e.g., filtering out "Contoh Nama" for specific searches like "afif").
   - Standardized Pipeline/Lead/Ticket filters to use consistent `AppAutocomplete` and `AppSelect` components.
   - Fixed Contact table search logic to correctly filter by name, email, and company.
-
 - **Unified Inbox & Routing:**
+
   - Fixed Omnichannel routing logic to ensure unified inbox correctly handles incoming messages from different sources.
 
 #### ♻️ Refactor
@@ -9607,10 +9712,11 @@ FE disiapkan lebih dulu untuk pekerjaan BE yang sedang berjalan (BE-9, BE-10, BE
 #### ✨ Peningkatan UI
 
 - **Notification System:**
+
   - **Halaman Notifikasi:** Menambahkan halaman baru `/notifications` untuk melihat semua notifikasi dengan filter "Only show unread" dan pengelompokan tanggal (Today, Yesterday).
   - **Overlay Fix:** Memperbaiki masalah overlay notifikasi sidebar dengan menggunakan `React Portal` dan `z-index: 1300`, memastikan modal tampil di atas semua elemen UI.
-
 - **User Profile & Settings:**
+
   - **UI Refinement:** Mengganti header manual dengan komponen `PageHeader` yang standar pada halaman Profile dan Profile Settings.
   - **Component Standardization:** Mengganti input native/lama dengan `AppInput` dan `AppSelect` yang memiliki prop `isBgWhite` untuk konsistensi visual.
   - **Action Buttons:** Memperbarui tombol aksi menggunakan `AppButton` standar.
@@ -9631,32 +9737,33 @@ FE disiapkan lebih dulu untuk pekerjaan BE yang sedang berjalan (BE-9, BE-10, BE
 #### ✨ Quotation Leads API Integration & UX Enhancements
 
 - **Quotation Leads API:**
+
   - Implemented unified `/api/v1/quotations/lead` endpoint for combined lead, contact, and product data.
   - Created new TypeScript interfaces: `QuotationLeadItem`, `QuotationLead`, and `QuotationLeadsResponse` in `lib/api/quotations.ts`.
   - Implemented `fetchQuotationLeads()` API function with search parameter support.
   - Created `useQuotationLeads` React Query hook with server-side search functionality.
   - Replaced separate API calls (`/leads`, `/contacts`, `/products`) with single unified endpoint, reducing network requests by 66%.
-
 - **Client Name Field:**
+
   - Replaced `AppSelect` with `AppAutocomplete` for searchable client name selection.
   - Implemented server-side search with 300ms debounce to prevent excessive API calls.
   - Added `filterOptions` to disable client-side filtering and use server-filtered results.
   - Added `getOptionKey` to use unique lead IDs as keys, fixing duplicate key warnings for leads with same contact names.
-
 - **SKU Dropdown:**
+
   - Implemented contextual placeholder messages based on application state:
     - "Please select client name first" when no client is selected.
     - "No Products" when client has no products.
     - "Select SKU" when products are available.
   - Disabled SKU dropdown until a client is selected.
   - Products now derived directly from selected lead's items instead of separate product store.
-
 - **Salesperson Field:**
+
   - Changed from hardcoded value to auto-populated from selected lead's `user.fullname`.
   - Made field read-only (disabled) to prevent manual editing.
   - Updated placeholder to "Select client to view salesperson".
-
 - **Data Intelligence - Target Customer:**
+
   - Renamed "Industry Leader" to "Target Customer" in sidebar navigation.
   - Moved Target Customer to the top of Data Intelligence section for better visibility.
   - Updated page headers in `/data-intelligence/industry-leaders` to use `PageHeader` component.
@@ -9732,23 +9839,24 @@ FE disiapkan lebih dulu untuk pekerjaan BE yang sedang berjalan (BE-9, BE-10, BE
 #### ✨ Fitur Baru
 
 - **Lead Management & Contacts:**
+
   - Introduce Lead Management component with table and Kanban views, and Contact Management page with data table and CRUD operations.
   - Implement contact listing and detail pages.
   - Implement initial lead management, quotation, pipeline, and product features with new UI components.
-
 - **Email Marketing & Notes:**
+
   - Implement comprehensive email marketing functionality including mailing lists, subscribers, and campaigns, alongside new UI components and dedicated pages for notes and contact.
   - Implement notes page with listing, search, sort, add, and edit functionalities.
-
 - **Product Management:**
-  - Implement product creation and editing modal with auto-generated SKU and price formatting.
 
+  - Implement product creation and editing modal with auto-generated SKU and price formatting.
 - **UI Components & UX:**
+
   - Introduce and integrate new `AppInput`, `AppTextarea`, `AppTimePicker`, `AppDatePicker`, and `AppButton` UI components across various forms and modals.
   - Display contact initials using Material-UI Avatar component instead of a plain div.
   - Improve login page responsiveness and replace contact list placeholder with MUI Avatar component.
-
 - **Utilities & Notifications:**
+
   - Add notification utility with success, error, warning, and info types.
   - Enhance error and notification messages with React node support, improved multi-line formatting, and user-friendly field labels.
 
@@ -9797,10 +9905,11 @@ FE disiapkan lebih dulu untuk pekerjaan BE yang sedang berjalan (BE-9, BE-10, BE
 #### 🎨 UI/UX Enhancement
 
 - **Table Standardization:**
+
   - **Contact Module:** Refactored Contacts table to align with Sales/Product design standards (MUI Table, consistent header styling, white card container).
   - **Email Marketing:** Refactored `CampaignsTable`, `SubscribersTable`, and **Mailing List Detail tables** to match the standardized design.
-
 - **Visual Improvements:**
+
   - **Ticket Management:** Updated page background color to white (`#ffffff`) for a cleaner look.
 
 ---
@@ -9878,13 +9987,14 @@ FE disiapkan lebih dulu untuk pekerjaan BE yang sedang berjalan (BE-9, BE-10, BE
 #### ✨ User & Organization Management Enhancements
 
 - **User Management:**
+
   - Implemented managed user API, types, and React Query hooks; refactored components to utilize them.
   - Added support for pagination, search, and filtering by position and status.
-
 - **Department Management:**
-  - Implemented comprehensive department management with new API endpoints, dedicated components, and improved type definitions.
 
+  - Implemented comprehensive department management with new API endpoints, dedicated components, and improved type definitions.
 - **Role Management:**
+
   - Enhanced role management by centralizing permissions and updating the Add Role modal with permission selection.
 
 #### 🐛 Bug Fix
@@ -9901,16 +10011,17 @@ FE disiapkan lebih dulu untuk pekerjaan BE yang sedang berjalan (BE-9, BE-10, BE
 #### ✨ Lead Management Enhancements & Validation
 
 - **Comprehensive Validation:**
+
   - Implemented mandatory field validation for all lead fields in both `AddLeadForm` and `LeadDetailModal`.
   - Fields validated: Name, Email, Phone, Company, Industry, Company Size, Office Location, Lead Status, Lead Source, Assigned To, and Tag.
   - Added real-time visual feedback with red highlighting and specific error messages.
-
 - **Editable & Sync Details:**
+
   - Upgraded `LeadDetailModal` to allow editing of contact information (Name, Email, Phone, Company) which was previously restricted.
   - Standardized Lead Source options to "Manual Entry", "Web Form", and "WhatsApp" across all modals.
   - Normalized `company_size` values to a consistent format (e.g., "1-50 Employees") with automatic space removal in payloads.
-
 - **Reliability & Performance:**
+
   - **API Safety:** Integrated standardized error handling in `lib/api/leads.ts` with try-catch blocks and a centralized response helper to prevent crashes and improve user feedback.
   - **Smooth UI:** Optimized the `useLeads` hook using `keepPreviousData` to ensure stable transitions during pagination in both Kanban and Table views.
   - **Payload Fix:** Corrected an issue where `phone_number` and `company` were missing from create/update payloads when selecting existing contacts.
@@ -10011,14 +10122,12 @@ FE disiapkan lebih dulu untuk pekerjaan BE yang sedang berjalan (BE-9, BE-10, BE
 - **Deskripsi:**
   - **Codebase Conflict Resolution:** Resolved git conflicts and standardized authentication implementation across contact-related modals (`AddContact`, `EditContact`, `DeleteContact`, `AddNote`).
   - **MUI Date Adapter Optimization:** Optimized `MuiLocalizationProvider` to use `AdapterDateFnsV3` and downgraded `@mui/x-date-pickers` to v7.23.0 to resolve version mismatch with simple `@mui/material` v5 installation, preventing "Module not found" errors.
-
   - **Type Safety Enhancements:** Improved type definitions in `useContacts` hook to ensure secure and type-safe token retrieval.
 
 #### 🐛 Bug Fix
 
 - **Deskripsi:**
   - **MUI Date Picker Adapter Error:** Fixed `ENOENT: no such file or directory` error by correcting the import path for `AdapterDateFns` and ensuring `date-fns` v3 compatibility.
-
   - **Import not found errors**: Fixed "Module not found" errors for `@mui/material/version` by aligning `@mui/x-date-pickers` version with the project's `@mui/material` version.
 
 #### ✨ Fitur Baru
@@ -10038,14 +10147,15 @@ FE disiapkan lebih dulu untuk pekerjaan BE yang sedang berjalan (BE-9, BE-10, BE
 
 - **Deskripsi:**
   - **Remove ui-mui folder into one ui folder**
-
   - **Update Context to hit Proxy instead of direct BE**
   - **Type Definitions Consolidation:** Merged duplicate `lib/type/` folder into `lib/types/` for better organization. Moved 7 type files (Company.ts, Departments.ts, Pipeline.ts, Products.ts, Quotation.ts, Role.ts, Users.ts) and updated 18 import statements across the codebase from `@/lib/type/` to `@/lib/types/`.
   - **Route Structure Cleanup:** Removed redundant `app/(dashboard)/` route group folder including duplicate layout.tsx and unused pages (email-marketing duplicate, contact, mailing-list, mytask, notes, notification). Moved 3 active pages to proper locations:
+
     - `app/(dashboard)/profile/page.tsx` → `app/profile/page.tsx`
     - `app/(dashboard)/inbox/page.tsx` → `app/inbox/page.tsx`
     - `app/(dashboard)/profile-user-setting/page.tsx` → `app/profile-user-setting/page.tsx`
   - **Dependencies Cleanup:** Removed 8 unused npm packages from package.json:
+
     - `@formkit/drag-and-drop`
     - `@radix-ui/react-popover`
     - `@radix-ui/react-select`

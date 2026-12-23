@@ -1985,10 +1985,13 @@ export const id: Dictionary = {
     },
     industries: {
       Healthcare: "Kesehatan",
+      Finance: "Keuangan",
       "Customer Support": "Layanan Pelanggan",
       Logistics: "Logistik",
       Manufacturing: "Manufaktur",
       SaaS: "SaaS",
+      Technology: "Teknologi",
+      Other: "Lainnya",
     },
     companySizes: {
       "1-50 Employees": "1 - 50 Karyawan",
@@ -10493,6 +10496,13 @@ export const id: Dictionary = {
     helpful: "Jawaban ini membantu",
     notHelpful: "Jawaban ini tidak membantu",
     feedbackThanks: "Terima kasih atas masukannya",
+    feedbackNote: {
+      label: "Apa yang kurang? (opsional)",
+      placeholder: "Contoh: langkahnya tidak sesuai",
+      send: "Kirim",
+      skip: "Lewati",
+      failed: "Masukan gagal dikirim. Coba lagi ya.",
+    },
     chats: {
       title: "Daftar chat",
       search: "Cari chat…",

@@ -72,7 +72,7 @@ export const AssistantPanel = ({ chat, path, closing, position, onPress, onClose
       }}
       style={position ?? undefined}
       className={cn(
-        "fixed z-[46] flex h-[720px] max-h-[calc(100dvh-108px)] w-[440px] max-w-[calc(100vw-40px)] flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white outline-none",
+        "scrollbar-hover-zone fixed z-[46] flex h-[720px] max-h-[calc(100dvh-108px)] w-[440px] max-w-[calc(100vw-40px)] flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white outline-none",
         "shadow-[0_24px_64px_-16px_rgba(15,23,42,.34),0_8px_24px_-8px_rgba(15,23,42,.12)]",
         "max-[480px]:inset-0 max-[480px]:h-full max-[480px]:max-h-none max-[480px]:w-full max-[480px]:max-w-none max-[480px]:rounded-none max-[480px]:border-0",
         !position && "bottom-[88px] right-5",

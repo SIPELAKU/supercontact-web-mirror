@@ -16,6 +16,7 @@ import {
   applyFormSubmit,
   buildHistory,
   canVote,
+  closeNote,
   cardStatus,
   countNewReplies,
   isAppLink,
@@ -622,6 +623,20 @@ describe("restoreMessages", () => {
     expect(canVote(replies(setVote(setVote(list, answer.id, true), answer.id, null))[0])).toBe(true);
     expect(canVote(replies(restore(turn({ helpful: false, reply: reply({ log_id: "log-1" }) })))[0])).toBe(false);
     expect(canVote(undefined)).toBe(false);
+  });
+
+  it("only a 👎 given just now asks what was wrong", () => {
+    const list = restore(turn({ reply: reply({ log_id: "log-1" }) }));
+    const [answer] = replies(list);
+    const down = setVote(list, answer.id, false);
+    expect(replies(down)[0].noteOpen).toBe(true);
+    expect(replies(setVote(list, answer.id, true))[0].noteOpen).toBe(false);
+    // The vote was not saved: nothing to add a note to.
+    expect(replies(setVote(down, answer.id, null))[0].noteOpen).toBe(false);
+    // Sent or skipped: the 👎 stays.
+    expect(replies(closeNote(down, answer.id))[0]).toMatchObject({ vote: false, noteOpen: false });
+    const reloaded = restore(turn({ helpful: false, reply: reply({ log_id: "log-1" }) }));
+    expect(replies(reloaded)[0].noteOpen).toBeFalsy();
   });
 
   it("a restored reply can be voted on", () => {

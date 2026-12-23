@@ -152,7 +152,7 @@ export const ChatList = ({ chat, closing, onClose }: ChatListProps) => {
           </div>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-3" aria-busy={isFetching}>
+        <div className="scrollbar-on-hover min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pb-3" aria-busy={isFetching}>
           {list.isPending ? (
             <Waiting />
           ) : list.isError && list.chats.length === 0 ? (

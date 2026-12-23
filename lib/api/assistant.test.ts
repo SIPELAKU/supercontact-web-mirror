@@ -5,6 +5,7 @@ import {
   getAssistantSession,
   openAssistantChat,
   renameAssistantChat,
+  sendAssistantFeedback,
   startNewAssistantSession,
 } from "./assistant";
 
@@ -45,6 +46,24 @@ describe("getAssistantSession", () => {
       answer({ success: false, error: { message: "x" } }, status);
       await expect(getAssistantSession("tok", signal())).rejects.toMatchObject({ name: "AssistantApiError", status });
     }
+  });
+});
+
+describe("sendAssistantFeedback", () => {
+  it("sends the vote, and a note only when there is one", async () => {
+    const sent = () => JSON.parse(fetchMock.mock.calls[fetchMock.mock.calls.length - 1][1].body);
+    answer({ success: true, data: {} });
+    await sendAssistantFeedback("tok", "log-1", false);
+    expect(fetchMock.mock.calls[0][0]).toMatch(/\/assistant\/chat\/log-1\/feedback$/);
+    expect(sent()).toEqual({ helpful: false });
+    answer({ success: true, data: {} });
+    await sendAssistantFeedback("tok", "log-1", false, "Kurang jelas");
+    expect(sent()).toEqual({ helpful: false, note: "Kurang jelas" });
+  });
+
+  it("a refusal reaches the caller", async () => {
+    answer({ success: false, error: { message: "x" } }, 404);
+    await expect(sendAssistantFeedback("tok", "log-1", false, "x")).rejects.toMatchObject({ status: 404 });
   });
 });
 

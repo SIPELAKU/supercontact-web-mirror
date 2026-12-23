@@ -55,9 +55,9 @@ export const FeedbackNote = ({ messageId, onSend, onSkip }: FeedbackNoteProps) =
   };
 
   return (
-    <div ref={box} className="ml-8 space-y-2 rounded-[14px] border border-gray-200 bg-white p-3 shadow-sm">
-      <label className="block space-y-1.5 text-[12.5px] font-semibold text-gray-900">
-        <span>{text.feedbackNote.label}</span>
+    <div ref={box} className="ml-8 space-y-3 rounded-[14px] border border-gray-200 bg-white p-4 shadow-sm">
+      <label className="block text-[13px] font-semibold text-gray-900">
+        <span className="mb-2.5 block">{text.feedbackNote.label}</span>
         <textarea
           ref={area}
           value={note}
@@ -66,7 +66,7 @@ export const FeedbackNote = ({ messageId, onSend, onSkip }: FeedbackNoteProps) =
           placeholder={text.feedbackNote.placeholder}
           readOnly={sending}
           onChange={(event) => setNote(event.target.value)}
-          className="block w-full resize-none overflow-y-auto rounded-[10px] border border-gray-200 bg-white px-3 py-2 text-base font-normal leading-tight text-gray-900 outline-none placeholder:text-gray-400 focus:border-[#5479EE]/50 focus:ring-4 focus:ring-[#5479EE]/15"
+          className="block w-full resize-none overflow-y-auto rounded-[10px] border border-gray-200 bg-white px-3.5 py-2.5 text-base font-normal leading-snug text-gray-900 outline-none placeholder:text-gray-400 focus:border-[#5479EE]/50 focus:ring-4 focus:ring-[#5479EE]/15"
         />
       </label>
       {failed && (

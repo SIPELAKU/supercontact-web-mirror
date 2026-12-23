@@ -16,7 +16,7 @@ import { QuestionBox } from "./QuestionBox";
 import { RobotIcon } from "./icons";
 
 // Where the page's questions will be, while they load.
-const PLACEHOLDERS: AssistantSuggestion[] = ["w-44", "w-56", "w-36"].map((id) => ({ id, question: id, article_id: "" }));
+const PLACEHOLDERS: AssistantSuggestion[] = ["w-44", "w-56", "w-36", "w-48"].map((id) => ({ id, question: id, article_id: "" }));
 
 interface AssistantMessagesProps {
   chat: AssistantChat;

@@ -34,7 +34,7 @@ export const MAX_HISTORY_CONTENT = 2000;
 export const ACTION_LIFETIME_MS = 10 * 60 * 1000;
 
 // Under a chat that has messages; as many as the server sends with a reply.
-const MAX_PAGE_SUGGESTIONS = 3;
+const MAX_PAGE_SUGGESTIONS = 4;
 const MAX_FIRST_SUGGESTIONS = 5;
 // More than are shown, so some are left once the first ones were asked.
 export const SUGGESTIONS_TO_LOAD = 10;

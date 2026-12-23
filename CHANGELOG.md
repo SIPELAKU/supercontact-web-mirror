@@ -9,6 +9,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.234.1] - 2026-12-23
+
+### Detail Versi 1.234.1
+
+#### 💄 SmartSales Assistant: 4 saran pertanyaan di bawah chat
+
+- **Deskripsi:** saran pertanyaan halaman di bawah chat yang sudah ada isinya sekarang 4 (sebelumnya 3). Saat chat masih kosong tetap 5. Yang pertama "Bisa bantu apa di ...?", lalu pertanyaan umum. Pertanyaan pertama itu dikirim BE **1.191.0** setelah artikelnya di-sync.
+- **🧪 Testing:** tes jumlah dan urutan saran disesuaikan. Tes manual belum.
+
+#### 💄 SmartSales Assistant: kotak catatan 👎 lebih lega
+
+- **Deskripsi:** jarak antara judul "Apa yang kurang?", kotak isian, dan tombolnya ditambah. Sebelumnya judul menempel ke kotak isian.
+- **🧪 Testing:** hanya gaya tampilan, tanpa tes otomatis. Tes manual belum.
+
+---
+
 ## [1.234.0] - 2026-12-23
 
 ### Detail Versi 1.234.0

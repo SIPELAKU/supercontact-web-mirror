@@ -1355,6 +1355,63 @@ export const id: Dictionary = {
         preview: "Setelah Opsi tampilan diklik",
       },
     },
+    waBroadcasts: {
+      welcome: {
+        title: "Selamat datang di halaman Broadcast",
+        body: "Broadcast mengirim satu template WhatsApp ke banyak penerima sekaligus. Siapkan dulu template berstatus Approved di menu Template, dan penerimanya di menu Penerima atau Grup. Kita lihat fiturnya satu per satu, sekitar 1 menit.",
+      },
+      create: {
+        title: "Buat broadcast",
+        body: "Klik Buat Broadcast, isi Nama Broadcast, lalu Pilih Template (hanya yang Approved). Di Pilih Penerima, ambil Kontak Satu per Satu dari Penerima, atau Grup Broadcast. Variabel diisi teks atau {{contact.name||Tamu}}; kata setelah || mengisi data kosong. Kirim Broadcast langsung mengirim, Simpan sebagai Draf menyimpannya untuk nanti.",
+        bodyPhone: "Klik tombol +. Isi Nama Broadcast, Pilih Template (hanya yang Approved), lalu Pilih Penerima: Kontak Satu per Satu atau Grup Broadcast. Kirim Broadcast langsung mengirim. Simpan sebagai Draf menyimpannya untuk dikirim nanti.",
+        preview: "Setelah Buat Broadcast diklik",
+      },
+      filters: {
+        title: "Filter",
+        body: "Saring daftar menurut Status, misalnya hanya broadcast yang belum dikirim atau yang gagal.",
+        preview: "Setelah Filter diklik",
+      },
+      search: {
+        title: "Cari dan urutkan",
+        body: "Ketik nama broadcast. Tekan / di keyboard untuk langsung ke kolom cari. Pakai Urutkan untuk menyusun daftar menurut nama, status, target, atau tanggal dibuat.",
+        bodyPhone: "Ketik nama broadcast. Pakai Urutkan untuk menyusun daftar menurut nama, status, target, atau tanggal dibuat.",
+        preview: "Setelah Urutkan diklik",
+      },
+      status: {
+        title: "Status broadcast",
+        body: "Draf belum dikirim. Setelah Kirim Broadcast, statusnya Dalam antrean selama pesan dikirim. Terkirim: setidaknya satu pesan keluar, jadi lihat juga angka Gagal. Gagal: tidak ada yang keluar, misalnya templatenya tidak lagi Approved.",
+        preview: "Perjalanan sebuah broadcast",
+      },
+      stats: {
+        title: "Statistik pengiriman",
+        body: "K: Terkirim, S: Sampai, B: Dibaca, G: Gagal. Target adalah jumlah penerima yang dituju saat broadcast disimpan. Sampai dan Dibaca bertambah saat WhatsApp mengabarkannya, jadi bisa naik setelah broadcast selesai. Penerima yang mematikan laporan dibaca di WhatsApp tidak terhitung Dibaca.",
+      },
+      row: {
+        title: "Klik baris untuk melihat hasilnya",
+        body: "Jendela Detail & Statistik Broadcast terbuka. Klik kotak Terkirim, Sampai, Dibaca, atau Gagal untuk mengunduh daftar penerimanya ke CSV atau Excel; daftar Gagal juga berisi alasannya. Muat Ulang Data mengambil angka terbaru. Di Status Penerima terlihat status setiap orang, dan Pesan Error kalau gagal. Ikon pensil membuka data penerima itu, misalnya untuk membetulkan nomornya.",
+        preview: "Setelah baris diklik",
+      },
+      select: {
+        title: "Pilih beberapa broadcast sekaligus",
+        body: "Centang broadcast yang Anda mau, lalu klik Duplikat atau Hapus. Hapus hanya menghapus broadcast Draf; yang lain dilewati dan disebutkan namanya.",
+        preview: "Setelah dua broadcast dicentang",
+      },
+      actions: {
+        title: "Aksi untuk satu broadcast",
+        body: "Di menu ⋮, Lihat membuka detailnya. Duplikat membuat salinan berstatus Draf dengan template, isian variabel, dan penerima yang sama, dan namanya diberi akhiran (duplicate). Untuk mengirim ulang, buka salinannya dengan Ubah lalu klik Perbarui & Kirim: semua penerimanya dikirimi lagi. Ubah dan Hapus hanya untuk broadcast Draf.",
+        preview: "Setelah menu ⋮ diklik",
+      },
+      empty: {
+        title: "Broadcast Anda akan muncul di sini",
+        body: "Setelah broadcast dibuat, setiap broadcast tampil sebagai satu baris seperti contoh ini, dengan status dan angka pengirimannya. Klik barisnya untuk melihat hasilnya, centang beberapa untuk memprosesnya sekaligus, atau pakai menu ⋮.",
+        preview: "Contoh setelah broadcast dibuat",
+      },
+      view: {
+        title: "Ekspor dan atur tampilan",
+        body: "Unduh daftar broadcast ke Excel atau CSV. Di sebelahnya, pilih kolom yang ditampilkan dan kerapatan baris.",
+        preview: "Setelah diklik: ekspor (kiri) dan tampilan (kanan)",
+      },
+    },
   },
   products: {
     title: "Produk",

@@ -9,6 +9,66 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.230.0] - 2026-12-23
+
+### Detail Versi 1.230.0
+
+#### ✨ WhatsApp Marketing › Broadcast: panduan langkah demi langkah
+
+- **Deskripsi:**
+  - **Latar belakang:** halaman Broadcast belum punya panduan. Banyak hal penting tidak terlihat dari layarnya:
+    - Hanya template Approved yang bisa dipilih, dan penerimanya diambil dari menu Penerima atau Grup
+    - Variabel bisa diisi placeholder dengan kata cadangan (`{{contact.name||Tamu}}`)
+    - Status **Terkirim** berarti setidaknya satu pesan keluar, jadi angka Gagal tetap perlu dilihat
+    - Angka Sampai dan Dibaca bisa naik setelah broadcast selesai
+    - Klik baris membuka hasil per penerima, dan setiap kotak angka bisa diunduh (daftar Gagal berisi alasannya)
+    - Hanya Draf yang bisa diubah dan dihapus
+    - Mengirim ulang dilakukan lewat **Duplikat** lalu **Perbarui & Kirim**
+  - **Perubahan:**
+    - Tombol **Panduan** di samping judul, dan panduan yang muncul sendiri untuk yang belum pernah melihatnya. 10 langkah:
+      - Buat Broadcast: Nama Broadcast, Pilih Template, Pilih Penerima (Kontak Satu per Satu atau Grup Broadcast), variabel, Kirim Broadcast atau Simpan sebagai Draf
+      - Filter, lalu cari dan urutkan
+      - Arti setiap status, dan arti angka K/S/B/G serta Target
+      - Klik baris: jendela Detail & Statistik Broadcast
+      - Centang beberapa broadcast
+      - Menu ⋮ (Lihat, Duplikat, Ubah, Hapus)
+      - Ekspor dan tampilan
+    - **Daftar kosong:** langkah status, angka, baris, centang, dan aksi diganti satu langkah yang menunjuk tempat broadcast akan muncul, dengan gambar contoh barisnya (6 langkah). Setelah ada broadcast, panduan muncul sekali lagi dengan langkah lengkap, kecuali untuk yang memilih **Jangan tampilkan lagi**
+    - **Gambar:** jendela Buat Broadcast, filter Status, urutkan, perjalanan status (Draf → Dalam antrean → Terkirim/Gagal), jendela Detail & Statistik (4 kotak angka 2×2, Pratinjau Pesan, Status Penerima), bilah centang, menu ⋮ untuk Draf dan untuk yang sudah terkirim (Ubah dan Hapus mati beserta alasannya), contoh baris, serta ekspor dan tampilan. Nama, angka, isi pesan, dan penerima tampil sebagai garis abu-abu, tanpa data
+  - **Technical Notes:**
+    - Langkahnya ada di `lib/tours/waBroadcasts.ts` dengan key `whatsapp-marketing.broadcasts`. Daftar kosong memakai versi 1, yang lengkap versi 2. Kalau isinya nanti diperbarui untuk semua orang, naikkan versinya 2 angka
+    - Penanda baru:
+      - `broadcast-create`: tombol Buat Broadcast
+      - `broadcast-status`: chip status di baris pertama
+      - `broadcast-stats`: angka pengiriman di baris pertama
+
+      Tampilan tabel tidak berubah
+    - Teks langkah Buat broadcast dan Status dibuat pendek agar kartunya muat di layar 1366×650 tanpa menutupi tombol atau chip yang disorot
+  - **Rilis:** tidak butuh perubahan BE selain API `/user-profile/page-tours` yang dipakai 1.218.0. API itu sudah di DEV; per 23 Des 2026 belum di staging dan PROD. Tanpa API itu panduan tidak muncul sendiri, tetapi tombol **Panduan** tetap berfungsi. Halaman ini hanya untuk pengguna dengan izin `broadcasts`, sama seperti sebelumnya.
+
+- **🧪 Testing:**
+  - **Tes baru:** 30 tes. Yang dicek:
+    - Jumlah langkah dengan broadcast dan dengan daftar kosong, dan panduan muncul lagi setelah ada broadcast
+    - Key diterima pola API dan tidak sama dengan panduan lain; penanda ada di kode halaman
+    - Nama tombol, isian, status, angka, menu, dan aksi di teks (id dan en)
+    - Gambar sama dengan kodenya untuk: kolom dan kolom yang bisa diurutkan (sama dengan kunci urut API), aksi baris dan aturan hanya-Draf, pilihan filter Status, tombol bilah centang, isian, pilihan penerima, dan tombol jendela Buat Broadcast, kotak angka, kolom, dan warna status penerima, serta isi menu tampilan
+    - Tidak ada data di gambar
+  - **Kesalahan sengaja:** 11, semuanya tertangkap:
+    - Penanda diganti; urutan tombol bilah centang ditukar; Layar penuh dinyalakan di tabel
+    - Nama karangan di gambar statistik; urutan kotak angka ditukar; kolom statistik dibuat bisa diurutkan
+    - Hapus tidak dibatasi ke Draf; Simpan sebagai Draf dihapus dari teks; tombol jendela Buat Broadcast ditukar
+    - Warna status read diganti; huruf K/S/B/G dihapus dari teks Inggris
+  - **Seluruh tes:** 1936 dari 1938 lulus. 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih. Lint tidak bisa dijalankan di mesin pengembang (config `next/typescript` tidak ditemukan ESLint 8.57)
+  - **Browser (Chrome),** dengan data karangan dan API tiruan:
+    - Dengan broadcast: 10 langkah; tidak muncul lagi setelah Selesai
+    - Daftar kosong: 6 langkah, lalu muncul lagi lengkap setelah ada broadcast
+    - Ukuran layar: laptop 1440×900, layar pendek 1366×650 (bahasa Indonesia terang, dan bahasa Inggris gelap), serta HP 390×844
+    - Jendela Buat Broadcast, jendela Detail & Statistik, dan menu tampilan yang asli dibandingkan dengan gambarnya
+    - Di layar 1366×650, kartu langkah baris menutupi sebagian besar baris yang disorot, sama seperti panduan Kontak, Penerima, Template, dan Grup. Di laptop dan HP tidak tertutup
+  - **Belum dites:** API asli dari BE, membuat dan mengirim broadcast sungguhan setelah panduan, Safari/iPhone, dan `next build`.
+
+---
+
 ## [1.229.0] - 2026-12-22
 
 ### Detail Versi 1.229.0

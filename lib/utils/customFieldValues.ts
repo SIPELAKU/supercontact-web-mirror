@@ -224,6 +224,24 @@ export function customFieldErrorsByKey(errors: CustomFieldValueError[]): Record<
   return out;
 }
 
+/**
+ * The `custom_fields` of an update request (PUT of a contact, subscriber or
+ * recipient). The API keeps every key it is not sent and removes a key sent as
+ * `null` (API 1.196.2 and later), so a field the user removed goes as `null`;
+ * removing them all sends each one as `null`, never `{}`. Undefined when there
+ * is nothing to send: no field before and none now.
+ */
+export function customFieldsUpdate<T>(
+  stored: Record<string, unknown> | null | undefined,
+  current: Record<string, T>
+): Record<string, T | null> | undefined {
+  const update: Record<string, T | null> = { ...current };
+  for (const key of Object.keys(stored ?? {})) {
+    if (!Object.prototype.hasOwnProperty.call(current, key)) update[key] = null;
+  }
+  return Object.keys(update).length > 0 ? update : undefined;
+}
+
 export interface CustomFieldValueFormat {
   yes: string;
   no: string;

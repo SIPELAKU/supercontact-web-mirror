@@ -9,6 +9,67 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.238.5] - 2026-12-28
+
+### Detail Versi 1.238.5
+
+#### 🐛 Halaman publik: tidak ada lagi error "Text content does not match server-rendered HTML" dengan pilihan EN tersimpan
+
+- **Deskripsi:**
+
+  - **Latar belakang:** dengan pilihan bahasa EN tersimpan di browser, membuka `/login` di `npm run dev` langsung memunculkan jendela error Next.js: "Text content does not match server-rendered HTML. Server: "Satu platform untuk sales, chat, dan tiket pelanggan" Client: "One platform for sales, chats, and customer tickets"". Di build produksi error ini tidak muncul di layar, tetapi tercatat di konsol, dan React membuang HTML dari server lalu menggambar ulang bagian itu di browser.
+  - **Root Cause:** muncul sejak 1.222.1. Semua halaman berada di dalam Suspense dari `app/loading.tsx`, dan React baru menghidrasi isi Suspense itu **setelah** efek `LanguageProvider` memasang pilihan tersimpan. Efek itu langsung menulis "en" ke `strings` (satu objek teks bersama yang dibaca saat menggambar). Akibatnya halaman dihidrasi dengan teks Inggris di atas HTML server yang berbahasa Indonesia.
+  - **Perbaikan:** `strings` sekarang hanya diubah saat menggambar, tidak lagi dari efek atau klik:
+    - `useLanguage()` memasang bahasa yang dilihat komponen itu sebelum komponen itu membaca `strings`. Bagian yang dihidrasi belakangan memakai bahasa HTML server-nya, lalu langsung berganti ke bahasa pilihan.
+    - `LanguageProvider` tetap memasang bahasanya saat menggambar, jadi perbaikan 1.222.1 (pilihan tersimpan langsung tampil, tidak menunggu ketikan) tetap berlaku.
+  - **Hasil:** Masuk, Daftar, Lupa password, dan Beranda dengan pilihan EN tersimpan langsung tampil dalam bahasa Inggris tanpa error. Tanpa pilihan, atau dengan pilihan ID, tetap bahasa Indonesia.
+  - **⚠️ PROD:** saat ini tidak terkena, karena tombol bahasa disembunyikan di sana (`HIDDEN_FEATURES.languageSwitch`) dan pilihan tersimpan tidak dibaca. Akan terkena begitu tombol itu dibuka, jadi perbaikan ini perlu ikut sebelum itu.
+  - **Technical Notes:** `lib/context/LanguageContext.tsx`. `apply` dihapus; efek pilihan tersimpan, event `storage` dari tab lain, dan tombol ID/EN sekarang hanya memanggil `setChoice`.
+  - **Rilis:** aman, tidak butuh perubahan API.
+
+- **🧪 Testing:**
+
+  - **Tes baru:** 2 tes di `lib/context/LanguageContext.test.ts`: efek pilihan tersimpan tidak mengubah `strings` sebelum render berikutnya, dan bagian yang dihidrasi belakangan membaca bahasa HTML server-nya lalu bahasa baru. 6 tes 1.222.1 tetap lulus.
+  - **Kesalahan sengaja:** 5, semuanya tertangkap. Dijalankan dari PowerShell, dengan cek awal bahwa tesnya lulus tanpa kesalahan.
+  - **Seluruh tes:** 2224 dari 2226 lulus. 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih.
+  - **Browser:** Chrome dengan profil uji baru di `npm run dev`, layar 1366×768, semua permintaan ke luar komputer diblokir:
+    - **Sebelum perbaikan:** `/login` dengan EN tersimpan menghasilkan 3 error hidrasi, sama seperti laporan.
+    - **Sesudah perbaikan:** `/login`, `/register`, `/forgot-password`, dan `/` dengan EN tersimpan tampil dalam bahasa Inggris dan `<html lang="en">`, dengan 0 error hidrasi. Tanpa pilihan dan dengan ID: bahasa Indonesia, 0 error.
+
+---
+
+## [1.238.4] - 2026-12-28
+
+### Detail Versi 1.238.4
+
+#### 🐛 Email Marketing: mailing list di Tambah Subscriber dipakai, Kolom Kustom yang dihapus benar-benar hilang
+
+- **Deskripsi:**
+
+  - **Latar belakang:** dua masalah lama ditemukan saat membuat panduan halaman Subscriber (1.233.0). Keduanya dikonfirmasi BE di `TASK_2026_12_23_BE_email_subscribers_bugs.md`, dan bagian BE selesai di API 1.196.2.
+  - **Masalah 1, pilihan mailing list diabaikan:** di halaman Subscriber, **Tambah Subscriber** dengan mailing list yang dipilih di **Tambahkan ke Mailing List (Opsional)** menyimpan subscriber-nya, tetapi orang itu tidak masuk ke mailing list tersebut. Hal yang sama terjadi di mode **Impor dari Kontak**.
+    - **Root Cause:** halaman Subscriber selalu mengirim `target: "subscriber"`. API hanya membaca `mailing_list_ids` kalau `target` = `"mailing_list"`, tanpa pesan error.
+    - **Perbaikan:** target sekarang ditentukan dari pilihan di jendela itu: ada mailing list yang dipilih → `"mailing_list"`, tidak ada → `"subscriber"` (API menolak `"mailing_list"` tanpa mailing list dengan 400). Aturan yang sama dipakai di halaman detail mailing list, jadi halaman itu tidak lagi memberi target sendiri. Akibatnya, kalau mailing list yang sudah terpilih di sana dihapus dari pilihan, orang itu disimpan sebagai subscriber saja; sebelumnya permintaan itu ditolak API.
+  - **Masalah 2, Kolom Kustom yang dihapus muncul lagi:** di **Ubah Subscriber**, menghapus satu kolom kustom (ikon tempat sampah) lalu menyimpan tetap memunculkan kolom itu lagi. Kalau semua kolom dihapus, tidak ada yang berubah. **Ubah Kontak** punya masalah yang sama (ditemukan BE).
+    - **Root Cause:** API menggabungkan `custom_fields` dengan data lama, jadi kolom yang tidak dikirim tetap disimpan. Form hanya mengirim kolom yang tersisa, dan tidak mengirim `custom_fields` sama sekali kalau semuanya dihapus.
+    - **Perbaikan:** sejak API 1.196.2, kolom yang dikirim dengan nilai `null` dihapus. Form sekarang mengirim kolom yang dihapus pengguna sebagai `null`, dan kalau semua dihapus, semuanya dikirim `null` (tidak pernah `{}`). Kolom yang dikosongkan (bukan dihapus) tetap dikirim sebagai isi kosong, seperti sebelumnya.
+  - **Tidak berubah di FE:** **Hapus semua subscriber** yang tidak melepas orang dari mailing list diperbaiki seluruhnya oleh BE di API 1.196.2.
+  - **Technical Notes:**
+    - Helper bersama `customFieldsUpdate(stored, current)` di `lib/utils/customFieldValues.ts`: isi `custom_fields` untuk PUT, dengan `null` untuk kolom yang ada di data lama tetapi tidak ada lagi di form. Dipakai `EditSubscriberModal.tsx` dan `EditContactModal.tsx`
+    - `subscriberTarget(mailingListIds)` di `components/email-marketing/subscribers/modals/subscriberTarget.ts`, dipakai `AddSubscriberModal.tsx` untuk mode manual dan Impor dari Kontak. Prop `target` di `AddSubscriberModal` dihapus
+    - Tipe `UpdateSubscriberData.custom_fields` sekarang `Record<string, string | null>`
+    - Form Ubah Penerima (WhatsApp) tidak punya Kolom Kustom, jadi tidak terkena
+  - **Rilis:** perbaikan mailing list aman di API mana pun. Perbaikan Kolom Kustom butuh API **1.196.2** (sudah di DEV, dicocokkan dengan kode BE commit `8e09e9e`). Di API lama (staging dan PROD masih 1.174.1), kolom yang dihapus tersimpan sebagai isi kosong: kolomnya tetap tampil tanpa isi. Jadi naik ke staging/PROD bersama atau setelah API 1.196.2.
+
+- **🧪 Testing:**
+
+  - **Tes baru:** 14 tes. `lib/utils/customFieldsUpdate.test.ts` (8): kolom dihapus jadi `null`, semua dihapus jadi semua `null`, kolom diubah atau baru, kolom dikosongkan tetap isi kosong, nilai bertipe, tidak ada yang dikirim kalau tidak ada kolom, data asli tidak berubah. `components/email-marketing/subscribers/subscriberFixes.test.ts` (6): target dari pilihan mailing list, dipakai di kedua mode, tidak ada target tetap dari halaman, kedua form Ubah memakai helper, tipe menerima `null`
+  - **Kesalahan sengaja:** 12, semuanya tertangkap. Dijalankan dari PowerShell, dengan cek awal bahwa tesnya lulus tanpa kesalahan
+  - **Seluruh tes:** 2222 dari 2224 lulus. 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih. ESLint tidak bisa jalan (konfigurasi `next/typescript` tidak ditemukan, masalah lama)
+  - **Belum dites:** di browser dan dengan API asli di DEV. Langkahnya ada di tes manual.
+
+---
+
 ## [1.238.3] - 2026-12-28
 
 ### Detail Versi 1.238.3

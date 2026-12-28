@@ -24,6 +24,7 @@ import { Plus, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useT } from '@/lib/hooks/useT';
 import { formatText } from '@/lib/utils/language';
+import { customFieldsUpdate } from '@/lib/utils/customFieldValues';
 
 // A check of our own is kept as its key, so its sentence follows the language;
 // a server message is shown as it came.
@@ -102,7 +103,8 @@ const EditSubscriberModal = ({ open, onClose, onSuccess, subscriberData }: EditS
           position: position.trim() || '',
           company: company.trim() || '',
           address: address.trim() || '',
-          custom_fields: Object.keys(customFields).length > 0 ? customFields : undefined,
+          // A field the user removed goes as null, or the API keeps it.
+          custom_fields: customFieldsUpdate(subscriberData.custom_fields, customFields),
         }
       });
 

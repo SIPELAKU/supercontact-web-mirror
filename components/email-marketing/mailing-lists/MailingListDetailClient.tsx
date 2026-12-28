@@ -498,7 +498,6 @@ export default function MailingListDetailClient() {
           void listRefresh.refreshAfterSave();
         }}
         defaultListId={listId}
-        target="mailing_list"
       />
 
       <ImportFileModal

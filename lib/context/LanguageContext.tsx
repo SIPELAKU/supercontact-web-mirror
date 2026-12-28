@@ -1,5 +1,5 @@
 'use client';
-import React, { createContext, useCallback, useContext, useEffect, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { strings } from '@/lib/utils/strings';
 import { isFeatureHidden } from '@/lib/config/featureFlags';
 import { LANGUAGE_STORAGE_KEY, type Language } from '@/lib/constants/i18n/settings';
@@ -36,16 +36,12 @@ export const LanguageProvider = ({ children }: { children: ReactNode }) => {
     // before they render, and not in an effect: an effect of the first render
     // put Indonesian back after the saved choice was applied, and the login
     // page stayed Indonesian until something re-rendered it (a keystroke).
+    // It is only ever set while rendering (here and in useLanguage), never from
+    // an effect or a click: see useLanguage.
     strings.setLanguage(language);
 
-    // `strings` is read during render, so it changes before the re-render.
-    const apply = useCallback((lang: Language) => {
-        strings.setLanguage(lang);
-        setChoice(lang);
-    }, []);
-
     const setLanguage = (lang: Language) => {
-        apply(lang);
+        setChoice(lang);
         if (!switchHidden) writeStoredLanguage(browserStorage(), lang);
     };
 
@@ -53,14 +49,14 @@ export const LanguageProvider = ({ children }: { children: ReactNode }) => {
     useEffect(() => {
         if (switchHidden) return;
         const stored = readStoredLanguage(browserStorage());
-        if (stored) apply(stored);
+        if (stored) setChoice(stored);
         const onStorage = (event: StorageEvent) => {
             const next = event.key === LANGUAGE_STORAGE_KEY ? parseLanguage(event.newValue) : null;
-            if (next) apply(next);
+            if (next) setChoice(next);
         };
         window.addEventListener('storage', onStorage);
         return () => window.removeEventListener('storage', onStorage);
-    }, [switchHidden, apply]);
+    }, [switchHidden]);
 
     useEffect(() => {
         document.documentElement.lang = language;
@@ -82,5 +78,12 @@ export const useLanguage = () => {
     if (!context) {
         throw new Error('useLanguage must be used within a LanguageProvider');
     }
+    // `strings` is one shared object, read while rendering. React hydrates a
+    // page part inside a Suspense boundary (every page, under app/loading.tsx)
+    // AFTER the provider's effect has applied the saved choice. That part must
+    // still draw the language of its server HTML, which is the language this
+    // render sees, or React reports "Text content does not match
+    // server-rendered HTML". So every reader sets it to its own language first.
+    strings.setLanguage(context.language);
     return context;
 };

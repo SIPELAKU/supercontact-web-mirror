@@ -17,7 +17,7 @@ import ContactCommercialFields, {
   type ContactCommercialValues,
 } from "@/components/contact/ContactCommercialFields";
 import { useCustomFieldDefinitionsFor } from "@/lib/hooks/useCustomFieldDefinitions";
-import { customFieldErrorsByKey, validateCustomFieldValues } from "@/lib/utils/customFieldValues";
+import { customFieldErrorsByKey, customFieldsUpdate, validateCustomFieldValues } from "@/lib/utils/customFieldValues";
 import { useT } from "@/lib/hooks/useT";
 import { formatText } from "@/lib/utils/language";
 
@@ -224,7 +224,8 @@ const EditContactModal: React.FC<EditContactModalProps> = ({
       ...local,
       company: local.company?.trim() === "" ? null : local.company,
       address: local.address?.trim() === "" ? null : local.address,
-      custom_fields: Object.keys(checked.values).length > 0 ? checked.values : undefined,
+      // A field the user removed goes as null, or the API keeps it.
+      custom_fields: customFieldsUpdate(initialData.custom_fields, checked.values),
       // Always sent, `null` when cleared: these three are read through
       // `model_dump(exclude_unset=True)`, so an OMITTED key leaves the column
       // alone while an explicit null clears it. The request is never all-null

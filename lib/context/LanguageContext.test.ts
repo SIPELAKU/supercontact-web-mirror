@@ -10,6 +10,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // frame put `strings` back to Indonesian after the saved choice was applied,
 // so the login page said "Selamat datang kembali" until a keystroke made it
 // render again and read "Welcome back".
+//
+// And the one after it (2026-12-28): every page sits in a Suspense boundary
+// (app/loading.tsx), which React hydrates AFTER the provider's effect applied
+// the saved choice. The effect wrote "en" into `strings`, so the login page
+// hydrated in English over its Indonesian server HTML: "Text content does not
+// match server-rendered HTML".
 
 const hooks = vi.hoisted(() => {
   type Cleanup = void | (() => void);
@@ -19,6 +25,7 @@ const hooks = vi.hoisted(() => {
   let effects: Effect[] = [];
   let cursor = { state: 0, callback: 0, effect: 0 };
   let changed = false;
+  let context: unknown = undefined;
   const sameDeps = (a: unknown[], b: unknown[]) =>
     a.length === b.length && a.every((value, i) => Object.is(value, b[i]));
 
@@ -35,6 +42,13 @@ const hooks = vi.hoisted(() => {
     },
     get changed() {
       return changed;
+    },
+    /** What useContext answers: the value the rendering part sees. */
+    setContext(value: unknown) {
+      context = value;
+    },
+    useContext() {
+      return context;
     },
     useState<T>(initial: T) {
       const i = cursor.state++;
@@ -79,6 +93,7 @@ vi.mock("react", async (importOriginal) => {
     useState: hooks.useState,
     useCallback: hooks.useCallback,
     useEffect: hooks.useEffect,
+    useContext: hooks.useContext,
   };
   return { ...patched, default: patched };
 });
@@ -87,7 +102,7 @@ vi.mock("@/lib/config/featureFlags", () => ({
 }));
 vi.mock("@/lib/utils/errorHandler", () => ({ setErrorLanguage: () => {} }));
 
-import { LanguageProvider } from "./LanguageContext";
+import { LanguageProvider, useLanguage } from "./LanguageContext";
 import { strings } from "@/lib/utils/strings";
 import { LANGUAGE_STORAGE_KEY, type Language } from "@/lib/constants/i18n/settings";
 
@@ -204,6 +219,43 @@ describe("LanguageProvider and the public pages' `strings`", () => {
     page.act(() => storageListeners.forEach((listener) => listener({ key: LANGUAGE_STORAGE_KEY, newValue: "en" })));
 
     expect(page.last).toEqual({ language: "en", title: "Welcome back" });
+  });
+
+  it("does not write the saved choice into `strings` from the effect", () => {
+    storage.data[LANGUAGE_STORAGE_KEY] = "en";
+    hooks.reset();
+    hooks.beginRender();
+    LanguageProvider({ children: null });
+    hooks.runEffects();
+
+    // Only the next render may change it: a part React has not hydrated yet
+    // must not see English before its own render.
+    expect(strings.auth_login_title).toBe("Selamat datang kembali");
+    expect(hooks.changed).toBe(true);
+  });
+
+  it("lets a page part hydrated after the saved choice draw the language of its server HTML", () => {
+    storage.data[LANGUAGE_STORAGE_KEY] = "en";
+    hooks.reset();
+    hooks.beginRender();
+    const serverValue = (LanguageProvider({ children: null }) as unknown as { props: { value: ContextValue } }).props.value;
+    hooks.runEffects();
+    // The provider renders again in English (a render React may interrupt to
+    // hydrate the boundary first), which sets `strings` to English.
+    hooks.beginRender();
+    const newValue = (LanguageProvider({ children: null }) as unknown as { props: { value: ContextValue } }).props.value;
+    expect(serverValue.language).toBe("id");
+    expect(newValue.language).toBe("en");
+
+    // The boundary hydrates with the value its server HTML was drawn with.
+    hooks.setContext(serverValue);
+    useLanguage();
+    expect(strings.auth_login_title).toBe("Selamat datang kembali");
+
+    // Then it renders again with the new value.
+    hooks.setContext(newValue);
+    useLanguage();
+    expect(strings.auth_login_title).toBe("Welcome back");
   });
 
   it("ignores the saved choice while the switch is hidden, as on PROD", () => {

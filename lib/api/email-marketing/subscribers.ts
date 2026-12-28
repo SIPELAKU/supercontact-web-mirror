@@ -21,7 +21,8 @@ export interface UpdateSubscriberData {
   position: string;
   company: string;
   address: string;
-  custom_fields?: Record<string, string>;
+  // `null` removes that field (API 1.196.2); a field left out keeps its value.
+  custom_fields?: Record<string, string | null>;
 }
 
 // ============================================

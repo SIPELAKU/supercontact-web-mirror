@@ -9,6 +9,7 @@ import { useContacts } from '@/lib/hooks/useContacts';
 import { useMailingLists } from '@/lib/hooks/useMailingLists';
 import { useCreateSubscriber } from '@/lib/hooks/useSubscribers';
 import { MailingList } from '@/lib/types/email-marketing';
+import { subscriberTarget } from './subscriberTarget';
 import {
     Alert, Box,
     Dialog,
@@ -38,10 +39,9 @@ interface AddSubscriberModalProps {
     onClose: () => void;
     onSuccess: () => void;
     defaultListId?: string;
-    target?: 'subscriber' | 'mailing_list'; // Add target prop
 }
 
-const AddSubscriberModal = ({ open, onClose, onSuccess, defaultListId, target = 'subscriber' }: AddSubscriberModalProps) => {
+const AddSubscriberModal = ({ open, onClose, onSuccess, defaultListId }: AddSubscriberModalProps) => {
     const [creationMode, setCreationMode] = useState<'manual' | 'from_contacts'>('manual');
     const [email, setEmail] = useState('');
     const [name, setName] = useState('');
@@ -97,6 +97,7 @@ const AddSubscriberModal = ({ open, onClose, onSuccess, defaultListId, target = 
         setError('');
         try {
             const listIdsToSend = selectedLists.map(list => list.id);
+            const target = subscriberTarget(listIdsToSend);
 
             if (creationMode === 'from_contacts') {
                 if (selectedContacts.length === 0) {

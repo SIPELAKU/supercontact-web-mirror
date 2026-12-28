@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../context/AuthContext";
 import type { ChannelType } from "@/lib/types/omnichannel";
+import { CONTACTS_PAGE_SIZE, nextContactCursor } from "@/lib/utils/omnichannelContactPages";
 import { widgetReplyState, type WidgetReplyState } from "@/lib/utils/widgetReplyGate";
 import {
   Account,
@@ -121,7 +122,13 @@ export function useOmnichannelContacts(
   assignedToMe?: boolean
 ) {
   const { token } = useAuth();
-  return useQuery<OmnichannelContactsResponse, Error>({
+  // Loaded CONTACTS_PAGE_SIZE at a time: the list asks for the next contacts
+  // when its end scrolls into view, with the cursor of the last answer. The
+  // cursor only works with the filters it was made for, and those are all in
+  // the key, so each filter combo has its own pages. A refetch (invalidate,
+  // poll, window focus) asks every loaded page again from the first, with
+  // fresh cursors, so a contact that moved up is not missed.
+  return useInfiniteQuery({
     // channelType/activeWithinDays/status/priority/assignedToMe are part of the
     // key so each filter combo caches independently - useOmnichannelRealtime's
     // setQueriesData partial-match on the ['omnichannels','inbox','contacts']
@@ -137,10 +144,15 @@ export function useOmnichannelContacts(
       priority ?? 'all',
       assignedToMe ?? false,
     ],
-    queryFn: () => {
+    queryFn: ({ pageParam }): Promise<OmnichannelContactsResponse> => {
       if (!token) throw new Error('No authentication token');
-      return fetchOmnichannelContacts(token, q, channelType, activeWithinDays, status, priority, assignedToMe);
+      return fetchOmnichannelContacts(token, q, channelType, activeWithinDays, status, priority, assignedToMe, {
+        limit: CONTACTS_PAGE_SIZE,
+        cursor: pageParam,
+      });
     },
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: nextContactCursor,
     staleTime: 1000 * 30, // 30 seconds
     // Long safety-net poll - useOmnichannelRealtime (WS) handles the snappy
     // path, this just backstops missed/dropped pushes.

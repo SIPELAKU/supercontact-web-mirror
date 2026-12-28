@@ -9,6 +9,51 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.238.3] - 2026-12-28
+
+### Detail Versi 1.238.3
+
+#### 🐛 Omnichannel: daftar kontak memuat kontak berikutnya saat digulir
+
+- **Deskripsi:**
+
+  - **Latar belakang:** daftar kontak di `/omnichannel` hanya memuat 20 kontak teratas, karena permintaannya tanpa `page` dan `limit`. Kontak ke-21 dan seterusnya hanya bisa ditemukan lewat kotak cari. Memuat halaman berikutnya dengan `page` tidak aman: urutan daftar berubah setiap ada pesan baru, sehingga kontak bisa terlewat atau tampil dua kali. Karena itu BE menambahkan cursor di BE 1.195.0 (rencana dan jawaban BE di `TASK_2026_12_28_BE_omnichannel_contact_paging.md`).
+  - **Perubahan:**
+    - Daftar memuat 50 kontak. Saat ujung daftar tinggal sekitar empat baris, 50 kontak berikutnya ikut dimuat, terus sampai habis.
+    - Selama memuat, di bawah daftar tertulis "Memuat kontak berikutnya...", dan kontak yang sudah tampil tetap di tempatnya.
+    - Kalau gagal, tertulis "Kontak berikutnya gagal dimuat." dengan tombol **Coba lagi**. Halaman tidak mencoba sendiri berulang-ulang. Kalau API menolak cursor-nya (400, `details.field = "cursor"`), Coba lagi memuat ulang dari kontak pertama, sesuai aturan BE.
+    - Kontak yang muncul lagi di halaman berikutnya (aktivitas terakhirnya mundur, misalnya percakapannya dihapus) hanya tampil sekali.
+    - Pesan baru: kontak yang sudah termuat langsung naik ke atas, seperti sebelumnya, sekarang dari halaman mana pun. Kontak yang belum termuat masuk lewat pemuatan ulang 2,5 detik setelah pesan, yang meminta lagi semua halaman yang sudah termuat dari awal, dengan cursor baru. Halaman berikutnya tidak akan pernah membawanya, karena kontak itu sekarang ada di urutan teratas.
+    - Ganti tab kanal, periode, atau kata pencarian: daftar mulai lagi dari 50 kontak pertama. Setiap saringan punya daftarnya sendiri, karena cursor hanya berlaku untuk saringan tempat cursor itu dibuat.
+  - **Root Cause pemicu (ditemukan saat tes browser):** di layar 1366×768, bagian bawah kolom daftar kontak berada di bawah batas jendela, karena halaman Omnichannel sedikit lebih tinggi dari layar (sudah begitu sejak dulu). Pemicu yang mengukur terhadap jendela tidak pernah aktif. Sekarang pemicu mengukur terhadap kotak daftar itu sendiri.
+  - **Perubahan lain:** pemicu "muat lagi saat ujung daftar terlihat" sekarang satu helper bersama (`lib/hooks/useEndOfList.ts`). Daftar chat SmartSales Assistant ikut memakainya; perilakunya sama seperti sebelumnya.
+  - **Technical Notes:**
+    - `useOmnichannelContacts` (`lib/hooks/useOmnichannel.ts`) memakai `useInfiniteQuery`: `limit=50`, `cursor` = `next_cursor` jawaban sebelumnya. Halaman pertama tanpa `cursor`, dan `cursor` kosong tidak pernah dikirim (API menolaknya)
+    - Aturan halaman tanpa React di `lib/utils/omnichannelContactPages.ts`: `nextContactCursor`, `contactsOf` (buang dobel lewat `inbox_key`), `withContactOnTop` (pesan baru), `isCursorRejected`
+    - `fetchOmnichannelContacts` (`lib/api/omnichannel.ts`) menerima `{ limit, cursor }`. Tipe `next_cursor` ditambahkan di `OmnichannelContactsResponse`
+    - `useOmnichannelRealtime.ts` menggeser kontak di data halaman-halaman (`withContactOnTop`). Pemuatan ulang 2,5 detik tetap seperti sebelumnya
+    - `ContactListSidebar.tsx`: ref kotak daftar, `LOAD_AHEAD = "300px"`, baris memuat/gagal, dan penanda ujung daftar. `OmnichannelClient.tsx` hanya meminta kontak berikutnya kalau tidak ada permintaan lain yang sedang berjalan, supaya permintaan itu tidak terbatalkan
+    - Tunggu-muat di tengah daftar hanya muncul kalau belum ada kontak yang tampil. Kontak yang sudah tampil tidak ditutup lagi saat kontak berikutnya diminta ulang
+  - **Rilis:** butuh API **1.195.0** untuk memuat kontak berikutnya. API itu sudah ada di DEV, dan kontraknya dicocokkan dengan kode BE commit `fc6492a`. Dengan API lama (staging dan PROD masih 1.174.1), daftar menampilkan 50 kontak (sebelumnya 20) lalu berhenti, tanpa error. Jadi aman naik lebih dulu.
+
+- **🧪 Testing:**
+
+  - **Tes baru:** 31 tes. `lib/utils/omnichannelContactPages.test.ts` (15): cursor berikutnya, berhenti saat habis atau API lama, buang dobel, pesan baru dari halaman lain, cursor ditolak. `lib/api/omnichannel.contacts.test.ts` (5): alamat halaman pertama dan berikutnya, cursor kosong tidak dikirim. `components/omnichannel/contactPaging.test.ts` (11): hook, halaman, kolom daftar, update langsung, helper bersama, teks ID/EN. 1 tes lama disesuaikan (`contactListEmptyState.test.ts`)
+  - **Kesalahan sengaja:** 23, semuanya tertangkap. Dijalankan dari PowerShell, dengan cek awal bahwa tesnya lulus tanpa kesalahan
+  - **Seluruh tes:** 2208 dari 2210 lulus. 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih
+  - **Browser:** dengan API tiruan dan data karangan, 120 kontak, profil Chrome sementara, tanpa satu pun permintaan ke luar komputer:
+    - gulir sampai habis: 50 → 100 → 120 kontak, 3 permintaan (yang pertama tanpa cursor), tidak ada yang dobel;
+    - "Memuat kontak berikutnya..." tampil selama menunggu;
+    - gagal (EN, mode gelap): 50 kontak tetap tampil, tidak mencoba sendiri, Try again memuat 100;
+    - cursor ditolak: Coba lagi mulai dari kontak pertama;
+    - kontak ke-111 mendapat pesan lalu Muat ulang: kontak itu paling atas, tetap 100 kontak tanpa dobel;
+    - pencarian: satu permintaan tanpa cursor;
+    - API lama tanpa `next_cursor`: berhenti di 50 tanpa error;
+    - HP 390×844: gulir memuat 100.
+  - **Belum dites:** update langsung lewat WebSocket di browser (API tiruan tidak punya WebSocket; aturannya dites di `omnichannelContactPages.test.ts`), dan API asli di DEV.
+
+---
+
 ## [1.238.2] - 2026-12-28
 
 ### Detail Versi 1.238.2

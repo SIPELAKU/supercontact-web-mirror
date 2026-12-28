@@ -1651,6 +1651,57 @@ export const en = {
         preview: "After clicking: export (left) and view (right)",
       },
     },
+    // /omnichannel: what a contact opens (the chat, its details) is not on the page yet, so those steps have pictures.
+    omnichannel: {
+      welcome: {
+        title: "Welcome to the Omnichannel Inbox",
+        body: "Here you chat with contacts over WhatsApp, SMS and Email from one page. Chats from the website widget are under Support › Workspace. Let's go through the features one by one. It takes about a minute.",
+      },
+      search: {
+        title: "Search contacts",
+        body: "The contacts who messaged last are at the top. Can't find someone in the list? Type their name, email, phone number or company. Several words are searched together: the contact must contain all of them.",
+      },
+      filters: {
+        title: "Filter by channel and time",
+        body: "WhatsApp, SMS and Email show the contacts of one channel; WhatsApp and Email also show contacts who have a number or an email but were never messaged. 1D, 1W and 1M show only contacts with a message in the last day, week or month. Both work together; All and All time remove them.",
+      },
+      newContact: {
+        title: "Add a contact",
+        body: "Click New Contact, fill in Name (required) and whatever else you know, then click Create. The contact is saved under Contacts and shows in this list. If its email or number is already used by another contact, you can choose Merge into existing.",
+        preview: "After clicking New Contact",
+      },
+      sync: {
+        title: "Fetch new emails",
+        body: "Emails that reach the company's email accounts show up here by themselves every few minutes. Refresh fetches them right now. Full Sync also fetches older emails that are missing, in the background, so they appear gradually. WhatsApp and SMS messages arrive at once, without these buttons.",
+      },
+      row: {
+        title: "Click a contact to open the chat",
+        body: "The chat opens in the middle and the contact's details on the right. A green number means unread messages, the small icons show the contact's channels, and the flame marks the contacts who sent the most messages in the last 30 days. Contacts under No conversations yet were never messaged.",
+        bodyPhone: "The chat fills the screen, with the contact's details covering it: close them with the cross to read the chat. The arrow at the top left goes back to the list. A green number means unread messages, the small icons show the contact's channels, and the flame marks the contacts who sent the most messages in the last 30 days. Contacts under No conversations yet were never messaged.",
+        preview: "After clicking a contact",
+      },
+      empty: {
+        title: "Your contacts will appear here",
+        body: "Each contact shows as a row like in this example, with its last message. Click Add Contact to add one, or add them under Contacts. People who send a WhatsApp, SMS or email to your company are added by themselves too.",
+        preview: "Example once there are contacts",
+      },
+      start: {
+        title: "Start a chat or switch channel",
+        body: "For a contact you never messaged, choose Start WhatsApp Conversation, Start SMS Conversation or Start Email Conversation. Above the chat, switch with WhatsApp, SMS and Email; if the company has several numbers, choose the sender first. The ticket icon creates a ticket from this conversation. The bin icon deletes the conversation with all its messages and cannot be undone.",
+        preview: "After clicking a contact you never messaged",
+      },
+      reply: {
+        title: "Reply",
+        body: "Type in the box at the bottom and press Enter; Shift+Enter for a new line. The paperclip attaches a file on WhatsApp, and the message must have text. For Email, click Reply via Email, fill in CC, BCC and Subject, then click Send Email. AI Copilot, where available, only writes a draft: you still send it.",
+        bodyPhone: "Type in the box at the bottom and tap the send button. The paperclip attaches a file on WhatsApp, and the message must have text. For Email, tap Reply via Email, fill in CC, BCC and Subject, then tap Send Email. AI Copilot, where available, only writes a draft: you still send it.",
+        preview: "After clicking Reply via Email",
+      },
+      details: {
+        title: "Contact and conversation details",
+        body: "The right panel holds the contact's details; the person icon above opens the full profile. Below, set the conversation's Assigned To, Status, Priority and Tags, and write Notes for your team; the contact cannot see them. Solve and Close send a satisfaction survey to the contact when CSAT surveys are on. The arrow at the top right of the chat opens and closes this panel.",
+        preview: "The right panel after clicking a contact",
+      },
+    },
   },
   // The product list (/sales/product), the Add/Update Product modal and the
   // image field.
@@ -9892,6 +9943,14 @@ export const en = {
       frequent: "Frequent contact — {count} messages in the last 30 days",
       emptyTitle: "No contacts found for \"{search}\"",
       emptyDescription: "Try a different search term or add a new contact.",
+      emptySearchFilteredDescription: "Try another search, or choose All and All time to search every contact.",
+      emptyFilteredTitle: "No contacts match these filters",
+      emptyFilteredDescription: "Choose All and All time to see every contact.",
+      noContactsTitle: "No contacts yet",
+      noContactsDescription: "Contacts from the Contacts menu, and people who send WhatsApp, SMS or email to your company, appear here.",
+      loadFailedTitle: "Contacts could not be loaded",
+      loadFailed: "Check your internet connection, then try again.",
+      retry: "Try again",
       addContact: "Add Contact",
       create: "Create",
       cancel: "Cancel",

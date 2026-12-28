@@ -7,6 +7,12 @@ export interface TourStep<Id extends string = string> {
    * empty list has no rows). Without targets the card sits in the middle.
    */
   targets?: string[];
+  /**
+   * Highlighted instead when none of `targets` is on screen: for a part of the
+   * page that a phone hides until something is chosen (the chat of
+   * /omnichannel), the thing to choose.
+   */
+  fallbackTargets?: string[];
   /** Highlight only the first few matches, for something every row has. */
   first?: number;
   /** The same in a small window (a phone, a low laptop screen), where the card would cover part of all of them. */

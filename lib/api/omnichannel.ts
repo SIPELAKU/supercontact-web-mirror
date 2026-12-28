@@ -478,13 +478,15 @@ export async function reactivateAccount(token: string, accountId: string): Promi
 }
 
 export async function refreshEmail(token: string, fullSync: boolean): Promise<void> {
-  const res = await fetchWithTimeout(`${API_BASE}/emails/refresh`, {
+  // The API reads full_sync from the address only (a query parameter of
+  // POST /emails/refresh). Sent in the body it was ignored, so Full Sync
+  // did the same as Refresh.
+  const params = new URLSearchParams({ full_sync: String(fullSync) });
+  const res = await fetchWithTimeout(`${API_BASE}/emails/refresh?${params.toString()}`, {
     method: 'POST',
     headers: {
-      'Content-Type': 'application/json',
       Authorization: `Bearer ${token}`,
     },
-    body: JSON.stringify({ full_sync: fullSync }),
   });
 
   const json = await res.json();

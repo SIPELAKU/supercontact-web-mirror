@@ -1,27 +1,39 @@
 "use client";
 
 import React from "react";
-import { Search, UserPlus, X, Loader2, Flame, Mail, MessageCircle, Globe, Smartphone } from "lucide-react";
+import { Search, UserPlus, X, Loader2, Flame, Mail, MessageCircle, Globe, Smartphone, AlertCircle, RefreshCw } from "lucide-react";
 import { AppInput } from "@/components/ui/app-input";
 import { AppTextarea } from "@/components/ui/app-textarea";
 import { AppButton } from "@/components/ui/app-button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/hooks/useT";
+import { usePermission } from "@/lib/hooks/usePermission";
 import { formatText } from "@/lib/utils/language";
 import { shortDistance } from "@/lib/utils/shortDistance";
 import { ContactReq } from "@/lib/models/types";
 import { OmnichannelContact } from "@/lib/types/omnichannel";
 import { CircularProgress } from "@mui/material";
+import { createSearchDraft } from "@/components/ui/super-table/components/searchDraft";
+import { contactListEmptyState } from "./contactListEmptyState";
 
 // Deliberately narrower than ChannelType: the contact-first inbox covers the
 // agent-initiated channels (WhatsApp / SMS / Email) - web_widget conversations
 // live in the Support Desk Workspace instead.
 export type ContactListChannelFilter = "all" | "whatsapp" | "sms" | "email";
 
+// How long typing must pause before the list is searched (user's choice,
+// 2026-12-28): one request per search instead of one per key.
+export const SEARCH_DELAY = 1000;
+
 interface ContactListSidebarProps {
     contacts: OmnichannelContact[];
     isLoading: boolean;
+    // The list could not be loaded; onRetry asks again.
+    isError: boolean;
+    onRetry: () => void;
+    // The text the list was searched for. What is being typed stays in the
+    // field until typing pauses; a text set by the page shows at once.
     searchTerm: string;
     onSearchChange: (term: string) => void;
     channelFilter: ContactListChannelFilter;
@@ -59,6 +71,8 @@ const TIME_FILTERS = [
 export default function ContactListSidebar({
     contacts,
     isLoading,
+    isError,
+    onRetry,
     searchTerm,
     onSearchChange,
     channelFilter,
@@ -80,6 +94,24 @@ export default function ContactListSidebar({
     const { t, language } = useT();
     const text = t.omnichannel.list;
     const fields = t.contacts.columns;
+    // The API lets only them refresh the emails (/emails/refresh): the guide explains the two buttons to them only.
+    const canSyncEmails = usePermission().can("omnichannel:setup");
+    const [typedSearch, setTypedSearch] = React.useState(searchTerm);
+    const [searchDraft] = React.useState(() => createSearchDraft(searchTerm));
+    React.useEffect(() => {
+        if (searchDraft.receive(searchTerm)) setTypedSearch(searchTerm);
+    }, [searchDraft, searchTerm]);
+    React.useEffect(() => searchDraft.cancel, [searchDraft]);
+
+    const emptyState = contactListEmptyState({ isError, searchTerm, channelFilter, timeFilter });
+    const searchedFor = formatText(text.emptyTitle, { search: searchTerm });
+    const emptyText = {
+        error: { title: text.loadFailedTitle, description: text.loadFailed },
+        none: { title: text.noContactsTitle, description: text.noContactsDescription },
+        search: { title: searchedFor, description: text.emptyDescription },
+        searchFiltered: { title: searchedFor, description: text.emptySearchFilteredDescription },
+        filtered: { title: text.emptyFilteredTitle, description: text.emptyFilteredDescription },
+    }[emptyState];
     return (
         <div
             className={cn(
@@ -88,11 +120,14 @@ export default function ContactListSidebar({
             )}
         >
             <div className="p-4 border-b border-gray-100 flex flex-col gap-2">
-                <div className="flex items-center gap-2">
+                <div data-tour="omni-search" className="flex items-center gap-2">
                     <AppInput
                         placeholder={text.search}
-                        value={searchTerm}
-                        onChange={(e) => onSearchChange(e.target.value)}
+                        value={typedSearch}
+                        onChange={(e) => {
+                            setTypedSearch(e.target.value);
+                            searchDraft.type(e.target.value, SEARCH_DELAY, onSearchChange);
+                        }}
                         startIcon={<Search />}
                         className="flex-1"
                         isBgWhite
@@ -100,7 +135,7 @@ export default function ContactListSidebar({
                 </div>
                 {/* Channel category tabs - server-side filter, so recency
                     ordering stays correct within each category. */}
-                <div className="flex gap-1 rounded-full bg-gray-100 p-1">
+                <div data-tour="omni-channels" className="flex gap-1 rounded-full bg-gray-100 p-1">
                     {CHANNEL_FILTERS.map((filter) => (
                         <button
                             key={filter}
@@ -118,7 +153,7 @@ export default function ContactListSidebar({
                 </div>
                 {/* Last-activity window - also server-side, composes with the
                     channel filter above. */}
-                <div className="flex gap-1 rounded-full bg-gray-100 p-1">
+                <div data-tour="omni-period" className="flex gap-1 rounded-full bg-gray-100 p-1">
                     {TIME_FILTERS.map((filter) => (
                         <button
                             key={filter.value}
@@ -137,6 +172,7 @@ export default function ContactListSidebar({
                 </div>
                 {!isNewContactOpen && contacts.length > 0 && (
                     <AppButton
+                        data-tour="omni-new-contact"
                         fullWidth
                         onClick={() => onToggleNewContact(true)}
                         startIcon={<UserPlus />}
@@ -144,7 +180,7 @@ export default function ContactListSidebar({
                         {text.newContact}
                     </AppButton>
                 )}
-                <div className="flex items-center gap-2 w-full mt-2">
+                <div data-tour={canSyncEmails ? "omni-sync" : undefined} className="flex items-center gap-2 w-full mt-2">
                     <AppButton
                         variantStyle="outline"
                         color="gray"
@@ -280,6 +316,7 @@ export default function ContactListSidebar({
                                     </div>
                                 )}
                                 <div
+                                    data-tour="omni-contact"
                                     onClick={() => onSelectContact(contact)}
                                     className={cn(
                                         "p-4 cursor-pointer transition-all hover:bg-gray-200 group flex items-start gap-3 border-b border-gray-50",
@@ -339,17 +376,24 @@ export default function ContactListSidebar({
                         })}
                     </div>
                 ) : (
-                    <EmptyState
-                        className="border-none bg-transparent rounded-none py-16 px-6"
-                        icon={UserPlus}
-                        title={formatText(text.emptyTitle, { search: searchTerm })}
-                        description={text.emptyDescription}
-                        action={{
-                            label: text.addContact,
-                            onClick: () => onToggleNewContact(true),
-                            icon: <UserPlus />,
-                        }}
-                    />
+                    // No contact at all, not only none that matches: where the page guide says contacts will appear.
+                    <div data-tour={emptyState === "none" ? "omni-empty" : undefined}>
+                        <EmptyState
+                            className="border-none bg-transparent rounded-none py-16 px-6"
+                            icon={emptyState === "error" ? AlertCircle : UserPlus}
+                            title={emptyText.title}
+                            description={emptyText.description}
+                            action={
+                                emptyState === "error"
+                                    ? { label: text.retry, onClick: onRetry, icon: <RefreshCw /> }
+                                    : {
+                                          label: text.addContact,
+                                          onClick: () => onToggleNewContact(true),
+                                          icon: <UserPlus />,
+                                      }
+                            }
+                        />
+                    </div>
                 )}
             </div>
         </div>

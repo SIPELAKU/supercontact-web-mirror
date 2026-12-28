@@ -528,10 +528,6 @@ export interface SendMessageRequest {
   content: string;
 }
 
-export interface EmailRefreshRequest {
-  full_sync: boolean;
-}
-
 // Response Types
 export interface MediaUploadResponse {
   media_url: string;

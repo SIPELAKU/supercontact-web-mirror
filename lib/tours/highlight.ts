@@ -54,16 +54,23 @@ export function visibleSteps<Id extends string>(
 const isSmallWindow = () => window.innerWidth < 640 || window.innerHeight < 800;
 
 /**
- * The step's elements on the page. Hidden ones are skipped: a button can be
- * there twice, one for desktop and one for phones (Add Product).
+ * The step's elements on the page, or its fallback ones when none is on screen.
+ * Hidden ones are skipped: a button can be there twice, one for desktop and
+ * one for phones (Add Product).
  */
 export function findTargets(step: TourStep): HTMLElement[] {
-  if (!step.targets) return [];
-  const selector = step.targets.map((name) => `[data-tour="${name}"]`).join(",");
-  return Array.from(document.querySelectorAll<HTMLElement>(selector))
-    .filter((element) => element.getClientRects().length > 0)
-    .slice(0, (isSmallWindow() && step.firstWhenSmall) || step.first);
+  const found = onScreen(step.targets);
+  const elements = found.length > 0 ? found : onScreen(step.fallbackTargets);
+  return elements.slice(0, (isSmallWindow() && step.firstWhenSmall) || step.first);
 }
+
+const onScreen = (names: string[] = []): HTMLElement[] => {
+  if (names.length === 0) return [];
+  const selector = names.map((name) => `[data-tour="${name}"]`).join(",");
+  return Array.from(document.querySelectorAll<HTMLElement>(selector)).filter(
+    (element) => element.getClientRects().length > 0,
+  );
+};
 
 export function measureTargets(step: TourStep): Box | null {
   const elements = findTargets(step);

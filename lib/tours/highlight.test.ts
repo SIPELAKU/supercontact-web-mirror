@@ -21,6 +21,7 @@ import { EMAIL_OVERVIEW_EMPTY_TOUR, EMAIL_OVERVIEW_TOUR } from "./emailOverview"
 import { EMAIL_SUBSCRIBER_EMPTY_TOUR, EMAIL_SUBSCRIBER_TOUR } from "./emailSubscribers";
 import { EMAIL_CAMPAIGN_EMPTY_TOUR, EMAIL_CAMPAIGN_TABLE, EMAIL_CAMPAIGN_TOUR } from "./emailCampaigns";
 import { EMAIL_MAILING_LIST_EMPTY_TOUR, EMAIL_MAILING_LIST_TOUR } from "./emailMailingLists";
+import { OMNICHANNEL_EMPTY_TOUR, OMNICHANNEL_TOUR } from "./omnichannel";
 import { afterEvent, shouldAutoShow } from "./rules";
 import type { TourDefinition } from "./types";
 
@@ -124,6 +125,24 @@ describe("findTargets", () => {
     expect(ids({ ...step, firstWhenSmall: 1 })).toEqual(["a", "b", "c"]);
     expect(ids({ ...step, firstWhenSmall: 1 }, phone)).toEqual(["a"]);
     expect(ids({ ...step, firstWhenSmall: 1 }, lowLaptop)).toEqual(["a"]);
+  });
+
+  it("takes the fallback ones only when none of its own is on screen", () => {
+    const chat = { id: "chat", getClientRects: () => [{}] };
+    const hiddenChat = { id: "chat", getClientRects: () => [] };
+    const find = (onPage: { id: string; getClientRects: () => object[] }[]) => {
+      vi.stubGlobal("document", {
+        querySelectorAll: (selector: string) => (selector.includes("omni-chat") ? onPage : cards),
+      });
+      vi.stubGlobal("window", { innerWidth: 390, innerHeight: 844 });
+      return findTargets({ id: "start", targets: ["omni-chat"], fallbackTargets: ["omni-contact"], first: 1 }).map(
+        (element) => element.id,
+      );
+    };
+    expect(find([chat])).toEqual(["chat"]);
+    // A phone hides the chat area until a contact is chosen: the first contact instead.
+    expect(find([hiddenChat])).toEqual(["a"]);
+    expect(find([])).toEqual(["a"]);
   });
 });
 
@@ -1539,6 +1558,170 @@ describe("the Mailing Lists guide", () => {
   });
 });
 
+describe("the Omnichannel guide", () => {
+  const LIST = ["omni-search", "omni-channels", "omni-period", "omni-new-contact"];
+  const stepsWith = (names: string[]) =>
+    visibleSteps(OMNICHANNEL_TOUR.steps, (step) =>
+      [...step.targets!, ...(step.fallbackTargets ?? [])].some((name) => names.includes(name)),
+    ).map((step) => step.id);
+  const dir = "components/omnichannel/";
+  const PAGE_CODE = readFileSync(`${dir}OmnichannelClient.tsx`, "utf8");
+  const LIST_CODE = readFileSync(`${dir}ContactListSidebar.tsx`, "utf8");
+  const AFTER_A_CLICK = ["start", "reply", "details"];
+
+  it("has 9 steps with contacts, 8 for who may not fetch emails", () => {
+    const page = [...LIST, "omni-contact", "omni-chat"];
+    expect(stepsWith([...page, "omni-sync"])).toEqual([
+      "welcome", "search", "filters", "newContact", "sync", "row", ...AFTER_A_CLICK,
+    ]);
+    expect(stepsWith(page)).toEqual(["welcome", "search", "filters", "newContact", "row", ...AFTER_A_CLICK]);
+  });
+
+  it("shows where the contacts will appear while there are none", () => {
+    // New Contact shows only next to contacts: the empty list has its own Add Contact.
+    expect(stepsWith(["omni-search", "omni-channels", "omni-period", "omni-sync", "omni-empty", "omni-chat"])).toEqual([
+      "welcome", "search", "filters", "sync", "empty", ...AFTER_A_CLICK,
+    ]);
+  });
+
+  it("points at the first contact for what a contact opens on a phone, which hides the chat area", () => {
+    expect(stepsWith([...LIST, "omni-contact"])).toEqual(["welcome", "search", "filters", "newContact", "row", ...AFTER_A_CLICK]);
+    // Nobody to point at without contacts: those steps wait for the full guide.
+    expect(stepsWith(["omni-search", "omni-channels", "omni-period", "omni-empty"])).toEqual([
+      "welcome", "search", "filters", "empty",
+    ]);
+    for (const step of OMNICHANNEL_TOUR.steps.filter((s) => AFTER_A_CLICK.includes(s.id))) {
+      expect([step.targets, step.fallbackTargets, step.first]).toEqual([["omni-chat"], ["omni-contact"], 1]);
+    }
+  });
+
+  it("highlights only the first contact", () => {
+    expect(OMNICHANNEL_TOUR.steps.find((step) => step.id === "row")!.first).toBe(1);
+  });
+
+  it("is picked once the list has loaded, the empty one only when there is no contact at all", () => {
+    expect(PAGE_CODE).toContain(
+      "const hasLoaded = omnichannelContactsData !== undefined && !isLoadingContacts && !isContactsError;",
+    );
+    expect(PAGE_CODE).toContain(
+      'filteredContacts.length === 0 && !searchTerm && listChannelFilter === "all" && listTimeFilter === 0;',
+    );
+    expect(PAGE_CODE).toContain("hasNoContacts ? OMNICHANNEL_EMPTY_TOUR : OMNICHANNEL_TOUR");
+    // The same rule for the place where the contacts will appear (contactListEmptyState.test.ts).
+    expect(LIST_CODE).toContain('data-tour={emptyState === "none" ? "omni-empty" : undefined}');
+  });
+
+  it("does not open by itself over a chat, and closes an open chat when started from its button", () => {
+    // A link to a conversation (a notification) opens that chat.
+    expect(PAGE_CODE).toContain("ready: hasLoaded && !selectedContact && !conversationParam,");
+    expect(PAGE_CODE).toMatch(/prepare: \(\) => \{\s+if \(!selectedContact\) return false;\s+handleBack\(\);\s+return true;/);
+  });
+
+  it("tells a phone what the app does there: the contact's details open over the chat, with a cross", () => {
+    const sidebar = readFileSync(`${dir}ConversationDetailSidebar.tsx`, "utf8");
+    expect(PAGE_CODE).toContain("const [isSidebarOpen, setIsSidebarOpen] = useState(true);");
+    expect(sidebar).toContain("absolute right-0 top-0 bottom-0 z-20 xl:relative");
+    expect(sidebar).toMatch(/className="xl:hidden[^"]*" onClick=\{onClose\}>\s+<X /);
+    expect(DICTIONARIES.id.tour.omnichannel.row.bodyPhone).toContain("menutupi chat: tutup dengan tanda silang");
+    expect(DICTIONARIES.en.tour.omnichannel.row.bodyPhone).toContain("covering it: close them with the cross");
+  });
+
+  it("explains the email buttons only to who may use them", () => {
+    // permissions_require("omnichannel:setup") on POST /omnichannels/emails/refresh in the API.
+    expect(LIST_CODE).toContain('const canSyncEmails = usePermission().can("omnichannel:setup");');
+    expect(LIST_CODE).toContain('data-tour={canSyncEmails ? "omni-sync" : undefined}');
+  });
+
+  describe("after it was seen without contacts", () => {
+    const now = Date.parse("2026-12-28T08:00:00Z");
+    const { key } = OMNICHANNEL_TOUR;
+    const after = (event: "completed" | "dismissed", { version }: TourDefinition) =>
+      afterEvent(undefined, event, { key, version }, now);
+
+    it("comes once more when there are contacts", () => {
+      const seen = after("completed", OMNICHANNEL_EMPTY_TOUR);
+      expect(shouldAutoShow(seen, OMNICHANNEL_EMPTY_TOUR.version, now)).toBe(false);
+      expect(shouldAutoShow(seen, OMNICHANNEL_TOUR.version, now)).toBe(true);
+    });
+
+    it("stays away for who refused it, and does not come back when the list is empty again", () => {
+      expect(shouldAutoShow(after("dismissed", OMNICHANNEL_EMPTY_TOUR), OMNICHANNEL_TOUR.version, now)).toBe(false);
+      expect(shouldAutoShow(after("completed", OMNICHANNEL_TOUR), OMNICHANNEL_EMPTY_TOUR.version, now)).toBe(false);
+    });
+  });
+
+  it("has a key of its own, which the API accepts", () => {
+    const keys = [
+      PRODUCT_TOUR, LEADS_TOUR, PIPELINE_TOUR, QUOTATION_TOUR, QUOTATION_APPROVAL_TOUR, SMART_CAPTURE_TOUR, CONTACT_TOUR,
+      WA_RECIPIENT_TOUR, WA_TEMPLATE_TOUR, WA_GROUP_TOUR, WA_BROADCAST_TOUR, EMAIL_OVERVIEW_TOUR, EMAIL_SUBSCRIBER_TOUR,
+      EMAIL_CAMPAIGN_TOUR, EMAIL_MAILING_LIST_TOUR,
+    ].map((tour) => tour.key);
+    expect(keys).not.toContain(OMNICHANNEL_TOUR.key);
+    // TOUR_KEY_PATTERN of the API (app/schemas/page_tour_schema.py), at most 64 characters.
+    expect(OMNICHANNEL_TOUR.key).toMatch(/^[a-z0-9]+([._-][a-z0-9]+)*$/);
+    expect(OMNICHANNEL_TOUR.key.length).toBeLessThanOrEqual(64);
+  });
+
+  it("points only at anchors that exist in the page's code", () => {
+    expectAnchorsInCode(OMNICHANNEL_TOUR, [
+      `${dir}OmnichannelClient.tsx`,
+      `${dir}ContactListSidebar.tsx`,
+      `${dir}ConversationPanel.tsx`,
+    ]);
+  });
+
+  it.each(["id", "en"] as const)("names buttons, fields, tabs and menus as the app does (%s)", (language) => {
+    const dictionary = DICTIONARIES[language];
+    const { tour, omnichannel, contacts, workspace, copilot } = dictionary;
+    const text = tour.omnichannel;
+    const { list, panel, email, details } = omnichannel;
+    const nav = (name: string) => navLabel(dictionary, name);
+    const channels = [list.channels.whatsapp, list.channels.sms, list.channels.email];
+
+    // Website chats are not in this inbox (the API leaves web_widget out): they are in the Workspace.
+    for (const label of [...channels, `${nav("Support")} › ${nav("Workspace")}`]) expect(text.welcome.body).toContain(label);
+
+    for (const label of [...channels, list.periods.day, list.periods.week, list.periods.month, list.channels.all, list.periods.all]) {
+      expect(text.filters.body).toContain(label);
+    }
+
+    for (const label of [list.newContact, contacts.columns.name, list.create, contacts.duplicate.merge, nav("Contacts")]) {
+      expect(text.newContact.body).toContain(label);
+    }
+    expect(text.newContact.preview).toContain(list.newContact);
+
+    for (const label of [list.refresh, list.fullSync]) expect(text.sync.body).toContain(label);
+
+    // FREQUENT_CONTACT_WINDOW_DAYS = 30 in the API (omnichannel_service.py).
+    for (const label of [list.noConversations, "30"]) {
+      expect(text.row.body).toContain(label);
+      expect(text.row.bodyPhone).toContain(label);
+    }
+
+    for (const label of [list.addContact, nav("Contacts")]) expect(text.empty.body).toContain(label);
+
+    for (const label of [panel.start.whatsapp.title, ...channels]) expect(text.start.body).toContain(label);
+    if (language === "en") {
+      for (const label of [panel.start.sms.title, panel.start.email.title]) expect(text.start.body).toContain(label);
+    }
+
+    for (const body of [text.reply.body, text.reply.bodyPhone!]) {
+      for (const label of [email.reply, email.cc, email.bcc, email.send, copilot.title]) expect(body).toContain(label);
+      // SUBJEK is written in capitals by the form only.
+      expect(body.toLowerCase()).toContain(email.subject.toLowerCase());
+    }
+    expect(text.reply.preview).toContain(email.reply);
+    expect(text.reply.bodyPhone).not.toContain("Enter");
+
+    for (const label of [
+      details.assignedTo, workspace.context.status, workspace.context.priority, workspace.context.tags, details.notes,
+      workspace.statusActions.solved, workspace.statusActions.closed,
+    ]) {
+      expect(text.details.body).toContain(label);
+    }
+  });
+});
+
 /** A renamed or removed anchor would drop its step without any error. */
 function expectAnchorsInCode(tour: TourDefinition, pageFiles: string[]) {
   const table = "components/ui/super-table/";
@@ -1553,7 +1736,7 @@ function expectAnchorsInCode(tour: TourDefinition, pageFiles: string[]) {
   ].map((file) => readFileSync(file, "utf8")).join("\n");
   // As an attribute, by a condition (data-tour={isEmpty ? "deal-empty" : undefined}), by the table's helper,
   // or by a component's `tour` prop that it puts on its element (the Email Overview's StatCard).
-  for (const name of tour.steps.flatMap((step) => step.targets ?? [])) {
+  for (const name of tour.steps.flatMap((step) => [...(step.targets ?? []), ...(step.fallbackTargets ?? [])])) {
     expect(code, name).toMatch(
       new RegExp(`data-tour="${name}"|data-tour=\\{[^}\\n]*"${name}"|tourAnchor\\('${name}'\\)|\\btour="${name}"`),
     );

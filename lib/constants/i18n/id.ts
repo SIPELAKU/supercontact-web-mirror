@@ -1603,6 +1603,57 @@ export const id: Dictionary = {
         preview: "Setelah diklik: ekspor (kiri) dan tampilan (kanan)",
       },
     },
+    // /omnichannel: what a contact opens (the chat, its details) is not on the page yet, so those steps have pictures.
+    omnichannel: {
+      welcome: {
+        title: "Selamat datang di Inbox Omnichannel",
+        body: "Di sini Anda chat dengan kontak lewat WhatsApp, SMS, dan Email dari satu halaman. Chat dari widget website ada di menu Bantuan › Workspace. Kita lihat fiturnya satu per satu, sekitar 1 menit.",
+      },
+      search: {
+        title: "Cari kontak",
+        body: "Kontak yang terakhir berkirim pesan ada paling atas. Tidak menemukan seseorang di daftar? Ketik nama, email, nomor telepon, atau perusahaannya. Beberapa kata dicari bersamaan: kontaknya harus berisi semua kata itu.",
+      },
+      filters: {
+        title: "Saring kanal dan waktu",
+        body: "WhatsApp, SMS, dan Email menampilkan kontak per kanal; WhatsApp dan Email juga menampilkan kontak yang punya nomor atau email walau belum pernah di-chat. 1 Hr, 1 Mg, dan 1 Bln hanya menampilkan kontak yang punya pesan dalam sehari, seminggu, atau sebulan terakhir. Keduanya bisa dipakai bersamaan; Semua menghapus saringannya.",
+      },
+      newContact: {
+        title: "Tambah kontak",
+        body: "Klik Kontak Baru, isi Nama (wajib) dan data lain yang Anda tahu, lalu klik Buat. Kontaknya tersimpan di menu Kontak dan muncul di daftar ini. Jika email atau nomornya sudah dipakai kontak lain, Anda bisa memilih Gabungkan ke kontak lama.",
+        preview: "Setelah Kontak Baru diklik",
+      },
+      sync: {
+        title: "Ambil email baru",
+        body: "Email yang masuk ke akun email perusahaan muncul di sini dengan sendirinya setiap beberapa menit. Muat ulang mengambilnya sekarang juga. Sinkron Penuh juga mengambil email lama yang belum masuk, di belakang layar, jadi hasilnya muncul bertahap. Pesan WhatsApp dan SMS masuk langsung tanpa tombol ini.",
+      },
+      row: {
+        title: "Klik kontak untuk membuka chatnya",
+        body: "Chatnya terbuka di tengah dan data kontaknya di kanan. Angka hijau berarti pesan belum dibaca, ikon kecil menunjukkan kanal kontak itu, dan ikon api menandai kontak yang paling sering mengirim pesan dalam 30 hari terakhir. Kontak di bawah Belum ada percakapan belum pernah di-chat.",
+        bodyPhone: "Chatnya terbuka satu layar, dan data kontaknya muncul menutupi chat: tutup dengan tanda silang untuk membaca chatnya. Panah di kiri atas kembali ke daftar. Angka hijau berarti pesan belum dibaca, ikon kecil menunjukkan kanal kontak itu, dan ikon api menandai kontak yang paling sering mengirim pesan dalam 30 hari terakhir. Kontak di bawah Belum ada percakapan belum pernah di-chat.",
+        preview: "Setelah kontak diklik",
+      },
+      empty: {
+        title: "Kontak Anda akan muncul di sini",
+        body: "Setiap kontak tampil sebagai satu baris seperti contoh ini, dengan pesan terakhirnya. Klik Tambah Kontak untuk menambah satu, atau tambahkan di menu Kontak. Orang yang mengirim WhatsApp, SMS, atau email ke perusahaan Anda juga masuk sendiri.",
+        preview: "Contoh setelah ada kontak",
+      },
+      start: {
+        title: "Mulai chat atau pindah kanal",
+        body: "Untuk kontak yang belum pernah di-chat, pilih Mulai Percakapan WhatsApp, SMS, atau Email. Di atas chat, ganti kanal dengan tombol WhatsApp, SMS, dan Email; jika perusahaan punya beberapa nomor, pilih dulu nomor pengirimnya. Ikon tiket membuat tiket dari percakapan ini. Ikon tempat sampah menghapus percakapan beserta semua pesannya dan tidak bisa dibatalkan.",
+        preview: "Setelah kontak yang belum pernah di-chat diklik",
+      },
+      reply: {
+        title: "Balas pesan",
+        body: "Ketik di kotak bawah lalu tekan Enter; Shift+Enter untuk baris baru. Klip kertas melampirkan berkas di WhatsApp, dan pesannya wajib diberi teks. Untuk Email, klik Balas lewat Email, isi CC, BCC, dan Subjek, lalu klik Kirim Email. AI Copilot, jika tersedia, hanya membuat draf: Anda tetap yang mengirim.",
+        bodyPhone: "Ketik di kotak bawah lalu ketuk tombol kirim. Klip kertas melampirkan berkas di WhatsApp, dan pesannya wajib diberi teks. Untuk Email, ketuk Balas lewat Email, isi CC, BCC, dan Subjek, lalu ketuk Kirim Email. AI Copilot, jika tersedia, hanya membuat draf: Anda tetap yang mengirim.",
+        preview: "Setelah Balas lewat Email diklik",
+      },
+      details: {
+        title: "Detail kontak dan percakapan",
+        body: "Panel kanan berisi data kontak; ikon orang di atasnya membuka profil lengkap. Di bawahnya atur Ditugaskan Ke, Status, Prioritas, dan Tag percakapan, serta tulis Catatan untuk tim; kontak tidak bisa melihatnya. Selesaikan dan Tutup mengirim survei kepuasan ke kontak jika survei CSAT aktif. Panah di kanan atas chat membuka dan menutup panel ini.",
+        preview: "Panel kanan setelah kontak diklik",
+      },
+    },
   },
   products: {
     title: "Produk",
@@ -9485,6 +9536,14 @@ export const id: Dictionary = {
       frequent: "Kontak yang sering berkirim pesan — {count} pesan dalam 30 hari terakhir",
       emptyTitle: "Tidak ada kontak untuk \"{search}\"",
       emptyDescription: "Coba kata pencarian lain atau tambahkan kontak baru.",
+      emptySearchFilteredDescription: "Coba kata pencarian lain, atau pilih Semua di tab kanal dan periode untuk mencari di semua kontak.",
+      emptyFilteredTitle: "Tidak ada kontak dengan saringan ini",
+      emptyFilteredDescription: "Pilih Semua di tab kanal dan periode untuk melihat semua kontak.",
+      noContactsTitle: "Belum ada kontak",
+      noContactsDescription: "Kontak dari menu Kontak, dan orang yang mengirim WhatsApp, SMS, atau email ke perusahaan Anda, muncul di sini.",
+      loadFailedTitle: "Daftar kontak gagal dimuat",
+      loadFailed: "Periksa koneksi internet Anda, lalu coba lagi.",
+      retry: "Coba lagi",
       addContact: "Tambah Kontak",
       create: "Buat",
       cancel: "Batal",

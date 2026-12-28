@@ -31,6 +31,11 @@ import { DuplicateContactDialog } from "@/components/contact/modal/DuplicateCont
 import { useCreateContact, contactSavedToast } from "@/lib/hooks/useCreateContact";
 import { useT } from "@/lib/hooks/useT";
 import { formatText } from "@/lib/utils/language";
+import { PageTour } from "@/components/tour/PageTour";
+import { TourButton } from "@/components/tour/TourButton";
+import { OMNICHANNEL_PREVIEWS } from "@/components/tour/previews/OmnichannelPreviews";
+import { usePageTour } from "@/lib/hooks/usePageTour";
+import { OMNICHANNEL_EMPTY_TOUR, OMNICHANNEL_TOUR } from "@/lib/tours/omnichannel";
 
 export default function OmnichannelClient() {
     const { t, nav } = useT();
@@ -100,7 +105,13 @@ export default function OmnichannelClient() {
     // to the Workspace queue, not here).
     const [listChannelFilter, setListChannelFilter] = useState<ContactListChannelFilter>("all");
     const [listTimeFilter, setListTimeFilter] = useState<number>(0); // 0 = all time, else days
-    const { data: omnichannelContactsData, isLoading: isLoadingContacts, refetch: refetchContacts } = useOmnichannelContacts(
+    const {
+        data: omnichannelContactsData,
+        isLoading: isLoadingContacts,
+        isError: isContactsError,
+        isFetching: isFetchingContacts,
+        refetch: refetchContacts,
+    } = useOmnichannelContacts(
         searchTerm,
         listChannelFilter === "all" ? undefined : listChannelFilter,
         listTimeFilter || undefined
@@ -230,6 +241,21 @@ export default function OmnichannelClient() {
         setSelectedContact(null);
         setActiveConversationId(null);
     };
+
+    // The page guide. It shows the page as it opens, with no contact chosen:
+    // an open chat is closed first. It does not open by itself on a link to a
+    // conversation, nor once a contact was clicked.
+    const hasLoaded = omnichannelContactsData !== undefined && !isLoadingContacts && !isContactsError;
+    const hasNoContacts =
+        filteredContacts.length === 0 && !searchTerm && listChannelFilter === "all" && listTimeFilter === 0;
+    const tour = usePageTour(hasNoContacts ? OMNICHANNEL_EMPTY_TOUR : OMNICHANNEL_TOUR, {
+        ready: hasLoaded && !selectedContact && !conversationParam,
+        prepare: () => {
+            if (!selectedContact) return false;
+            handleBack();
+            return true;
+        },
+    });
 
     // Deep-link step 1: once the target conversation loads, search by its
     // identifier so the owning contact surfaces in the (possibly paginated) list.
@@ -449,6 +475,7 @@ export default function OmnichannelClient() {
             <PageHeader
                 title={labels.title}
                 description={labels.description}
+                titleAction={tour.enabled && <TourButton ref={tour.buttonRef} onClick={tour.start} disabled={!hasLoaded} />}
                 breadcrumbs={[
                     { label: nav("Home"), href: "/dashboard" },
                     { label: nav("Omnichannel") },
@@ -458,7 +485,10 @@ export default function OmnichannelClient() {
                 {/* Column 1: Contacts sidebar */}
                 <ContactListSidebar
                     contacts={filteredContacts}
-                    isLoading={isLoadingContacts}
+                    // A failed list keeps its error while it is asked again: show the wait instead.
+                    isLoading={isLoadingContacts || (isContactsError && isFetchingContacts)}
+                    isError={isContactsError}
+                    onRetry={() => refetchContacts()}
                     searchTerm={searchTerm}
                     onSearchChange={setSearchTerm}
                     channelFilter={listChannelFilter}
@@ -591,6 +621,8 @@ export default function OmnichannelClient() {
                 onCancel={createContactFlow.cancelDuplicate}
                 onResolve={createContactFlow.resolve}
             />
+
+            <PageTour tour={tour} text={t.tour.omnichannel} previews={OMNICHANNEL_PREVIEWS} />
         </div>
     );
 }

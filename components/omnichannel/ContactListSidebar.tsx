@@ -8,6 +8,7 @@ import { AppButton } from "@/components/ui/app-button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/hooks/useT";
+import { useEndOfList } from "@/lib/hooks/useEndOfList";
 import { usePermission } from "@/lib/hooks/usePermission";
 import { formatText } from "@/lib/utils/language";
 import { shortDistance } from "@/lib/utils/shortDistance";
@@ -26,12 +27,23 @@ export type ContactListChannelFilter = "all" | "whatsapp" | "sms" | "email";
 // 2026-12-28): one request per search instead of one per key.
 export const SEARCH_DELAY = 1000;
 
+// The next contacts start loading when the end of the list is this close,
+// about four rows: usually they are there before the user reaches the end.
+export const LOAD_AHEAD = "300px";
+
 interface ContactListSidebarProps {
     contacts: OmnichannelContact[];
     isLoading: boolean;
     // The list could not be loaded; onRetry asks again.
     isError: boolean;
     onRetry: () => void;
+    // More contacts: onLoadMore runs when the end of the list scrolls into
+    // view, while canLoadMore. If the next contacts failed, onRetryLoadMore.
+    canLoadMore: boolean;
+    onLoadMore: () => void;
+    isLoadingMore: boolean;
+    isLoadMoreError: boolean;
+    onRetryLoadMore: () => void;
     // The text the list was searched for. What is being typed stays in the
     // field until typing pauses; a text set by the page shows at once.
     searchTerm: string;
@@ -73,6 +85,11 @@ export default function ContactListSidebar({
     isLoading,
     isError,
     onRetry,
+    canLoadMore,
+    onLoadMore,
+    isLoadingMore,
+    isLoadMoreError,
+    onRetryLoadMore,
     searchTerm,
     onSearchChange,
     channelFilter,
@@ -102,6 +119,11 @@ export default function ContactListSidebar({
         if (searchDraft.receive(searchTerm)) setTypedSearch(searchTerm);
     }, [searchDraft, searchTerm]);
     React.useEffect(() => searchDraft.cancel, [searchDraft]);
+    // Put after the last contact: its coming into view in the list's own box
+    // loads the next ones, a little before the end. The box, not the window:
+    // on a 768px-high screen the bottom of this column sits below the window.
+    const listBox = React.useRef<HTMLDivElement>(null);
+    const listEnd = useEndOfList(canLoadMore, onLoadMore, { box: listBox, ahead: LOAD_AHEAD });
 
     const emptyState = contactListEmptyState({ isError, searchTerm, channelFilter, timeFilter });
     const searchedFor = formatText(text.emptyTitle, { search: searchTerm });
@@ -204,7 +226,7 @@ export default function ContactListSidebar({
                 </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto">
+            <div ref={listBox} className="flex-1 overflow-y-auto">
                 {/* CREATE CONTACT FORM */}
                 {isNewContactOpen && (
                     <div className="p-4 border-b border-gray-100 bg-gray-50/50 animate-in slide-in-from-top duration-300">
@@ -299,6 +321,7 @@ export default function ContactListSidebar({
                         <p className="text-sm">{text.loading}</p>
                     </div>
                 ) : contacts.length > 0 ? (
+                    <>
                     <div className="divide-y divide-gray-50">
                         {contacts.map((contact: OmnichannelContact, index: number) => {
                             // The API orders active conversations first (by
@@ -375,6 +398,29 @@ export default function ContactListSidebar({
                             );
                         })}
                     </div>
+                    {/* The next contacts: on their way, or failed with a way to ask again. */}
+                    {isLoadingMore && (
+                        <div role="status" className="flex items-center justify-center gap-2 py-4 text-xs text-gray-400">
+                            <Loader2 className="h-4 w-4 animate-spin" />
+                            {text.loadingMore}
+                        </div>
+                    )}
+                    {isLoadMoreError && (
+                        <div className="flex flex-col items-center gap-2 px-4 py-4 text-center text-xs text-gray-500">
+                            {text.loadMoreFailed}
+                            <AppButton
+                                variantStyle="outline"
+                                color="gray"
+                                size="small"
+                                className="h-7 px-3 text-[11px] border-gray-200 text-gray-600 font-semibold"
+                                onClick={onRetryLoadMore}
+                            >
+                                {text.retry}
+                            </AppButton>
+                        </div>
+                    )}
+                    <div ref={listEnd} className="h-px" aria-hidden />
+                    </>
                 ) : (
                     // No contact at all, not only none that matches: where the page guide says contacts will appear.
                     <div data-tour={emptyState === "none" ? "omni-empty" : undefined}>

@@ -9544,6 +9544,8 @@ export const id: Dictionary = {
       loadFailedTitle: "Daftar kontak gagal dimuat",
       loadFailed: "Periksa koneksi internet Anda, lalu coba lagi.",
       retry: "Coba lagi",
+      loadingMore: "Memuat kontak berikutnya...",
+      loadMoreFailed: "Kontak berikutnya gagal dimuat.",
       addContact: "Tambah Kontak",
       create: "Buat",
       cancel: "Batal",

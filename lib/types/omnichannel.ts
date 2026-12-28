@@ -559,6 +559,9 @@ export interface OmnichannelContactsResponse {
   total: number;
   page: number;
   limit: number;
+  // Send it back as `cursor` for the next contacts; null when the list is
+  // complete. API 1.195.0 and later: an older API leaves it out.
+  next_cursor?: string | null;
 }
 
 // Contact-centric merged timeline (`GET /inbox/contacts/{contact_key}/timeline`).

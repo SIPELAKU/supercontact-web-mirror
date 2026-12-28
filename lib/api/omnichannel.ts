@@ -160,7 +160,11 @@ export async function fetchOmnichannelContacts(
   activeWithinDays?: number,
   status?: string,
   priority?: string,
-  assignedToMe?: boolean
+  assignedToMe?: boolean,
+  // The next contacts: `cursor` is the previous answer's next_cursor, sent
+  // with exactly the same filters. The first contacts are asked without one:
+  // the API refuses an empty `cursor=` too.
+  paging: { limit?: number; cursor?: string } = {}
 ): Promise<OmnichannelContactsResponse> {
   const params = new URLSearchParams();
   if (q) params.append('q', q);
@@ -169,6 +173,8 @@ export async function fetchOmnichannelContacts(
   if (status) params.append('status', status);
   if (priority) params.append('priority', priority);
   if (assignedToMe) params.append('assigned_to_me', 'true');
+  if (paging.limit) params.append('limit', String(paging.limit));
+  if (paging.cursor) params.append('cursor', paging.cursor);
 
   const res = await fetchWithTimeout(`${API_BASE}/inbox/contacts?${params.toString()}`, {
     headers: { Authorization: `Bearer ${token}` },

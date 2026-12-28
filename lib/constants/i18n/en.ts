@@ -9951,6 +9951,8 @@ export const en = {
       loadFailedTitle: "Contacts could not be loaded",
       loadFailed: "Check your internet connection, then try again.",
       retry: "Try again",
+      loadingMore: "Loading more contacts...",
+      loadMoreFailed: "More contacts could not be loaded.",
       addContact: "Add Contact",
       create: "Create",
       cancel: "Cancel",

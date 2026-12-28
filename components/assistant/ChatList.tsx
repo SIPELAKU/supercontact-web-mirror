@@ -8,6 +8,7 @@ import { ASSISTANT_TEXT } from "@/lib/constants/assistant";
 import type { AssistantChat } from "@/lib/hooks/useAssistantChat";
 import { useAssistantChatList } from "@/lib/hooks/useAssistantChatList";
 import { useDebounce } from "@/lib/hooks/useDebounce";
+import { useEndOfList } from "@/lib/hooks/useEndOfList";
 import { notify } from "@/lib/notifications";
 import { cn } from "@/lib/utils";
 import { createChatClicks, MAX_CHAT_TITLE, newTitle } from "@/lib/utils/assistantChatList";
@@ -35,17 +36,8 @@ export const ChatList = ({ chat, closing, onClose }: ChatListProps) => {
   useEffect(() => box.current?.focus({ preventScroll: true }), []);
 
   // The next page, once the end of the list comes into view.
-  const end = useRef<HTMLDivElement>(null);
   const { hasNextPage, isFetching, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = list;
-  const loadMore = hasNextPage && !isFetching && !isFetchNextPageError;
-  useEffect(() => {
-    if (!loadMore || !end.current) return;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (entry.isIntersecting) void fetchNextPage();
-    });
-    observer.observe(end.current);
-    return () => observer.disconnect();
-  }, [loadMore, fetchNextPage]);
+  const end = useEndOfList(!!hasNextPage && !isFetching && !isFetchNextPageError, () => void fetchNextPage());
 
   const open = async (id: string) => {
     try {

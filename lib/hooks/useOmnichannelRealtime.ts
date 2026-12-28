@@ -4,12 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/lib/context/AuthContext";
 import { getUserIdFromToken } from "@/lib/utils/jwt";
-import {
-  Conversation,
-  ConversationWithMessages,
-  OmnichannelContact,
-  OmnichannelContactsResponse,
-} from "@/lib/types/omnichannel";
+import { Conversation, ConversationWithMessages } from "@/lib/types/omnichannel";
+import { withContactOnTop, type ContactPages } from "@/lib/utils/omnichannelContactPages";
 import { markVisitorTyping } from "./useConversationTyping";
 
 const RECONNECT_BASE_DELAY_MS = 1000;
@@ -18,7 +14,8 @@ const RECONNECT_MAX_DELAY_MS = 30000;
 // Trailing debounce for the broader inbox-list consistency backstop, so a
 // busy inbox doesn't refetch on every single push - the targeted
 // setQueriesData patch above already keeps the visible list responsive in
-// the meantime.
+// the meantime. It is also how a contact that was not loaded yet reaches the
+// list: the reload asks every loaded page again from the first.
 const BACKSTOP_INVALIDATE_DELAY_MS = 2500;
 
 interface OmnichannelConversationUpdatedPayload {
@@ -85,32 +82,12 @@ export function useOmnichannelRealtime(activeConversationId: string | undefined)
     };
 
     const handleConversationUpdated = (data: OmnichannelConversationUpdatedPayload) => {
-      queryClient.setQueriesData<OmnichannelContactsResponse | undefined>(
+      // The contact goes to the top of the loaded list. One that is not loaded
+      // yet comes with the reload below: the next pages never bring it, since
+      // it now sorts before them.
+      queryClient.setQueriesData<ContactPages | undefined>(
         { queryKey: ["omnichannels", "inbox", "contacts"] },
-        (old) => {
-          if (!old) return old;
-          const idx = old.contacts.findIndex(
-            (c) =>
-              (data.inbox_key && c.inbox_key === data.inbox_key) ||
-              (data.contact_id && c.contact_id === data.contact_id)
-          );
-          if (idx === -1) return old;
-
-          const patched: OmnichannelContact = {
-            ...old.contacts[idx],
-            ...(data.last_message_at !== undefined && { last_message_at: data.last_message_at }),
-            ...(data.last_message_preview !== undefined && {
-              last_message_preview: data.last_message_preview,
-            }),
-            ...(data.unread_count !== undefined && { unread_count: data.unread_count }),
-          };
-
-          const nextContacts = [...old.contacts];
-          nextContacts.splice(idx, 1);
-          nextContacts.unshift(patched);
-
-          return { ...old, contacts: nextContacts };
-        }
+        (old) => withContactOnTop(old, data)
       );
 
       if (

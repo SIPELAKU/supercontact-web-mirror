@@ -36,6 +36,7 @@ import { TourButton } from "@/components/tour/TourButton";
 import { OMNICHANNEL_PREVIEWS } from "@/components/tour/previews/OmnichannelPreviews";
 import { usePageTour } from "@/lib/hooks/usePageTour";
 import { OMNICHANNEL_EMPTY_TOUR, OMNICHANNEL_TOUR } from "@/lib/tours/omnichannel";
+import { contactsOf, isCursorRejected } from "@/lib/utils/omnichannelContactPages";
 
 export default function OmnichannelClient() {
     const { t, nav } = useT();
@@ -111,6 +112,11 @@ export default function OmnichannelClient() {
         isError: isContactsError,
         isFetching: isFetchingContacts,
         refetch: refetchContacts,
+        error: contactsError,
+        hasNextPage: hasMoreContacts,
+        fetchNextPage: fetchMoreContacts,
+        isFetchingNextPage: isLoadingMoreContacts,
+        isFetchNextPageError: isMoreContactsError,
     } = useOmnichannelContacts(
         searchTerm,
         listChannelFilter === "all" ? undefined : listChannelFilter,
@@ -173,10 +179,8 @@ export default function OmnichannelClient() {
     });
     const [isSubmittingContact, setIsSubmittingContact] = useState(false);
 
-    // Filtered contacts based on search
-    const filteredContacts = useMemo(() => {
-        return omnichannelContactsData?.contacts || [];
-    }, [omnichannelContactsData]);
+    // Every contact loaded so far, once, in list order (more load as the list scrolls).
+    const filteredContacts = useMemo(() => contactsOf(omnichannelContactsData), [omnichannelContactsData]);
 
     // Resolve the conversation for the selected contact + active chatMode tab.
     // Single-channel contacts carry latest_conversation_id directly; a
@@ -486,9 +490,18 @@ export default function OmnichannelClient() {
                 <ContactListSidebar
                     contacts={filteredContacts}
                     // A failed list keeps its error while it is asked again: show the wait instead.
-                    isLoading={isLoadingContacts || (isContactsError && isFetchingContacts)}
+                    // Not over contacts already shown (the next ones failed): those stay.
+                    isLoading={isLoadingContacts || (isContactsError && isFetchingContacts && filteredContacts.length === 0)}
                     isError={isContactsError}
                     onRetry={() => refetchContacts()}
+                    // The next contacts load when the end of the list scrolls into view, never
+                    // while the list is being fetched: that would cancel the running fetch.
+                    canLoadMore={!!hasMoreContacts && !isFetchingContacts && !isMoreContactsError}
+                    onLoadMore={() => fetchMoreContacts()}
+                    isLoadingMore={isLoadingMoreContacts}
+                    isLoadMoreError={isMoreContactsError && !isLoadingMoreContacts}
+                    // A refused cursor can only be followed by the first contacts again (API rule).
+                    onRetryLoadMore={() => (isCursorRejected(contactsError) ? refetchContacts() : fetchMoreContacts())}
                     searchTerm={searchTerm}
                     onSearchChange={setSearchTerm}
                     channelFilter={listChannelFilter}

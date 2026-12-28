@@ -38,8 +38,11 @@ describe("what the Omnichannel contact list says when it shows nobody", () => {
     expect(LIST_CODE).toContain('{ label: text.retry, onClick: onRetry, icon: <RefreshCw /> }');
     expect(PAGE_CODE).toContain("isError={isContactsError}");
     expect(PAGE_CODE).toContain("onRetry={() => refetchContacts()}");
-    // While it is asked again, the wait shows instead of the old error.
-    expect(PAGE_CODE).toContain("isLoading={isLoadingContacts || (isContactsError && isFetchingContacts)}");
+    // While it is asked again, the wait shows instead of the old error, but not over contacts
+    // already shown (only the next ones failed: contactPaging.test.ts).
+    expect(PAGE_CODE).toContain(
+      "isLoading={isLoadingContacts || (isContactsError && isFetchingContacts && filteredContacts.length === 0)}",
+    );
   });
 
   it.each(["id", "en"] as const)("has a text of its own for each case, with the app's names (%s)", (language) => {

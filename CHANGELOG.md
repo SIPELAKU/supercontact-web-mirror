@@ -9,6 +9,149 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.238.2] - 2026-12-28
+
+### Detail Versi 1.238.2
+
+#### 🐛 Omnichannel: Sinkron Penuh benar-benar mengambil email lama
+
+- **Deskripsi:**
+
+  - **Latar belakang:** tombol **Sinkron Penuh** mengirim `{"full_sync": true}` di body. API membaca `full_sync` hanya dari alamat (query parameter `POST /omnichannels/emails/refresh?full_sync=true`) dan mengabaikan body, jadi nilainya selalu `false`. Akibatnya Sinkron Penuh hanya menjalankan Muat ulang biasa, padahal di layar muncul "Sinkronisasi penuh dimulai", dan email lama tidak pernah diambil.
+  - **Perubahan:** `full_sync` dikirim di alamat: `?full_sync=true` untuk Sinkron Penuh dan `?full_sync=false` untuk Muat ulang. Metodenya tetap POST, tanpa body.
+  - **Tidak diubah (keputusan user):** kedua tombol tetap tampil untuk semua orang. Yang tidak punya izin `omnichannel:setup` tetap mendapat pesan dari API "You don't have permission to access this resource".
+  - **Technical Notes:**
+    - `refreshEmail` di `lib/api/omnichannel.ts`
+    - Tipe `EmailRefreshRequest` (`lib/types/omnichannel.ts`) dihapus. Tipe itu menggambarkan body yang tidak dibaca API, dan tidak dipakai di mana pun
+  - **Rilis:** tidak butuh perubahan BE. Cara API membaca `full_sync` dicek dari kode BE `origin/dev` v1.192.1 (`app/api/v1/endpoints/omnichannels.py`, baris 758 dan 769). Konfirmasinya ditanyakan ke BE di `TASK_2026_12_28_BE_omnichannel_bugs.md` (pertanyaan 2.1).
+
+- **🧪 Testing:**
+
+  - **Tes baru:** 3 tes (`lib/api/omnichannel.refresh.test.ts`): alamat untuk Sinkron Penuh dan Muat ulang, metode POST tanpa body, dan error 401/403 tetap diteruskan seperti sebelumnya
+  - **Kesalahan sengaja:** 5, semuanya tertangkap. Dijalankan dari PowerShell, dengan cek awal bahwa tesnya lulus tanpa kesalahan: kembali memakai body, selalu `false`, memakai GET, body tetap ikut dikirim, error ditelan
+  - **Seluruh tes:** 2177 dari 2179 lulus. 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih
+  - **Belum dites:** belum dicek di browser maupun dengan API asli. Bagian halaman yang memanggil fungsi ini tidak berubah, dan alamat yang dikirim diperiksa oleh tes. Perlu dicek di DEV: di DevTools, Response Sinkron Penuh harus berisi `"queued": true`.
+
+---
+
+## [1.238.1] - 2026-12-28
+
+### Detail Versi 1.238.1
+
+#### 🐛 Omnichannel: tulisan daftar kontak kosong dan jeda pencarian
+
+- **Deskripsi:**
+
+  - **Latar belakang:** dua masalah lama di daftar kontak `/omnichannel`, ditemukan saat membuat panduan 1.238.0:
+    - Daftar yang tidak berisi kontak selalu menulis `Tidak ada kontak untuk ""`, juga saat perusahaan belum punya kontak dan saat daftar gagal dimuat
+    - Setiap huruf yang diketik di kotak cari langsung dikirim ke API. Mengetik "Budi Santoso" mengirim 12 permintaan
+  - **Perubahan:**
+    - Tulisan sesuai keadaannya:
+      - Belum ada kontak (tanpa cari dan saringan): **Belum ada kontak**, dengan penjelasan dari mana kontak datang, dan tombol Tambah Kontak
+      - Cari tanpa hasil: **Tidak ada kontak untuk "Budi"**, seperti sebelumnya. Kalau tab kanal atau periode juga dipilih, keterangannya menyarankan memilih **Semua**
+      - Tab kanal atau periode tanpa kontak: **Tidak ada kontak dengan saringan ini**
+      - Gagal dimuat: **Daftar kontak gagal dimuat** dengan tombol **Coba lagi**. Selama dimuat ulang, tanda memuat tampil
+    - Pencarian baru dikirim setelah pengguna berhenti mengetik **1 detik** (permintaan user). Ketikan tetap langsung tampil di kotak. Pencarian dari link percakapan (notifikasi) tetap langsung jalan, tanpa menunggu
+    - Teks Indonesia dan Inggris
+  - **Technical Notes:**
+    - Aturan pemilihan tulisan ada di `components/omnichannel/contactListEmptyState.ts`. Penanda panduan `omni-empty` sekarang hanya ada saat belum ada kontak; sebelumnya juga saat daftar gagal dimuat
+    - Kotak cari memakai `createSearchDraft` yang sama dengan kotak cari tabel (`components/ui/super-table/components/searchDraft.ts`), dengan jeda `SEARCH_DELAY = 1000` di `ContactListSidebar.tsx`. Kotak cari tabel lain tidak berubah
+    - `ContactListSidebar` mendapat prop `isError` dan `onRetry`. `OmnichannelClient` meneruskan error daftar kontak dan `refetch`
+  - **Rilis:** tidak butuh perubahan BE.
+
+- **🧪 Testing:**
+
+  - **Tes baru:** 9 tes (`contactListEmptyState.test.ts`). Yang dicek:
+    - Tulisan yang dipilih untuk setiap gabungan cari, tab kanal, periode, dan gagal dimuat; gagal dimuat selalu menang
+    - Tulisan id dan en: setiap keadaan punya judul dan keterangan sendiri, tanpa `""`; nama tab **Semua** / **All** dan **All time**, serta menu Kontak, sama dengan yang dipakai aplikasi
+    - Kode: tulisan dipilih dari teks yang sudah dicari; Coba lagi memuat ulang; jeda 1 detik; link percakapan langsung mencari
+    - Mengetik "Budi Santoso" per huruf mengirim 1 permintaan; link yang mengisi kotak cari membatalkan ketikan yang belum dikirim
+  - **Kesalahan sengaja:** 17, semuanya tertangkap. Dijalankan dari PowerShell, dengan cek awal bahwa tesnya lulus tanpa kesalahan. Termasuk 3 kesalahan untuk tes panel data kontak di HP dari 1.238.0, yang sebelumnya dijalankan dengan cara yang salah:
+    - Aturan: gagal dimuat tidak didahulukan, cari mengabaikan tab, periode diabaikan; penanda panduan di semua daftar kosong
+    - Coba lagi membuka form; halaman tidak meneruskan error; tidak ada tanda memuat saat Coba lagi
+    - Jeda 400 ms; kotak menampilkan teks yang sudah dicari; teks dari link tidak tampil
+    - Teks: tanpa nama tab, tanpa nama menu, dua keadaan dengan keterangan yang sama, tombol Coba lagi kosong
+    - Panel data kontak HP: tidak terbuka sendiri, tombol silang hilang, teks HP tanpa tanda silang
+  - **Seluruh tes:** 2174 dari 2176 lulus. 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih
+  - **Browser (Chrome),** dengan data karangan dan API tiruan, bahasa Indonesia terang dan bahasa Inggris gelap:
+    - Kelima tulisan tampil sesuai keadaannya; penanda panduan hanya ada saat belum ada kontak
+    - Mengetik "zzzz": setengah detik setelah huruf terakhir belum ada permintaan, setelah jeda tepat 1 permintaan (`q=zzzz`)
+    - Gagal dimuat, lalu Coba lagi setelah API pulih: 20 kontak tampil
+    - Diulang: panduan tanpa kontak (8 langkah, sisa tumpang-tindih 58px di 1366×650 sama seperti 1.238.0) dan link percakapan (chat langsung terbuka)
+  - **Belum dites:** API asli dari BE, Safari/iPhone, dan `next build`.
+
+---
+
+## [1.238.0] - 2026-12-28
+
+### Detail Versi 1.238.0
+
+#### ✨ Omnichannel: panduan langkah demi langkah
+
+- **Deskripsi:**
+
+  - **Latar belakang:** halaman Omnichannel (`/omnichannel`) belum punya panduan. Beberapa hal tidak terlihat dari layarnya:
+    - Chat dari widget website tidak ada di sini, tetapi di Bantuan › Workspace
+    - Tab WhatsApp dan Email juga menampilkan kontak yang punya nomor atau email walau belum pernah di-chat
+    - Email masuk dengan sendirinya setiap beberapa menit; Muat ulang dan Sinkron Penuh hanya boleh dipakai oleh yang bisa mengatur Omnichannel
+    - Chat, pilihan kanal, balasan email, dan panel data kontak baru terlihat setelah kontak diklik
+    - Menghapus percakapan juga menghapus semua pesannya dan tidak bisa dibatalkan; Selesaikan dan Tutup mengirim survei kepuasan jika survei CSAT aktif
+  - **Perubahan:**
+    - Tombol **Panduan** di samping judul, dan panduan yang muncul sendiri untuk yang belum pernah melihatnya. 9 langkah:
+      - Pengenalan: kanal di halaman ini, dan chat widget website ada di Bantuan › Workspace
+      - Cari (nama, email, nomor telepon, perusahaan; beberapa kata harus ada semuanya)
+      - Tab kanal (Semua, WhatsApp, SMS, Email) dan periode (1 Hr, 1 Mg, 1 Bln)
+      - Kontak Baru: isi form, lalu Buat; kontak yang sudah ada bisa digabungkan
+      - Muat ulang dan Sinkron Penuh (email)
+      - Daftar kontak: angka belum dibaca, ikon kanal, ikon api, dan Belum ada percakapan
+      - Memulai percakapan: pilih kanal, ganti kanal, buat tiket, hapus percakapan
+      - Membalas: Enter, lampiran, Balas lewat Email, AI Copilot
+      - Panel data kontak: Ditugaskan Ke, Status, Prioritas, Tag, Catatan
+    - **Tanpa izin mengatur Omnichannel** (`omnichannel:setup`): langkah Muat ulang dan Sinkron Penuh tidak muncul (8 langkah), karena API menolak tombol itu untuk mereka
+    - **Belum ada kontak:** langkah Kontak Baru dan langkah daftar diganti satu langkah yang menunjuk tempat kontak akan muncul, dengan gambar contoh daftarnya (8 langkah). Setelah ada kontak, panduan muncul sekali lagi dengan langkah lengkap, kecuali untuk yang memilih **Jangan tampilkan lagi**
+    - **Daftar gagal dimuat:** panduan tidak muncul dan tombol Panduan tidak aktif
+    - **Link ke percakapan** (misalnya dari notifikasi): chatnya terbuka dan panduan tidak muncul sendiri. Klik **Panduan** saat chat terbuka menutup chat itu dulu, lalu panduan mulai dari langkah 1
+    - **HP:** area chat tersembunyi sampai kontak dipilih, jadi 3 langkah terakhir menunjuk kontak pertama di daftar. Teks HP menjelaskan bahwa data kontak muncul menutupi chat dan ditutup dengan tanda silang
+    - **Gambar:** form Tambah Kontak, chat berisi pesan, chat baru dengan 3 pilihan Mulai Percakapan, balasan email, panel data kontak, dan contoh daftar kontak. Nama, isi pesan, dan data kontak tampil sebagai garis abu-abu, tanpa data
+  - **Technical Notes:**
+    - Langkahnya ada di `lib/tours/omnichannel.ts` dengan key `omnichannel`. Belum ada kontak memakai versi 1, yang lengkap versi 2. Kalau isinya nanti diperbarui untuk semua orang, naikkan versinya 2 angka
+    - Pilihan baru di kerangka panduan: `fallbackTargets` (`lib/tours/types.ts`, `lib/tours/highlight.ts`). Langkah menyorot penanda ini hanya jika tidak satu pun penanda utamanya terlihat. Panduan lain tidak memakainya, jadi tidak berubah
+    - Penanda baru di `ContactListSidebar.tsx`: `omni-search`, `omni-channels`, `omni-period`, `omni-new-contact`, `omni-sync` (hanya untuk `omnichannel:setup`), `omni-contact`, dan `omni-empty` (hanya saat daftar tidak disaring). Di `ConversationPanel.tsx`: `omni-chat` (ikon di tengah area chat yang masih kosong). Tampilan halaman tidak berubah
+    - `OmnichannelClient.tsx` sekarang juga membaca `isError` dari daftar kontak, supaya panduan tidak muncul saat daftar gagal dimuat
+    - Teks Sinkron Penuh menjelaskan cara kerja yang dimaksud API. Saat ini tombol itu mengirim `full_sync` di body, padahal API membacanya dari query, jadi hasilnya sama dengan Muat ulang. Ini belum diperbaiki di versi ini
+  - **Rilis:** tidak butuh perubahan BE selain API `/user-profile/page-tours` yang dipakai 1.218.0. API itu sudah di DEV (1.192.1); per 28 Des 2026 belum di staging dan PROD (1.174.1). Tanpa API itu panduan tidak muncul sendiri, tetapi tombol **Panduan** tetap berfungsi.
+
+- **🧪 Testing:**
+
+  - **Tes baru:** 34 tes. Yang dicek:
+    - Jumlah langkah: 9 lengkap, 8 tanpa izin mengatur, 8 tanpa kontak; panduan muncul lagi setelah ada kontak, kecuali untuk yang menolaknya
+    - Panduan dipilih dari daftar yang sudah dimuat dan tidak gagal; tidak muncul sendiri saat chat terbuka atau dari link percakapan; Panduan menutup chat yang terbuka
+    - Langkah Muat ulang hanya untuk `omnichannel:setup`; langkah daftar hanya menyorot kontak pertama; di HP 3 langkah terakhir menunjuk kontak pertama, dan panel data kontak memang terbuka sendiri dan menutupi chat
+    - Kerangka: `fallbackTargets` dipakai hanya jika penanda utama tidak terlihat
+    - Key diterima pola API dan tidak sama dengan panduan lain; penanda ada di kode halaman
+    - Nama tombol, kanal, tab, form, dan panel di teks (id dan en), termasuk 30 hari untuk ikon api (sama dengan API) dan teks HP tanpa Enter
+    - Gambar sama dengan kodenya: kolom dan baris form Tambah Kontak, urutan kanal di atas chat, warna dan urutan pilihan Mulai Percakapan, kolom balasan email, urutan panel data kontak beserta tombol Status
+    - Tidak ada data dan tidak ada yang bisa diklik di gambar
+  - **Kesalahan sengaja:** 33, semuanya tertangkap:
+    - Penanda dihapus (cari, kontak, chat); penanda Muat ulang untuk semua orang; izin `omnichannel:use` untuk Muat ulang; penanda kosong tetap ada saat disaring periode
+    - Panduan muncul dari link percakapan; Panduan tidak menutup chat; panduan muncul saat daftar gagal; panduan kosong/lengkap ditukar; versi kosong sama dengan lengkap; key tidak valid
+    - Langkah daftar menyorot semua kontak; langkah kosong hilang; urutan langkah ditukar; `fallbackTargets` hilang; kerangka tidak pernah atau selalu memakai `fallbackTargets`
+    - Baris form, warna kartu, urutan kanal, kolom panel kurang, urutan tombol Status; nama karangan di gambar; gambar tanpa keterangan
+    - Teks tanpa Prioritas, tanpa Bantuan › Workspace, 7 hari bukan 30, "Full sync" huruf kecil, teks HP menyebut Enter; panel data kontak tidak terbuka sendiri, tombol silangnya hilang di layar yang panelnya masih menutupi chat, atau teks HP tanpa tanda silang
+  - **Seluruh tes:** 2165 dari 2167 lulus. 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih. Lint tidak bisa dijalankan di mesin pengembang (config `next/typescript` tidak ditemukan ESLint 8.57)
+  - **Browser (Chrome),** dengan data karangan dan API tiruan:
+    - Dengan kontak: 9 langkah, muncul sendiri; tidak muncul lagi setelah Selesai
+    - Tanpa izin mengatur Omnichannel: 8 langkah, tanpa Muat ulang
+    - Belum ada kontak: 8 langkah, lalu muncul lagi lengkap ("1 dari 9") setelah ada kontak
+    - Daftar gagal dimuat: panduan tidak muncul. Link `?conversation=`: chat terbuka, panduan tidak muncul
+    - Klik Panduan saat chat terbuka: chat tertutup, panduan mulai dari langkah 1
+    - Ukuran layar: laptop 1440×900, layar pendek 1366×650 (bahasa Indonesia terang, dan bahasa Inggris gelap, dengan dan tanpa kontak), serta HP 390×844
+    - Form Tambah Kontak, chat, pilihan Mulai Percakapan, balasan email, dan panel data kontak yang asli dibandingkan dengan gambarnya
+    - Masih kurang: di layar pendek tanpa kontak, kartu langkah "tempat kontak akan muncul" menutupi sekitar 58px bagian bawah area yang disorot (judul dan tombol Tambah Kontak tetap terlihat). Di HP, gambar yang tinggi terpotong 83–105px di bawah, sama seperti panduan sebelumnya
+  - **Belum dites:** API asli dari BE, Safari/iPhone, dan `next build`.
+
+---
+
 ## [1.237.0] - 2026-12-23
 
 ### Detail Versi 1.237.0

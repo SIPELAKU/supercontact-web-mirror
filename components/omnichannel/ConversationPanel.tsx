@@ -234,7 +234,8 @@ export default function ConversationPanel({
                 </>
             ) : (
                 <div className="flex-1 flex flex-col items-center justify-center text-center p-10 animate-in fade-in duration-500">
-                    <div className="w-24 h-24 bg-white rounded-full shadow-sm flex items-center justify-center mb-6">
+                    {/* Where the page guide shows what a contact opens. */}
+                    <div data-tour="omni-chat" className="w-24 h-24 bg-white rounded-full shadow-sm flex items-center justify-center mb-6">
                         <MessageCircle className="w-12 h-12 text-gray-200" />
                     </div>
                     <h2 className="text-xl font-bold text-gray-900 mb-2">{text.welcomeTitle}</h2>

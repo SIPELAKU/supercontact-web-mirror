@@ -9,6 +9,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.238.6] - 2026-12-29
+
+### Detail Versi 1.238.6
+
+#### 🐛 SmartSales Assistant: saran pertanyaan tidak lagi tampil dobel
+
+- **Deskripsi:**
+
+  - **Latar belakang:** setelah satu saran diklik, saran di bawah jawaban lama tetap tampil bersama saran jawaban baru, jadi pertanyaan yang sama terlihat dua kali.
+  - **Root Cause:** saran hanya disembunyikan di jawaban terakhir, saat diganti saran halaman. Jawaban sebelumnya selalu menampilkan sarannya.
+  - **Perbaikan:** saran hanya tampil di bawah jawaban paling akhir, dan langsung hilang saat user mengirim pesan. Tombol 👍/👎 di jawaban lama tetap ada.
+  - **Technical Notes:** `replyFollowUps` di `lib/utils/assistantChat.ts`, dipakai `components/assistant/AssistantMessages.tsx`.
+  - **Rilis:** aman, tidak butuh perubahan API.
+
+- **🧪 Testing:**
+
+  - Vitest: `lib/utils/assistantChat.test.ts` (`replyFollowUps`).
+
 ## [1.238.5] - 2026-12-28
 
 ### Detail Versi 1.238.5

@@ -496,6 +496,20 @@ export function pageSuggestions(
   );
 }
 
+/**
+ * The questions under one reply. Only the last message shows its own, so old
+ * ones go as soon as the user sends something. The page's questions, when
+ * there are any, take their place.
+ */
+export function replyFollowUps(
+  messages: AssistantMessage[],
+  reply: AssistantReplyMessage,
+  pageQuestions: AssistantSuggestion[],
+): AssistantSuggestion[] {
+  const isLast = messages[messages.length - 1]?.id === reply.id;
+  return isLast && pageQuestions.length === 0 ? reply.followUps : [];
+}
+
 /** Replies that came in on this page, not the ones shown again after a reload. */
 export function countNewReplies(messages: AssistantMessage[]): number {
   return messages.filter((message) => message.role === "assistant" && !message.restored).length;

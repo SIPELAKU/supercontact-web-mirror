@@ -8,6 +8,7 @@ import CardContent from "@mui/material/CardContent";
 import Typography from "@mui/material/Typography";
 import { CircularProgress } from "@mui/material";
 import { darkTint } from "@/lib/constants/theme";
+import { statTrendSign, type StatTrend } from "@/lib/utils/statTrend";
 
 export type UserStatType = {
   title: string;
@@ -15,7 +16,8 @@ export type UserStatType = {
   avatarIcon: React.ElementType;
   avatarColor?: string;
   avatarBgColor?: string;
-  trend: "positive" | "negative";
+  /** "neutral" = no change: grey, without a sign. */
+  trend: StatTrend;
   trendNumber: string;
   subtitle: string;
   isLoading?: boolean;
@@ -72,13 +74,13 @@ const CardStatistik = (props: UserStatType) => {
               variant="body2"
               sx={{
                 fontWeight: 600,
-                color: trend === "negative" ? "error.main" : "success.main",
+                color: trend === "negative" ? "error.main" : trend === "neutral" ? "text.secondary" : "success.main",
               }}
             >
               {isLoading ? (
                 <CircularProgress size={20} />
               ) : (
-                `(${trend === "negative" ? "-" : "+"}${trendNumber})`
+                `(${statTrendSign(trend)}${trendNumber})`
               )}
             </Typography>
             <Typography variant="caption" sx={{ color: "text.secondary" }}>

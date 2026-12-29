@@ -17,6 +17,9 @@ import {
 } from "@/lib/api/sales-dashboard";
 import { formatRupiah } from "@/lib/helper/currency";
 import { useT } from "@/lib/hooks/useT";
+import { usePermission } from "@/lib/hooks/usePermission";
+import { notify } from "@/lib/notifications";
+import { statTrend } from "@/lib/utils/statTrend";
 import { useSalesChanged } from "@/lib/store/salesChanges";
 import { dateLocale, formatText } from "@/lib/utils/language";
 import type { Language } from "@/lib/constants/i18n";
@@ -110,6 +113,11 @@ function ProductTooltip({ active, payload }: { active?: boolean; payload?: Array
 
 export default function DashboardClient() {
   const { t, language } = useT();
+  // Export (GET /sales/dashboard/export) needs the "analytics" permission
+  // since API 1.198.0; without it the API answers 403, so the format picker
+  // and the button are not shown at all.
+  const { can } = usePermission();
+  const canExport = can("analytics");
   // ─── Filter state ─────────────────────────────────────────────────
   const [dateFrom, setDateFrom] = useState<Date | null>(null);
   const [dateTo, setDateTo] = useState<Date | null>(null);
@@ -314,6 +322,12 @@ export default function DashboardClient() {
       });
     } catch (err: any) {
       console.error("Export error:", err);
+      notify.error(t.dashboard.exportFailed, {
+        description:
+          err?.response?.status === 403
+            ? t.dashboard.exportNoAccess
+            : t.dashboard.exportFailedDescription,
+      });
     } finally {
       setExporting(false);
     }
@@ -380,7 +394,7 @@ export default function DashboardClient() {
         avatarIcon: UsersRound,
         avatarColor: "#666cff",
         avatarBgColor: "#e6e7ff",
-        trend: summary.total_sales_growth.trend === "down" ? "negative" : "positive",
+        trend: statTrend(summary.total_sales_growth.trend),
         trendNumber: `${Math.abs(summary.total_sales_growth.percent).toFixed(0)}%`,
         subtitle: t.dashboard.vsLastPeriod,
       },
@@ -390,8 +404,9 @@ export default function DashboardClient() {
         avatarIcon: UserRoundCheck,
         avatarColor: "#72e128",
         avatarBgColor: "#e8fadc",
-        trend: summary.top_deals_growth.trend === "down" ? "negative" : "positive",
-        trendNumber: formatText(t.dashboard.dealsCount, { count: Math.abs(summary.top_deals_growth.percent).toFixed(0) }),
+        trend: statTrend(summary.top_deals_growth.trend),
+        // The API's growth is a percent change, not a number of deals.
+        trendNumber: `${Math.abs(summary.top_deals_growth.percent).toFixed(0)}%`,
         subtitle: t.dashboard.vsLastPeriod,
       },
       {
@@ -409,7 +424,7 @@ export default function DashboardClient() {
         avatarIcon: UserRoundSearch,
         avatarColor: "#fdb528",
         avatarBgColor: "#fef3dc",
-        trend: summary.average_deal_growth.trend === "down" ? "negative" : "positive",
+        trend: statTrend(summary.average_deal_growth.trend),
         trendNumber: `${Math.abs(summary.average_deal_growth.percent).toFixed(0)}%`,
         subtitle: t.dashboard.vsLastPeriod,
       },
@@ -442,46 +457,50 @@ export default function DashboardClient() {
                 // AppDatePicker height is managed via minHeight: 48px in its style
                 />
               </Box>
-              <Box sx={{ flex: 1 }}>
-                <AppSelect
-                  value={exportFormat}
-                  onChange={(e: any) => setExportFormat(e.target.value as string)}
-                  placeholder={t.dashboard.selectFormat}
-                  isBgWhite
-                  options={[
-                    { label: "CSV", value: "csv" },
-                    { label: "Excel", value: "excel" },
-                  ]}
-                  // Force height to match date picker
-                  height="48px"
-                />
-              </Box>
+              {canExport && (
+                <Box sx={{ flex: 1 }}>
+                  <AppSelect
+                    value={exportFormat}
+                    onChange={(e: any) => setExportFormat(e.target.value as string)}
+                    placeholder={t.dashboard.selectFormat}
+                    isBgWhite
+                    options={[
+                      { label: "CSV", value: "csv" },
+                      { label: "Excel", value: "excel" },
+                    ]}
+                    // Force height to match date picker
+                    height="48px"
+                  />
+                </Box>
+              )}
             </Box>
 
             {/* Divider */}
             <Divider sx={{ mx: -3 }} />
 
             {/* Bottom Row: Export + Quick Filters */}
-            <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <Button
-                variant="outlined"
-                startIcon={exporting ? <CircularProgress size={16} /> : <Download size={16} />}
-                disabled={exporting || !exportFormat}
-                onClick={handleExport}
-                sx={{
-                  height: "40px",
-                  px: 2,
-                  textTransform: "none",
-                  borderRadius: "8px",
-                  borderColor: themed("line", "#D1D5DB"),
-                  color: "text.primary",
-                  fontWeight: 500,
-                  fontSize: "14px",
-                  "&:hover": { borderColor: themed("muted", "#9CA3AF"), bgcolor: themed("raised", "#f9fafb") },
-                }}
-              >
-                {t.dashboard.export}
-              </Button>
+            <Box sx={{ display: "flex", justifyContent: canExport ? "space-between" : "flex-end", alignItems: "center" }}>
+              {canExport && (
+                <Button
+                  variant="outlined"
+                  startIcon={exporting ? <CircularProgress size={16} /> : <Download size={16} />}
+                  disabled={exporting || !exportFormat}
+                  onClick={handleExport}
+                  sx={{
+                    height: "40px",
+                    px: 2,
+                    textTransform: "none",
+                    borderRadius: "8px",
+                    borderColor: themed("line", "#D1D5DB"),
+                    color: "text.primary",
+                    fontWeight: 500,
+                    fontSize: "14px",
+                    "&:hover": { borderColor: themed("muted", "#9CA3AF"), bgcolor: themed("raised", "#f9fafb") },
+                  }}
+                >
+                  {t.dashboard.export}
+                </Button>
+              )}
 
               <Tabs
                 value={quickFilter}

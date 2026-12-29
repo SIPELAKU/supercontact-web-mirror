@@ -10,17 +10,18 @@ import { useT } from "@/lib/hooks/useT";
 import { QaSummaryTab } from "./QaSummaryTab";
 import { QaReviewsTab } from "./QaReviewsTab";
 import { QaReviewFormDialog } from "./QaReviewFormDialog";
+import { QA_REVIEW_PERMISSIONS, QA_VIEW_PERMISSIONS } from "./qaShared";
 
 type QaTab = "summary" | "reviews";
 
 /** QA Reviews surface (Phase 8D): a per-agent summary + the paginated review
- *  list, plus the create-review dialog for support:qa:review holders. */
+ *  list, plus the create-review dialog for support:qa:review or :manage holders. */
 export default function QaClient() {
     const { can } = usePermission();
     const { t, nav } = useT();
     const text = t.qa;
-    const canView = can(["support:qa:view", "support:qa:review", "support:qa:manage"]);
-    const canReview = can("support:qa:review");
+    const canView = can(QA_VIEW_PERMISSIONS);
+    const canReview = can(QA_REVIEW_PERMISSIONS);
 
     const [activeTab, setActiveTab] = useState<QaTab>("summary");
     const [isNewOpen, setIsNewOpen] = useState(false);

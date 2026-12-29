@@ -10594,7 +10594,7 @@ export const id: Dictionary = {
     vsPreviousPeriod: "vs periode sebelumnya",
     noData: "Belum ada data",
     salesTrend: "Tren Penjualan",
-    salesTrendSubtitle: "Tren performa (Minggu Ini)",
+    salesTrendSubtitle: "Tren performa per minggu, {from} – {to}",
     noTrend: "Belum ada data tren penjualan",
     teamPerformance: "Ringkasan Performa Tim",
     noTeam: "Belum ada data performa tim",

@@ -11063,7 +11063,7 @@ export const en = {
     vsPreviousPeriod: "vs previous period",
     noData: "No data",
     salesTrend: "Sales Trend",
-    salesTrendSubtitle: "Data trend performance (This Week)",
+    salesTrendSubtitle: "Weekly performance trend, {from} – {to}",
     noTrend: "No sales trend data available",
     teamPerformance: "Team Performance Overview",
     noTeam: "No team performance data available",

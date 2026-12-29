@@ -16,6 +16,11 @@ import { formatText } from "@/lib/utils/language";
 import type { Dictionary } from "@/lib/constants/i18n/en";
 import type { QaCriterion, QaReviewStatus } from "@/lib/api/qa";
 
+// Who may do what, as the API checks it (qa.py): reading needs any QA grant,
+// writing a review needs review or manage.
+export const QA_VIEW_PERMISSIONS = ["support:qa:view", "support:qa:review", "support:qa:manage"];
+export const QA_REVIEW_PERMISSIONS = ["support:qa:review", "support:qa:manage"];
+
 // ---------------------------------------------------------------------------
 // Score helpers
 // ---------------------------------------------------------------------------

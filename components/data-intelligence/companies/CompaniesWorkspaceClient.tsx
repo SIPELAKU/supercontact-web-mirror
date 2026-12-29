@@ -20,6 +20,7 @@ import ImportCompaniesModal from "./ImportCompaniesModal";
 import AddToListModal from "@/components/data-intelligence/lists/AddToListModal";
 import AddSelectedToListModal from "@/components/data-intelligence/lists/AddSelectedToListModal";
 import { useAuth } from "@/lib/context/AuthContext";
+import { usePermission } from "@/lib/hooks/usePermission";
 import { notify } from "@/lib/notifications";
 import { handleError } from "@/lib/utils/errorHandler";
 import {
@@ -119,6 +120,11 @@ export default function CompaniesWorkspaceClient() {
     const { confirm, confirmationPopup } = useConfirmationPopup();
     const { t, nav } = useT();
     const text = t.companies;
+    // Save to CRM, Import CSV and Delete need the full "companies" grant; the
+    // API refuses them for a read-only role (companies:read), so that role
+    // does not see them at all.
+    const { can } = usePermission();
+    const canManage = can("companies");
 
     // ===== Tab + shared filter state =====
     // Both live in this one orchestrator, not per-tab - that's what lets
@@ -470,13 +476,15 @@ export default function CompaniesWorkspaceClient() {
                         <div className="flex flex-wrap items-center justify-between gap-3">
                             <ActiveFilterChips mode="discover" filterCriteria={filterCriteria} onChange={setFilterCriteria} />
                             <div className="ml-auto flex items-center gap-3">
-                                <AppButton
-                                    variantStyle="outline"
-                                    onClick={() => setShowImportCompanies(true)}
-                                    startIcon={<Upload size={16} />}
-                                >
-                                    {text.discover.import}
-                                </AppButton>
+                                {canManage && (
+                                    <AppButton
+                                        variantStyle="outline"
+                                        onClick={() => setShowImportCompanies(true)}
+                                        startIcon={<Upload size={16} />}
+                                    >
+                                        {text.discover.import}
+                                    </AppButton>
+                                )}
                                 <AppButton
                                     variantStyle="outline"
                                     onClick={() => openCreateList("dynamic")}
@@ -504,29 +512,40 @@ export default function CompaniesWorkspaceClient() {
                                 setDiscoverTableState({ pagination: s.pagination, globalFilter: s.globalFilter || "" })
                             }
                             onRowClick={(row) => handleRowClick(row, "search")}
-                            rowActions={[
-                                {
-                                    id: "save-to-crm",
-                                    label: text.discover.save,
-                                    icon: <SaveIcon size={16} />,
-                                    isLoading: (row) => savingId === row.id,
-                                    onClick: (row) => handleSaveToCrm(row.id),
-                                },
-                            ]}
-                            renderBulkActions={({ selectedRows, clearSelection }) => (
-                                <AppButton
-                                    variantStyle="primary"
-                                    disabled={isBulkSaving}
-                                    startIcon={<SaveIcon size={16} />}
-                                    onClick={() =>
-                                        handleBulkSaveToCrm(selectedRows.map((r) => r.id), clearSelection)
-                                    }
-                                >
-                                    {isBulkSaving
-                                        ? text.discover.saving
-                                        : formatText(text.discover.saveSelected, { count: selectedRows.length })}
-                                </AppButton>
-                            )}
+                            // Saving is the only thing to select rows for here,
+                            // so a read-only role gets no checkboxes either.
+                            rowSelection={canManage ? "multi" : "none"}
+                            rowActions={
+                                canManage
+                                    ? [
+                                          {
+                                              id: "save-to-crm",
+                                              label: text.discover.save,
+                                              icon: <SaveIcon size={16} />,
+                                              isLoading: (row) => savingId === row.id,
+                                              onClick: (row) => handleSaveToCrm(row.id),
+                                          },
+                                      ]
+                                    : undefined
+                            }
+                            renderBulkActions={
+                                canManage
+                                    ? ({ selectedRows, clearSelection }) => (
+                                          <AppButton
+                                              variantStyle="primary"
+                                              disabled={isBulkSaving}
+                                              startIcon={<SaveIcon size={16} />}
+                                              onClick={() =>
+                                                  handleBulkSaveToCrm(selectedRows.map((r) => r.id), clearSelection)
+                                              }
+                                          >
+                                              {isBulkSaving
+                                                  ? text.discover.saving
+                                                  : formatText(text.discover.saveSelected, { count: selectedRows.length })}
+                                          </AppButton>
+                                      )
+                                    : undefined
+                            }
                         />
                     </div>
                 </div>
@@ -577,15 +596,19 @@ export default function CompaniesWorkspaceClient() {
                                     <span className="hidden sm:inline">{text.saved.print}</span>
                                 </AppButton>
                             )}
-                            rowActions={[
-                                {
-                                    id: "delete",
-                                    label: text.saved.delete,
-                                    icon: <Trash2 size={16} />,
-                                    destructive: true,
-                                    onClick: (row) => handleDeleteSaved(row.id),
-                                },
-                            ]}
+                            rowActions={
+                                canManage
+                                    ? [
+                                          {
+                                              id: "delete",
+                                              label: text.saved.delete,
+                                              icon: <Trash2 size={16} />,
+                                              destructive: true,
+                                              onClick: (row) => handleDeleteSaved(row.id),
+                                          },
+                                      ]
+                                    : undefined
+                            }
                             renderBulkActions={({ selectedRows, clearSelection }) => (
                                 <>
                                     <AppButton
@@ -597,14 +620,16 @@ export default function CompaniesWorkspaceClient() {
                                     >
                                         {text.saved.addToList}
                                     </AppButton>
-                                    <AppButton
-                                        variantStyle="danger"
-                                        onClick={() =>
-                                            handleBulkDeleteSaved(selectedRows.map((r) => r.id), clearSelection)
-                                        }
-                                    >
-                                        {formatText(text.saved.deleteSelected, { count: selectedRows.length })}
-                                    </AppButton>
+                                    {canManage && (
+                                        <AppButton
+                                            variantStyle="danger"
+                                            onClick={() =>
+                                                handleBulkDeleteSaved(selectedRows.map((r) => r.id), clearSelection)
+                                            }
+                                        >
+                                            {formatText(text.saved.deleteSelected, { count: selectedRows.length })}
+                                        </AppButton>
+                                    )}
                                 </>
                             )}
                         />

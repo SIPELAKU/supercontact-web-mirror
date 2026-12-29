@@ -17,10 +17,7 @@ import { suppressionMark } from './suppression';
 import { LinkedNames } from '@/components/ui/linked-names';
 import { usePermission } from '@/lib/hooks/usePermission';
 import { joinNames } from '@/lib/utils/namedItems';
-
-// A mailing list's page asks for this permission (the Mailing Lists menu).
-const MAILING_LIST_PERMISSION = 'mailing_lists';
-const mailingListHref = (id: string) => `/email-marketing/mailing-lists/${id}`;
+import { MAILING_LIST_PERMISSION, mailingListHref } from '@/lib/config/marketingLinks';
 
 interface SubscribersTableProps {
   subscribers: Subscriber[];

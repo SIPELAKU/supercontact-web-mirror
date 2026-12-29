@@ -16,10 +16,7 @@ import { formatText } from '@/lib/utils/language';
 import { LinkedNames } from '@/components/ui/linked-names';
 import { usePermission } from '@/lib/hooks/usePermission';
 import { joinNames } from '@/lib/utils/namedItems';
-
-// A group's page asks for this permission (the Groups menu).
-const GROUP_PERMISSION = 'broadcast_groups';
-const groupHref = (id: string) => `/whatsapp-marketing/group-broadcasting/${id}`;
+import { GROUP_PERMISSION, groupHref } from '@/lib/config/marketingLinks';
 
 interface RecipientsTableProps {
   recipients: WaRecipient[];

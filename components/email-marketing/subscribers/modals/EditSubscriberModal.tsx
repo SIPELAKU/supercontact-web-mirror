@@ -26,6 +26,9 @@ import { useT } from '@/lib/hooks/useT';
 import { formatText } from '@/lib/utils/language';
 import { customFieldsUpdate } from '@/lib/utils/customFieldValues';
 import { suppressionMark } from '../suppression';
+import { LinkedNames } from '@/components/ui/linked-names';
+import { usePermission } from '@/lib/hooks/usePermission';
+import { MAILING_LIST_PERMISSION, mailingListHref } from '@/lib/config/marketingLinks';
 
 // A check of our own is kept as its key, so its sentence follows the language;
 // a server message is shown as it came.
@@ -54,6 +57,10 @@ const EditSubscriberModal = ({ open, onClose, onSuccess, subscriberData }: EditS
   const text = t.emailSubscribers.form;
   // Campaigns skip this address (unsubscribed, spam report, bounce): say why.
   const suppression = suppressionMark(subscriberData?.suppression_reason, t.emailSubscribers.suppression);
+  // Shown only: the update API does not change them (the Mailing Lists menu
+  // and the contact's Email tab do). An older API sends none: no section.
+  const mailingLists = subscriberData?.mailing_lists;
+  const canOpenLists = usePermission().can(MAILING_LIST_PERMISSION);
 
   useEffect(() => {
     if (open && subscriberData) {
@@ -217,6 +224,20 @@ const EditSubscriberModal = ({ open, onClose, onSuccess, subscriberData }: EditS
               rows={2}
             />
           </Box>
+
+          {mailingLists && (
+            <Box>
+              <label>{text.mailingLists}</label>
+              <Box sx={{ mt: 1 }}>
+                {mailingLists.length > 0 ? (
+                  <LinkedNames items={mailingLists} href={canOpenLists ? mailingListHref : null} variant="field" />
+                ) : (
+                  <span className="text-sm text-gray-500">{text.noMailingLists}</span>
+                )}
+              </Box>
+              <p className="mt-1 text-xs text-gray-500">{text.mailingListsHint}</p>
+            </Box>
+          )}
 
           {/* Custom Fields */}
           {Object.keys(customFields).length > 0 && (

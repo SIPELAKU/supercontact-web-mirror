@@ -59,7 +59,12 @@ describe("the pictures of the Subscribers guide", () => {
   });
 
   it("have the edit window's fields with the email locked, the custom field box and the buttons", () => {
-    expect(ids(EDIT_CODE, /<label>\{text\.(\w+)\}<\/label>/g)).toEqual(FORM_FIELDS);
+    // The Edit window also shows the mailing lists it is in, after the address.
+    expect(ids(EDIT_CODE, /<label>\{text\.(\w+)\}<\/label>/g)).toEqual([...FORM_FIELDS, "mailingLists"]);
+    const picture = between(read("components/tour/previews/SubscriberPreviews.tsx"), "const EditForm = ", "<FormButtons");
+    expect(picture.indexOf("{form.mailingLists}")).toBeGreaterThan(picture.indexOf("FORM_FIELDS.map"));
+    expect(picture).toContain("{form.mailingListsHint}");
+    expect(EDIT_CODE).toContain("{text.mailingListsHint}");
     const email = between(EDIT_CODE, "<label>{text.email}</label>", "</Box>");
     expect(email).toContain("disabled");
     expect(email).toContain("helperText={text.emailLocked}");

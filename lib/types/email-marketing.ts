@@ -11,6 +11,11 @@ export interface Subscriber {
   address: string;
   is_subscribed: boolean;
   custom_fields?: Record<string, string>;
+  /**
+   * Why campaigns skip this address (API 1.199.0+, list and detail only):
+   * unsubscribed, complained or hard_bounced; null or absent when they don't.
+   */
+  suppression_reason?: string | null;
   created_at: string;
   updated_at: string;
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Dialog,
   DialogTitle,
@@ -13,24 +13,21 @@ import {
   Divider,
   Grid,
   CircularProgress,
-  Chip
 } from '@mui/material';
 import { AppButton } from '@/components/ui/app-button';
 import { AppInput } from '@/components/ui/app-input';
-import { AppSelect } from '@/components/ui/app-select';
-import { AppAutocomplete } from '@/components/ui/app-autocomplete';
 import { useUpdateBroadcast } from '@/lib/hooks/useBroadcasts';
-import { useBroadcastTemplates, useBroadcastTemplateDetail } from '@/lib/hooks/useBroadcastTemplates';
-import { useWaRecipients } from '@/lib/hooks/useWaRecipients';
-import { useGroupBroadcasts } from '@/lib/hooks/useGroupBroadcasts';
+import { useBroadcastTemplateDetail } from '@/lib/hooks/useBroadcastTemplates';
 import { useAccounts } from '@/lib/hooks/useOmnichannel';
 import { notify } from '@/lib/notifications';
-import { BroadcastCampaign, WaRecipient, GroupBroadcast, BroadcastTemplateType, UpdateBroadcastData } from '@/lib/types/whatsapp-marketing';
+import { BroadcastCampaign, WaRecipient, GroupBroadcast, UpdateBroadcastData } from '@/lib/types/whatsapp-marketing';
+import { GroupPicker, RecipientPicker, TemplatePicker } from './BroadcastPickers';
+import { useChosenGroups, useChosenRecipients } from './useChosenAudience';
 import MessagePreview from '../../templates/create/MessagePreview';
 import AccountSelect from '@/components/omnichannel/AccountSelect';
 import { primaryContentType } from '@/lib/utils/whatsapp-template';
 import { useT } from '@/lib/hooks/useT';
-import { dateLocale, formatText, pluralText } from '@/lib/utils/language';
+import { formatText } from '@/lib/utils/language';
 
 interface EditBroadcastModalProps {
   open: boolean;
@@ -41,7 +38,7 @@ interface EditBroadcastModalProps {
 }
 
 export default function EditBroadcastModal({ open, onClose, broadcast, onSaved }: EditBroadcastModalProps) {
-  const { t, language } = useT();
+  const { t } = useT();
   const form = t.waBroadcasts.form;
   // Form State
   const [name, setName] = useState('');
@@ -58,23 +55,28 @@ export default function EditBroadcastModal({ open, onClose, broadcast, onSaved }
   const updateMutation = useUpdateBroadcast();
   const { data: waAccounts } = useAccounts('whatsapp');
   const accounts = waAccounts || [];
-  // Templates belong to a specific WhatsApp account - wait for a resolved
-  // account before fetching so companies with 2+ accounts don't hit the
-  // backend's "specify account_id" 400 with an empty picker still showing.
-  const { data: templatesData, isLoading: isLoadingTemplates } = useBroadcastTemplates(
-    { page: 1, limit: 100, account_id: accountId || undefined },
-    { enabled: !!accountId }
-  );
+  // The template list waits for a resolved account (TemplatePicker), so
+  // companies with 2+ accounts don't hit the "specify account_id" 400.
   const { data: templateDetailData, isLoading: isLoadingTemplateDetail } = useBroadcastTemplateDetail(templateId);
-  const { data: recipientsData, isLoading: isLoadingRecipients } = useWaRecipients({ recipient_type: 'whatsapp', page: 1, limit: 1000 });
-  const { data: groupsData, isLoading: isLoadingGroups } = useGroupBroadcasts({ page: 1, limit: 1000 });
-
-  const templates = templatesData?.data?.templates || [];
-  const allContacts = recipientsData?.data?.recipients || [];
-  const allGroups = groupsData?.data?.broadcast_groups || [];
   const selectedTemplate = templateDetailData?.data;
 
-  // Initialize form with broadcast data
+  // Everything the draft is sent to, loaded in full: saving replaces the
+  // draft's list with what the pickers hold, so nothing may be missing. Only
+  // its own source: for a group draft, contact_ids holds every group member.
+  const savedSource = broadcast?.recipient_source || 'recipient';
+  const chosenContactIds = savedSource === 'recipient' ? broadcast?.contact_ids ?? [] : [];
+  const chosenGroupIds = savedSource === 'broadcast_group' ? broadcast?.broadcast_group_ids ?? [] : [];
+  const chosenRecipients = useChosenRecipients(broadcast?.id, broadcast?.updated_at, open && chosenContactIds.length > 0);
+  const chosenGroups = useChosenGroups(chosenGroupIds, broadcast?.updated_at, open && chosenGroupIds.length > 0);
+  const loadingChosen =
+    (chosenContactIds.length > 0 && chosenRecipients.isPending) ||
+    (chosenGroupIds.length > 0 && chosenGroups.isPending);
+  const chosenFailed =
+    (chosenContactIds.length > 0 && chosenRecipients.isError) ||
+    (chosenGroupIds.length > 0 && chosenGroups.isError);
+
+  // Fill the form once per opening. The chosen rows are put in once they
+  // have loaded, and only once, so the user's changes are never replaced.
   useEffect(() => {
     if (open && broadcast) {
       setName(broadcast.name || '');
@@ -82,19 +84,31 @@ export default function EditBroadcastModal({ open, onClose, broadcast, onSaved }
       setTemplateId(broadcast.template_id || '');
       setRecipientSource(broadcast.recipient_source || 'recipient');
       setVariables(broadcast.variables || {});
-      
-      // Map IDs to full objects once data is loaded
-      if (allContacts.length > 0 && broadcast.contact_ids) {
-        const matched = allContacts.filter(c => broadcast.contact_ids?.includes(c.id));
-        setSelectedContacts(matched);
-      }
-      
-      if (allGroups.length > 0 && broadcast.broadcast_group_ids) {
-        const matched = allGroups.filter(g => broadcast.broadcast_group_ids?.includes(g.id));
-        setSelectedGroups(matched);
-      }
+      setSelectedContacts([]);
+      setSelectedGroups([]);
     }
-  }, [open, broadcast, allContacts, allGroups]);
+  }, [open, broadcast]);
+
+  const filledContacts = useRef(false);
+  const filledGroups = useRef(false);
+  useEffect(() => {
+    if (!open) {
+      filledContacts.current = false;
+      filledGroups.current = false;
+    }
+  }, [open]);
+  useEffect(() => {
+    if (open && chosenRecipients.data && !filledContacts.current) {
+      filledContacts.current = true;
+      setSelectedContacts(chosenRecipients.data);
+    }
+  }, [open, chosenRecipients.data]);
+  useEffect(() => {
+    if (open && chosenGroups.data && !filledGroups.current) {
+      filledGroups.current = true;
+      setSelectedGroups(chosenGroups.data);
+    }
+  }, [open, chosenGroups.data]);
 
   // Identify variables from template content
   const templateVariables = useMemo(() => {
@@ -150,7 +164,8 @@ export default function EditBroadcastModal({ open, onClose, broadcast, onSaved }
   };
 
   const handleSubmit = async (action: 'send' | 'draft') => {
-    if (!broadcast) return;
+    // Saving before every chosen row is in would drop the missing ones.
+    if (!broadcast || loadingChosen || chosenFailed) return;
 
     const errorMsg = validateForm(action);
     if (errorMsg) {
@@ -230,6 +245,25 @@ export default function EditBroadcastModal({ open, onClose, broadcast, onSaved }
           <Grid item xs={12} lg={selectedTemplate ? 7 : 12}>
             <Stack spacing={3}>
               {error && <Alert severity="error">{error}</Alert>}
+              {chosenFailed && (
+                <Alert
+                  severity="error"
+                  action={
+                    <AppButton
+                      variantStyle="outline"
+                      size="small"
+                      onClick={() => {
+                        if (chosenRecipients.isError) chosenRecipients.refetch();
+                        if (chosenGroups.isError) chosenGroups.refetch();
+                      }}
+                    >
+                      {form.retry}
+                    </AppButton>
+                  }
+                >
+                  {form.chosenLoadFailed}
+                </Alert>
+              )}
 
               <Grid container spacing={2}>
                 <Grid item xs={12} md={6}>
@@ -263,27 +297,14 @@ export default function EditBroadcastModal({ open, onClose, broadcast, onSaved }
                   <Typography variant="body2" sx={{ mb: 1, fontWeight: 500 }}>
                     {form.template} {isLoadingTemplateDetail && <CircularProgress size={16} sx={{ ml: 1 }} />}
                   </Typography>
-                  <AppSelect
-                    isBgWhite
-                    fullWidth
-                    value={templateId}
-                    onChange={(e) => {
-                      setTemplateId(e.target.value as string);
+                  <TemplatePicker
+                    accountId={accountId}
+                    templateId={templateId}
+                    selected={selectedTemplate}
+                    onChange={(id) => {
+                      setTemplateId(id);
                       setValidationErrors({});
                     }}
-                    options={templates.map(t => ({
-                      value: t.id,
-                      label: t.whatsapp_approval_status === 'Approved'
-                        ? `${t.friendly_name} (${t.language})`
-                        : `${t.friendly_name} (${t.language}) — ${t.whatsapp_approval_status}`,
-                      disabled: t.whatsapp_approval_status !== 'Approved',
-                    }))}
-                    placeholder={
-                      !accountId
-                        ? form.chooseAccountFirst
-                        : isLoadingTemplates ? form.loadingTemplates : form.chooseTemplate
-                    }
-                    disabled={isLoadingTemplates || !accountId}
                   />
                 </Grid>
               </Grid>
@@ -312,48 +333,18 @@ export default function EditBroadcastModal({ open, onClose, broadcast, onSaved }
                 </Stack>
 
                 {recipientSource === 'recipient' ? (
-                  <AppAutocomplete
-                    multiple
-                    options={allContacts}
-                    getOptionLabel={(option: string | WaRecipient) => typeof option === 'string' ? option : `${option.name} (${option.phone_number})`}
+                  <RecipientPicker
                     value={selectedContacts}
-                    onChange={(_, newValue) => setSelectedContacts(newValue as WaRecipient[])}
-                    placeholder={isLoadingRecipients ? form.loadingContacts : form.searchContacts}
-                    isBgWhite
-                    renderTags={(value, getTagProps) =>
-                      value.map((option, index) => (
-                        <Chip
-                          variant="outlined"
-                          label={typeof option === 'string' ? option : (option as WaRecipient).name}
-                          {...getTagProps({ index })}
-                          size="small"
-                        />
-                      ))
-                    }
+                    onChange={setSelectedContacts}
+                    disabled={loadingChosen || chosenFailed}
+                    placeholder={loadingChosen ? form.loadingChosen : undefined}
                   />
                 ) : (
-                  <AppAutocomplete
-                    multiple
-                    options={allGroups}
-                    getOptionLabel={(option: string | GroupBroadcast) =>
-                      typeof option === 'string'
-                        ? option
-                        : pluralText(form.groupOption, option.recipient_count, dateLocale(language), { name: option.name })
-                    }
+                  <GroupPicker
                     value={selectedGroups}
-                    onChange={(_, newValue) => setSelectedGroups(newValue as GroupBroadcast[])}
-                    placeholder={isLoadingGroups ? form.loadingGroups : form.searchGroups}
-                    isBgWhite
-                    renderTags={(value, getTagProps) =>
-                      value.map((option, index) => (
-                        <Chip
-                          variant="outlined"
-                          label={typeof option === 'string' ? option : (option as GroupBroadcast).name}
-                          {...getTagProps({ index })}
-                          size="small"
-                        />
-                      ))
-                    }
+                    onChange={setSelectedGroups}
+                    disabled={loadingChosen || chosenFailed}
+                    placeholder={loadingChosen ? form.loadingChosen : undefined}
                   />
                 )}
               </Box>
@@ -425,6 +416,7 @@ export default function EditBroadcastModal({ open, onClose, broadcast, onSaved }
             variantStyle="outline"
             onClick={() => handleSubmit('draft')}
             isLoading={updateMutation.isPending}
+            disabled={loadingChosen || chosenFailed}
           >
             {form.updateDraft}
           </AppButton>
@@ -432,7 +424,7 @@ export default function EditBroadcastModal({ open, onClose, broadcast, onSaved }
             variantStyle="primary"
             onClick={() => handleSubmit('send')}
             isLoading={updateMutation.isPending}
-            disabled={!templateId}
+            disabled={!templateId || loadingChosen || chosenFailed}
           >
             {form.updateSend}
           </AppButton>

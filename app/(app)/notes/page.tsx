@@ -14,6 +14,7 @@ import { AppInput } from "@/components/ui/app-input";
 import { AppSelect } from "@/components/ui/app-select";
 import { AppButton } from "@/components/ui/app-button";
 import { useDebounce } from "@/lib/hooks/useDebounce";
+import { useSalesChanged } from "@/lib/store/salesChanges";
 import PageHeader from "@/components/ui/page-header";
 import { Stack } from "@mui/material";
 import { handleError } from "@/lib/utils/errorHandler";
@@ -106,6 +107,9 @@ export default function NotesPage() {
   useEffect(() => {
     loadDataAgain();
   }, [debouncedSearch, order]);
+
+  // The assistant saved, changed or deleted a note while this page is open.
+  useSalesChanged(["note"], loadDataAgain);
 
   return (
     <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 space-y-6">

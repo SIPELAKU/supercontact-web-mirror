@@ -1,6 +1,8 @@
 "use client";
 
 import { AppDatePicker } from "@/components/ui/app-datepicker";
+import DateBasisNote from "@/components/dashboard/DateBasisNote";
+import { notifyExportFailed } from "@/components/dashboard/exportFailure";
 import { AppSelect } from "@/components/ui/app-select";
 import CardStatistik, { UserStatType } from "@/components/ui/card-stat";
 import PageHeader from "@/components/ui/page-header";
@@ -163,6 +165,7 @@ export default function AnalyticsDashboardClient() {
       });
     } catch (err: any) {
       console.error("Export error:", err);
+      notifyExportFailed(err, shared);
     } finally {
       setExporting(false);
     }
@@ -263,9 +266,10 @@ export default function AnalyticsDashboardClient() {
       {/* ── FILTERS ────────────────────────────────────────────────── */}
       <Card sx={{ borderRadius: "16px", mb: 3, boxShadow: "0 4px 20px rgba(0,0,0,0.05)" }}>
         <CardContent sx={{ p: 3, "&:last-child": { pb: 3 } }}>
-          <Typography variant="h6" fontWeight="bold" sx={{ mb: 2 }}>
+          <Typography variant="h6" fontWeight="bold" sx={{ mb: 1 }}>
             {shared.filters}
           </Typography>
+          <DateBasisNote text={text.dateBasis} />
 
           <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
             {/* Top Row: Date Range + Format Select */}

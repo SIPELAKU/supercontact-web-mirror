@@ -88,7 +88,7 @@ describe("the pictures of the Broadcasts guide", () => {
     expect(top).toMatch(/accounts\.length > 1 && \(\s*<Grid[^]*?\{form\.sendFrom\}/);
     expect(ids(top, /form\.(name|sendFrom|template)\b/g).filter((id) => id !== "sendFrom")).toEqual(CREATE_FIELDS);
 
-    expect(ids(between(CREATE_CODE, "<Stack direction=\"row\" spacing={2}", "<AppAutocomplete"), /\{form\.(\w+)\}/g)).toEqual(AUDIENCE_BUTTONS);
+    expect(ids(between(CREATE_CODE, "<Stack direction=\"row\" spacing={2}", "<RecipientPicker"), /\{form\.(\w+)\}/g)).toEqual(AUDIENCE_BUTTONS);
     expect(ids(between(CREATE_CODE, "<DialogActions", "</DialogActions>"), /\{form\.(\w+)\}/g)).toEqual(CREATE_BUTTONS);
   });
 

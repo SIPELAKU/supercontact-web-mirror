@@ -18,7 +18,8 @@ export type SalesRecordKind =
   | "broadcast"
   | "subscriber"
   | "mailing_list"
-  | "campaign";
+  | "campaign"
+  | "note";
 
 interface SalesChange {
   kind: SalesRecordKind | null;

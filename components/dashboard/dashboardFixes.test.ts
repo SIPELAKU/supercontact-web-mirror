@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { statTrend, statTrendSign } from "@/lib/utils/statTrend";
+import { exportFailureDescription } from "./exportFailure";
 import { id } from "@/lib/constants/i18n/id";
 import { en } from "@/lib/constants/i18n/en";
 
@@ -11,6 +12,7 @@ import { en } from "@/lib/constants/i18n/en";
 const read = (path: string) => readFileSync(path, "utf8");
 const PAGE = read("components/dashboard/DashboardClient.tsx");
 const CARD = read("components/ui/card-stat.tsx");
+const ANALYTICS = read("components/analytics/AnalyticsDashboardClient.tsx");
 
 const between = (code: string, start: string, end: string) => {
   const from = code.indexOf(start);
@@ -35,11 +37,16 @@ describe("Export only for a role with the analytics permission", () => {
   });
 
   it("tells the user when a download fails, and why on a 403", () => {
-    const failure = between(PAGE, "const handleExport", "finally");
-    expect(failure).toContain("notify.error(t.dashboard.exportFailed");
-    expect(failure).toContain("err?.response?.status === 403");
-    expect(failure).toContain("? t.dashboard.exportNoAccess");
-    expect(failure).toContain(": t.dashboard.exportFailedDescription");
+    const text = id.dashboard;
+    expect(exportFailureDescription({ response: { status: 403 } }, text)).toBe(text.exportNoAccess);
+    expect(exportFailureDescription({ response: { status: 500 } }, text)).toBe(text.exportFailedDescription);
+    expect(exportFailureDescription(new Error("Network Error"), text)).toBe(text.exportFailedDescription);
+    expect(exportFailureDescription(null, text)).toBe(text.exportFailedDescription);
+    expect(between(PAGE, "const handleExport", "finally")).toContain("notifyExportFailed(err, t.dashboard);");
+  });
+
+  it("the Analytics Dashboard, on the same export, tells it too", () => {
+    expect(between(ANALYTICS, "const handleExport", "finally")).toContain("notifyExportFailed(err, shared);");
   });
 
   it("has the texts in both languages", () => {
@@ -80,5 +87,26 @@ describe("stat card changes", () => {
   it("draws no change in grey without a sign", () => {
     expect(CARD).toContain('trend === "neutral" ? "text.secondary"');
     expect(CARD).toContain("`(${statTrendSign(trend)}${trendNumber})`");
+  });
+});
+
+// The Dashboard counts a deal on the day it last changed, the Analytics
+// Dashboard on its expected close date: the figures can differ on purpose
+// (BE, 2026-12-29), and each page says so under its Filters title.
+describe("which deal date each page counts by", () => {
+  it("is said under the Filters title of both pages", () => {
+    expect(PAGE).toMatch(/\{t\.dashboard\.filters\}\s*<\/Typography>\s*<DateBasisNote text=\{t\.dashboard\.dateBasis\} \/>/);
+    expect(ANALYTICS).toMatch(/\{shared\.filters\}\s*<\/Typography>\s*<DateBasisNote text=\{text\.dateBasis\} \/>/);
+  });
+
+  it("names the right date on each page, in both languages", () => {
+    expect(id.dashboard.dateBasis).toContain("tanggal deal terakhir berubah");
+    expect(id.dashboard.dateBasis).toContain("Ekspor");
+    // The Analytics page downloads from the Dashboard's export: its file counts like the Dashboard.
+    expect(id.analyticsDashboard.dateBasis).toMatch(/^Angka di layar ini dihitung dari perkiraan tanggal tutup/);
+    expect(id.analyticsDashboard.dateBasis).toContain("File Ekspor dan Dasbor di Beranda memakai tanggal deal terakhir berubah");
+    expect(en.dashboard.dateBasis).toContain("the date they last changed");
+    expect(en.analyticsDashboard.dateBasis).toMatch(/^Figures on screen count deals by their expected close date/);
+    expect(en.analyticsDashboard.dateBasis).toContain("The Export file and the Dashboard on Home use the date a deal last changed");
   });
 });

@@ -61,7 +61,9 @@ describe("the pictures of the Omnichannel guide", () => {
   });
 
   it("draw the rows of Reply via Email and its buttons", () => {
-    expect(ids(EMAIL_CODE, /\{text\.(to|cc|bcc|subject)\}/g)).toEqual(["to", "cc", "bcc", "subject"]);
+    // A reply has the To row only: Subject is for a new email.
+    expect(ids(EMAIL_CODE, /\{text\.(to|cc|bcc|subject)\}/g)).toEqual(["to", "subject"]);
+    expect(between(EMAIL_CODE, "{showSubject && (", "{text.subject}")).toContain("<span");
     expect(ids(EMAIL_CODE, /\{text\.(cancel|send)\}/g)).toEqual(["cancel", "send"]);
   });
 

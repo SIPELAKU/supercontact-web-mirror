@@ -1379,7 +1379,7 @@ export const id: Dictionary = {
       },
       status: {
         title: "Status broadcast",
-        body: "Draf belum dikirim. Setelah Kirim Broadcast, statusnya Dalam antrean selama pesan dikirim. Terkirim: setidaknya satu pesan keluar, jadi lihat juga angka Gagal. Gagal: tidak ada yang keluar, misalnya templatenya tidak lagi Approved.",
+        body: "Draf belum dikirim. Setelah Kirim Broadcast, statusnya Dalam antrean selama pesan dikirim. Terkirim: setidaknya satu pesan keluar, jadi lihat juga angka Gagal. Gagal: tidak ada yang keluar, misalnya templatenya tidak lagi Approved. Alasannya ada di jendela Detail.",
         preview: "Perjalanan sebuah broadcast",
       },
       stats: {
@@ -1644,8 +1644,8 @@ export const id: Dictionary = {
       },
       reply: {
         title: "Balas pesan",
-        body: "Ketik di kotak bawah lalu tekan Enter; Shift+Enter untuk baris baru. Klip kertas melampirkan berkas di WhatsApp, dan pesannya wajib diberi teks. Untuk Email, klik Balas lewat Email, isi CC, BCC, dan Subjek, lalu klik Kirim Email. AI Copilot, jika tersedia, hanya membuat draf: Anda tetap yang mengirim.",
-        bodyPhone: "Ketik di kotak bawah lalu ketuk tombol kirim. Klip kertas melampirkan berkas di WhatsApp, dan pesannya wajib diberi teks. Untuk Email, ketuk Balas lewat Email, isi CC, BCC, dan Subjek, lalu ketuk Kirim Email. AI Copilot, jika tersedia, hanya membuat draf: Anda tetap yang mengirim.",
+        body: "Ketik di kotak bawah lalu tekan Enter; Shift+Enter untuk baris baru. Klip kertas melampirkan berkas di WhatsApp, dan pesannya wajib diberi teks. Untuk Email, klik Balas lewat Email, tulis pesannya, lalu klik Kirim Email; Subjek hanya diisi di email pertama. AI Copilot, jika tersedia, hanya membuat draf: Anda tetap yang mengirim.",
+        bodyPhone: "Ketik di kotak bawah lalu ketuk tombol kirim. Klip kertas melampirkan berkas di WhatsApp, dan pesannya wajib diberi teks. Untuk Email, ketuk Balas lewat Email, tulis pesannya, lalu ketuk Kirim Email; Subjek hanya diisi di email pertama. AI Copilot, jika tersedia, hanya membuat draf: Anda tetap yang mengirim.",
         preview: "Setelah Balas lewat Email diklik",
       },
       details: {
@@ -4878,6 +4878,14 @@ export const id: Dictionary = {
       },
     },
   },
+  // No WhatsApp account yet: broadcast Create window and Create Template page
+  // (components/whatsapp-marketing/NoWhatsAppAccountNotice.tsx).
+  waNoAccount: {
+    title: "Belum ada akun WhatsApp yang terhubung",
+    description: "Broadcast dan template dikirim lewat akun WhatsApp perusahaan.",
+    connect: "Hubungkan akun WhatsApp",
+    askAdmin: "Minta admin menghubungkan akun WhatsApp di Pengaturan › WhatsApp.",
+  },
   waBroadcasts: {
     title: "Broadcast",
     entity: "broadcast",
@@ -4965,15 +4973,16 @@ export const id: Dictionary = {
       chooseAccount: "Pilih akun WhatsApp",
       template: "Pilih Template",
       chooseAccountFirst: "Pilih akun dulu",
-      loadingTemplates: "Memuat template...",
       chooseTemplate: "Pilih template",
       audience: "Pilih Penerima",
       individual: "Kontak Satu per Satu",
       groups: "Grup Broadcast",
-      loadingContacts: "Memuat kontak...",
       searchContacts: "Cari dan pilih kontak...",
-      loadingGroups: "Memuat grup...",
       searchGroups: "Cari dan pilih grup...",
+      moreChosen: "+{count} lainnya",
+      loadingChosen: "Memuat penerima terpilih...",
+      chosenLoadFailed: "Penerima terpilih gagal dimuat. Draf ini baru bisa disimpan setelah semua penerimanya termuat.",
+      retry: "Coba lagi",
       groupOption: { one: "{name} ({count} penerima)", other: "{name} ({count} penerima)" },
       variablesTitle: "Isian Variabel Template",
       fetchingVariables: "Memuat kebutuhan variabel...",
@@ -5011,6 +5020,8 @@ export const id: Dictionary = {
       reloading: "Memuat ulang...",
       created: "Dibuat:",
       status: "Status:",
+      failReason: "Alasan gagal",
+      sendNote: "Catatan pengiriman",
       exportMenu: "Ekspor penerima {status}",
       exportTooltip: "Ekspor penerima {status} (CSV atau Excel)",
       noneToExport: "Tidak ada penerima {status} untuk diekspor",
@@ -5024,7 +5035,7 @@ export const id: Dictionary = {
       preview: "Pratinjau Pesan",
       recipientsTitle: "Status Penerima",
       recipientEntity: "penerima",
-      searchRecipients: "Cari nomor penerima",
+      searchRecipients: "Cari nama, nomor, atau email",
       columns: {
         name: "Nama",
         phone: "Nomor Telepon",
@@ -5648,6 +5659,14 @@ export const id: Dictionary = {
       name: "Nama",
       company: "Perusahaan",
       position: "Jabatan",
+    },
+    // Why campaigns skip a subscriber (suppression_reason).
+    suppression: {
+      unsubscribed: "Berhenti berlangganan",
+      complained: "Melaporkan spam",
+      hard_bounced: "Email ditolak",
+      tooltip: "Tidak dikirimi kampanye lagi",
+      notice: "{reason}: alamat ini tidak dikirimi kampanye lagi.",
     },
     emptyTitle: "Subscriber tidak ditemukan",
     emptyDescription: "Tambahkan subscriber secara manual atau impor daftar untuk mulai mengirim email.",
@@ -9151,7 +9170,7 @@ export const id: Dictionary = {
     update: "Pembaruan",
   },
   notes: {
-    search: "Cari Catatan",
+    search: "Cari berdasarkan judul",
     sortBy: "Urutkan",
     oldest: "Terlama",
     newest: "Terbaru",
@@ -9653,11 +9672,7 @@ export const id: Dictionary = {
     email: {
       reply: "Balas lewat Email",
       to: "KEPADA",
-      cc: "CC",
-      bcc: "BCC",
       subject: "SUBJEK",
-      ccPlaceholder: "cc@example.com (opsional)",
-      bccPlaceholder: "bcc@example.com (opsional)",
       subjectPlaceholder: "Subjek",
       bodyPlaceholder: "Tulis balasan email...",
       cancel: "Batal",
@@ -10567,6 +10582,7 @@ export const id: Dictionary = {
   },
   analyticsDashboard: {
     title: "Dasbor Analitik",
+    dateBasis: "Angka di layar ini dihitung dari perkiraan tanggal tutup deal. File Ekspor dan Dasbor di Beranda memakai tanggal deal terakhir berubah, jadi angkanya bisa berbeda.",
     totalSales: "Total Penjualan",
     conversionRate: "Tingkat Konversi",
     topPerformer: "Performa Terbaik",
@@ -10613,6 +10629,7 @@ export const id: Dictionary = {
     exportFailed: "Ekspor gagal",
     exportFailedDescription: "File tidak bisa dibuat. Silakan coba lagi.",
     exportNoAccess: "Peran Anda tidak punya izin \"analytics\" untuk mengunduh data Dasbor.",
+    dateBasis: "Angka di sini dan file Ekspor dihitung dari tanggal deal terakhir berubah. Dasbor Analitik memakai perkiraan tanggal tutup deal, jadi angkanya bisa berbeda.",
     last30Days: "30 Hari Terakhir",
     thisMonth: "Bulan Ini",
     loadFailed: "Gagal memuat data dasbor",

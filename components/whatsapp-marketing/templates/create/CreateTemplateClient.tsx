@@ -18,16 +18,22 @@ import AccountSelect from '@/components/omnichannel/AccountSelect';
 import { BroadcastTemplateType, CreateBroadcastTemplateData } from '@/lib/types/whatsapp-marketing';
 import { useSelectedWaAccount, templatesListHref } from '@/lib/hooks/useSelectedWaAccount';
 import { useT } from '@/lib/hooks/useT';
+import NoWhatsAppAccountNotice from '../../NoWhatsAppAccountNotice';
+import { hasNoWhatsAppAccount } from '../../whatsappAccount';
 
 export default function CreateTemplateClient() {
   const router = useRouter();
   const { t, nav } = useT();
   const text = t.waTemplateForm.page;
   const mutation = useCreateBroadcastTemplate();
-  const { data: waAccounts } = useAccounts('whatsapp');
+  const accountsQuery = useAccounts('whatsapp');
+  const waAccounts = accountsQuery.data;
   // Same remembered scope as the list: arriving from a sender's list pre-selects
   // that sender, and saving returns to it.
   const { accountId, setAccountId, accounts } = useSelectedWaAccount(waAccounts);
+  // A template belongs to a WhatsApp account: without one the page says so
+  // instead of failing on Create.
+  const noAccount = hasNoWhatsAppAccount(accountsQuery);
 
   // Basic info state
   const [name, setName] = useState('');
@@ -135,6 +141,7 @@ export default function CreateTemplateClient() {
         {/* Left Column - Forms */}
         <Grid item xs={12} md={7} lg={8}>
           <Stack spacing={3}>
+            {noAccount && <NoWhatsAppAccountNotice />}
             {accounts.length > 1 && (
               <Box sx={{ maxWidth: 360 }}>
                 <Typography variant="body2" sx={{ mb: 1, fontWeight: 500 }}>
@@ -172,7 +179,7 @@ export default function CreateTemplateClient() {
               <AppButton
                 variantStyle="primary"
                 onClick={onPreCreate}
-                disabled={mutation.isPending}
+                disabled={mutation.isPending || noAccount}
               >
                 {mutation.isPending ? text.creating : text.create}
               </AppButton>

@@ -13,25 +13,23 @@ import {
   Divider,
   Grid,
   CircularProgress,
-  Chip
 } from '@mui/material';
 import { AppButton } from '@/components/ui/app-button';
 import { AppInput } from '@/components/ui/app-input';
-import { AppSelect } from '@/components/ui/app-select';
-import { AppAutocomplete } from '@/components/ui/app-autocomplete';
 import { useCreateBroadcast } from '@/lib/hooks/useBroadcasts';
-import { useBroadcastTemplates, useBroadcastTemplateDetail } from '@/lib/hooks/useBroadcastTemplates';
-import { useWaRecipients } from '@/lib/hooks/useWaRecipients';
-import { useGroupBroadcasts } from '@/lib/hooks/useGroupBroadcasts';
+import { useBroadcastTemplateDetail } from '@/lib/hooks/useBroadcastTemplates';
 import { useAccounts } from '@/lib/hooks/useOmnichannel';
 import { notify } from '@/lib/notifications';
-import { BroadcastTemplate, WaRecipient, GroupBroadcast, BroadcastTemplateType } from '@/lib/types/whatsapp-marketing';
+import { WaRecipient, GroupBroadcast } from '@/lib/types/whatsapp-marketing';
+import NoWhatsAppAccountNotice from '../../NoWhatsAppAccountNotice';
+import { hasNoWhatsAppAccount } from '../../whatsappAccount';
+import { GroupPicker, RecipientPicker, TemplatePicker } from './BroadcastPickers';
 import MessagePreview from '../../templates/create/MessagePreview';
 import AccountSelect from '@/components/omnichannel/AccountSelect';
 import { primaryContentType } from '@/lib/utils/whatsapp-template';
 import { useT } from '@/lib/hooks/useT';
 import { richText } from '@/lib/utils/richText';
-import { dateLocale, formatText, pluralText } from '@/lib/utils/language';
+import { formatText } from '@/lib/utils/language';
 
 interface AddBroadcastModalProps {
   open: boolean;
@@ -41,7 +39,7 @@ interface AddBroadcastModalProps {
 }
 
 export default function AddBroadcastModal({ open, onClose, onSaved }: AddBroadcastModalProps) {
-  const { t, language } = useT();
+  const { t } = useT();
   const form = t.waBroadcasts.form;
   // Form State
   const [name, setName] = useState('');
@@ -56,18 +54,15 @@ export default function AddBroadcastModal({ open, onClose, onSaved }: AddBroadca
 
   // API Hooks
   const createMutation = useCreateBroadcast();
-  const { data: waAccounts } = useAccounts('whatsapp');
+  const accountsQuery = useAccounts('whatsapp');
+  const waAccounts = accountsQuery.data;
   const accounts = waAccounts || [];
-  // Templates belong to a specific WhatsApp account - wait for a resolved
-  // account before fetching so companies with 2+ accounts don't hit the
-  // backend's "specify account_id" 400 with an empty picker still showing.
-  const { data: templatesData, isLoading: isLoadingTemplates } = useBroadcastTemplates(
-    { page: 1, limit: 100, account_id: accountId || undefined },
-    { enabled: !!accountId }
-  );
+  // Without a WhatsApp account nothing here can be sent or saved: the window
+  // says so and links to where one is connected.
+  const noAccount = hasNoWhatsAppAccount(accountsQuery);
+  // The template list waits for a resolved account (TemplatePicker), so
+  // companies with 2+ accounts don't hit the "specify account_id" 400.
   const { data: templateDetailData, isLoading: isLoadingTemplateDetail } = useBroadcastTemplateDetail(templateId);
-  const { data: recipientsData, isLoading: isLoadingRecipients } = useWaRecipients({ recipient_type: 'whatsapp', page: 1, limit: 1000 });
-  const { data: groupsData, isLoading: isLoadingGroups } = useGroupBroadcasts({ page: 1, limit: 1000 });
 
   // Auto-pick when there's exactly one WhatsApp account, so single-account
   // companies never see an extra required step.
@@ -77,9 +72,6 @@ export default function AddBroadcastModal({ open, onClose, onSaved }: AddBroadca
     }
   }, [accounts, accountId]);
 
-  const templates = templatesData?.data?.templates || [];
-  const allContacts = recipientsData?.data?.recipients || [];
-  const allGroups = groupsData?.data?.broadcast_groups || [];
   const selectedTemplate = templateDetailData?.data;
 
   // Identify variables from template content
@@ -221,6 +213,7 @@ export default function AddBroadcastModal({ open, onClose, onSaved }: AddBroadca
           <Grid item xs={12} lg={selectedTemplate ? 7 : 12}>
             <Stack spacing={3}>
               {error && <Alert severity="error">{error}</Alert>}
+              {noAccount && <NoWhatsAppAccountNotice />}
 
               <Grid container spacing={2}>
                 <Grid item xs={12} md={6}>
@@ -254,27 +247,14 @@ export default function AddBroadcastModal({ open, onClose, onSaved }: AddBroadca
                   <Typography variant="body2" sx={{ mb: 1, fontWeight: 500 }}>
                     {form.template} {createMutation.isPending && <CircularProgress size={16} sx={{ ml: 1 }} />}
                   </Typography>
-                  <AppSelect
-                    isBgWhite
-                    fullWidth
-                    value={templateId}
-                    onChange={(e) => {
-                      setTemplateId(e.target.value as string);
+                  <TemplatePicker
+                    accountId={accountId}
+                    templateId={templateId}
+                    selected={selectedTemplate}
+                    onChange={(id) => {
+                      setTemplateId(id);
                       setValidationErrors({});
                     }}
-                    options={templates.map(t => ({
-                      value: t.id,
-                      label: t.whatsapp_approval_status === 'Approved'
-                        ? `${t.friendly_name} (${t.language})`
-                        : `${t.friendly_name} (${t.language}) — ${t.whatsapp_approval_status}`,
-                      disabled: t.whatsapp_approval_status !== 'Approved',
-                    }))}
-                    placeholder={
-                      !accountId
-                        ? form.chooseAccountFirst
-                        : isLoadingTemplates ? form.loadingTemplates : form.chooseTemplate
-                    }
-                    disabled={isLoadingTemplates || !accountId}
                   />
                 </Grid>
               </Grid>
@@ -303,49 +283,9 @@ export default function AddBroadcastModal({ open, onClose, onSaved }: AddBroadca
                 </Stack>
 
                 {recipientSource === 'recipient' ? (
-                  <AppAutocomplete
-                    multiple
-                    options={allContacts}
-                    getOptionLabel={(option: string | WaRecipient) => typeof option === 'string' ? option : `${option.name} (${option.phone_number})`}
-                    value={selectedContacts}
-                    onChange={(_, newValue) => setSelectedContacts(newValue as WaRecipient[])}
-                    placeholder={isLoadingRecipients ? form.loadingContacts : form.searchContacts}
-                    isBgWhite
-                    renderTags={(value, getTagProps) =>
-                      value.map((option, index) => (
-                        <Chip
-                          variant="outlined"
-                          label={typeof option === 'string' ? option : (option as WaRecipient).name}
-                          {...getTagProps({ index })}
-                          size="small"
-                        />
-                      ))
-                    }
-                  />
+                  <RecipientPicker value={selectedContacts} onChange={setSelectedContacts} />
                 ) : (
-                  <AppAutocomplete
-                    multiple
-                    options={allGroups}
-                    getOptionLabel={(option: string | GroupBroadcast) =>
-                      typeof option === 'string'
-                        ? option
-                        : pluralText(form.groupOption, option.recipient_count, dateLocale(language), { name: option.name })
-                    }
-                    value={selectedGroups}
-                    onChange={(_, newValue) => setSelectedGroups(newValue as GroupBroadcast[])}
-                    placeholder={isLoadingGroups ? form.loadingGroups : form.searchGroups}
-                    isBgWhite
-                    renderTags={(value, getTagProps) =>
-                      value.map((option, index) => (
-                        <Chip
-                          variant="outlined"
-                          label={typeof option === 'string' ? option : (option as GroupBroadcast).name}
-                          {...getTagProps({ index })}
-                          size="small"
-                        />
-                      ))
-                    }
-                  />
+                  <GroupPicker value={selectedGroups} onChange={setSelectedGroups} />
                 )}
               </Box>
 
@@ -398,7 +338,7 @@ export default function AddBroadcastModal({ open, onClose, onSaved }: AddBroadca
                 </>
               )}
 
-              {(!templateId && !isLoadingTemplates) && (
+              {(!templateId && !noAccount) && (
                 <Alert severity="warning">
                   {form.noTemplate}
                 </Alert>
@@ -434,7 +374,7 @@ export default function AddBroadcastModal({ open, onClose, onSaved }: AddBroadca
           <AppButton
             variantStyle="outline"
             onClick={() => handleSubmit('draft')}
-            disabled={createMutation.isPending}
+            disabled={createMutation.isPending || noAccount}
           >
             {form.saveDraft}
           </AppButton>
@@ -442,7 +382,7 @@ export default function AddBroadcastModal({ open, onClose, onSaved }: AddBroadca
             variantStyle="primary"
             onClick={() => handleSubmit('send')}
             isLoading={createMutation.isPending}
-            disabled={!templateId}
+            disabled={!templateId || noAccount}
           >
             {form.send}
           </AppButton>

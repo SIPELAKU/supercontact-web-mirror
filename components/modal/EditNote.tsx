@@ -16,6 +16,7 @@ import { enGB, id as idLocale } from "date-fns/locale";
 import { useRouter } from "next/navigation";
 import { handleError } from "@/lib/utils/errorHandler";
 import { useT } from "@/lib/hooks/useT";
+import { noteFieldLimit } from "./noteLimits";
 
 interface ModalContentProps {
   onClose: () => void;
@@ -120,6 +121,7 @@ const ModalContent: React.FC<ModalContentProps> = ({
               setLocal((s: LocalNoteState) => ({ ...s, title: e.target.value }))
             }
             placeholder={text.titlePlaceholder}
+            {...noteFieldLimit(local.title)}
             fullWidth
             isBgWhite
             rounded="12px"
@@ -139,6 +141,7 @@ const ModalContent: React.FC<ModalContentProps> = ({
               }))
             }
             placeholder={text.contentPlaceholder}
+            {...noteFieldLimit(local.content)}
             rows={4}
             fullWidth
             isBgWhite

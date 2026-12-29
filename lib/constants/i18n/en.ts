@@ -1427,7 +1427,7 @@ export const en = {
       },
       status: {
         title: "Broadcast status",
-        body: "Draft is not sent yet. Send Broadcast puts it In Queue while the messages go out. Sent: at least one went out, so check Failed too. Failed: none went out, e.g. the template is no longer Approved.",
+        body: "Draft is not sent yet. Send Broadcast puts it In Queue while the messages go out. Sent: at least one went out, so check Failed too. Failed: none went out, e.g. the template is no longer Approved. The reason is in the Detail window.",
         preview: "The path of a broadcast",
       },
       stats: {
@@ -1692,8 +1692,8 @@ export const en = {
       },
       reply: {
         title: "Reply",
-        body: "Type in the box at the bottom and press Enter; Shift+Enter for a new line. The paperclip attaches a file on WhatsApp, and the message must have text. For Email, click Reply via Email, fill in CC, BCC and Subject, then click Send Email. AI Copilot, where available, only writes a draft: you still send it.",
-        bodyPhone: "Type in the box at the bottom and tap the send button. The paperclip attaches a file on WhatsApp, and the message must have text. For Email, tap Reply via Email, fill in CC, BCC and Subject, then tap Send Email. AI Copilot, where available, only writes a draft: you still send it.",
+        body: "Type in the box at the bottom and press Enter; Shift+Enter for a new line. The paperclip attaches a file on WhatsApp, and the message must have text. For Email, click Reply via Email, write the message, then click Send Email; only the first email has a Subject. AI Copilot, where available, only writes a draft: you still send it.",
+        bodyPhone: "Type in the box at the bottom and tap the send button. The paperclip attaches a file on WhatsApp, and the message must have text. For Email, tap Reply via Email, write the message, then tap Send Email; only the first email has a Subject. AI Copilot, where available, only writes a draft: you still send it.",
         preview: "After clicking Reply via Email",
       },
       details: {
@@ -5068,6 +5068,14 @@ export const en = {
   // the list, Create/Edit modal and the Details & Statistics modal. Statuses
   // are keyed by the API value in lower case. Broadcast, template, contact and
   // group names are data; exported files keep English headers.
+  // No WhatsApp account yet: broadcast Create window and Create Template page
+  // (components/whatsapp-marketing/NoWhatsAppAccountNotice.tsx).
+  waNoAccount: {
+    title: "No WhatsApp account connected yet",
+    description: "Broadcasts and templates are sent through the company's WhatsApp account.",
+    connect: "Connect a WhatsApp account",
+    askAdmin: "Ask an admin to connect a WhatsApp account in Settings › WhatsApp.",
+  },
   waBroadcasts: {
     title: "Broadcasts",
     entity: "broadcast",
@@ -5161,15 +5169,16 @@ export const en = {
       chooseAccount: "Choose a WhatsApp account",
       template: "Select Template",
       chooseAccountFirst: "Choose an account first",
-      loadingTemplates: "Loading templates...",
       chooseTemplate: "Choose a template",
       audience: "Audience Selection",
       individual: "Individual Contacts",
       groups: "Broadcast Groups",
-      loadingContacts: "Loading contacts...",
       searchContacts: "Search and select contacts...",
-      loadingGroups: "Loading groups...",
       searchGroups: "Search and select groups...",
+      moreChosen: "+{count} more",
+      loadingChosen: "Loading the chosen recipients...",
+      chosenLoadFailed: "The chosen recipients could not be loaded. This draft can be saved once all of them have loaded.",
+      retry: "Try again",
       groupOption: { one: "{name} ({count} recipient)", other: "{name} ({count} recipients)" },
       variablesTitle: "Template Variables Mapping",
       fetchingVariables: "Fetching variable requirements...",
@@ -5209,6 +5218,8 @@ export const en = {
       reloading: "Reloading...",
       created: "Created:",
       status: "Status:",
+      failReason: "Why it failed",
+      sendNote: "Sending note",
       exportMenu: "Export {status} recipients",
       exportTooltip: "Export {status} recipients (CSV or Excel)",
       noneToExport: "No {status} recipients to export",
@@ -5222,7 +5233,7 @@ export const en = {
       preview: "Message Preview",
       recipientsTitle: "Recipients Status",
       recipientEntity: "recipient",
-      searchRecipients: "Search recipient number",
+      searchRecipients: "Search name, number or email",
       columns: {
         name: "Name",
         phone: "Phone Number",
@@ -5877,6 +5888,14 @@ export const en = {
       name: "Name",
       company: "Company",
       position: "Position",
+    },
+    // Why campaigns skip a subscriber (suppression_reason).
+    suppression: {
+      unsubscribed: "Unsubscribed",
+      complained: "Reported spam",
+      hard_bounced: "Email bounced",
+      tooltip: "No longer receives campaigns",
+      notice: "{reason}: this address no longer receives campaigns.",
     },
     emptyTitle: "No subscribers found",
     emptyDescription: "Add subscribers manually or import a list to start emailing.",
@@ -9546,7 +9565,7 @@ export const en = {
   },
   // The Notes page (/notes) with its add and edit dialogs.
   notes: {
-    search: "Search Notes",
+    search: "Search by title",
     sortBy: "Sort by",
     oldest: "Oldest",
     newest: "Newest",
@@ -10062,11 +10081,7 @@ export const en = {
     email: {
       reply: "Reply via Email",
       to: "TO",
-      cc: "CC",
-      bcc: "BCC",
       subject: "SUBJECT",
-      ccPlaceholder: "cc@example.com (optional)",
-      bccPlaceholder: "bcc@example.com (optional)",
       subjectPlaceholder: "Subject",
       bodyPlaceholder: "Write an email reply...",
       cancel: "Cancel",
@@ -11036,6 +11051,7 @@ export const en = {
   // recent activity stay as the API sends them.
   analyticsDashboard: {
     title: "Analytics Dashboard",
+    dateBasis: "Figures on screen count deals by their expected close date. The Export file and the Dashboard on Home use the date a deal last changed, so their figures can differ.",
     totalSales: "Total Sales",
     conversionRate: "Conversion Rate",
     topPerformer: "Top Performer",
@@ -11087,6 +11103,7 @@ export const en = {
     exportFailed: "Export failed",
     exportFailedDescription: "Could not build the file. Please try again.",
     exportNoAccess: "Your role lacks the \"analytics\" permission needed to download Dashboard data.",
+    dateBasis: "Figures here and in Export count deals by the date they last changed. The Analytics Dashboard uses each deal's expected close date, so its figures can differ.",
     last30Days: "Last 30 days",
     thisMonth: "This Month",
     loadFailed: "Failed to load dashboard data",

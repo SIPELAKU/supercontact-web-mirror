@@ -9,6 +9,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.238.8] - 2026-12-29
+
+### Detail Versi 1.238.8
+
+#### 🐛 Dasbor (Beranda): Ekspor hanya untuk izin `analytics`, persen Top Deals, dan perubahan 0% tidak lagi tampil naik
+
+- **Deskripsi:**
+
+  - **Latar belakang:** tugas dari tim AI BE (`TASK_2026_12_29_FE.md`). Sejak API 1.198.0, `GET /sales/dashboard/export` butuh izin `analytics` (tanpa izin: 403), dan `top-deals` tanpa izin itu dibatasi 5 baris.
+  - **Root Cause:**
+    - Pilihan format dan tombol **Ekspor** tampil untuk semua orang, dan unduhan yang gagal hanya ditulis ke console, tanpa pesan.
+    - Kartu **Top Deals Value**: perubahannya (`top_deals_growth.percent`) adalah persen, tapi ditulis sebagai jumlah deal, misalnya "(+100 Deal)".
+    - Ketiga kartu menganggap `trend: "flat"` (perubahan 0%) sebagai naik: hijau dengan "+".
+  - **Perubahan:**
+    - Tanpa izin `analytics` (misalnya Staff), **Pilih Format** dan **Ekspor** tidak ditampilkan; tab 30 Hari Terakhir / Bulan Ini pindah ke kanan. Admin/Manager dengan izin itu tetap bisa mengunduh CSV dan Excel.
+    - Unduhan yang gagal sekarang memunculkan pesan "Ekspor gagal". Kalau API menolak dengan 403: "Peran Anda tidak punya izin "analytics" untuk mengunduh data Dasbor." Selain itu: "File tidak bisa dibuat. Silakan coba lagi." Nama izin ditulis apa adanya, sama seperti di halaman Peran.
+    - Perubahan Top Deals ditulis dalam persen, misalnya "(+100%)".
+    - Perubahan 0% ditulis abu-abu tanpa tanda, misalnya "(0%)". Naik tetap hijau dengan "+", turun tetap merah dengan "-".
+  - **Tidak berubah:** daftar Top Deals di Dasbor memang meminta 5 baris, jadi batas 5 dari API tidak mengubah apa pun.
+  - **Belum diubah (di luar tugas ini):** Analytics (Dukungan) dan Dasbor Tiket juga menampilkan perubahan 0% sebagai naik, dan ekspor di Analytics juga gagal tanpa pesan.
+  - **Technical Notes:**
+    - `statTrend(apiTrend)` dan `statTrendSign(trend)` di `lib/utils/statTrend.ts`: `up` → `positive`, `down` → `negative`, lainnya → `neutral`
+    - `CardStatistik` (`components/ui/card-stat.tsx`) menerima `trend: "neutral"` (warna `text.secondary`, tanpa tanda). Pemakai lain kartu ini tidak berubah karena belum mengirim `neutral`
+    - `usePermission().can("analytics")` di `DashboardClient.tsx`; teks baru `exportFailed`, `exportFailedDescription`, `exportNoAccess` di blok `dashboard` (ID/EN)
+  - **Rilis:** sebaiknya bersama API 1.198.0, seperti yang diminta di tugas. Staging dan PROD masih API 1.174.1: di sana Staff masih bisa mengekspor, jadi kalau FE ini naik lebih dulu, tombolnya hilang lebih awal. Perbaikan kartu aman kapan saja.
+
+- **🧪 Testing:**
+
+  - **Tes baru:** 10 tes di `components/dashboard/dashboardFixes.test.ts`: izin yang diperiksa, pilihan format dan tombol Ekspor hanya dengan izin, posisi tab tanpa izin, pesan gagal (403 dan lainnya), teks ID/EN, pemetaan `up`/`down`/`flat`, tanda +/-/kosong, ketiga kartu memakai pemetaan, persen Top Deals, dan warna abu-abu
+  - **Kesalahan sengaja:** 15, semuanya tertangkap. Dijalankan dari PowerShell, dengan cek awal bahwa tesnya lulus tanpa kesalahan
+  - **Seluruh tes:** 2247 dari 2249 lulus. 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih
+  - **Belum dites:** di browser. Halaman ini butuh login dengan peran berbeda. Langkahnya ada di tes manual.
+
+---
+
 ## [1.238.7] - 2026-12-29
 
 ### Detail Versi 1.238.7

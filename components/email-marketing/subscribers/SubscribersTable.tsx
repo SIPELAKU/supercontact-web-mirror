@@ -2,7 +2,7 @@
 "use client";
 
 import { useMemo, useState } from 'react';
-import { Stack } from '@mui/material';
+import { Chip, Stack, Tooltip } from '@mui/material';
 import { Copy, MailPlus, Pencil, Plus, Save, Trash2 } from 'lucide-react';
 import { SaveAsModal } from "@/components/modal/SaveAsModal";
 import { EmptyState } from '@/components/ui/empty-state';
@@ -13,6 +13,7 @@ import { AppButton } from '@/components/ui/app-button';
 import { Subscriber } from '@/lib/types/email-marketing';
 import { useT } from '@/lib/hooks/useT';
 import { formatText } from '@/lib/utils/language';
+import { suppressionMark } from './suppression';
 
 interface SubscribersTableProps {
   subscribers: Subscriber[];
@@ -69,10 +70,21 @@ const SubscribersTable = ({
       {
         accessorKey: 'email',
         header: text.columns.email,
-        size: 280,
-        Cell: ({ cell }) => (
-          <span className="font-medium text-gray-900">{cell.getValue<string>()}</span>
-        ),
+        size: 320,
+        // A subscriber campaigns skip carries a mark after the address.
+        Cell: ({ cell, row }) => {
+          const mark = suppressionMark(row.original.suppression_reason, text.suppression);
+          return (
+            <span className="flex min-w-0 items-center gap-2">
+              <span className="truncate font-medium text-gray-900">{cell.getValue<string>()}</span>
+              {mark && (
+                <Tooltip title={text.suppression.tooltip}>
+                  <Chip size="small" variant="outlined" color={mark.color} label={mark.label} />
+                </Tooltip>
+              )}
+            </span>
+          );
+        },
       },
       {
         accessorKey: 'name',

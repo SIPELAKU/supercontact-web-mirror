@@ -9,6 +9,125 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.239.1] - 2026-12-29
+
+### Detail Versi 1.239.1
+
+#### 🐛 Dasbor Analitik, Catatan, dan Omnichannel: perbaikan dari daftar tugas BE
+
+- **Deskripsi:**
+
+  - **Latar belakang:** BE mengirim daftar perbaikan FE yang dicek terhadap web 1.238.8. Bagian Broadcast ada di 1.238.9, tanda Subscriber dan keterangan tanggal Analitik di 1.239.0.
+  - **Root Cause:**
+    - **Dasbor Analitik:** kalau unduhan Ekspor gagal, tidak ada pesan apa pun. Dasbor di Beranda sudah memberi pesan sejak 1.238.8.
+    - **Catatan:** asisten AI bisa membuat, mengubah, dan menghapus catatan, tetapi halaman Catatan yang sedang terbuka tidak memuat ulang daftarnya.
+    - **Catatan:** Judul dan Isi tidak dibatasi, padahal API menolak lebih dari 255 huruf (422).
+    - **Catatan:** kotak "Cari Catatan" hanya mencari di judul (API), tetapi tulisannya tidak bilang begitu.
+    - **Omnichannel:** CC dan BCC bisa diisi, tetapi tidak pernah dikirim. Subjek yang diisi saat membalas juga tidak dikirim: balasan selalu memakai subjek percakapan.
+    - **Omnichannel:** pesan WhatsApp pertama ke kontak (tanpa lampiran) terkirim, tetapi teksnya tetap di kotak ketik, jadi bisa terkirim dua kali.
+  - **Perubahan:**
+    - **Dasbor Analitik:** unduhan yang gagal memberi pesan yang sama dengan Dasbor, termasuk "tidak punya akses" untuk 403.
+    - **Catatan:** daftar dimuat ulang setelah asisten menyimpan, mengubah, atau menghapus catatan.
+    - **Catatan:** Judul dan Isi berhenti di 255 huruf, dengan hitungan di bawahnya, misalnya "120/255". Catatan lama yang lebih panjang tetap tampil utuh, dan hitungannya merah.
+    - **Catatan:** kotak cari sekarang bertulisan "Cari berdasarkan judul" / "Search by title".
+    - **Omnichannel:** baris CC dan BCC dihapus dari form email. Baris Subjek hanya muncul untuk email pertama ke kontak (belum ada percakapan). Saat membalas, yang ada hanya Kepada dan isi pesan.
+    - **Omnichannel:** kotak ketik dikosongkan setelah pesan pertama terkirim.
+    - **Panduan Omnichannel:** gambar "Balas lewat Email" tidak lagi menampilkan CC, BCC, dan Subjek. Teksnya: "tulis pesannya, lalu klik Kirim Email; Subjek hanya diisi di email pertama." Versi panduan tidak dinaikkan, jadi panduan tidak muncul lagi untuk yang sudah selesai.
+  - **Technical Notes:**
+    - `components/dashboard/exportFailure.ts` (`exportFailureDescription`, `notifyExportFailed`), dipakai `DashboardClient.tsx` dan `AnalyticsDashboardClient.tsx`
+    - Jenis baru `note` di `SalesRecordKind` (`lib/store/salesChanges.ts`) dan `SALES_RELOADS` (`lib/utils/assistantSalesReload.ts`); halaman `app/(app)/notes/page.tsx` memakai `useSalesChanged(["note"], loadDataAgain)`. Asisten mengirim `entity: "note"` (BE `assistant_tools/notes`)
+    - `components/modal/noteLimits.ts` (`NOTE_MAX_CHARS = 255`, sama dengan BE `note_schema.py`), dipakai `AddNote.tsx` dan `EditNote.tsx`
+    - `EmailComposer.tsx`: prop `showSubject`, tanpa `cc`/`bcc`; `ConversationPanel.tsx` mengirim `showSubject={!activeConversationId}`; state `emailCc`/`emailBcc` dihapus dari `OmnichannelClient.tsx`
+    - Teks dihapus (ID/EN): `omnichannel.email.cc`, `bcc`, `ccPlaceholder`, `bccPlaceholder`. Teks diubah: `notes.search`, `tour.omnichannel.reply.body` dan `bodyPhone`
+  - **Catatan untuk BE:** API balasan (`SendMessageRequest`) sebenarnya sudah menerima `cc`, `bcc`, dan `subject`, tetapi API percakapan baru (`CreateConversationRequest`) belum menerima `cc`/`bcc`. Versi ini mengikuti permintaan BE (disembunyikan). Kalau nanti diputuskan memakainya untuk balasan, form bisa dikembalikan.
+  - **Rilis:** tidak butuh API baru. Muat ulang Catatan setelah asisten hanya terasa di tempat yang punya modul catatan asisten (DEV).
+
+- **🧪 Testing:**
+
+  - **Tes baru:** 16 tes. `components/modal/noteFixes.test.ts` (7): muat ulang setelah asisten, batas 255 dan hitungannya, merah untuk catatan lama yang lebih panjang, kedua form, teks cari ID/EN. `components/omnichannel/composerFixes.test.ts` (5): tanpa CC/BCC (kode dan teks), Subjek hanya dengan `showSubject`, Subjek hanya sebelum ada percakapan, Subjek email baru tetap dikirim, kotak ketik kosong setelah pesan pertama. `lib/utils/assistantSalesReload.test.ts` (+3): jenis `note`. `components/dashboard/dashboardFixes.test.ts` (+1): pesan gagal di Dasbor Analitik
+  - **Tes diubah:** `OmnichannelPreviews.test.ts` (baris email: Kepada dan Subjek saja), `highlight.test.ts` (teks panduan tanpa CC/BCC), `dashboardFixes.test.ts` (pesan gagal lewat helper bersama, teks keterangan Analitik)
+  - **Kesalahan sengaja:** 17, semuanya tertangkap. Dijalankan dari PowerShell, dengan cek awal bahwa tesnya lulus tanpa kesalahan
+  - **Seluruh tes:** 2292 dari 2294 lulus. 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih
+  - **Belum dites:** di browser. Halaman ini butuh login. Langkahnya ada di tes manual.
+
+---
+
+## [1.239.0] - 2026-12-29
+
+### Detail Versi 1.239.0
+
+#### ✨ Subscriber: tanda untuk alamat yang tidak dikirimi kampanye, dan keterangan tanggal di Dasbor dan Dasbor Analitik
+
+- **Deskripsi:**
+
+  - **Latar belakang:** permintaan BE untuk API 1.199.0 (29 Des).
+    - `GET /subscribers` dan `GET /subscribers/{id}` sekarang mengirim `suppression_reason`: `unsubscribed`, `complained`, `hard_bounced`, atau `null`, sesuai usulan FE untuk bug Subscriber.
+    - Angka Dasbor dan Dasbor Analitik untuk periode yang sama bisa berbeda, dan itu disengaja.
+  - **Root Cause:**
+    - Subscriber yang berhenti berlangganan, melaporkan spam, atau emailnya ditolak permanen tetap ada di daftar dan tidak dikirimi kampanye, tetapi terlihat sama dengan yang lain.
+    - Dasbor (dan file Ekspornya) menghitung deal pada tanggal deal terakhir berubah (`Pipeline.updated_at`), sedangkan Dasbor Analitik memakai perkiraan tanggal tutup (`expected_close_date`). Tidak ada keterangan di layar.
+    - Tombol Ekspor di Dasbor Analitik mengunduh file yang sama dengan Dasbor, jadi isi filenya juga ikut tanggal deal terakhir berubah, bukan angka di layar Analitik.
+  - **Perubahan:**
+    - Di daftar Subscriber, alamat seperti itu diberi tanda setelah emailnya: "Berhenti berlangganan" (kuning), "Melaporkan spam" atau "Email ditolak" (merah). Arahkan kursor ke tanda untuk melihat "Tidak dikirimi kampanye lagi". Kolom Email sedikit dilebarkan.
+    - Jendela Ubah Subscriber untuk alamat itu menampilkan pesan di atas, misalnya "Berhenti berlangganan: alamat ini tidak dikirimi kampanye lagi."
+    - Alasan yang belum dikenal web ditampilkan apa adanya dari API.
+    - Di bawah judul Filter, Dasbor menulis bahwa angkanya dan file Ekspor dihitung dari tanggal deal terakhir berubah. Dasbor Analitik menulis bahwa angka di layarnya dihitung dari perkiraan tanggal tutup, sedangkan file Ekspornya dan Dasbor di Beranda memakai tanggal deal terakhir berubah, jadi angkanya bisa berbeda.
+  - **Technical Notes:**
+    - `suppressionMark(reason, labels)` di `components/email-marketing/subscribers/suppression.ts`, dipakai `SubscribersTable.tsx` dan `EditSubscriberModal.tsx`; `suppression_reason` di tipe `Subscriber`
+    - `components/dashboard/DateBasisNote.tsx`, dipakai `DashboardClient.tsx` dan `AnalyticsDashboardClient.tsx`
+    - Teks baru (ID/EN): `emailSubscribers.suppression` (`unsubscribed`, `complained`, `hard_bounced`, `tooltip`, `notice`), `dashboard.dateBasis`, `analyticsDashboard.dateBasis`
+  - **Rilis:** tanda Subscriber butuh API 1.199.0 (DEV sudah). Dengan API lama, tanda tidak muncul dan tidak ada yang rusak. Keterangan tanggal tidak butuh API.
+
+- **🧪 Testing:**
+
+  - **Tes baru:** 7 tes. `components/email-marketing/subscribers/suppression.test.ts` (5): nama dan warna ketiga alasan, tanpa alasan, alasan yang belum dikenal, teks ID/EN, tanda di daftar, pesan di jendela Ubah. `components/dashboard/dashboardFixes.test.ts` (+2): keterangan di bawah Filter di kedua halaman, isi teksnya ID/EN
+  - **Kesalahan sengaja:** 9, semuanya tertangkap. Dijalankan dari PowerShell, dengan cek awal bahwa tesnya lulus tanpa kesalahan
+  - **Seluruh tes:** 2276 dari 2278 lulus. 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih
+  - **Belum dites:** di browser. Halaman ini butuh login. Langkahnya ada di tes manual.
+
+---
+
+## [1.238.9] - 2026-12-29
+
+### Detail Versi 1.238.9
+
+#### 🐛 WA Broadcast: Ubah tidak lagi membuang penerima, kotak pilihan mencari ke server, alasan berhenti tampil, dan tanpa akun WhatsApp tidak buntu
+
+- **Deskripsi:**
+
+  - **Latar belakang:** 4 masalah lama ditemukan saat membuat panduan Broadcast (1.230.0) dan dikonfirmasi BE pada 29 Des (rencana F1–F5 disetujui). Broadcast yang macet di Dalam antrean diperbaiki BE di API 1.198.1, termasuk field baru `error_message`.
+  - **Root Cause:**
+    - Jendela Buat/Ubah memuat sekali 1.000 penerima, 1.000 grup, dan 100 template, lalu kotak pilihan hanya menyaring data itu. Sisanya tidak bisa ditemukan.
+    - Jendela Ubah mencocokkan penerima dan grup draf dengan data yang dimuat itu saja. Saat disimpan, yang tidak cocok hilang tanpa pemberitahuan, misalnya pada salinan Duplikat dari broadcast besar.
+    - Tanpa akun WhatsApp, isian template mati bertulisan "Pilih akun dulu" tanpa tempat memilih akun. Halaman Buat Template baru menolak saat Buat diklik.
+    - Kotak cari Status Penerima bertulisan "Cari nomor penerima", padahal API juga mencari nama, email, perusahaan, dan lainnya.
+  - **Perubahan:**
+    - **Ubah (F2):** semua penerima draf dimuat per halaman, 1.000 per permintaan, dari daftar penerima broadcast. Grup draf dimuat satu per satu. Selama memuat, kotak pilihan dan tombol **Perbarui Draf** / **Perbarui & Kirim** mati, bertulisan "Memuat penerima terpilih...". Kalau gagal, muncul pesan dengan tombol **Coba lagi**, dan draf tidak bisa disimpan sampai semuanya termuat.
+    - Yang dimuat hanya sumber yang tersimpan. Draf dengan Grup Broadcast dibuka dengan Kontak Satu per Satu kosong (dulu terisi sebagian anggota grup).
+    - **Kotak pilihan (F3):** Kontak Satu per Satu, Grup Broadcast, dan Template mencari ke server setelah pengguna berhenti mengetik 0,4 detik: 50 kontak atau grup, dan 100 template per pencarian. Template sekarang kotak cari, bukan daftar pilih; template yang belum Approved tetap terlihat tapi tidak bisa dipilih.
+    - Kalau penerima terpilih banyak, yang tampil 20 pertama, lalu "+N lainnya".
+    - **Alasan berhenti (F1):** jendela Detail & Statistik menampilkan alasan dari API di bawah Status: merah "Alasan gagal" untuk Gagal, kuning "Catatan pengiriman" untuk status lain (BE: alasan bisa ada juga saat Terkirim, misalnya sisa penerima tidak dikirim setelah terputus lebih dari 24 jam). Teks alasannya dari API dalam bahasa Inggris dan tidak diterjemahkan. Langkah panduan "Status broadcast" ditambah "Alasannya ada di jendela Detail."
+    - **Tanpa akun WhatsApp (F4):** jendela Buat Broadcast dan halaman Buat Template menampilkan "Belum ada akun WhatsApp yang terhubung". Yang punya izin `omnichannel:setup` mendapat tautan ke Pengaturan › WhatsApp; yang lain diminta menghubungi admin. **Kirim Broadcast**, **Simpan sebagai Draf**, dan **Buat Template** mati, dan peringatan "Pilih template..." tidak muncul.
+    - **Kotak cari Status Penerima (F5):** "Cari nama, nomor, atau email".
+  - **Tidak berubah:** penerima yang dihapus saat jendela Ubah terbuka tetap membuat penyimpanan ditolak 404 (keputusan BE 2.2); pesan API tampil di jendela.
+  - **Technical Notes:**
+    - `components/whatsapp-marketing/broadcasting-wa/modals/BroadcastPickers.tsx`: `RecipientPicker`, `GroupPicker`, `TemplatePicker`, dipakai jendela Buat dan Ubah
+    - `broadcastAudience.ts` (fungsi murni: `loadAllPages`, `pickerOptions`, `onlyResults`, `visibleChips`) dan `useChosenAudience.ts` (`useChosenRecipients`, `useChosenGroups`; dimuat ulang setiap jendela dibuka, `gcTime: 0`, tidak dimuat ulang selama terbuka)
+    - `fetchGroupBroadcastDetail` di `lib/hooks/useGroupBroadcasts.ts` sekarang di-export
+    - `components/whatsapp-marketing/NoWhatsAppAccountNotice.tsx` dan `whatsappAccount.ts` (`hasNoWhatsAppAccount`, tautan dan izin halaman WhatsApp)
+    - `broadcastErrorNote` di `broadcastStatus.ts`; `error_message` di tipe `BroadcastCampaign`
+    - Teks baru: `waNoAccount` (ID/EN), `waBroadcasts.form.moreChosen`, `loadingChosen`, `chosenLoadFailed`, `retry`, `waBroadcasts.stats.failReason`, `sendNote`. Dihapus karena tidak dipakai lagi: `loadingTemplates`, `loadingContacts`, `loadingGroups`
+  - **Rilis:** F1 butuh API 1.198.1 atau lebih baru (DEV sudah 1.199.0). Dengan API lama, alasan tidak tampil karena field-nya tidak ada, dan tidak ada yang rusak. F2–F5 memakai endpoint yang sudah ada.
+
+- **🧪 Testing:**
+
+  - **Tes baru:** 22 tes di `components/whatsapp-marketing/broadcasting-wa/modals/broadcastFixes.test.ts`: muat semua halaman (berhenti di halaman terakhir dan di halaman kosong), ukuran halaman 1.000 tanpa `is_limit=false`, dimuat ulang setiap dibuka, hanya sumber yang tersimpan, diisi sekali per pembukaan, tombol simpan mati selama memuat atau gagal, pencarian ke server untuk ketiga kotak dengan jeda ketik, opsi dan daftar hasil, chip "+N", kotak template tidak mencari nama yang dipilih, deteksi tanpa akun, tautan hanya untuk izin `omnichannel:setup`, tombol mati tanpa akun, teks ID/EN, alasan berhenti (Gagal dan Terkirim, kosong, spasi), dan kalimat panduan. Disesuaikan: penanda kode di `BroadcastPreviews.test.ts`
+  - **Kesalahan sengaja:** 33, semuanya tertangkap. Dijalankan dari PowerShell, dengan cek awal bahwa tesnya lulus tanpa kesalahan
+  - **Seluruh tes:** 2269 dari 2271 lulus. 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih
+  - **Belum dites:** di browser. Halaman ini butuh login dan data broadcast. Langkahnya ada di tes manual.
+
+---
+
 ## [1.238.8] - 2026-12-29
 
 ### Detail Versi 1.238.8

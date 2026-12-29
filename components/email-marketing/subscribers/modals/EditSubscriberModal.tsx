@@ -25,6 +25,7 @@ import { useEffect, useState } from 'react';
 import { useT } from '@/lib/hooks/useT';
 import { formatText } from '@/lib/utils/language';
 import { customFieldsUpdate } from '@/lib/utils/customFieldValues';
+import { suppressionMark } from '../suppression';
 
 // A check of our own is kept as its key, so its sentence follows the language;
 // a server message is shown as it came.
@@ -51,6 +52,8 @@ const EditSubscriberModal = ({ open, onClose, onSuccess, subscriberData }: EditS
   const [showCloseConfirmation, setShowCloseConfirmation] = useState(false);
   const { t } = useT();
   const text = t.emailSubscribers.form;
+  // Campaigns skip this address (unsubscribed, spam report, bounce): say why.
+  const suppression = suppressionMark(subscriberData?.suppression_reason, t.emailSubscribers.suppression);
 
   useEffect(() => {
     if (open && subscriberData) {
@@ -132,6 +135,11 @@ const EditSubscriberModal = ({ open, onClose, onSuccess, subscriberData }: EditS
     <Dialog open={open} onClose={() => setShowCloseConfirmation(true)} maxWidth="sm" fullWidth>
       <DialogTitle>{text.editTitle}</DialogTitle>
       <DialogContent dividers>
+        {suppression && (
+          <Alert severity={suppression.color} sx={{ mb: 2 }}>
+            {formatText(t.emailSubscribers.suppression.notice, { reason: suppression.label })}
+          </Alert>
+        )}
         {error && (
           <Alert severity="error" sx={{ mb: 2 }}>
             {typeof error === 'string' ? error : text.validation[error.key]}

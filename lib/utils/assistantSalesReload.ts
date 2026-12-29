@@ -64,4 +64,9 @@ export const SALES_RELOADS: Record<SalesRecordKind, Reload> = {
     queryKeys: ["campaigns", "email-marketing-overview"],
     markChanged: mark("campaign"),
   },
+  // The Notes page loads on its own.
+  note: {
+    queryKeys: [],
+    markChanged: mark("note"),
+  },
 };

@@ -17,6 +17,7 @@ import { Poppins } from "next/font/google";
 import { useRouter } from "next/navigation";
 import { handleError } from "@/lib/utils/errorHandler";
 import { useT } from "@/lib/hooks/useT";
+import { noteFieldLimit } from "./noteLimits";
 
 const poppins = Poppins({
   subsets: ["latin"],
@@ -84,6 +85,7 @@ const ModalContent: React.FC<ModalContentProps> = ({ onClose, onSubmit }) => {
               setLocal((s: NoteData) => ({ ...s, title: e.target.value }))
             }
             placeholder={text.titlePlaceholder}
+            {...noteFieldLimit(local.title)}
             fullWidth
             isBgWhite
             rounded="12px"
@@ -98,6 +100,7 @@ const ModalContent: React.FC<ModalContentProps> = ({ onClose, onSubmit }) => {
               e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
             ) => setLocal((s: NoteData) => ({ ...s, content: e.target.value }))}
             placeholder={text.contentPlaceholder}
+            {...noteFieldLimit(local.content)}
             rows={4}
             fullWidth
             isBgWhite

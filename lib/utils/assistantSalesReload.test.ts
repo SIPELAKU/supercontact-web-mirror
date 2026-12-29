@@ -23,6 +23,7 @@ describe("SALES_RELOADS", () => {
       ["mailing-lists", "mailing-list", "subscribers", "contacts", "all-contacts", "email-marketing-overview"],
     ],
     ["campaign", ["campaigns", "email-marketing-overview"]],
+    ["note", []],
   ])("a saved %s reloads the lists that show it", (kind, keys) => {
     expect(SALES_RELOADS[kind].queryKeys).toEqual(keys);
   });
@@ -45,7 +46,7 @@ describe("SALES_RELOADS", () => {
     expect(useContactChanges.getState()).toMatchObject({ version: 1, contactId: null });
   });
 
-  it.each<SalesRecordKind>(["deal", "product", "quotation", "broadcast", "campaign"])("a saved %s leaves the contacts alone", (kind) => {
+  it.each<SalesRecordKind>(["deal", "product", "quotation", "broadcast", "campaign", "note"])("a saved %s leaves the contacts alone", (kind) => {
     SALES_RELOADS[kind].markChanged("id-1");
 
     expect(useContactChanges.getState().version).toBe(0);

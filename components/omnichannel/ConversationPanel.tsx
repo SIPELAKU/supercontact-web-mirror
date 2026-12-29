@@ -35,10 +35,6 @@ export interface EmailComposerBundle {
     isOpen: boolean;
     onOpen: () => void;
     onCancel: () => void;
-    cc: string;
-    onCcChange: (value: string) => void;
-    bcc: string;
-    onBccChange: (value: string) => void;
     subject: string;
     onSubjectChange: (value: string) => void;
     editorRef: React.RefObject<HTMLDivElement>;
@@ -219,6 +215,7 @@ export default function ConversationPanel({
                                 <EmailComposer
                                     {...email}
                                     toValue={selectedContact.email || ""}
+                                    showSubject={!activeConversationId}
                                     onSend={onSendMessage}
                                 />
                             ) : (

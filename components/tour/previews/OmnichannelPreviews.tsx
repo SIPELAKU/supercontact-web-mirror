@@ -203,14 +203,14 @@ const Start = () => {
   );
 };
 
-/** The rows of Reply via Email: To is the contact's address, the others are empty. */
-const EMAIL_ROWS = ["cc", "bcc", "subject"] as const;
 const TOOLBAR = [Bold, Italic, Strikethrough, ListOrdered, List];
 
-/** What Reply via Email opens under the chat. */
+/**
+ * What Reply via Email opens under a chat: To is the contact's address. A reply
+ * has no Subject row (only a new email has one) and no CC or BCC.
+ */
 const EmailReply = () => {
   const { email } = useT().t.omnichannel;
-  const placeholders = { cc: email.ccPlaceholder, bcc: email.bccPlaceholder, subject: email.subjectPlaceholder };
   return (
     <Panel className="flex-1 py-0">
       <div className="divide-y divide-gray-100">
@@ -218,12 +218,6 @@ const EmailReply = () => {
           <span className="w-9 shrink-0 text-[8.5px] font-bold uppercase text-gray-400">{email.to}</span>
           <HiddenValue width="55%" />
         </div>
-        {EMAIL_ROWS.map((id) => (
-          <div key={id} className="flex items-center gap-2 px-2.5 py-1.5">
-            <span className="w-9 shrink-0 text-[8.5px] font-bold uppercase text-gray-400">{email[id]}</span>
-            <span className={cn("truncate text-[10px] text-gray-400", id === "subject" && "uppercase")}>{placeholders[id]}</span>
-          </div>
-        ))}
       </div>
       <div className="flex gap-2 border-y border-gray-100 px-2.5 py-1 text-gray-500">
         {TOOLBAR.map((Icon, i) => (

@@ -17,7 +17,9 @@ import {
   CardContent,
   Chip,
   IconButton,
-  Tooltip
+  Tooltip,
+  Alert,
+  AlertTitle,
 } from '@mui/material';
 import { AppButton } from '@/components/ui/app-button';
 import { ExportFormatMenu } from '@/components/ui/export-format-menu';
@@ -47,7 +49,7 @@ import {
   statusLabel,
   type ExportableStatus,
 } from '../recipientExport';
-import { broadcastStatusChip } from '../broadcastStatus';
+import { broadcastErrorNote, broadcastStatusChip } from '../broadcastStatus';
 import { EditButton } from '@/components/ui/app-action-buttons-table';
 import AddRecipientModal from '@/components/whatsapp-marketing/recipients/AddRecipientModal';
 import MessagePreview from '../../templates/create/MessagePreview';
@@ -172,6 +174,7 @@ export default function ViewBroadcastStatsModal({ open, onClose, broadcast }: Vi
   const totalRecipients = recipientsResponse?.data?.total || 0;
 
   const activeBroadcast = detailData || broadcast;
+  const errorNote = activeBroadcast ? broadcastErrorNote(activeBroadcast) : null;
   const stats = activeBroadcast?.stats || { sent: 0, delivered: 0, read: 0, failed: 0 };
 
   // A card exports the recipients it counts, from the same endpoint as the
@@ -271,6 +274,12 @@ export default function ViewBroadcastStatsModal({ open, onClose, broadcast }: Vi
                 {detail.status}{' '}
                 <Chip size="small" sx={{ ml: 1 }} {...broadcastStatusChip(activeBroadcast.status, text.statuses)} />
               </Typography>
+              {errorNote && (
+                <Alert severity={errorNote.failed ? 'error' : 'warning'} sx={{ mt: 1.5 }}>
+                  <AlertTitle>{errorNote.failed ? detail.failReason : detail.sendNote}</AlertTitle>
+                  {errorNote.message}
+                </Alert>
+              )}
             </Box>
 
             <Divider sx={{ mb: 3 }} />

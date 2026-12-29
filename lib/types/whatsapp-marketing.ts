@@ -226,6 +226,11 @@ export interface BroadcastCampaign {
   contact_ids: string[];
   variables: Record<string, any>;
   sent_at: string;
+  /**
+   * Why sending stopped, in English from the API (1.198.1+), else null. Can be
+   * set on a Sent broadcast too, e.g. the rest not sent after a long break.
+   */
+  error_message?: string | null;
   stats: {
     sent: number;
     delivered: number;

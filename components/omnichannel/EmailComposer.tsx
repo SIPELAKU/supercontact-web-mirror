@@ -12,10 +12,8 @@ interface EmailComposerProps {
     onOpen: () => void;
     onCancel: () => void;
     toValue: string;
-    cc: string;
-    onCcChange: (value: string) => void;
-    bcc: string;
-    onBccChange: (value: string) => void;
+    /** A reply goes out under the conversation's subject: only a new email has one to type. */
+    showSubject: boolean;
     subject: string;
     onSubjectChange: (value: string) => void;
     editorRef: React.RefObject<HTMLDivElement>;
@@ -29,8 +27,9 @@ interface EmailComposerProps {
     copilot?: CopilotComposerConfig;
 }
 
-// Email reply composer for column 2: an open/collapsed toggle, To/CC/BCC/
-// Subject rows, the rich-text toolbar, and a contentEditable body. The body
+// Email reply composer for column 2: an open/collapsed toggle, the To row
+// (and Subject for a new email), the rich-text toolbar, and a contentEditable
+// body. No CC or BCC: the API sends neither yet. The body
 // is intentionally uncontrolled (contentEditable) - `editorRef` and
 // `onBodyInput` mirror the original inline behavior exactly.
 export default function EmailComposer({
@@ -38,10 +37,7 @@ export default function EmailComposer({
     onOpen,
     onCancel,
     toValue,
-    cc,
-    onCcChange,
-    bcc,
-    onBccChange,
+    showSubject,
     subject,
     onSubjectChange,
     editorRef,
@@ -77,36 +73,18 @@ export default function EmailComposer({
                         readOnly
                     />
                 </div>
-                <div className="flex items-center gap-3 px-4 py-2.5">
-                    <span className="text-[10px] font-bold text-gray-400 uppercase w-12 shrink-0">{text.cc}</span>
-                    <input
-                        type="text"
-                        value={cc}
-                        onChange={(e) => onCcChange(e.target.value)}
-                        className="bg-transparent border-none focus:ring-0 text-xs flex-1 p-0 text-gray-600 placeholder:text-gray-300"
-                        placeholder={text.ccPlaceholder}
-                    />
-                </div>
-                <div className="flex items-center gap-3 px-4 py-2.5">
-                    <span className="text-[10px] font-bold text-gray-400 uppercase w-12 shrink-0">{text.bcc}</span>
-                    <input
-                        type="text"
-                        value={bcc}
-                        onChange={(e) => onBccChange(e.target.value)}
-                        className="bg-transparent border-none focus:ring-0 text-xs flex-1 p-0 text-gray-600 placeholder:text-gray-300"
-                        placeholder={text.bccPlaceholder}
-                    />
-                </div>
-                <div className="flex items-center gap-3 px-4 py-2.5">
-                    <span className="text-[10px] font-bold text-gray-400 uppercase w-12 shrink-0">{text.subject}</span>
-                    <input
-                        type="text"
-                        value={subject}
-                        onChange={(e) => onSubjectChange(e.target.value)}
-                        className="bg-transparent border-none focus:ring-0 text-xs flex-1 p-0 font-bold text-gray-900 placeholder:text-gray-300 uppercase tracking-tight"
-                        placeholder={text.subjectPlaceholder}
-                    />
-                </div>
+                {showSubject && (
+                    <div className="flex items-center gap-3 px-4 py-2.5">
+                        <span className="text-[10px] font-bold text-gray-400 uppercase w-12 shrink-0">{text.subject}</span>
+                        <input
+                            type="text"
+                            value={subject}
+                            onChange={(e) => onSubjectChange(e.target.value)}
+                            className="bg-transparent border-none focus:ring-0 text-xs flex-1 p-0 font-bold text-gray-900 placeholder:text-gray-300 uppercase tracking-tight"
+                            placeholder={text.subjectPlaceholder}
+                        />
+                    </div>
+                )}
             </div>
 
             {/* Rich Text Toolbar */}

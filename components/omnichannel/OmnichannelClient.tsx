@@ -56,8 +56,6 @@ export default function OmnichannelClient() {
     const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
 
     const [emailSubject, setEmailSubject] = useState("");
-    const [emailCc, setEmailCc] = useState("");
-    const [emailBcc, setEmailBcc] = useState("");
     const [emailHtmlContent, setEmailHtmlContent] = useState("");
     const [inputText, setInputText] = useState("");
     const [isChannelSelected, setIsChannelSelected] = useState(false);
@@ -404,8 +402,6 @@ export default function OmnichannelClient() {
                     setEmailHtmlContent("");
                     if (emailEditorRef.current) emailEditorRef.current.innerHTML = "";
                     setEmailSubject("");
-                    setEmailCc("");
-                    setEmailBcc("");
                     setIsEmailComposerOpen(false);
                 }
 
@@ -417,6 +413,10 @@ export default function OmnichannelClient() {
                         content: inputText,
                     });
                     handleRemoveFile();
+                    setInputText("");
+                } else if (chatMode !== "email") {
+                    // The first text went out with the new conversation:
+                    // the box empties, so it is not sent twice.
                     setInputText("");
                 }
             } else {
@@ -438,8 +438,6 @@ export default function OmnichannelClient() {
                         setEmailHtmlContent("");
                         if (emailEditorRef.current) emailEditorRef.current.innerHTML = "";
                         setEmailSubject("");
-                        setEmailCc("");
-                        setEmailBcc("");
                         setIsEmailComposerOpen(false);
                     } else {
                         setInputText("");
@@ -583,10 +581,6 @@ export default function OmnichannelClient() {
                         isOpen: isEmailComposerOpen,
                         onOpen: () => setIsEmailComposerOpen(true),
                         onCancel: () => setIsEmailComposerOpen(false),
-                        cc: emailCc,
-                        onCcChange: setEmailCc,
-                        bcc: emailBcc,
-                        onBccChange: setEmailBcc,
                         subject: emailSubject,
                         onSubjectChange: setEmailSubject,
                         editorRef: emailEditorRef,

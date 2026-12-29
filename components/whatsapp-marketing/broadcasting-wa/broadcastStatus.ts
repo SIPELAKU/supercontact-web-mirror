@@ -30,3 +30,17 @@ export function broadcastStatusChip(
       return { label: status || "-", color: "default" };
   }
 }
+
+/**
+ * The API's note on why sending stopped (`error_message`), shown whenever it
+ * has text, not only for Failed: a Sent broadcast can carry one as well. The
+ * text is the API's own and stays as it is.
+ */
+export function broadcastErrorNote(broadcast: {
+  status?: string | null;
+  error_message?: string | null;
+}): { message: string; failed: boolean } | null {
+  const message = broadcast.error_message?.trim();
+  if (!message) return null;
+  return { message, failed: (broadcast.status ?? "").trim().toLowerCase() === "failed" };
+}

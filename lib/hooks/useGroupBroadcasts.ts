@@ -226,7 +226,8 @@ export function useDeleteGroupBroadcast() {
   });
 }
 
-async function fetchGroupBroadcastDetail(
+/** One group with one batch of its recipients (also read for a draft's chosen groups). */
+export async function fetchGroupBroadcastDetail(
   token: string,
   id: string,
   params: { page?: number; limit?: number }

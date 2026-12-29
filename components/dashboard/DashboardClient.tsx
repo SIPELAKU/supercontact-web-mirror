@@ -18,13 +18,14 @@ import {
 import { formatRupiah } from "@/lib/helper/currency";
 import { useT } from "@/lib/hooks/useT";
 import { usePermission } from "@/lib/hooks/usePermission";
-import { notify } from "@/lib/notifications";
 import { statTrend } from "@/lib/utils/statTrend";
 import { useSalesChanged } from "@/lib/store/salesChanges";
 import { dateLocale, formatText } from "@/lib/utils/language";
 import type { Language } from "@/lib/constants/i18n";
 import { darkChip, darkTint, themed } from "@/lib/constants/theme";
 import ProductPerformanceDetailModal from "@/components/dashboard/ProductPerformanceDetailModal";
+import DateBasisNote from "@/components/dashboard/DateBasisNote";
+import { notifyExportFailed } from "@/components/dashboard/exportFailure";
 import { AppButton } from "@/components/ui/app-button";
 import {
   DEFAULT_PRODUCT_RANGE,
@@ -322,12 +323,7 @@ export default function DashboardClient() {
       });
     } catch (err: any) {
       console.error("Export error:", err);
-      notify.error(t.dashboard.exportFailed, {
-        description:
-          err?.response?.status === 403
-            ? t.dashboard.exportNoAccess
-            : t.dashboard.exportFailedDescription,
-      });
+      notifyExportFailed(err, t.dashboard);
     } finally {
       setExporting(false);
     }
@@ -438,9 +434,10 @@ export default function DashboardClient() {
       {/* ── FILTERS ────────────────────────────────────────────────── */}
       <Card sx={{ borderRadius: "16px", mb: 3, boxShadow: "0 4px 20px rgba(0,0,0,0.05)" }}>
         <CardContent sx={{ p: 3, "&:last-child": { pb: 3 } }}>
-          <Typography variant="h6" fontWeight="bold" sx={{ mb: 2 }}>
+          <Typography variant="h6" fontWeight="bold" sx={{ mb: 1 }}>
             {t.dashboard.filters}
           </Typography>
+          <DateBasisNote text={t.dashboard.dateBasis} />
 
           <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
             {/* Top Row: Date Range + Format Select */}

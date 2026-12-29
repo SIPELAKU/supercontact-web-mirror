@@ -1706,7 +1706,9 @@ describe("the Omnichannel guide", () => {
     expect(text.start.body).not.toContain(panel.start.sms.title);
 
     for (const body of [text.reply.body, text.reply.bodyPhone!]) {
-      for (const label of [email.reply, email.cc, email.bcc, email.send, copilot.title]) expect(body).toContain(label);
+      for (const label of [email.reply, email.send, copilot.title]) expect(body).toContain(label);
+      // The API sends no CC or BCC yet: the form has neither.
+      for (const label of ["CC", "BCC"]) expect(body).not.toContain(label);
       // SUBJEK is written in capitals by the form only.
       expect(body.toLowerCase()).toContain(email.subject.toLowerCase());
     }

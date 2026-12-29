@@ -22,6 +22,7 @@ import {
   isAppLink,
   localExpiry,
   pageSuggestions,
+  replyFollowUps,
   patchCard,
   patchEditForm,
   questionBoxStatus,
@@ -710,6 +711,32 @@ describe("pageSuggestions", () => {
 
   it("a page without questions shows none", () => {
     expect(pageSuggestions(after(), [])).toEqual([]);
+  });
+});
+
+describe("replyFollowUps", () => {
+  const own = (id: string) => [{ id, question: `Pertanyaan ${id}?`, article_id: "g1" }];
+  const chat = exchange(exchange([], 1, "satu", { follow_up_questions: own("a") }), 2, "dua", {
+    follow_up_questions: own("b"),
+  });
+  const shown = (messages: AssistantMessage[], page = own("page").slice(1)) =>
+    messages.flatMap((message) => (message.role === "assistant" ? replyFollowUps(messages, message, page) : []));
+
+  it("only the last reply shows its own", () => {
+    expect(shown(chat)).toEqual(own("b"));
+  });
+
+  it("none once the user sends something, also when it fails", () => {
+    expect(shown([...chat, user("u3", "tiga", "sending")])).toEqual([]);
+    expect(shown([...chat, user("u3", "tiga", "failed")])).toEqual([]);
+  });
+
+  it("the page's questions take their place", () => {
+    expect(shown(chat, own("page"))).toEqual([]);
+  });
+
+  it("a last reply without its own does not bring old ones back", () => {
+    expect(shown(exchange(chat, 3, "tiga"))).toEqual([]);
   });
 });
 

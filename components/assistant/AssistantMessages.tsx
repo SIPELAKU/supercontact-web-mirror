@@ -5,7 +5,13 @@ import { CheckCircle2, ThumbsDown, ThumbsUp, XCircle } from "lucide-react";
 import type { AssistantOutcome, AssistantSuggestion } from "@/lib/api/assistant";
 import { ASSISTANT_TEXT as text } from "@/lib/constants/assistant";
 import type { AssistantChat } from "@/lib/hooks/useAssistantChat";
-import { canVote, pageSuggestions, type AssistantReplyMessage, type UserMessage } from "@/lib/utils/assistantChat";
+import {
+  canVote,
+  pageSuggestions,
+  replyFollowUps,
+  type AssistantReplyMessage,
+  type UserMessage,
+} from "@/lib/utils/assistantChat";
 import { cn } from "@/lib/utils";
 import { ActionCard } from "./ActionCard";
 import { AssistantMarkdown } from "./AssistantMarkdown";
@@ -96,8 +102,7 @@ export const AssistantMessages = ({ chat, path, suggestions, suggestionsLoading,
             ) : (
               <Reply
                 message={message}
-                // Asked on another page: this page's questions take their place.
-                followUps={isLast && pageQuestions.length > 0 ? [] : message.followUps}
+                followUps={replyFollowUps(messages, message, pageQuestions)}
                 chat={chat}
                 fresh={isNew}
                 onAsk={waiting ? undefined : ask}

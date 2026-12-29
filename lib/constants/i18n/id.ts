@@ -1482,7 +1482,7 @@ export const id: Dictionary = {
       },
       row: {
         title: "Klik baris untuk mengubah subscriber",
-        body: "Formulir Ubah Subscriber terbuka: nama, nomor telepon, jabatan, perusahaan, dan alamat. Email tidak dapat diubah. Di Tambah Kolom Kustom Anda bisa menambah data lain, misalnya kota. Datanya sama dengan di Kontak, jadi perubahannya ikut terlihat di sana. Untuk memasukkan atau mengeluarkan subscriber dari mailing list, buka daftarnya di menu Mailing List.",
+        body: "Formulir Ubah Subscriber terbuka: nama, nomor telepon, jabatan, perusahaan, dan alamat. Email tidak dapat diubah. Bagian Mailing List menunjukkan daftar yang diikutinya. Di Tambah Kolom Kustom Anda bisa menambah data lain, misalnya kota. Datanya sama dengan di Kontak, jadi perubahannya ikut terlihat di sana. Untuk memasukkan atau mengeluarkan subscriber dari mailing list, buka daftarnya di menu Mailing List.",
         preview: "Setelah baris diklik",
       },
       select: {
@@ -5715,6 +5715,9 @@ export const id: Dictionary = {
       fromContacts: "Impor dari Kontak",
       email: "Email",
       emailLocked: "Email tidak dapat diubah",
+      mailingLists: "Mailing List",
+      noMailingLists: "Belum masuk mailing list mana pun.",
+      mailingListsHint: "Untuk memasukkan atau mengeluarkan dari mailing list, buka menu Mailing List.",
       name: "Nama",
       phone: "Nomor Telepon",
       position: "Jabatan",

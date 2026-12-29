@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { firstItems, joinNames } from "@/lib/utils/namedItems";
 import { visibleChips } from "@/components/whatsapp-marketing/broadcasting-wa/modals/broadcastAudience";
 import { NAMES_SHOWN } from "./linked-names";
+import { GROUP_PERMISSION, MAILING_LIST_PERMISSION, groupHref, mailingListHref } from "@/lib/config/marketingLinks";
 import { id } from "@/lib/constants/i18n/id";
 import { en } from "@/lib/constants/i18n/en";
 
@@ -12,22 +13,23 @@ import { en } from "@/lib/constants/i18n/en";
 // then "+N". The API cannot sort by them.
 const read = (path: string) => readFileSync(path, "utf8");
 const COMPONENT = read("components/ui/linked-names.tsx");
+const EDIT = read("components/email-marketing/subscribers/modals/EditSubscriberModal.tsx");
 const TABLES = {
   subscribers: {
     code: read("components/email-marketing/subscribers/SubscribersTable.tsx"),
     id: "mailing_lists",
     field: "row.original.mailing_lists",
-    permission: "const MAILING_LIST_PERMISSION = 'mailing_lists';",
+    imports: "import { MAILING_LIST_PERMISSION, mailingListHref } from '@/lib/config/marketingLinks';",
+    permission: "can(MAILING_LIST_PERMISSION)",
     gate: "href={canOpenLists ? mailingListHref : null}",
-    href: "const mailingListHref = (id: string) => `/email-marketing/mailing-lists/${id}`;",
   },
   recipients: {
     code: read("components/whatsapp-marketing/recipients/RecipientsTable.tsx"),
     id: "broadcast_groups",
     field: "row.original.broadcast_groups",
-    permission: "const GROUP_PERMISSION = 'broadcast_groups';",
+    imports: "import { GROUP_PERMISSION, groupHref } from '@/lib/config/marketingLinks';",
+    permission: "can(GROUP_PERMISSION)",
     gate: "href={canOpenGroups ? groupHref : null}",
-    href: "const groupHref = (id: string) => `/whatsapp-marketing/group-broadcasting/${id}`;",
   },
 };
 
@@ -97,9 +99,46 @@ describe.each(Object.entries(TABLES))("the %s table", (_, table) => {
   });
 
   it("links to the page only for who may open it", () => {
+    expect(table.code).toContain(table.imports);
     expect(table.code).toContain(table.permission);
-    expect(table.code).toContain(table.href);
     expect(column()).toContain(table.gate);
+  });
+});
+
+describe("links and permissions", () => {
+  it("open the page of the list or the group, for the permission of its menu", () => {
+    expect(mailingListHref("l1")).toBe("/email-marketing/mailing-lists/l1");
+    expect(groupHref("g1")).toBe("/whatsapp-marketing/group-broadcasting/g1");
+    expect(MAILING_LIST_PERMISSION).toBe("mailing_lists");
+    expect(GROUP_PERMISSION).toBe("broadcast_groups");
+  });
+});
+
+describe("the Edit Subscriber window", () => {
+  const section = () => between(EDIT, "{mailingLists && (", "{/* Custom Fields */}");
+
+  it("shows every mailing list, after the address, only when the API sends them", () => {
+    expect(EDIT).toContain("const mailingLists = subscriberData?.mailing_lists;");
+    expect(EDIT.indexOf("{mailingLists && (")).toBeGreaterThan(EDIT.indexOf("{text.address}"));
+    expect(section()).toContain(
+      '<LinkedNames items={mailingLists} href={canOpenLists ? mailingListHref : null} variant="field" />',
+    );
+    expect(EDIT).toContain("const canOpenLists = usePermission().can(MAILING_LIST_PERMISSION);");
+  });
+
+  it("says when there is none, and where to change them", () => {
+    expect(section()).toMatch(/mailingLists\.length > 0 \? \([\s\S]*\) : \([\s\S]*\{text\.noMailingLists\}/);
+    expect(section()).toContain("{text.mailingListsHint}");
+  });
+
+  it("shows them only: nothing saves them", () => {
+    expect(between(EDIT, "const handleSubmit", "notify.error")).not.toContain("mailing");
+  });
+
+  it("in a form, every name shows, wraps, and opens in a new tab", () => {
+    expect(COMPONENT).toContain('const { shown, hidden } = firstItems(list, inField ? list.length : NAMES_SHOWN);');
+    expect(COMPONENT).toContain('className={inField ? "flex flex-wrap gap-1.5" : "flex min-w-0 items-center gap-1"}');
+    expect(between(COMPONENT, "{href ? (", ") : (")).toContain('{...(inField && { target: "_blank", rel: "noopener noreferrer" })}');
   });
 });
 
@@ -109,5 +148,9 @@ describe("texts", () => {
     expect(en.emailSubscribers.columns.mailingLists).toBe("Mailing Lists");
     expect(id.waRecipients.columns.groups).toBe("Grup");
     expect(en.waRecipients.columns.groups).toBe("Groups");
+    expect(id.emailSubscribers.form.mailingLists).toBe("Mailing List");
+    expect(en.emailSubscribers.form.mailingLists).toBe("Mailing Lists");
+    expect(id.emailSubscribers.form.noMailingLists).toBe("Belum masuk mailing list mana pun.");
+    expect(en.emailSubscribers.form.mailingListsHint).toBe("To add or remove them, open the Mailing Lists menu.");
   });
 });

@@ -11,6 +11,8 @@ import { BulkPreview, ExportPreview, SortPreview, ViewPreview } from "./TablePre
 
 const SELECTED = 2;
 const EXPORTED = 25;
+/** The mailing lists in the Edit window: two grey chips, the names are the user's data. */
+const LIST_CHIP_WIDTHS = ["64px", "48px"];
 
 /**
  * The fields of AddSubscriberModal in Manual mode and of EditSubscriberModal
@@ -84,7 +86,8 @@ const Sort = () => {
 
 /**
  * What a click on a row opens: the same fields, every value grey, the email
- * locked; then the box that adds a custom field, and the buttons.
+ * locked; the mailing lists it is in (shown only); then the box that adds a
+ * custom field, and the buttons.
  */
 const EditForm = () => {
   const { form } = useT().t.emailSubscribers;
@@ -92,6 +95,17 @@ const EditForm = () => {
     <Panel className="flex-1 px-3.5 py-3">
       <div className="text-[14px] font-semibold text-[#5479EE]">{form.editTitle}</div>
       <FormFields columns={3} fields={FORM_FIELDS.map((id) => ({ label: form[id], locked: id === "email" }))} />
+      <div className="mt-2">
+        <div className="truncate text-[10.5px] font-semibold">{form.mailingLists}</div>
+        <div className="mt-0.5 flex gap-1">
+          {LIST_CHIP_WIDTHS.map((width) => (
+            <span key={width} className="flex h-5 items-center rounded-lg border border-gray-300 px-2" style={{ width }}>
+              <span className="h-1.5 w-full rounded-full bg-gray-300" />
+            </span>
+          ))}
+        </div>
+        <div className="mt-0.5 truncate text-[9.5px] text-gray-500">{form.mailingListsHint}</div>
+      </div>
       <div className="mt-2 flex items-end gap-1.5">
         <div className="min-w-0 flex-1">
           <div className="truncate text-[10.5px] font-semibold">{form.addCustomField}</div>

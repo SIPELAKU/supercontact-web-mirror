@@ -1306,9 +1306,13 @@ describe("the Subscribers guide", () => {
     expect(text.search.preview).toContain(table.sort);
     expect(text.search.bodyPhone).not.toContain("/");
 
-    for (const label of [form.editTitle, form.emailLocked, form.addCustomField, nav("Contacts"), nav("Mailing Lists")]) {
+    for (const label of [form.editTitle, form.emailLocked, form.mailingLists, form.addCustomField, nav("Contacts"), nav("Mailing Lists")]) {
       expect(text.row.body).toContain(label);
     }
+    // The window's Mailing Lists part is named before Add Custom Field (the menu comes at the end).
+    const listsAt = text.row.body.indexOf(form.mailingLists);
+    expect(listsAt).toBeGreaterThan(-1);
+    expect(listsAt).toBeLessThan(text.row.body.indexOf(form.addCustomField));
 
     for (const label of [bulk.saveAs, bulk.duplicate, bulk.delete].map(word)) {
       expect(text.select.body).toContain(label);

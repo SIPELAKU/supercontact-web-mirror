@@ -9,6 +9,38 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.240.1] - 2026-12-29
+
+### Detail Versi 1.240.1
+
+#### 🐛 Subscriber: jendela Ubah menampilkan mailing list yang diikuti
+
+- **Deskripsi:**
+
+  - **Root Cause:** sejak 1.240.0, daftar Subscriber menampilkan mailing list tiap orang, tetapi jendela Ubah Subscriber tidak. Jendela itu memang belum pernah punya bagian mailing list, jadi terlihat kosong.
+  - **Perubahan:**
+    - Jendela Ubah Subscriber punya bagian **Mailing List** setelah Alamat. Isinya semua mailing list yang diikuti, sebagai chip.
+    - Klik chip membuka halaman mailing list itu di tab baru, supaya isian yang belum disimpan tidak hilang. Chip hanya bisa diklik oleh user yang punya izin `mailing_lists`.
+    - Kalau tidak ikut mana pun, tertulis "Belum masuk mailing list mana pun."
+    - Di bawahnya tertulis "Untuk memasukkan atau mengeluarkan dari mailing list, buka menu Mailing List." Bagian ini hanya menampilkan, karena API ubah subscriber tidak mengubah mailing list. Keputusan user: tampilkan saja.
+    - Dengan API lama (tanpa `mailing_lists`), bagian ini tidak muncul.
+    - Panduan halaman Subscriber: gambar jendela Ubah ikut menampilkan bagian Mailing List, dan teks langkah "Klik baris" menyebutnya.
+  - **Technical Notes:**
+    - `LinkedNames` punya `variant="field"`: semua nama, boleh turun baris, dan link dibuka di tab baru. Tabel tetap memakai bentuk sel (2 nama lalu "+N")
+    - Alamat dan izin halaman mailing list dan grup dipindah ke satu tempat, `lib/config/marketingLinks.ts`, dipakai `SubscribersTable.tsx`, `RecipientsTable.tsx`, dan `EditSubscriberModal.tsx`
+    - Teks baru (ID/EN): `emailSubscribers.form.mailingLists`, `noMailingLists`, `mailingListsHint`. Teks diubah: `tour.emailSubscribers.row.body`
+  - **Rilis:** butuh API 1.200.0 (DEV sudah), sama dengan 1.240.0.
+
+- **🧪 Testing:**
+
+  - **Tes baru:** 5 tes di `components/ui/linkedNames.test.ts`: alamat dan izin bersama, bagian Mailing List di jendela Ubah (letak, semua nama, izin, teks kosong dan petunjuk, tidak ikut disimpan), bentuk `field` (semua nama, turun baris, tab baru)
+  - **Tes diubah:** `linkedNames.test.ts` (izin lewat `marketingLinks`), `SubscriberPreviews.test.ts` (isian jendela Ubah dan gambarnya), `highlight.test.ts` (teks langkah "Klik baris" menyebut Mailing List sebelum Tambah Kolom Kustom)
+  - **Kesalahan sengaja:** 11. Satu sempat lolos (kalimat panduan bahasa Inggris dihapus), lalu tesnya diperketat dan sekarang tertangkap. Dijalankan dari PowerShell, dengan cek awal bahwa tesnya lulus tanpa kesalahan
+  - **Seluruh tes:** 2309 dari 2311 lulus. 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih
+  - **Belum dites:** di browser. Halaman ini butuh login. Langkahnya ada di tes manual.
+
+---
+
 ## [1.240.0] - 2026-12-29
 
 ### Detail Versi 1.240.0

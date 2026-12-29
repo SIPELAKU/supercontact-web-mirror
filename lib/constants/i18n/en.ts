@@ -1530,7 +1530,7 @@ export const en = {
       },
       row: {
         title: "Click a row to edit the subscriber",
-        body: "The Edit Subscriber form opens: name, phone number, position, company and address. Email cannot be changed. Under Add Custom Field you can add other details, such as a city. The details are the same as in Contacts, so the change shows there too. To put a subscriber in a mailing list or take them out, open the list under Mailing Lists.",
+        body: "The Edit Subscriber form opens: name, phone number, position, company and address. Email cannot be changed. The Mailing Lists part shows the lists they are in. Under Add Custom Field you can add other details, such as a city. The details are the same as in Contacts, so the change shows there too. To put a subscriber in a mailing list or take them out, open the list under Mailing Lists.",
         preview: "After clicking a row",
       },
       select: {
@@ -5945,6 +5945,9 @@ export const en = {
       fromContacts: "Import from Contacts",
       email: "Email",
       emailLocked: "Email cannot be changed",
+      mailingLists: "Mailing Lists",
+      noMailingLists: "Not in any mailing list yet.",
+      mailingListsHint: "To add or remove them, open the Mailing Lists menu.",
       name: "Name",
       phone: "Phone Number",
       position: "Position",

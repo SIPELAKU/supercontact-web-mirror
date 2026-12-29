@@ -1687,7 +1687,7 @@ export const en = {
       },
       start: {
         title: "Start a chat or switch channel",
-        body: "For a contact you never messaged, choose Start WhatsApp Conversation, Start SMS Conversation or Start Email Conversation. Above the chat, switch with WhatsApp, SMS and Email; if the company has several numbers, choose the sender first. The ticket icon creates a ticket from this conversation. The bin icon deletes the conversation with all its messages and cannot be undone.",
+        body: "For a contact you never messaged, choose Start WhatsApp Conversation or Start Email Conversation. SMS is for replies only: the SMS button shows when the contact has sent an SMS to the company. Above the chat, switch with WhatsApp, SMS and Email; if the company has several numbers, choose the sender first. The ticket icon creates a ticket from this conversation. The bin icon deletes the conversation with all its messages and cannot be undone.",
         preview: "After clicking a contact you never messaged",
       },
       reply: {
@@ -9946,6 +9946,8 @@ export const en = {
       emptySearchFilteredDescription: "Try another search, or choose All and All time to search every contact.",
       emptyFilteredTitle: "No contacts match these filters",
       emptyFilteredDescription: "Choose All and All time to see every contact.",
+      emptySmsTitle: "No SMS contacts yet",
+      emptySmsDescription: "Contacts appear here after they send an SMS to your company's SMS number. A new SMS cannot be started from Omnichannel yet.",
       noContactsTitle: "No contacts yet",
       noContactsDescription: "Contacts from the Contacts menu, and people who send WhatsApp, SMS or email to your company, appear here.",
       loadFailedTitle: "Contacts could not be loaded",
@@ -10010,7 +10012,7 @@ export const en = {
       sendingVia: "Sending via {service}",
       websiteChat: "Website Chat",
       welcomeTitle: "Welcome to Omnichannel Inbox",
-      welcomeDescription: "Select a contact from the left list to start a conversation via WhatsApp, SMS or Email. Manage all your communications in one powerful interface.",
+      welcomeDescription: "Select a contact from the left list to chat via WhatsApp, SMS or Email. Manage all your communications in one powerful interface.",
     },
     messages: {
       empty: "No messages yet. Start the conversation!",

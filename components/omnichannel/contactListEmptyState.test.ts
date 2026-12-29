@@ -14,9 +14,15 @@ const state = (search: string, channelFilter = "all", timeFilter = 0, isError = 
 describe("what the Omnichannel contact list says when it shows nobody", () => {
   it("says the company has no contact only without a search, a channel tab or a time window", () => {
     expect(state("")).toBe("none");
-    expect(state("", "sms")).toBe("filtered");
+    expect(state("", "whatsapp")).toBe("filtered");
     expect(state("", "all", 7)).toBe("filtered");
     expect(state("", "email", 30)).toBe("filtered");
+  });
+
+  it("says how contacts reach the SMS tab when it is empty, without a search or a window", () => {
+    expect(state("", "sms")).toBe("sms");
+    expect(state("", "sms", 7)).toBe("filtered");
+    expect(state("Budi", "sms")).toBe("searchFiltered");
   });
 
   it("names the search, and says when a tab or a window narrowed it", () => {
@@ -54,6 +60,7 @@ describe("what the Omnichannel contact list says when it shows nobody", () => {
       search: [searched, list.emptyDescription],
       searchFiltered: [searched, list.emptySearchFilteredDescription],
       filtered: [list.emptyFilteredTitle, list.emptyFilteredDescription],
+      sms: [list.emptySmsTitle, list.emptySmsDescription],
       error: [list.loadFailedTitle, list.loadFailed],
     };
     for (const [title, description] of Object.values(texts)) {
@@ -62,8 +69,12 @@ describe("what the Omnichannel contact list says when it shows nobody", () => {
       expect(`${title} ${description}`).not.toContain('""');
     }
     // Search and search-in-a-tab share their title only.
-    expect(new Set(Object.values(texts).map(([, description]) => description)).size).toBe(5);
-    expect(new Set(Object.values(texts).map(([title]) => title)).size).toBe(4);
+    expect(new Set(Object.values(texts).map(([, description]) => description)).size).toBe(6);
+    expect(new Set(Object.values(texts).map(([title]) => title)).size).toBe(5);
+    // The SMS tab: contacts come by sending an SMS, and none can be started here.
+    expect(list.emptySmsTitle).toContain(list.channels.sms);
+    expect(list.emptySmsDescription).toContain(list.channels.sms);
+    expect(LIST_CODE).toContain("sms: { title: text.emptySmsTitle, description: text.emptySmsDescription },");
     expect(searched).toContain('"Budi"');
 
     // The tabs that remove the filters, by the names they carry.

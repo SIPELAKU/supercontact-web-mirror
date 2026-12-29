@@ -133,6 +133,7 @@ export default function ContactListSidebar({
         search: { title: searchedFor, description: text.emptyDescription },
         searchFiltered: { title: searchedFor, description: text.emptySearchFilteredDescription },
         filtered: { title: text.emptyFilteredTitle, description: text.emptyFilteredDescription },
+        sms: { title: text.emptySmsTitle, description: text.emptySmsDescription },
     }[emptyState];
     return (
         <div

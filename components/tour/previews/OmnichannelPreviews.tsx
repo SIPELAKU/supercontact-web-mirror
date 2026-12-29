@@ -167,10 +167,13 @@ const Chat = () => {
   );
 };
 
-/** The three cards a contact without a chat on that channel shows (ConversationPanel), with their colours. */
+/**
+ * The cards a contact who was never messaged shows (ConversationPanel), with
+ * their colours. The SMS card shows only for a contact with an SMS chat
+ * (hasSmsChat), so not here.
+ */
 export const START_CARDS = [
   { id: "whatsapp", Icon: MessageCircle, card: "bg-[#F0FDF4]", icon: "bg-[#25D366]" },
-  { id: "sms", Icon: Smartphone, card: "bg-[#FFFBEB]", icon: "bg-[#F59E0B]" },
   { id: "email", Icon: Mail, card: "bg-[#FFF5F7]", icon: "bg-[#E91E63]" },
 ] as const;
 
@@ -185,7 +188,7 @@ const Start = () => {
           <MessageCircle size={13} />
         </span>
         <div className="mt-1.5 text-[10px] font-semibold text-gray-500">{panel.noMessages}</div>
-        <div className="mt-2.5 grid grid-cols-3 gap-1.5">
+        <div className="mt-2.5 grid grid-cols-2 gap-1.5">
           {START_CARDS.map(({ id, Icon, card, icon }) => (
             <div key={id} className={cn("flex flex-col items-center rounded-lg px-1 py-2", card, "dark:bg-white/5")}>
               <span className={cn("flex h-6 w-6 items-center justify-center rounded-md text-white", icon)}>

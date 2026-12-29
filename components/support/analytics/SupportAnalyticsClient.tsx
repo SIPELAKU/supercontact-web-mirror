@@ -15,10 +15,13 @@ import { CsatTab } from "./CsatTab";
 
 type TabValue = "tickets" | "conversations" | "agents" | "csat";
 
-// Per-tab permission gates (any-of). A tab a user cannot see is hidden
-// entirely - the page never renders a 403. Labels: supportAnalytics.tabs.
+// Per-tab permission gates (any-of), the same lists the API checks
+// (support_analytics.py, ticket_dashboard.py). A tab a user cannot see is
+// hidden entirely - the page never renders a 403. Checked exactly: these APIs
+// do not let the old flat "tickets" stand for tickets:reports:view.
+// Labels: supportAnalytics.tabs.
 const TAB_DEFS: { value: TabValue; permission: string[] }[] = [
-    { value: "tickets", permission: ["tickets:reports:view", "tickets"] },
+    { value: "tickets", permission: ["tickets:reports:view"] },
     {
         value: "conversations",
         permission: ["conversations:reports:view", "omnichannel:use", "omnichannel:setup"],
@@ -43,10 +46,10 @@ function toIsoDate(d: Date): string {
 }
 
 export function SupportAnalyticsClient() {
-    const { can } = usePermission();
+    const { canExactly } = usePermission();
     const { t, nav } = useT();
     const text = t.supportAnalytics;
-    const visibleTabs = TAB_DEFS.filter((tab) => can(tab.permission));
+    const visibleTabs = TAB_DEFS.filter((tab) => canExactly(tab.permission));
 
     const [selectedTab, setSelectedTab] = useState<TabValue | null>(null);
     // Default to the first visible tab; also fall back there if the selected

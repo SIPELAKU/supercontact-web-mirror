@@ -13,7 +13,7 @@ import { useQaReview, useUpdateQaReview } from "@/lib/hooks/useQa";
 import type { QaCriterion } from "@/lib/api/qa";
 import { useT } from "@/lib/hooks/useT";
 import { dateLocale, valueLabel } from "@/lib/utils/language";
-import { PctBadge, ReviewStatusPill, ScoreBar, collectQaScores, pct } from "./qaShared";
+import { PctBadge, QA_REVIEW_PERMISSIONS, ReviewStatusPill, ScoreBar, collectQaScores, pct } from "./qaShared";
 
 interface QaReviewDetailDialogProps {
     reviewId: string | null;
@@ -21,11 +21,11 @@ interface QaReviewDetailDialogProps {
 }
 
 /** Review detail: the criteria snapshot with per-criterion scores (editable
- *  while the review is a draft and the viewer holds support:qa:review), a
+ *  while the review is a draft and the viewer holds support:qa:review or :manage), a
  *  totals bar, the overall comment, and a Publish action. */
 export function QaReviewDetailDialog({ reviewId, onClose }: QaReviewDetailDialogProps) {
     const { can } = usePermission();
-    const canReview = can("support:qa:review");
+    const canReview = can(QA_REVIEW_PERMISSIONS);
 
     const { data: review, isLoading, isError } = useQaReview(reviewId);
     const updateMutation = useUpdateQaReview();

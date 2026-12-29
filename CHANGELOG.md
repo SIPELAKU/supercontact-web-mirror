@@ -9,6 +9,88 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.240.4] - 2026-12-29
+
+### Detail Versi 1.240.4
+
+#### 🐛 Support: tab Analytics dan tombol QA mengikuti izin yang dicek API
+
+- **Deskripsi:**
+
+  - **Root Cause:**
+    - **Tab Tiket di Support › Analytics:** web menampilkannya juga untuk role yang hanya punya izin lama `tickets`, karena pengecekan izin di web menganggap `tickets` sama dengan semua izin `tickets:*`. API laporan tiket hanya menerima `tickets:reports:view`, jadi role itu melihat tab yang isinya gagal dimuat. Hal yang sama terjadi pada tab Agen.
+    - **QA › Review baru:** tombolnya hanya muncul untuk `support:qa:review`. API juga menerima `support:qa:manage`, jadi manajer QA tidak bisa membuat review dari web.
+  - **Perubahan:**
+    - Tab Support › Analytics dicek persis seperti API: Tiket butuh `tickets:reports:view`; Agen butuh `tickets:reports:view`, `conversations:reports:view`, atau `omnichannel:use`. Izin lama `tickets` tidak lagi membuka tab itu.
+    - Kalau tidak ada tab yang boleh dilihat, halaman menampilkan pesan tidak punya akses (sudah ada sebelumnya).
+    - Tombol **Review baru**, mengisi nilai review draf, dan **Terbitkan** muncul untuk `support:qa:review` atau `support:qa:manage`.
+  - **Technical Notes:**
+    - `usePermission()` punya `canExactly`, yaitu `can` tanpa anggapan `tickets` = `tickets:*`. Logikanya di `lib/utils/permissionMatch.ts` (`holdsAnyExactly`). `can` dan halaman lain tidak berubah
+    - `qaShared.tsx`: `QA_VIEW_PERMISSIONS` dan `QA_REVIEW_PERMISSIONS`, dipakai `QaClient.tsx` dan `QaReviewDetailDialog.tsx`
+    - Belum diubah: menu samping "Analytics" di Support masih tampil untuk role yang hanya punya `tickets` (halamannya lalu bilang tidak punya akses). Review yang sudah terbit masih tidak bisa diubah di web, walaupun API mengizinkan `support:qa:manage` mengubahnya.
+  - **Rilis:** tidak butuh API baru.
+
+- **🧪 Testing:**
+
+  - **Tes baru:** 12 tes. 4 di `lib/utils/permissionMatch.test.ts` (cek persis, `tickets` tidak dianggap `tickets:reports:view`, daftar kosong). 8 di `components/support/supportPermissions.test.ts` (izin tab Tiket dan Agen, tab dicek dengan `canExactly`, izin QA untuk melihat dan membuat review, dipakai tombol Review baru dan jendela review)
+  - **Kesalahan sengaja:** 9, semua tertangkap. Dijalankan dari PowerShell, dengan cek awal bahwa tesnya lulus tanpa kesalahan
+  - **Seluruh tes:** 2335 dari 2337 lulus (sekali jalan untuk 1.240.2–1.240.4). 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih
+  - **Belum dites:** di browser, butuh login dengan role yang izinnya berbeda. Langkahnya ada di tes manual.
+
+---
+
+## [1.240.3] - 2026-12-29
+
+### Detail Versi 1.240.3
+
+#### 🐛 Companies: Save to CRM, Import, dan Hapus hanya untuk izin `companies`
+
+- **Deskripsi:**
+
+  - **Root Cause:** tombol Save to CRM, Import CSV, dan Hapus tampil untuk semua yang bisa membuka halaman Companies, termasuk role yang hanya punya `companies:read`. API meminta izin `companies` untuk ketiganya, jadi role baca-saja menekan tombol lalu ditolak.
+  - **Perubahan:**
+    - **Discover:** tombol **Import**, aksi baris **Simpan ke CRM**, dan tombol simpan untuk baris terpilih hanya muncul dengan izin `companies`. Tanpa izin itu kotak centang baris juga tidak muncul, karena tidak ada yang bisa dilakukan dengan baris terpilih.
+    - **Tersimpan:** aksi baris **Hapus** dan tombol hapus untuk baris terpilih hanya muncul dengan izin `companies`. **Tambah ke list** tetap ada.
+    - **Halaman detail perusahaan:** tombol **Simpan ke CRM** juga hanya muncul dengan izin `companies`. Tanda "Tersimpan di CRM" tetap tampil setelah disimpan.
+    - **Simpan sebagai list** dan tab **List** tidak berubah, karena API list memakai izin lain (`data_intelligence:lists`).
+  - **Technical Notes:**
+    - `CompaniesWorkspaceClient.tsx`: `canManage = can("companies")`. Tanpa izin, `rowActions` dan `renderBulkActions` diberi `undefined` (bukan daftar kosong), supaya kolom aksi tidak muncul kosong
+    - `CompanyProfile360Client.tsx`: `canSaveToCrm`
+  - **Rilis:** tidak butuh API baru.
+
+- **🧪 Testing:**
+
+  - **Tes baru:** 10 tes di `components/data-intelligence/companies/companiesPermission.test.ts`: izin yang dicek, Import, Simpan ke CRM per baris dan terpilih, kotak centang, Hapus per baris dan terpilih, Tambah ke list dan Simpan sebagai list tetap, tab List tidak berubah, tombol di halaman detail dan tanda tersimpan
+  - **Kesalahan sengaja:** 9, semua tertangkap. Dijalankan dari PowerShell, dengan cek awal bahwa tesnya lulus tanpa kesalahan
+  - **Seluruh tes:** 2335 dari 2337 lulus (sekali jalan untuk 1.240.2–1.240.4). 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih
+  - **Belum dites:** di browser, butuh login dengan role `companies:read`. Langkahnya ada di tes manual.
+
+---
+
+## [1.240.2] - 2026-12-29
+
+### Detail Versi 1.240.2
+
+#### 🐛 Analytics: subjudul Tren Penjualan menyebut rentang tanggal yang dipilih
+
+- **Deskripsi:**
+
+  - **Root Cause:** subjudul grafik Tren Penjualan selalu tertulis "Tren performa (Minggu Ini)", padahal grafiknya memakai rentang dari filter halaman (bulan ini, 30 hari terakhir, atau tanggal pilihan).
+  - **Perubahan:** subjudul menyebut rentang yang dipakai grafik, misalnya "Tren performa per minggu, 1 Des 2026 – 29 Des 2026". Ikut berubah saat filter diganti, dan mengikuti bahasa yang dipilih.
+  - **Technical Notes:**
+    - Tanggal yang ditampilkan sama dengan yang dikirim ke `useSalesTrend`, dibentuk dengan `formatDateShort`
+    - Teks diubah (ID/EN): `analyticsDashboard.salesTrendSubtitle`, sekarang dengan `{from}` dan `{to}`
+  - **Rilis:** tidak butuh API baru.
+
+- **🧪 Testing:**
+
+  - **Tes baru:** 4 tes di `components/analytics/salesTrendRange.test.ts`: tanggal subjudul sama dengan tanggal permintaan grafik, tidak ada lagi "Minggu Ini"/"This Week", kedua bahasa membawa dua tanggal, bentuk kalimatnya
+  - **Kesalahan sengaja:** 3, semua tertangkap. Dijalankan dari PowerShell, dengan cek awal bahwa tesnya lulus tanpa kesalahan
+  - **Seluruh tes:** 2335 dari 2337 lulus (sekali jalan untuk 1.240.2–1.240.4). 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih
+  - **Belum dites:** di browser. Halaman ini butuh login. Langkahnya ada di tes manual.
+
+---
+
 ## [1.240.1] - 2026-12-29
 
 ### Detail Versi 1.240.1

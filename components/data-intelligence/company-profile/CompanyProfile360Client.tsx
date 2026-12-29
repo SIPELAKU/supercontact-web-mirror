@@ -35,6 +35,7 @@ import {
     SocialLinksValues,
 } from "@/lib/types/company-intelligence";
 import { useAuth } from "@/lib/context/AuthContext";
+import { usePermission } from "@/lib/hooks/usePermission";
 import { notify } from "@/lib/notifications";
 import { useT } from "@/lib/hooks/useT";
 import { dateLocale, formatText } from "@/lib/utils/language";
@@ -54,6 +55,9 @@ function formatRevenue(revenue: number | null, unknown: string): string {
 
 export default function CompanyProfile360Client({ id, source }: CompanyProfile360ClientProps) {
     const { getToken } = useAuth();
+    // Same rule as the Companies list: Save to CRM needs the full "companies"
+    // grant, the API refuses it for companies:read.
+    const canSaveToCrm = usePermission().can("companies");
     const router = useRouter();
     const searchParams = useSearchParams();
     const { t, language, nav } = useT();
@@ -509,11 +513,11 @@ export default function CompanyProfile360Client({ id, source }: CompanyProfile36
                             <CheckCircle2 size={14} />
                             {text.savedToCrm}
                         </span>
-                    ) : (
+                    ) : canSaveToCrm ? (
                         <AppButton variantStyle="primary" onClick={handleSaveToCrm} isLoading={isSaving}>
                             {t.companies.discover.save}
                         </AppButton>
-                    )}
+                    ) : null}
                 </div>
             </div>
 

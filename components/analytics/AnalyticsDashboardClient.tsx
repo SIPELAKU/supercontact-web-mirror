@@ -48,7 +48,8 @@ import {
 import { useMemo, useState } from "react";
 import { themed } from "@/lib/constants/theme";
 import { useT } from "@/lib/hooks/useT";
-import { formatText } from "@/lib/utils/language";
+import { dateLocale, formatText } from "@/lib/utils/language";
+import { formatDateShort } from "@/lib/utils/priceGrid";
 import {
   CartesianGrid,
   Line,
@@ -92,7 +93,7 @@ function SectionLoading() {
 }
 
 export default function AnalyticsDashboardClient() {
-  const { t, nav } = useT();
+  const { t, nav, language } = useT();
   const text = t.analyticsDashboard;
   // Filters, "Average Deal Size" and "{count} Deals" are the /dashboard page's.
   const shared = t.dashboard;
@@ -395,7 +396,11 @@ export default function AnalyticsDashboardClient() {
                 {text.salesTrend}
               </Typography>
               <Typography variant="body2" color="text.secondary">
-                {text.salesTrendSubtitle}
+                {/* The range the chart was asked for: the picked dates, or the quick filter's. */}
+                {formatText(text.salesTrendSubtitle, {
+                  from: formatDateShort(dateFromStr, dateLocale(language)),
+                  to: formatDateShort(dateToStr, dateLocale(language)),
+                })}
               </Typography>
             </Box>
           </Box>

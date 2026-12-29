@@ -37,11 +37,14 @@ import { OMNICHANNEL_PREVIEWS } from "@/components/tour/previews/OmnichannelPrev
 import { usePageTour } from "@/lib/hooks/usePageTour";
 import { OMNICHANNEL_EMPTY_TOUR, OMNICHANNEL_TOUR } from "@/lib/tours/omnichannel";
 import { contactsOf, isCursorRejected } from "@/lib/utils/omnichannelContactPages";
+import { useQueryClient } from "@tanstack/react-query";
+import { filtersShowingNewContact } from "./newContactFilters";
 
 export default function OmnichannelClient() {
     const { t, nav } = useT();
     const labels = t.omnichannel;
     const router = useRouter();
+    const queryClient = useQueryClient();
     const searchParams = useSearchParams();
     const { getToken } = useAuth();
     const [selectedContact, setSelectedContact] = useState<OmnichannelContact | null>(null);
@@ -304,7 +307,16 @@ export default function OmnichannelClient() {
             position: "",
             address: "",
         });
-        refetchContacts();
+        // Every contact list is out of date now: the one shown is asked again,
+        // the others when they are opened. The new contact has no chat yet, so
+        // a tab or period that never lists it (SMS, 1D/1W/1M) goes back to All.
+        void queryClient.invalidateQueries({ queryKey: ["omnichannels", "inbox", "contacts"] });
+        const next = filtersShowingNewContact(
+            { channelFilter: listChannelFilter, timeFilter: listTimeFilter },
+            result.contact,
+        );
+        setListChannelFilter(next.channelFilter);
+        setListTimeFilter(next.timeFilter);
     });
 
     const handleCreateContact = async (e: React.FormEvent) => {

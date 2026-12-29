@@ -1639,7 +1639,7 @@ export const id: Dictionary = {
       },
       start: {
         title: "Mulai chat atau pindah kanal",
-        body: "Untuk kontak yang belum pernah di-chat, pilih Mulai Percakapan WhatsApp, SMS, atau Email. Di atas chat, ganti kanal dengan tombol WhatsApp, SMS, dan Email; jika perusahaan punya beberapa nomor, pilih dulu nomor pengirimnya. Ikon tiket membuat tiket dari percakapan ini. Ikon tempat sampah menghapus percakapan beserta semua pesannya dan tidak bisa dibatalkan.",
+        body: "Untuk kontak yang belum pernah di-chat, pilih Mulai Percakapan WhatsApp atau Email. SMS hanya untuk membalas: tombol SMS muncul bila kontak pernah mengirim SMS ke perusahaan. Di atas chat, ganti kanal dengan tombol WhatsApp, SMS, dan Email; jika perusahaan punya beberapa nomor, pilih dulu nomor pengirimnya. Ikon tiket membuat tiket dari percakapan ini. Ikon tempat sampah menghapus percakapan beserta semua pesannya dan tidak bisa dibatalkan.",
         preview: "Setelah kontak yang belum pernah di-chat diklik",
       },
       reply: {
@@ -9539,6 +9539,8 @@ export const id: Dictionary = {
       emptySearchFilteredDescription: "Coba kata pencarian lain, atau pilih Semua di tab kanal dan periode untuk mencari di semua kontak.",
       emptyFilteredTitle: "Tidak ada kontak dengan saringan ini",
       emptyFilteredDescription: "Pilih Semua di tab kanal dan periode untuk melihat semua kontak.",
+      emptySmsTitle: "Belum ada kontak SMS",
+      emptySmsDescription: "Kontak muncul di sini setelah mereka mengirim SMS ke nomor SMS perusahaan Anda. SMS baru belum bisa dimulai dari Omnichannel.",
       noContactsTitle: "Belum ada kontak",
       noContactsDescription: "Kontak dari menu Kontak, dan orang yang mengirim WhatsApp, SMS, atau email ke perusahaan Anda, muncul di sini.",
       loadFailedTitle: "Daftar kontak gagal dimuat",
@@ -9602,7 +9604,7 @@ export const id: Dictionary = {
       sendingVia: "Dikirim lewat {service}",
       websiteChat: "Chat Website",
       welcomeTitle: "Selamat datang di Inbox Omnichannel",
-      welcomeDescription: "Pilih kontak dari daftar di kiri untuk memulai percakapan lewat WhatsApp, SMS, atau Email. Kelola semua komunikasi Anda di satu tempat.",
+      welcomeDescription: "Pilih kontak dari daftar di kiri untuk chat lewat WhatsApp, SMS, atau Email. Kelola semua komunikasi Anda di satu tempat.",
     },
     messages: {
       empty: "Belum ada pesan. Mulai percakapannya!",

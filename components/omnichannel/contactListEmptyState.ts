@@ -14,7 +14,9 @@ export type ContactListEmptyState =
     /** A search with no match, inside a channel tab or a time window. */
     | "searchFiltered"
     /** No search, but a channel tab or a time window has no contact. */
-    | "filtered";
+    | "filtered"
+    /** The SMS tab, all time, no search: nobody has sent an SMS yet. */
+    | "sms";
 
 export function contactListEmptyState({
     isError,
@@ -32,5 +34,8 @@ export function contactListEmptyState({
     if (isError) return "error";
     const isFiltered = channelFilter !== "all" || timeFilter !== 0;
     if (searchTerm) return isFiltered ? "searchFiltered" : "search";
+    // The SMS tab lists only contacts with an SMS conversation, and a new SMS
+    // cannot be started (smsChannel.ts): say how contacts get there.
+    if (channelFilter === "sms" && timeFilter === 0) return "sms";
     return isFiltered ? "filtered" : "none";
 }

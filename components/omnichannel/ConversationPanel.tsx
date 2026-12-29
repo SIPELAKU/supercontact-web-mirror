@@ -11,6 +11,7 @@ import MessageList from "./MessageList";
 import { WidgetReplyGate } from "./WidgetReplyGate";
 import { useWidgetReply } from "@/lib/hooks/useOmnichannel";
 import { ConversationTypingIndicator } from "./TypingIndicator";
+import { hasSmsChat } from "./smsChannel";
 import ConversationHeader from "./ConversationHeader";
 import WhatsAppComposer from "./WhatsAppComposer";
 import EmailComposer from "./EmailComposer";
@@ -139,7 +140,12 @@ export default function ConversationPanel({
                                 </div>
                                 <p className="text-sm font-semibold text-gray-500 mb-8">{text.noMessages}</p>
 
-                                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 w-full max-w-3xl px-4">
+                                <div
+                                    className={cn(
+                                        "grid grid-cols-1 gap-4 w-full px-4",
+                                        hasSmsChat(selectedContact) ? "md:grid-cols-3 max-w-3xl" : "md:grid-cols-2 max-w-2xl"
+                                    )}
+                                >
                                     <button
                                         onClick={() => onStartChannel("whatsapp")}
                                         className="p-6 bg-[#F0FDF4] rounded-2xl cursor-pointer border-2 border-transparent hover:border-green-200 transition-all group text-center flex flex-col items-center"
@@ -151,16 +157,20 @@ export default function ConversationPanel({
                                         <p className="text-xs text-gray-500 leading-relaxed">{text.start.whatsapp.description}</p>
                                     </button>
 
-                                    <button
-                                        onClick={() => onStartChannel("sms")}
-                                        className="p-6 bg-[#FFFBEB] rounded-2xl cursor-pointer border-2 border-transparent hover:border-amber-200 transition-all group text-center flex flex-col items-center"
-                                    >
-                                        <div className="w-12 h-12 bg-[#F59E0B] text-white rounded-xl flex items-center justify-center mb-4 shadow-md shadow-amber-200 group-hover:scale-110 transition-transform">
-                                            <Smartphone className="w-6 h-6" />
-                                        </div>
-                                        <h4 className="font-bold text-gray-900 mb-1">{text.start.sms.title}</h4>
-                                        <p className="text-xs text-gray-500 leading-relaxed">{text.start.sms.description}</p>
-                                    </button>
+                                    {/* Opens the SMS chat a contact already has;
+                                        a new SMS cannot be started (hasSmsChat). */}
+                                    {hasSmsChat(selectedContact) && (
+                                        <button
+                                            onClick={() => onStartChannel("sms")}
+                                            className="p-6 bg-[#FFFBEB] rounded-2xl cursor-pointer border-2 border-transparent hover:border-amber-200 transition-all group text-center flex flex-col items-center"
+                                        >
+                                            <div className="w-12 h-12 bg-[#F59E0B] text-white rounded-xl flex items-center justify-center mb-4 shadow-md shadow-amber-200 group-hover:scale-110 transition-transform">
+                                                <Smartphone className="w-6 h-6" />
+                                            </div>
+                                            <h4 className="font-bold text-gray-900 mb-1">{text.start.sms.title}</h4>
+                                            <p className="text-xs text-gray-500 leading-relaxed">{text.start.sms.description}</p>
+                                        </button>
+                                    )}
 
                                     <button
                                         onClick={() => onStartChannel("email")}

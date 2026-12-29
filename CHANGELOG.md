@@ -9,6 +9,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.238.7] - 2026-12-29
+
+### Detail Versi 1.238.7
+
+#### 🐛 Omnichannel: SMS hanya ditawarkan untuk membalas, kontak baru langsung terlihat setelah dibuat
+
+- **Deskripsi:**
+
+  - **Latar belakang:** dua masalah ditemukan saat mengetes perbaikan SMS dari BE (API 1.194.1):
+    - **Mulai Percakapan SMS** selalu gagal dengan error 400 "Conversation creation with contact is unsupported for this channel".
+    - Kontak yang dibuat dari tab **SMS** tidak pernah muncul di tab itu.
+  - **Root Cause:** dua aturan BE yang disengaja:
+    - Memulai percakapan dengan kontak hanya diizinkan untuk WhatsApp dan Email (`create_conversation` di `omnichannel_service.py`). SMS hanya bisa membalas SMS yang masuk.
+    - Tab SMS hanya menampilkan kontak yang sudah punya percakapan SMS. Nomor HP saja dihitung sebagai WhatsApp, jadi kontak baru masuk ke `channel_types` `["email", "whatsapp"]`.
+  - **Perubahan:**
+    - Kartu **Mulai Percakapan SMS** dan tombol **SMS** di atas chat hanya tampil untuk kontak yang sudah punya percakapan SMS, sama seperti Chat Website. Kontak lain melihat 2 kartu, WhatsApp dan Email.
+    - Tab SMS yang kosong sekarang bertuliskan "Belum ada kontak SMS": kontak muncul setelah mereka mengirim SMS ke nomor SMS perusahaan, dan SMS baru belum bisa dimulai dari Omnichannel. Tombol **Tambah Kontak** tetap ada.
+    - Setelah **Tambah Kontak**, daftar pindah ke saringan yang menampilkan kontak itu: tab SMS pindah ke **Semua**, dan periode 1 Hr, 1 Mg, atau 1 Bln kembali ke Semua (periode hanya menghitung pesan). Tab WhatsApp tetap kalau kontaknya punya nomor, dan tab Email tetap kalau punya email; tanpa itu juga pindah ke Semua.
+    - Teks panduan langkah "Mulai chat atau pindah kanal" dan gambarnya (2 kartu) disesuaikan. Teks sambutan "untuk memulai percakapan lewat WhatsApp, SMS, atau Email" menjadi "untuk chat lewat ...".
+  - **Catatan:** di tab Semua, kontak yang belum punya chat diurutkan setelah kontak yang punya chat (aturan urutan BE, tidak diubah). Di perusahaan dengan banyak chat, kontak baru ada jauh di bawah: gulir atau cari namanya.
+  - **Belum diubah:** kontak yang hanya pernah ber-SMS bisa terbuka dulu di tab WhatsApp yang kosong. Kartu SMS di sana membuka chat SMS-nya.
+  - **Technical Notes:**
+    - `hasSmsChat(contact)` di `components/omnichannel/smsChannel.ts`, dipakai `ConversationHeader.tsx` dan `ConversationPanel.tsx`. Kalau nanti BE mengizinkan memulai SMS, cukup ubah di satu tempat ini
+    - `filtersShowingNewContact` di `components/omnichannel/newContactFilters.ts`, dipakai `OmnichannelClient.tsx` setelah kontak tersimpan. `refetchContacts()` di sana diganti `invalidateQueries` untuk semua daftar kontak (`["omnichannels", "inbox", "contacts"]`), supaya daftar Semua yang mungkin masih tersimpan ikut diminta ulang
+    - State baru `"sms"` di `contactListEmptyState.ts` (tab SMS, semua periode, tanpa pencarian), teks `emptySmsTitle` dan `emptySmsDescription` (ID/EN)
+    - `START_CARDS` di `OmnichannelPreviews.tsx` tanpa SMS
+  - **Rilis:** aman, tidak butuh perubahan API.
+
+- **🧪 Testing:**
+
+  - **Tes baru:** 9 tes. `components/omnichannel/smsStart.test.ts` (8): kapan SMS ditawarkan, tombol dan kartu SMS, saringan setelah tambah kontak (SMS, periode, WhatsApp/Email dengan dan tanpa nomor/email, nomor berisi spasi saja), dan halaman yang memakainya. `contactListEmptyState.test.ts` (+1): teks tab SMS. Disesuaikan: teks daftar kosong, kartu di gambar panduan (`OmnichannelPreviews.test.ts`), dan teks panduan yang tidak lagi menawarkan Mulai Percakapan SMS (`highlight.test.ts`)
+  - **Kesalahan sengaja:** 17, semuanya tertangkap. Dijalankan dari PowerShell, dengan cek awal bahwa tesnya lulus tanpa kesalahan
+  - **Seluruh tes:** 2237 dari 2239 lulus. 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih
+  - **Belum dites:** di browser. Halaman ini butuh login, dan server uji terpisah tidak bisa dijalankan di samping dev server yang sedang dipakai. Langkahnya ada di tes manual.
+
+---
+
 ## [1.238.6] - 2026-12-29
 
 ### Detail Versi 1.238.6

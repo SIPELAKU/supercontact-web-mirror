@@ -1701,9 +1701,9 @@ describe("the Omnichannel guide", () => {
     for (const label of [list.addContact, nav("Contacts")]) expect(text.empty.body).toContain(label);
 
     for (const label of [panel.start.whatsapp.title, ...channels]) expect(text.start.body).toContain(label);
-    if (language === "en") {
-      for (const label of [panel.start.sms.title, panel.start.email.title]) expect(text.start.body).toContain(label);
-    }
+    if (language === "en") expect(text.start.body).toContain(panel.start.email.title);
+    // A new SMS cannot be started (API): the guide does not offer it.
+    expect(text.start.body).not.toContain(panel.start.sms.title);
 
     for (const body of [text.reply.body, text.reply.bodyPhone!]) {
       for (const label of [email.reply, email.cc, email.bcc, email.send, copilot.title]) expect(body).toContain(label);

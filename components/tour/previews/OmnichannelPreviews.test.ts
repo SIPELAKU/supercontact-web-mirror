@@ -48,7 +48,11 @@ describe("the pictures of the Omnichannel guide", () => {
 
   it("draw the cards that start a chat in the page's order and colours", () => {
     const cards = between(PANEL_CODE, "onStartChannel(\"whatsapp\")", "selectContact");
-    expect(ids(cards, /onStartChannel\("(\w+)"\)/g)).toEqual(START_CARDS.map(({ id }) => id));
+    // The picture is a contact who was never messaged: the SMS card shows only
+    // for a contact with an SMS chat.
+    expect(ids(cards, /onStartChannel\("(\w+)"\)/g)).toEqual(["whatsapp", "sms", "email"]);
+    expect(between(cards, "hasSmsChat(selectedContact) && (", "text.start.sms.title")).toContain('onStartChannel("sms")');
+    expect(START_CARDS.map(({ id }) => id)).toEqual(["whatsapp", "email"]);
     for (const { id, card, icon } of START_CARDS) {
       const block = between(cards, `onStartChannel("${id}")`, `text.start.${id}.title`);
       expect(block).toContain(card);

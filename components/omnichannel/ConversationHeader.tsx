@@ -19,6 +19,7 @@ import { formatText } from "@/lib/utils/language";
 import { ChannelType, OmnichannelContact, ConversationWithMessages } from "@/lib/types/omnichannel";
 import AccountSelect, { AccountSelectOption } from "./AccountSelect";
 import { ConversationViewersIndicator } from "./ConversationViewersIndicator";
+import { hasSmsChat } from "./smsChannel";
 
 interface ConversationHeaderProps {
     selectedContact: OmnichannelContact;
@@ -97,16 +98,20 @@ export default function ConversationHeader({
                                     <MessageCircle className="w-3 h-3" />
                                     WhatsApp
                                 </button>
-                                <button
-                                    onClick={() => onChatModeChange("sms")}
-                                    className={cn(
-                                        "flex items-center gap-1.5 px-3 py-1 rounded-md text-[11px] font-bold transition-all",
-                                        chatMode === "sms" ? "bg-white text-primary shadow-sm border border-gray-200/50" : "text-gray-400 hover:text-gray-600"
-                                    )}
-                                >
-                                    <Smartphone className="w-3 h-3" />
-                                    SMS
-                                </button>
+                                {/* SMS only answers: a new SMS cannot be
+                                    started (hasSmsChat). */}
+                                {hasSmsChat(selectedContact) && (
+                                    <button
+                                        onClick={() => onChatModeChange("sms")}
+                                        className={cn(
+                                            "flex items-center gap-1.5 px-3 py-1 rounded-md text-[11px] font-bold transition-all",
+                                            chatMode === "sms" ? "bg-white text-primary shadow-sm border border-gray-200/50" : "text-gray-400 hover:text-gray-600"
+                                        )}
+                                    >
+                                        <Smartphone className="w-3 h-3" />
+                                        SMS
+                                    </button>
+                                )}
                                 <button
                                     onClick={() => onChatModeChange("email")}
                                     className={cn(

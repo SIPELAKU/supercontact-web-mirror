@@ -6,11 +6,13 @@ export type EmailSubscriberTourStepId = keyof Dictionary["tour"]["emailSubscribe
 /**
  * What SubscribersTable has, for the pictures, in the same order (the keys of
  * `t.emailSubscribers.columns`, and the ids of its row actions). A test
- * compares it with SubscribersTable. Every column can be sorted (the API's
- * allow-list in subscriber_repository.py).
+ * compares it with SubscribersTable. Every column but Mailing Lists can be
+ * sorted (the API's allow-list in subscriber_repository.py): `sortable` is
+ * what the Sort picture lists.
  */
 export const EMAIL_SUBSCRIBER_TABLE = {
-  columns: ["email", "name", "company", "position"],
+  columns: ["email", "name", "company", "position", "mailingLists"],
+  sortable: ["email", "name", "company", "position"],
   rowActions: ["edit", "duplicate", "delete"],
   // Shown as an icon next to ⋮ (placement "quick"), not in the menu.
   quickActions: ["delete"],

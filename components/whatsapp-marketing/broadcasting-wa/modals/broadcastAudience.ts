@@ -8,6 +8,8 @@
 // recipient instead of matching them to that page: before this, recipients
 // outside the first 1,000 could not be found, and Edit silently dropped them.
 
+import { firstItems } from "@/lib/utils/namedItems";
+
 /** Search results per request in the recipient and group pickers. */
 export const PICKER_PAGE_SIZE = 50;
 /** Templates per request: the API's limit for that list. */
@@ -52,5 +54,6 @@ export function onlyResults<T extends { id: string }>(results: T[]) {
 
 /** The chips a picker shows: the first `max`, and how many more are chosen. */
 export function visibleChips<T>(chosen: T[], max = CHIP_LIMIT): { shown: T[]; hidden: number } {
-  return { shown: chosen.slice(0, max), hidden: Math.max(0, chosen.length - max) };
+  const { shown, hidden } = firstItems(chosen, max);
+  return { shown, hidden: hidden.length };
 }

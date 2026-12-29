@@ -79,7 +79,7 @@ const MoreMenu = () => {
 
 const Sort = () => {
   const { columns } = useT().t.emailSubscribers;
-  return <SortPreview columns={EMAIL_SUBSCRIBER_TABLE.columns.map((id) => columns[id])} />;
+  return <SortPreview columns={EMAIL_SUBSCRIBER_TABLE.sortable.map((id) => columns[id])} />;
 };
 
 /**

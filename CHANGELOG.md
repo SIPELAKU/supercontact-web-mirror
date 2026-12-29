@@ -9,6 +9,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.240.0] - 2026-12-29
+
+### Detail Versi 1.240.0
+
+#### ✨ Subscriber dan Penerima WhatsApp: kolom Mailing List dan Grup
+
+- **Deskripsi:**
+
+  - **Latar belakang:** permintaan BE untuk API 1.200.0. `GET /subscribers` dan `GET /subscribers/{id}` sekarang mengirim `mailing_lists`, dan `GET /recipients` serta `GET /recipients/{id}` mengirim `broadcast_groups`. Isinya `[{"id": "...", "name": "Newsletter"}, ...]`, sudah urut nama, dan `[]` kalau tidak ikut mana pun.
+  - **Root Cause:** di daftar Subscriber tidak terlihat seseorang ikut mailing list mana, dan di daftar Penerima tidak terlihat seseorang ikut grup mana. Untuk tahu, user harus membuka halaman Kontak orang itu atau membuka mailing list dan grup satu per satu.
+  - **Perubahan:**
+    - Halaman Subscriber punya kolom baru **Mailing List** di ujung kanan, dan halaman Penerima punya kolom baru **Grup**.
+    - Yang tampil 2 nama pertama, misalnya "Newsletter" dan "VIP". Kalau ada lebih, muncul "+3", dan saat kursor diarahkan ke situ (atau diketuk di HP), nama sisanya terlihat.
+    - Nama bisa diklik untuk membuka halaman mailing list atau grupnya. Klik nama atau "+3" tidak membuka jendela Ubah.
+    - Nama hanya jadi link kalau user boleh membuka halaman itu: izin `mailing_lists` untuk mailing list, `broadcast_groups` untuk grup. Tanpa izin, nama tampil biasa.
+    - Kalau tidak ikut mana pun, isinya "-".
+    - Kolom ini tidak bisa diurutkan, karena API belum bisa.
+    - File Ekspor (Excel/CSV) berisi semua namanya, dipisah koma, misalnya "Newsletter, VIP, Promo".
+    - Panduan halaman Subscriber dan Penerima: gambar tabel, Ekspor, dan Tampilan ikut punya kolom baru. Gambar Urutkan tidak, karena kolom ini tidak bisa diurutkan.
+  - **Technical Notes:**
+    - Komponen bersama `components/ui/linked-names.tsx` (`LinkedNames`, `NAMES_SHOWN = 2`), dipakai `SubscribersTable.tsx` dan `RecipientsTable.tsx`
+    - `lib/utils/namedItems.ts`: `firstItems` (nama pertama dan sisanya) dan `joinNames` (untuk Ekspor). `visibleChips` di `broadcastAudience.ts` sekarang memakai `firstItems`
+    - Kolom memakai `accessorFn` (bukan `accessorKey`) supaya file Ekspor berisi nama, bukan `[object Object]`, dan `enableSorting: false`
+    - `mailing_lists` di tipe `Subscriber`, `broadcast_groups` di tipe `WaRecipient`
+    - Panduan: `EMAIL_SUBSCRIBER_TABLE` dan `WA_RECIPIENT_TABLE` punya daftar `sortable` untuk gambar Urutkan. Versi panduan tidak dinaikkan
+    - Teks baru (ID/EN): `emailSubscribers.columns.mailingLists` ("Mailing List" / "Mailing Lists"), `waRecipients.columns.groups` ("Grup" / "Groups")
+  - **Rilis:** butuh API 1.200.0 (DEV sudah). Dengan API lama (staging/PROD 1.174.1), kolomnya tampil "-" dan tidak ada yang rusak.
+
+- **🧪 Testing:**
+
+  - **Tes baru:** 12 tes di `components/ui/linkedNames.test.ts`: 2 nama lalu sisanya, isi file Ekspor, "-" kalau kosong, link hanya dengan alamat dan kliknya tidak membuka jendela Ubah, "+N" lewat hover atau ketuk, kolom di kedua tabel (paling kanan, tidak bisa diurutkan, isi Ekspor, link hanya dengan izin, alamat halaman yang benar), teks ID/EN
+  - **Tes diubah:** `SubscriberPreviews.test.ts` dan `RecipientPreviews.test.ts` (kolom baru di gambar tabel, gambar Urutkan memakai `sortable`)
+  - **Kesalahan sengaja:** 16. Satu sempat lolos (gambar Urutkan memakai semua kolom), lalu tesnya ditambah dan sekarang tertangkap. Dijalankan dari PowerShell, dengan cek awal bahwa tesnya lulus tanpa kesalahan
+  - **Seluruh tes:** 2304 dari 2306 lulus. 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih
+  - **Belum dites:** di browser. Halaman ini butuh login. Langkahnya ada di tes manual.
+
+---
+
 ## [1.239.1] - 2026-12-29
 
 ### Detail Versi 1.239.1

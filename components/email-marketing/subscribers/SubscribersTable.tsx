@@ -14,6 +14,13 @@ import { Subscriber } from '@/lib/types/email-marketing';
 import { useT } from '@/lib/hooks/useT';
 import { formatText } from '@/lib/utils/language';
 import { suppressionMark } from './suppression';
+import { LinkedNames } from '@/components/ui/linked-names';
+import { usePermission } from '@/lib/hooks/usePermission';
+import { joinNames } from '@/lib/utils/namedItems';
+
+// A mailing list's page asks for this permission (the Mailing Lists menu).
+const MAILING_LIST_PERMISSION = 'mailing_lists';
+const mailingListHref = (id: string) => `/email-marketing/mailing-lists/${id}`;
 
 interface SubscribersTableProps {
   subscribers: Subscriber[];
@@ -55,6 +62,8 @@ const SubscribersTable = ({
 }: SubscribersTableProps) => {
   const { t } = useT();
   const text = t.emailSubscribers;
+  const { can } = usePermission();
+  const canOpenLists = can(MAILING_LIST_PERMISSION);
   const [isSaveAsModalOpen, setIsSaveAsModalOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [clearSelectionFn, setClearSelectionFn] = useState<(() => void) | null>(null);
@@ -104,8 +113,20 @@ const SubscribersTable = ({
         size: 180,
         Cell: ({ cell }) => cell.getValue<string>() || '-',
       },
+      {
+        id: 'mailing_lists',
+        header: text.columns.mailingLists,
+        size: 260,
+        // The API cannot sort by it.
+        enableSorting: false,
+        // The export file gets every name.
+        accessorFn: (row) => joinNames(row.mailing_lists),
+        Cell: ({ row }) => (
+          <LinkedNames items={row.original.mailing_lists} href={canOpenLists ? mailingListHref : null} />
+        ),
+      },
     ],
-    [text]
+    [text, canOpenLists]
   );
 
   return (

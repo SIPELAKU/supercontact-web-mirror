@@ -6,10 +6,12 @@ export type WaRecipientTourStepId = keyof Dictionary["tour"]["waRecipients"];
 /**
  * What RecipientsTable has, for the pictures, in the same order (the keys of
  * `t.waRecipients.columns`, and the ids of its row actions). A test compares
- * it with RecipientsTable. Every column can be sorted (WA_RECIPIENT_SORT_KEYS).
+ * it with RecipientsTable. Every column but Groups can be sorted
+ * (WA_RECIPIENT_SORT_KEYS): `sortable` is what the Sort picture lists.
  */
 export const WA_RECIPIENT_TABLE = {
-  columns: ["phone", "name", "company", "position"],
+  columns: ["phone", "name", "company", "position", "groups"],
+  sortable: ["phone", "name", "company", "position"],
   rowActions: ["edit", "duplicate", "delete"],
   // Shown as an icon next to ⋮ (placement "quick"), not in the menu.
   quickActions: ["delete"],

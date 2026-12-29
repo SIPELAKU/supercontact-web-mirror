@@ -61,7 +61,7 @@ const RecipientHistory = () => <HistoryWindow view="recipients" />;
 
 const Sort = () => {
   const { columns } = useT().t.waRecipients;
-  return <SortPreview columns={WA_RECIPIENT_TABLE.columns.map((id) => columns[id])} />;
+  return <SortPreview columns={WA_RECIPIENT_TABLE.sortable.map((id) => columns[id])} />;
 };
 
 /** What a click on a row opens: the same window in Edit mode, without the mode switch and groups; every value grey. */

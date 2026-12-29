@@ -5196,6 +5196,7 @@ export const id: Dictionary = {
       name: "Nama",
       company: "Perusahaan",
       position: "Jabatan",
+      groups: "Grup",
     },
     notAvailable: "-",
     importHistory: "Riwayat Impor",
@@ -5659,6 +5660,7 @@ export const id: Dictionary = {
       name: "Nama",
       company: "Perusahaan",
       position: "Jabatan",
+      mailingLists: "Mailing List",
     },
     // Why campaigns skip a subscriber (suppression_reason).
     suppression: {

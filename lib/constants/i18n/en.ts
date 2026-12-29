@@ -5404,6 +5404,7 @@ export const en = {
       name: "Name",
       company: "Company",
       position: "Position",
+      groups: "Groups",
     },
     notAvailable: "N/A",
     importHistory: "Import History",
@@ -5888,6 +5889,7 @@ export const en = {
       name: "Name",
       company: "Company",
       position: "Position",
+      mailingLists: "Mailing Lists",
     },
     // Why campaigns skip a subscriber (suppression_reason).
     suppression: {

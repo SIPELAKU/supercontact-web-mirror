@@ -26,13 +26,18 @@ describe("the pictures of the Subscribers guide", () => {
   it("have the columns and row actions of the real table", () => {
     expect(ids(TABLE_CODE, /header: text\.columns\.(\w+)/g)).toEqual(EMAIL_SUBSCRIBER_TABLE.columns);
 
-    // The Sort picture lists every column: the page sends a column's key as
-    // it is, and each one is a key the API sorts by.
-    expect(TABLE_CODE).not.toContain("enableSorting: false");
+    // The Sort picture lists every column but Mailing Lists: the page sends a
+    // column's key as it is, and each one is a key the API sorts by.
+    expect(TABLE_CODE.match(/enableSorting: false/g)).toHaveLength(1);
+    expect(between(TABLE_CODE, "id: 'mailing_lists'", "Cell:")).toContain("enableSorting: false");
     expect(PAGE_CODE).toContain("const sortBy = sort?.id;");
     const accessors = ids(TABLE_CODE, /accessorKey: '(\w+)'/g);
-    expect(accessors).toEqual(EMAIL_SUBSCRIBER_TABLE.columns);
+    expect(accessors).toEqual(EMAIL_SUBSCRIBER_TABLE.sortable);
     accessors.forEach((key) => expect(API_SORT_KEYS).toContain(key));
+    expect(EMAIL_SUBSCRIBER_TABLE.columns.filter((id) => id !== "mailingLists")).toEqual(EMAIL_SUBSCRIBER_TABLE.sortable);
+    expect(between(read("components/tour/previews/SubscriberPreviews.tsx"), "const Sort = ", "};")).toContain(
+      "<SortPreview columns={EMAIL_SUBSCRIBER_TABLE.sortable.map((id) => columns[id])} />",
+    );
 
     const actions = between(TABLE_CODE, "rowActions={[", "<SaveAsModal");
     expect(ids(actions, /id: '(\w+)'/g)).toEqual(EMAIL_SUBSCRIBER_TABLE.rowActions);

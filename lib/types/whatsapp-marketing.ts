@@ -57,6 +57,8 @@ export interface WaRecipient {
   address: string;
   recipient_type: WaRecipientType;
   custom_fields: Record<string, unknown>;
+  /** The broadcast groups it is in, sorted by name (API 1.200.0+, list and detail); [] for none. */
+  broadcast_groups?: { id: string; name: string }[];
   created_at: string;
   updated_at: string;
 }

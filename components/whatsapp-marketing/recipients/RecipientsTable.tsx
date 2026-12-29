@@ -13,6 +13,13 @@ import type { WaRecipient } from '@/lib/types/whatsapp-marketing';
 import { SaveAsModal } from "@/components/modal/SaveAsModal";
 import { useT } from '@/lib/hooks/useT';
 import { formatText } from '@/lib/utils/language';
+import { LinkedNames } from '@/components/ui/linked-names';
+import { usePermission } from '@/lib/hooks/usePermission';
+import { joinNames } from '@/lib/utils/namedItems';
+
+// A group's page asks for this permission (the Groups menu).
+const GROUP_PERMISSION = 'broadcast_groups';
+const groupHref = (id: string) => `/whatsapp-marketing/group-broadcasting/${id}`;
 
 interface RecipientsTableProps {
   recipients: WaRecipient[];
@@ -57,13 +64,15 @@ const RecipientsTable = ({
   onExportRequest,
 }: RecipientsTableProps) => {
   const text = useT().t.waRecipients;
+  const { can } = usePermission();
+  const canOpenGroups = can(GROUP_PERMISSION);
   const [isSaveAsModalOpen, setIsSaveAsModalOpen] = useState(false);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [clearSelectionFn, setClearSelectionFn] = useState<(() => void) | null>(null);
 
   const columns = useMemo<MRT_ColumnDef<WaRecipient>[]>(
     () => [
-      // Every column is one GET /recipients can sort by (WA_RECIPIENT_SORT_KEYS).
+      // Every column but Groups is one GET /recipients can sort by (WA_RECIPIENT_SORT_KEYS).
       {
         accessorKey: 'phone_number',
         header: text.columns.phone,
@@ -86,8 +95,19 @@ const RecipientsTable = ({
         header: text.columns.position,
         Cell: ({ cell }) => cell.getValue<string>() || text.notAvailable,
       },
+      {
+        id: 'broadcast_groups',
+        header: text.columns.groups,
+        // The API cannot sort by it.
+        enableSorting: false,
+        // The export file gets every name.
+        accessorFn: (row) => joinNames(row.broadcast_groups),
+        Cell: ({ row }) => (
+          <LinkedNames items={row.original.broadcast_groups} href={canOpenGroups ? groupHref : null} />
+        ),
+      },
     ],
-    [text]
+    [text, canOpenGroups]
   );
 
   return (

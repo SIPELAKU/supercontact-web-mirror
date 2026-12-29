@@ -21,11 +21,16 @@ describe("the pictures of the Recipients guide", () => {
   it("have the columns and row actions of the real table", () => {
     expect(ids(TABLE_CODE, /header: text\.columns\.(\w+)/g)).toEqual(WA_RECIPIENT_TABLE.columns);
 
-    // The Sort picture lists every column: each one is a key the API sorts by.
-    expect(TABLE_CODE).not.toContain("enableSorting: false");
+    // The Sort picture lists every column but Groups: each one is a key the API sorts by.
+    expect(TABLE_CODE.match(/enableSorting: false/g)).toHaveLength(1);
+    expect(between(TABLE_CODE, "id: 'broadcast_groups'", "Cell:")).toContain("enableSorting: false");
     const accessors = ids(TABLE_CODE, /accessorKey: '(\w+)'/g);
-    expect(accessors).toHaveLength(WA_RECIPIENT_TABLE.columns.length);
+    expect(accessors).toHaveLength(WA_RECIPIENT_TABLE.sortable.length);
     accessors.forEach((key) => expect(WA_RECIPIENT_SORT_KEYS).toContain(key));
+    expect(WA_RECIPIENT_TABLE.columns.filter((id) => id !== "groups")).toEqual(WA_RECIPIENT_TABLE.sortable);
+    expect(between(read("components/tour/previews/RecipientPreviews.tsx"), "const Sort = ", "};")).toContain(
+      "<SortPreview columns={WA_RECIPIENT_TABLE.sortable.map((id) => columns[id])} />",
+    );
 
     const actions = between(TABLE_CODE, "rowActions={[", "<SaveAsModal");
     expect(ids(actions, /id: '(\w+)'/g)).toEqual(WA_RECIPIENT_TABLE.rowActions);

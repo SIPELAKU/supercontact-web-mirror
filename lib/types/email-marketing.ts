@@ -16,6 +16,8 @@ export interface Subscriber {
    * unsubscribed, complained or hard_bounced; null or absent when they don't.
    */
   suppression_reason?: string | null;
+  /** The mailing lists it is in, sorted by name (API 1.200.0+, list and detail); [] for none. */
+  mailing_lists?: { id: string; name: string }[];
   created_at: string;
   updated_at: string;
 }

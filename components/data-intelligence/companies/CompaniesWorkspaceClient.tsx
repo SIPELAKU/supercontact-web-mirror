@@ -5,6 +5,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Tabs, Tab, CircularProgress } from "@mui/material";
 import { Plus, ListPlus, Save as SaveIcon, Printer, Radar, ListChecks, Trash2, Upload } from "lucide-react";
 import PageHeader from "@/components/ui/page-header";
+import { PageTour } from "@/components/tour/PageTour";
+import { TourButton } from "@/components/tour/TourButton";
+import { COMPANY_PREVIEWS } from "@/components/tour/previews/CompanyPreviews";
 import { AppButton } from "@/components/ui/app-button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useConfirmationPopup } from "@/components/ui/confirmation-popup";
@@ -21,6 +24,8 @@ import AddToListModal from "@/components/data-intelligence/lists/AddToListModal"
 import AddSelectedToListModal from "@/components/data-intelligence/lists/AddSelectedToListModal";
 import { useAuth } from "@/lib/context/AuthContext";
 import { usePermission } from "@/lib/hooks/usePermission";
+import { usePageTour } from "@/lib/hooks/usePageTour";
+import { COMPANY_EMPTY_TOUR, COMPANY_TOUR } from "@/lib/tours/companies";
 import { notify } from "@/lib/notifications";
 import { handleError } from "@/lib/utils/errorHandler";
 import {
@@ -149,7 +154,14 @@ export default function CompaniesWorkspaceClient() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [activeTab, filterCriteria]);
 
-    const setActiveTab = (tab: WorkspaceTab) => setActiveTabState(tab);
+    // The page guide is written for Discover. From another tab its button
+    // switches there and opens it once the list has loaded; picking a tab in
+    // the meantime calls that off.
+    const [guideAfterLoad, setGuideAfterLoad] = useState(false);
+    const setActiveTab = (tab: WorkspaceTab) => {
+        setGuideAfterLoad(false);
+        setActiveTabState(tab);
+    };
 
     // ===== Discover tab =====
     const [discoverCompanies, setDiscoverCompanies] = useState<CompanyIntelligenceItem[]>([]);
@@ -163,10 +175,13 @@ export default function CompaniesWorkspaceClient() {
     });
     const [isBulkSaving, setIsBulkSaving] = useState(false);
     const [savingId, setSavingId] = useState<string | null>(null);
+    // The last search answered: the guide has rows, or the empty list, to point at.
+    const [discoverLoaded, setDiscoverLoaded] = useState(false);
 
     const fetchDiscover = useCallback(async () => {
         setIsDiscoverLoading(true);
         setDiscoverError(null);
+        setDiscoverLoaded(false);
         try {
             const token = await getToken();
             const payload = filterCriteriaToPayload(filterCriteria, {
@@ -177,6 +192,7 @@ export default function CompaniesWorkspaceClient() {
             const response = await searchCompanyIntelligence(token, payload);
             setDiscoverCompanies(response.results);
             setDiscoverTotal(response.total);
+            setDiscoverLoaded(true);
         } catch (err: any) {
             console.error("Failed to search companies:", err);
             setDiscoverError(err.message || "");
@@ -411,10 +427,38 @@ export default function CompaniesWorkspaceClient() {
         router.push(`/data-intelligence/company/${row.id}?source=${source}`);
     };
 
+    const tour = usePageTour(discoverCompanies.length === 0 ? COMPANY_EMPTY_TOUR : COMPANY_TOUR, {
+        ready: activeTab === "discover" && discoverLoaded,
+    });
+    const openGuide = () => {
+        if (activeTab === "discover") {
+            tour.start();
+            return;
+        }
+        setDiscoverLoaded(false);
+        setActiveTabState("discover");
+        setGuideAfterLoad(true);
+    };
+    useEffect(() => {
+        if (!guideAfterLoad || activeTab !== "discover" || !discoverLoaded) return;
+        setGuideAfterLoad(false);
+        // Two frames: the table draws the rows that just arrived.
+        requestAnimationFrame(() => requestAnimationFrame(() => tour.start()));
+    }, [guideAfterLoad, activeTab, discoverLoaded, tour]);
+
     return (
         <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 space-y-6">
             <PageHeader
                 title={nav("Companies")}
+                titleAction={
+                    tour.enabled && (
+                        <TourButton
+                            ref={tour.buttonRef}
+                            onClick={openGuide}
+                            disabled={activeTab === "discover" && !discoverLoaded}
+                        />
+                    )
+                }
                 breadcrumbs={[{ label: nav("Data Intelligence") }, { label: nav("Companies") }]}
                 actions={
                     activeTab === "lists" ? (
@@ -428,6 +472,7 @@ export default function CompaniesWorkspaceClient() {
                     ) : undefined
                 }
             />
+            <PageTour tour={tour} text={t.tour.companies} previews={COMPANY_PREVIEWS} />
 
             <Tabs
                 value={activeTab}
@@ -446,6 +491,7 @@ export default function CompaniesWorkspaceClient() {
                         key={tab}
                         label={text.tabs[tab]}
                         value={tab}
+                        data-tour={tab === "saved" ? "company-tab-saved" : tab === "lists" ? "company-tab-lists" : undefined}
                         disableRipple
                         sx={{
                             textTransform: "none",
@@ -469,7 +515,7 @@ export default function CompaniesWorkspaceClient() {
 
             {activeTab === "discover" && (
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-4">
-                    <div className="lg:col-span-1">
+                    <div className="lg:col-span-1" data-tour="company-filters">
                         <CompanyFilterRail mode="discover" filterCriteria={filterCriteria} onChange={setFilterCriteria} />
                     </div>
                     <div className="space-y-4 lg:col-span-3">
@@ -478,6 +524,7 @@ export default function CompaniesWorkspaceClient() {
                             <div className="ml-auto flex items-center gap-3">
                                 {canManage && (
                                     <AppButton
+                                        data-tour="company-import"
                                         variantStyle="outline"
                                         onClick={() => setShowImportCompanies(true)}
                                         startIcon={<Upload size={16} />}
@@ -486,6 +533,7 @@ export default function CompaniesWorkspaceClient() {
                                     </AppButton>
                                 )}
                                 <AppButton
+                                    data-tour="company-save-list"
                                     variantStyle="outline"
                                     onClick={() => openCreateList("dynamic")}
                                     startIcon={<ListPlus size={16} />}

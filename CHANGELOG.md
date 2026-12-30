@@ -9,6 +9,79 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.241.0] - 2026-12-30
+
+### Detail Versi 1.241.0
+
+#### ✨ Inteligen Data › Perusahaan: panduan langkah demi langkah
+
+- **Deskripsi:**
+
+  - **Latar belakang:** halaman Perusahaan (`/data-intelligence/companies`) belum punya panduan. Beberapa hal tidak terlihat dari layarnya:
+    - Mengubah filter juga mencari perusahaan baru dari luar (misalnya Google Maps), sedangkan kolom cari hanya melihat perusahaan yang sudah ada di SmartSales
+    - Hasil diurutkan dari yang paling cocok
+    - Arti tingkat Keyakinan, dari Terverifikasi sampai Ditambah Manual
+    - Simpan ke CRM memperbarui perusahaan dengan domain atau nama yang sama, tidak membuatnya dua kali; perusahaan di daftar Kepatuhan tidak bisa disimpan
+    - Simpan sebagai Daftar membuat daftar Dinamis dari filter Jelajahi yang sedang aktif
+  - **Perubahan:**
+    - Tombol **Panduan** di samping judul, dan panduan yang muncul sendiri untuk yang belum pernah melihatnya. 12 langkah:
+      - Pengenalan: tab Jelajahi, Tersimpan, dan Daftar
+      - Filter, urutan hasil, dan pencarian ke luar saat filter berubah
+      - Impor CSV: Unduh template, Nama Perusahaan wajib, langkah Unggah sampai Hasil
+      - Simpan sebagai Daftar (tipe Dinamis)
+      - Cari (nama, domain, industri; tidak mencari ke luar)
+      - Baris membuka profil: angka utama, tab Orang & Organisasi, Sinyal, Sumber, Cari Facebook/Instagram
+      - Arti Keyakinan
+      - Centang lalu Simpan yang Dipilih
+      - Menu ⋮: Simpan ke CRM
+      - Atur tampilan
+      - Tab Tersimpan: ringkasan, filter, Cetak PDF, Ekspor data, Tambah ke Daftar, Hapus
+      - Tab Daftar: Buat Daftar, Statis dan Dinamis, Tambah Perusahaan, Daftar Saya, Keluarkan
+    - **Tanpa izin mengubah data perusahaan** (`companies`): langkah Impor CSV, centang, dan menu ⋮ tidak muncul (9 langkah), karena tombol itu memang tersembunyi untuk mereka
+    - **Belum ada perusahaan yang cocok:** langkah baris diganti satu langkah yang menunjuk tempat perusahaan akan muncul, dengan gambar contoh tabelnya (9 langkah). Setelah ada perusahaan, panduan muncul sekali lagi dengan langkah lengkap, kecuali untuk yang memilih **Jangan tampilkan lagi**
+    - **Panduan berjalan di tab Jelajahi.** Klik **Panduan** dari tab Tersimpan atau Daftar: halaman pindah ke Jelajahi, lalu panduan mulai setelah perusahaannya dimuat. Memilih tab lain selama memuat membatalkannya
+    - **Pencarian sedang berjalan atau gagal:** panduan tidak muncul dan tombol Panduan tidak aktif
+    - **Gambar:** jendela Impor, jendela Buat Daftar, profil perusahaan, bilah centang, menu ⋮, contoh tabel, menu tampilan, tab Tersimpan, dan tab Daftar. Nama dan nilai perusahaan tampil sebagai garis abu-abu, tanpa data
+  - **Technical Notes:**
+    - Langkahnya ada di `lib/tours/companies.ts` dengan key `data-intelligence.companies`. Belum ada perusahaan memakai versi 1, yang lengkap versi 2. Kalau isinya nanti diperbarui untuk semua orang, naikkan versinya 2 angka
+    - Penanda baru di `CompaniesWorkspaceClient.tsx`: `company-filters`, `company-import` (hanya untuk `companies`), `company-save-list`, `company-tab-saved`, `company-tab-lists`. Di `CompanyTable.tsx`: `company-confidence` (span di sekitar chip Keyakinan). Tampilan halaman tidak berubah
+    - `CompaniesWorkspaceClient.tsx`: `discoverLoaded` menandai pencarian Jelajahi terakhir sudah dijawab; panduan dipilih dari hasil itu. `guideAfterLoad` menjalankan panduan setelah pindah dari tab lain
+    - Tidak ada langkah Urutkan, karena urutan tidak berpengaruh (lihat Temuan)
+    - Gambar ada di `components/tour/previews/CompanyPreviews.tsx`
+  - **Temuan, belum diperbaiki:**
+    - **Urutkan tidak berpengaruh** di Jelajahi, Tersimpan, dan Daftar. API pencarian (`POST /company-intelligence/search`) dan Tersimpan (`GET /company-intelligence/my-target-companies`) tidak menerima urutan, dan halaman tidak mengirimnya. Perlu BE, atau Urutkan disembunyikan
+    - **Ekspor di Jelajahi** menulis "Semua baris (N)", tetapi yang diekspor hanya baris yang sudah dimuat. Tersimpan sudah mengambil semua halaman; Jelajahi belum. Panduan tidak mengarahkan ke Ekspor di Jelajahi
+    - **Simpan sebagai Daftar dan tab Daftar** tampil untuk semua orang, padahal semua API daftar butuh izin `data_intelligence:lists` (dicek di kode BE). Tanpa izin itu, membuat dan membuka daftar ditolak API
+    - **Kolom Status** menampilkan nilai API apa adanya (misalnya "success"), dan memakai Status Keuangan jika status kosong (misalnya "Unknown"). Sesuai aturan, nilai API tidak diterjemahkan; dicatat untuk PO
+    - **Tabel kosong** hanya menampilkan ikon, tanpa judul dan keterangannya. Ini bug lama tabel bersama yang sama dengan di Kontak dan Subscribers
+  - **Rilis:** tidak butuh perubahan BE selain API `/user-profile/page-tours` yang dipakai 1.218.0. API itu sudah di DEV; per catatan terakhir (28 Des 2026) belum di staging dan PROD. Tanpa API itu panduan tidak muncul sendiri, tetapi tombol **Panduan** tetap berfungsi.
+
+- **🧪 Testing:**
+
+  - **Tes baru:** 40 tes (28 di `CompanyPreviews.test.ts`, 12 di `lib/tours/highlight.test.ts`). Yang dicek:
+    - Jumlah langkah: 12 lengkap, 9 tanpa izin mengubah, 9 tanpa perusahaan; panduan muncul lagi setelah ada perusahaan, kecuali untuk yang menolaknya
+    - Panduan dipilih dari pencarian terakhir yang sudah dijawab, hanya di Jelajahi; tombol tidak aktif selama memuat; dari tab lain pindah ke Jelajahi lalu mulai setelah dimuat; memilih tab lain membatalkannya
+    - Impor, centang, dan menu ⋮ hanya untuk `companies`; langkah baris dan Keyakinan menyorot baris pertama saja; tidak ada langkah yang menunjuk Urutkan
+    - Key diterima pola API dan tidak sama dengan panduan lain; penanda ada di kode halaman
+    - Nama tombol, filter, tab, dan tingkat Keyakinan di teks (id dan en); teks HP tanpa tombol "/"; langkah tampilan tidak menyebut Ekspor
+    - Gambar sama dengan kodenya: kolom tabel, menu tampilan, langkah dan isi jendela Impor, jendela Buat Daftar (dibuka dengan Dinamis), angka dan tab profil, Simpan ke CRM, ringkasan dan tombol Tersimpan, tombol tab Daftar
+    - Tidak ada data dan tidak ada yang bisa diklik di gambar
+  - **Kesalahan sengaja:** 28, semua tertangkap, diulang pada kode final. Dijalankan dari PowerShell, dengan cek awal bahwa tesnya lulus tanpa kesalahan
+  - **Seluruh tes:** 2382 dari 2384 lulus. 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih
+  - **Browser (Chrome),** dengan data karangan dan API tiruan, dari salinan proyek terpisah (server dev di port 3100 tidak disentuh):
+    - Dengan perusahaan: 12 langkah, muncul sendiri; tidak muncul lagi setelah Selesai
+    - Tanpa izin mengubah: 9 langkah
+    - Belum ada perusahaan: 9 langkah, lalu muncul lagi lengkap ("1 dari 12") setelah ada perusahaan
+    - Pencarian gagal: panduan tidak muncul, tombol Panduan tidak aktif
+    - Dari tab Tersimpan: pindah ke Jelajahi, "1 dari 12". Memilih tab lain saat memuat: panduan batal, tetap di tab itu
+    - Ukuran layar: laptop 1440×900, layar pendek 1366×650 (bahasa Indonesia terang, dan bahasa Inggris gelap, dengan dan tanpa perusahaan), serta HP 390×844
+    - Jendela Impor, Buat Daftar, menu ⋮, tab Tersimpan, dan tab Daftar yang asli dibandingkan dengan gambarnya
+    - Diperbaiki setelah dilihat: gambar Impor (baris langkah terlipat dan bagian bawah terpotong; tombol Batal/Lanjut dan subjudul dihilangkan dari gambar), gambar Buat Daftar (Deskripsi yang opsional dihilangkan) dan Tersimpan terpotong di layar pendek, chip Keyakinan terpotong di gambar contoh
+    - Masih kurang: di HP, gambar yang tinggi terpotong 33–104px di bawah, sama seperti panduan sebelumnya. Di HP panel filter lebih tinggi dari layar, jadi kartu langkah Filter menutupi bagian bawahnya (bagian atasnya tetap terlihat)
+  - **Belum dites:** API asli dari BE, profil perusahaan dan menu tampilan yang asli di browser (dibandingkan lewat kode), Safari/iPhone, dan `next build`.
+
+---
+
 ## [1.240.5] - 2026-12-30
 
 ### Detail Versi 1.240.5

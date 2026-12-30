@@ -246,8 +246,11 @@ export default function CompanyTable({
         Cell: ({ row }) => {
           const tier = row.original.confidence_tier;
           if (!tier || !CONFIDENCE_TIER_LABELS[tier]) return <>-</>;
+          // The page guide explains the tiers here.
           return (
-            <Chip label={valueLabel(confidence, tier)} sx={getDynamicChipStyle(CONFIDENCE_TIER_LABELS[tier])} />
+            <span data-tour="company-confidence">
+              <Chip label={valueLabel(confidence, tier)} sx={getDynamicChipStyle(CONFIDENCE_TIER_LABELS[tier])} />
+            </span>
           );
         },
       },

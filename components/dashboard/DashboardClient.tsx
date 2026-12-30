@@ -16,6 +16,7 @@ import {
   type TopDealItem
 } from "@/lib/api/sales-dashboard";
 import { formatRupiah } from "@/lib/helper/currency";
+import { funnelBars } from "./funnelStages";
 import { useT } from "@/lib/hooks/useT";
 import { usePermission } from "@/lib/hooks/usePermission";
 import { statTrend } from "@/lib/utils/statTrend";
@@ -26,7 +27,7 @@ import { darkChip, darkTint, themed } from "@/lib/constants/theme";
 import ProductPerformanceDetailModal from "@/components/dashboard/ProductPerformanceDetailModal";
 import DateBasisNote from "@/components/dashboard/DateBasisNote";
 import { notifyExportFailed } from "@/components/dashboard/exportFailure";
-import { highlightedQuickFilter } from "@/components/dashboard/quickFilter";
+import { cardPeriodKey, highlightedQuickFilter, periodToLoad } from "@/components/dashboard/quickFilter";
 import { AppButton } from "@/components/ui/app-button";
 import PageHeader from "@/components/ui/page-header";
 import { PageTour } from "@/components/tour/PageTour";
@@ -269,34 +270,19 @@ export default function DashboardClient() {
   // The assistant saved a deal, or a product whose price the totals use.
   useSalesChanged(["deal", "product"], fetchAll);
 
-  // Re-fetch when quick filter changes (ignore initial)
-  const quickFilterInit = useRef(true);
+  // Re-fetch once each time the period changes: a whole picked range, or the
+  // quick filter. A half-picked range loads nothing yet. Clicking a quick
+  // filter while a range is picked is one change, so one load (the quick
+  // filter and the range used to have an effect each, and both ran).
+  const periodKey = cardPeriodKey(quickFilter, dateFrom, dateTo);
+  const loadedPeriod = useRef(periodKey ?? quickFilter);
   useEffect(() => {
-    if (quickFilterInit.current) {
-      quickFilterInit.current = false;
-      return;
-    }
+    const next = periodToLoad(loadedPeriod.current, periodKey);
+    if (next === null) return;
+    loadedPeriod.current = next;
     fetchAll();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [quickFilter]);
-
-  // Re-fetch when date range is complete (both from & to set)
-  const dateRangeInit = useRef(true);
-  useEffect(() => {
-    if (dateRangeInit.current) {
-      dateRangeInit.current = false;
-      return;
-    }
-    // Only fetch when both dates are selected
-    if (dateFrom && dateTo) {
-      fetchAll();
-    }
-    // Also fetch when cleared (falls back to quick filter)
-    if (!dateFrom && !dateTo && !dateRangeInit.current) {
-      fetchAll();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dateFrom, dateTo, quickFilter]);
+  }, [periodKey]);
 
   // Re-fetch products when the preset or the custom dates change
   const productDateInit = useRef(true);
@@ -355,27 +341,8 @@ export default function DashboardClient() {
       ? (funnelPeriods as any)?.items
       : [];
 
-  const funnelAgg = safeFunnelPeriods.reduce(
-    (acc: any, p: any) => ({
-      prospect: acc.prospect + (p?.prospect || 0),
-      qualified: acc.qualified + (p?.qualified || 0),
-      negotiation: acc.negotiation + (p?.negotiation || 0),
-      proposal: acc.proposal + (p?.proposal || 0),
-      closed_won: acc.closed_won + (p?.closed_won || 0),
-      closed_lost: acc.closed_lost + (p?.closed_lost || 0),
-    }),
-    { prospect: 0, qualified: 0, negotiation: 0, proposal: 0, closed_won: 0, closed_lost: 0 }
-  );
-
-  const stages = t.dashboard.stages;
-  const funnelChartData = [
-    { stage: stages.prospect, count: funnelAgg.prospect },
-    { stage: stages.qualified, count: funnelAgg.qualified },
-    { stage: stages.negotiation, count: funnelAgg.negotiation },
-    { stage: stages.proposal, count: funnelAgg.proposal },
-    { stage: stages.closedWon, count: funnelAgg.closed_won },
-    { stage: stages.closedLost, count: funnelAgg.closed_lost },
-  ];
+  // One bar per stage of the company's pipeline, summed over the periods.
+  const funnelChartData = funnelBars(safeFunnelPeriods, t.dashboard.stages);
 
   const productChartData = productChartRows(products);
 

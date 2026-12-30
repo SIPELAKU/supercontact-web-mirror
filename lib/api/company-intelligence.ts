@@ -489,6 +489,8 @@ export async function getMyTargetCompanies(
         sources?: string[];
         page?: number;
         limit?: number;
+        sort_by?: string;
+        sort_order?: "asc" | "desc";
     }
 ): Promise<import("@/lib/types/company-intelligence").MyTargetCompaniesResponse> {
     const baseUrl = process.env.NEXT_PUBLIC_API_URL;
@@ -506,6 +508,10 @@ export async function getMyTargetCompanies(
     if (params.search) query.append("search", params.search);
     if (params.page) query.append("page", params.page.toString());
     if (params.limit) query.append("limit", params.limit.toString());
+    if (params.sort_by) {
+        query.append("sort_by", params.sort_by);
+        query.append("sort_order", params.sort_order ?? "asc");
+    }
 
     const res = await fetchWithTimeout(
         `${baseUrl}/company-intelligence/my-target-companies?${query.toString()}`,

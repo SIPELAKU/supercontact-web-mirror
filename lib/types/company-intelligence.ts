@@ -59,6 +59,10 @@ export interface CompanyIntelligenceSearchPayload {
     limit: number;
     q?: string;
     page?: number;
+    // Column to sort by and its direction. With a sort the server answers
+    // from stored companies only (no new outside search).
+    sort_by?: string;
+    sort_order?: "asc" | "desc";
 }
 
 export interface CompanyIntelligenceItem {

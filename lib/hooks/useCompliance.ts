@@ -2,12 +2,14 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../context/AuthContext";
+import { markListsStale } from "./useListRefresh";
 import {
     CreateDsrRequestPayload,
     CreateSuppressionEntryPayload,
     DsrRequestsResponse,
     DsrRequestStatus,
     SuppressionEntriesResponse,
+    SuppressionEntryType,
 } from "../types/compliance";
 import {
     createDsrRequest,
@@ -19,10 +21,22 @@ import {
     updateDsrRequestStatus,
 } from "../api/compliance";
 
-export function useSuppressionEntries(params?: { page?: number; limit?: number }) {
+/** One batch of the Suppression List as the table asks for it. */
+export interface SuppressionListParams {
+    page: number;
+    limit: number;
+    /** Words looked for in the reason (at most 200 characters). */
+    search: string;
+    entry_type?: SuppressionEntryType;
+}
+
+export const suppressionEntriesKey = (params: SuppressionListParams) =>
+    ["suppression-entries", params.page, params.limit, params.search, params.entry_type ?? ""] as const;
+
+export function useSuppressionEntries(params: SuppressionListParams) {
     const { token } = useAuth();
     return useQuery<SuppressionEntriesResponse, Error>({
-        queryKey: ["suppression-entries", params?.page, params?.limit],
+        queryKey: suppressionEntriesKey(params),
         queryFn: () => {
             if (!token) throw new Error("No authentication token");
             return fetchSuppressionEntries(token, params);
@@ -42,9 +56,8 @@ export function useCreateSuppressionEntry() {
             if (!token) throw new Error("No authentication token");
             return createSuppressionEntry(token, data);
         },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ["suppression-entries"] });
-        },
+        // The Suppression page refetches its list itself (useListRefresh).
+        onSuccess: () => markListsStale(queryClient, ["suppression-entries"]),
     });
 }
 
@@ -57,9 +70,8 @@ export function useDeleteSuppressionEntry() {
             if (!token) throw new Error("No authentication token");
             return deleteSuppressionEntry(token, id);
         },
-        onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ["suppression-entries"] });
-        },
+        // The Suppression page refetches its list itself (useListRefresh).
+        onSuccess: () => markListsStale(queryClient, ["suppression-entries"]),
     });
 }
 

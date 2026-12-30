@@ -8,9 +8,10 @@ import { AppSelect } from "@/components/ui/app-select";
 import { AppTextarea } from "@/components/ui/app-textarea";
 import { notify } from "@/lib/notifications";
 import { useCreateQaReview, useQaScorecards } from "@/lib/hooks/useQa";
-import type { QaCriterion, QaScorecard, QaSubjectType } from "@/lib/api/qa";
+import type { QaCriterion, QaScorecard, QaSubjectItem, QaSubjectType } from "@/lib/api/qa";
 import { useT } from "@/lib/hooks/useT";
 import { QaAgentPicker, ScoreBar, collectQaScores, pct, type QaAgentOption } from "./qaShared";
+import { QaSubjectPicker } from "./QaSubjectPicker";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -52,6 +53,8 @@ export function QaReviewFormDialog({
     const [scorecardId, setScorecardId] = useState("");
     const [subjectType, setSubjectType] = useState<QaSubjectType>(defaultSubjectType);
     const [subjectId, setSubjectId] = useState(defaultSubjectId);
+    // The ticket or conversation picked from the search (not when fixed).
+    const [subject, setSubject] = useState<QaSubjectItem | null>(null);
     const [agent, setAgent] = useState<QaAgentOption | null>(defaultAgent);
     const [scores, setScores] = useState<Record<string, string>>({});
     const [comment, setComment] = useState("");
@@ -62,6 +65,7 @@ export function QaReviewFormDialog({
         if (isOpen) {
             setSubjectType(defaultSubjectType);
             setSubjectId(defaultSubjectId);
+            setSubject(null);
             setAgent(defaultAgent ?? null);
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -84,6 +88,7 @@ export function QaReviewFormDialog({
         setScorecardId("");
         setSubjectType(defaultSubjectType);
         setSubjectId(defaultSubjectId);
+        setSubject(null);
         setAgent(defaultAgent ?? null);
         setScores({});
         setComment("");
@@ -102,7 +107,9 @@ export function QaReviewFormDialog({
         }
         const trimmedSubject = subjectId.trim();
         if (!UUID_RE.test(trimmedSubject)) {
-            notify.warning(toasts.validationTitle, { description: toasts.subjectId });
+            notify.warning(toasts.validationTitle, {
+                description: lockSubject ? toasts.subjectId : toasts.pickSubject[subjectType],
+            });
             return;
         }
         const collected = collectQaScores(criteria, scores, status === "published", toasts);
@@ -167,23 +174,38 @@ export function QaReviewFormDialog({
                                 value={subjectType}
                                 options={SUBJECT_TYPES.map((value) => ({ value, label: t.qa.subjectTypes[value] }))}
                                 disabled={lockSubject}
-                                onChange={(e) => setSubjectType(e.target.value as QaSubjectType)}
+                                onChange={(e) => {
+                                    // A ticket is no conversation: pick again.
+                                    setSubjectType(e.target.value as QaSubjectType);
+                                    setSubject(null);
+                                    setSubjectId("");
+                                }}
                             />
                         </div>
-                        <div className="space-y-1 sm:col-span-2">
-                            <label className="text-xs font-medium text-gray-500">{text.subjectId}</label>
-                            <AppInput
-                                isBgWhite
-                                fullWidth
-                                placeholder={text.subjectIdPlaceholder}
-                                value={subjectId}
-                                disabled={lockSubject}
-                                onChange={(e) => setSubjectId(e.target.value)}
-                            />
-                            {!lockSubject && (
-                                <p className="text-[11px] text-gray-400">{text.subjectIdHint[subjectType]}</p>
-                            )}
-                        </div>
+                        {lockSubject ? (
+                            <div className="space-y-1 sm:col-span-2">
+                                <label className="text-xs font-medium text-gray-500">{text.subjectId}</label>
+                                <AppInput isBgWhite fullWidth value={subjectId} disabled />
+                            </div>
+                        ) : (
+                            <div className="space-y-1 sm:col-span-2">
+                                <label className="text-xs font-medium text-gray-500">{text.subject}</label>
+                                <QaSubjectPicker
+                                    key={subjectType}
+                                    subjectType={subjectType}
+                                    enabled={isOpen}
+                                    value={
+                                        subject ??
+                                        (subjectId ? { id: subjectId, subject_type: subjectType, title: subjectId } : null)
+                                    }
+                                    onChange={(picked) => {
+                                        setSubject(picked);
+                                        setSubjectId(picked?.id ?? "");
+                                    }}
+                                />
+                                <p className="text-[11px] text-gray-400">{text.subjectSearchHint}</p>
+                            </div>
+                        )}
                     </div>
 
                     {/* Reviewed agent */}

@@ -19,6 +19,8 @@ import { ConfirmationPopup } from "@/components/ui/confirmation-popup";
 import { handleError } from "@/lib/utils/errorHandler";
 import { BranchPicker } from "./BranchPicker";
 import { departmentOptions, LEVEL_OPTIONS, positionOptionsFor } from "./userFormOptions";
+import { sendsInvitationOnEdit } from "@/components/users/invitationOnEdit";
+import { formatText } from "@/lib/utils/language";
 
 
 
@@ -97,7 +99,12 @@ export default function EditUserDialog({
           status: status,
         },
       });
-      notify.success(text.edited);
+      // A new email of a pending user gets a new invitation, sent in the background.
+      if (sendsInvitationOnEdit(user.status, user.email, email)) {
+        notify.success(text.edited, { description: formatText(text.editedInvitationDescription, { email }) });
+      } else {
+        notify.success(text.edited);
+      }
       handleClose();
     } catch (error: any) {
       console.log("error", error);

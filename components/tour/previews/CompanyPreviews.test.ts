@@ -37,15 +37,13 @@ const SAVED = between(PAGE_CODE, '{activeTab === "saved" && (', '{activeTab === 
 describe("the pictures of the Companies guide", () => {
   // They are drawn, not photographed: a new column, button or tab has to be added to the picture too.
   it("have the columns of the real table", () => {
-    const columns = between(TABLE_CODE, "const columns", "[enableColumnFilters, text, confidence, sources, locale]");
+    const columns = between(TABLE_CODE, "const columns", "[enableColumnFilters, text, confidence, sources, locale, sortableColumns]");
     expect(ids(columns, /header: text\.(\w+)/g)).toEqual(COMPANY_TABLE.columns);
     EXAMPLE_COLUMNS.forEach((id) => expect(COMPANY_TABLE.columns).toContain(id));
   });
 
-  it("point at no Sort: neither list the table shows sends one, and the API takes none", () => {
+  it("point at no Sort (the tabs sort through the API; the guide does not show it)", () => {
     expect(COMPANY_TOUR.steps.flatMap((step) => step.targets ?? [])).not.toContain("table-sort");
-    expect(between(DISCOVER, "onStateChange={(s) =>", "}")).not.toContain("sorting");
-    expect(between(SAVED, "onStateChange={(s) =>", "}")).not.toContain("sorting");
   });
 
   it("point at the confidence of a row, which the table draws as a chip", () => {

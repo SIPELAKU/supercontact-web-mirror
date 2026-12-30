@@ -242,6 +242,44 @@ export async function fetchQaReviews(
     };
 }
 
+/** A ticket or conversation a review can be about. `id` is its subject_id. */
+export interface QaSubjectItem {
+    id: string;
+    subject_type: QaSubjectType;
+    /** Tickets only, e.g. TCK-0012. */
+    code?: string | null;
+    /** A ticket's subject; a conversation's subject or last message. */
+    title?: string | null;
+    contact_name?: string | null;
+    /** Conversations only. */
+    channel_type?: string | null;
+    agent_name?: string | null;
+    created_at?: string | null;
+}
+
+/** The longest search the API accepts. */
+export const QA_SUBJECT_SEARCH_MAX = 200;
+
+/** Tickets or conversations to review, newest first, the whole company. */
+export async function searchQaSubjects(
+    token: string,
+    params: { subject_type: QaSubjectType; q?: string; limit?: number }
+): Promise<QaSubjectItem[]> {
+    const qs = new URLSearchParams();
+    qs.append("subject_type", params.subject_type);
+    const q = (params.q ?? "").trim().slice(0, QA_SUBJECT_SEARCH_MAX);
+    if (q) qs.append("q", q);
+    if (params.limit !== undefined) qs.append("limit", String(params.limit));
+
+    const res = await fetchWithTimeout(getFullUrl(`/support/qa/subjects?${qs.toString()}`), {
+        method: "GET",
+        headers: authHeaders(token),
+    });
+    const json = await handleResponse(res, "Failed to load tickets or conversations");
+    const raw = unwrap(json);
+    return (Array.isArray(raw) ? raw : []) as QaSubjectItem[];
+}
+
 export async function fetchQaReview(token: string, id: string): Promise<QaReviewDetail> {
     const res = await fetchWithTimeout(getFullUrl(`/support/qa/reviews/${id}`), {
         method: "GET",

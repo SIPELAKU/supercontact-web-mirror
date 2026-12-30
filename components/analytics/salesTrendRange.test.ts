@@ -23,6 +23,15 @@ describe("Sales Trend subtitle shows the picked range", () => {
         expect(en.analyticsDashboard.salesTrendSubtitle).not.toMatch(/This Week/);
     });
 
+    it("says per day: each point of the chart is one day", () => {
+        // The page asks the API for period "weekly", which still gives one point
+        // per day from date_from to date_to (labels such as 02 Dec, 03 Dec).
+        expect(id.analyticsDashboard.salesTrendSubtitle).toMatch(/per hari/);
+        expect(en.analyticsDashboard.salesTrendSubtitle).toMatch(/^Daily /);
+        expect(id.analyticsDashboard.salesTrendSubtitle).not.toMatch(/minggu/i);
+        expect(en.analyticsDashboard.salesTrendSubtitle).not.toMatch(/week/i);
+    });
+
     it("both languages carry the two dates", () => {
         for (const dict of [id, en]) {
             expect(dict.analyticsDashboard.salesTrendSubtitle).toContain("{from}");
@@ -34,10 +43,10 @@ describe("Sales Trend subtitle shows the picked range", () => {
         const from = formatDateShort("2026-12-01", "id-ID");
         const to = formatDateShort("2026-12-29", "id-ID");
         expect(formatText(id.analyticsDashboard.salesTrendSubtitle, { from, to })).toBe(
-            `Tren performa per minggu, ${from} \u2013 ${to}`
+            `Tren performa per hari, ${from} \u2013 ${to}`
         );
         expect(formatText(en.analyticsDashboard.salesTrendSubtitle, { from: "Dec 1, 2026", to: "Dec 29, 2026" })).toBe(
-            "Weekly performance trend, Dec 1, 2026 \u2013 Dec 29, 2026"
+            "Daily performance trend, Dec 1, 2026 \u2013 Dec 29, 2026"
         );
     });
 });

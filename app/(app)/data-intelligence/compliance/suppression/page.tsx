@@ -1,16 +1,27 @@
 "use client";
 
 import { format } from 'date-fns';
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Plus, ShieldOff, Trash2 } from "lucide-react";
 import PageHeader from "@/components/ui/page-header";
 import { AppButton } from "@/components/ui/app-button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { SuperTable, MRT_ColumnDef } from "@/components/ui/super-table";
+import { SuperTable, MRT_ColumnDef, type SuperTableState } from "@/components/ui/super-table";
 import { useConfirmationPopup } from "@/components/ui/confirmation-popup";
 import ComplianceTabs from "@/components/data-intelligence/compliance/ComplianceTabs";
 import AddSuppressionEntryModal from "@/components/data-intelligence/compliance/AddSuppressionEntryModal";
-import { useSuppressionEntries, useDeleteSuppressionEntry } from "@/lib/hooks/useCompliance";
+import {
+    suppressionEntriesKey,
+    useDeleteSuppressionEntry,
+    useSuppressionEntries,
+    type SuppressionListParams,
+} from "@/lib/hooks/useCompliance";
+import { useListRefresh } from "@/lib/hooks/useListRefresh";
+import {
+    INITIAL_SUPPRESSION_PARAMS,
+    sameSuppressionParams,
+    suppressionParamsFrom,
+} from "@/components/data-intelligence/compliance/suppressionParams";
 import { notify } from "@/lib/notifications";
 import { handleError } from "@/lib/utils/errorHandler";
 import { SuppressionEntryItem } from "@/lib/types/compliance";
@@ -19,8 +30,20 @@ import { formatText, valueLabel } from "@/lib/utils/language";
 import { dateFnsLocale } from "@/lib/utils/dateFnsLocale";
 
 export default function SuppressionListPage() {
-    const { data: response, isLoading, isError, refetch } = useSuppressionEntries();
+    // Paged, searched (in the reason) and filtered by the API: see suppressionParams.
+    const [params, setParams] = useState<SuppressionListParams>(INITIAL_SUPPRESSION_PARAMS);
+    const { data: response, isLoading, isFetching, isError, refetch } = useSuppressionEntries(params);
     const entries = response?.data || [];
+    // After adding or removing an entry the list starts again from batch 1.
+    const listRefresh = useListRefresh({
+        batchIndex: params.page - 1,
+        firstBatchKey: suppressionEntriesKey({ ...params, page: 1 }),
+    });
+
+    const handleStateChange = useCallback((state: SuperTableState) => {
+        const next = suppressionParamsFrom(state);
+        setParams((prev) => (sameSuppressionParams(prev, next) ? prev : next));
+    }, []);
     const [openAdd, setOpenAdd] = useState(false);
     const deleteEntry = useDeleteSuppressionEntry();
     const { confirm, confirmationPopup } = useConfirmationPopup();
@@ -35,14 +58,16 @@ export default function SuppressionListPage() {
             description: text.removeDescription,
             confirmText: text.remove,
             cancelText: t.common.confirm.cancel,
-            onConfirm: async () => {
-                try {
-                    await deleteEntry.mutateAsync(id);
-                    notify.success(text.removed, { description: text.removedDescription });
-                } catch (err: any) {
-                    notify.error(t.compliance.error, { description: handleError(err, "Remove Suppression Entry") });
-                }
-            },
+            onConfirm: () =>
+                listRefresh.run(async () => {
+                    try {
+                        await deleteEntry.mutateAsync(id);
+                        notify.success(text.removed, { description: text.removedDescription });
+                        await listRefresh.refresh();
+                    } catch (err: any) {
+                        notify.error(t.compliance.error, { description: handleError(err, "Remove Suppression Entry") });
+                    }
+                }),
         });
     };
 
@@ -115,7 +140,8 @@ export default function SuppressionListPage() {
                         urlKey=""
                         columns={columns}
                         data={entries}
-                        isLoading={isLoading}
+                        isLoading={isLoading || listRefresh.isRefreshing}
+                        isFetching={isFetching}
                         isError={isError}
                         errorMessage={text.loadFailed}
                         onRetry={() => refetch()}
@@ -128,15 +154,23 @@ export default function SuppressionListPage() {
                                 onClick: (row) => handleDelete(row.id),
                             },
                         ]}
-                        renderEmptyState={() => (
-                            <EmptyState
-                                icon={ShieldOff}
-                                title={text.emptyTitle}
-                                description={text.emptyDescription}
-                                action={{ label: text.add, onClick: () => setOpenAdd(true), icon: <Plus size={16} /> }}
-                            />
-                        )}
-                        initialState={{ sorting: [{ id: "created_at", desc: true }] }}
+                        rowCount={response?.meta?.total}
+                        manualPagination
+                        manualFiltering
+                        onStateChange={handleStateChange}
+                        restartKey={listRefresh.restartKey}
+                        renderEmptyState={({ hasActiveFilters, hasSearch }) =>
+                            hasActiveFilters || hasSearch ? (
+                                <EmptyState icon={ShieldOff} title={text.noMatch} description={text.noMatchDescription} />
+                            ) : (
+                                <EmptyState
+                                    icon={ShieldOff}
+                                    title={text.emptyTitle}
+                                    description={text.emptyDescription}
+                                    action={{ label: text.add, onClick: () => setOpenAdd(true), icon: <Plus size={16} /> }}
+                                />
+                            )
+                        }
                         entityLabel={text.entity}
                         searchPlaceholder={text.search}
                         filters={[
@@ -152,12 +186,18 @@ export default function SuppressionListPage() {
                             globalFilter: true,
                             // (filters moved to the declarative `filters` prop)
                             pagination: true,
+                            // The API always lists the newest first and has no other order.
+                            sorting: false,
                         }}
                     />
                 </div>
             </div>
 
-            <AddSuppressionEntryModal open={openAdd} onClose={() => setOpenAdd(false)} />
+            <AddSuppressionEntryModal
+                open={openAdd}
+                onClose={() => setOpenAdd(false)}
+                onSaved={() => void listRefresh.refreshAfterSave()}
+            />
             {confirmationPopup}
         </div>
     );

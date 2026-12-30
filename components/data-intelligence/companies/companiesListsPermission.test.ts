@@ -67,7 +67,9 @@ describe("no list requests without the permission", () => {
 
     it("the page switches it off without the permission", () => {
         expect(PAGE).toMatch(/useCompanyLists\(\s*\{ limit: 100 \},\s*\{ enabled: canUseLists \}\s*\)/);
-        expect(PAGE).toContain('useCompanyListMembers(activeTab === "lists" && canUseLists ? selectedListId : null, { limit: 100 });');
+        expect(PAGE).toMatch(
+            /useCompanyListMembers\(activeTab === "lists" && canUseLists \? selectedListId : null, \{\s*limit: 100,\s*\.\.\.listSort,\s*\}\);/
+        );
     });
 });
 

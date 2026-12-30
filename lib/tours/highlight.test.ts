@@ -24,6 +24,7 @@ import { EMAIL_MAILING_LIST_EMPTY_TOUR, EMAIL_MAILING_LIST_TOUR } from "./emailM
 import { OMNICHANNEL_EMPTY_TOUR, OMNICHANNEL_TOUR } from "./omnichannel";
 import { COMPANY_EMPTY_TOUR, COMPANY_TOUR } from "./companies";
 import { DASHBOARD_EMPTY_TOUR, DASHBOARD_TOUR } from "./dashboard";
+import { ANALYTICS_EMPTY_TOUR, ANALYTICS_TOUR } from "./analytics";
 import { formatText } from "@/lib/utils/language";
 import { afterEvent, shouldAutoShow } from "./rules";
 import type { TourDefinition } from "./types";
@@ -2036,6 +2037,135 @@ describe("the Home dashboard guide", () => {
     for (const body of [text.topDeals.body, text.topDealsEmpty.body]) {
       for (const label of Object.values(columns)) expect(body).toContain(label);
     }
+  });
+});
+
+describe("the Analytics dashboard guide", () => {
+  const PAGE = [
+    "analytics-date-range", "analytics-quick-filter", "analytics-export-format", "analytics-export",
+    "analytics-stat-sales", "analytics-stat-conversion", "analytics-stat-top", "analytics-stat-average",
+    "analytics-team", "analytics-ranking", "analytics-activity",
+  ];
+  const stepsWith = (names: string[]) =>
+    visibleSteps(ANALYTICS_TOUR.steps, (step) => step.targets!.some((name) => names.includes(name))).map((step) => step.id);
+  const PAGE_CODE = readFileSync("components/analytics/AnalyticsDashboardClient.tsx", "utf8").replace(/\r\n/g, "\n");
+
+  it("has 11 steps", () => {
+    expect(stepsWith([...PAGE, "analytics-trend"])).toEqual([
+      "welcome", "period", "export", "sales", "conversion", "topPerformer", "average", "trend", "team", "ranking", "activity",
+    ]);
+  });
+
+  it("shows an example of the Sales Trend while the period has no Won deal", () => {
+    expect(stepsWith([...PAGE, "analytics-trend-empty"])).toEqual([
+      "welcome", "period", "export", "sales", "conversion", "topPerformer", "average", "trendEmpty", "team", "ranking", "activity",
+    ]);
+  });
+
+  it("explains Export to everyone who has the page: the page itself needs the analytics permission", () => {
+    const nav = readFileSync("lib/config/sidebarNav.ts", "utf8").replace(/\r\n/g, "\n");
+    expect(nav).toMatch(/path: "\/analytics\/dashboard",\n\s+permission: "analytics",/);
+    expect(PAGE_CODE).not.toContain("canExport");
+  });
+
+  it("is picked from the Sales Trend, and opens only once every part has loaded, none failed", () => {
+    expect(PAGE_CODE).toContain("const hasTrend = trendItems.length > 0 && seriesKeys.length > 0;");
+    expect(PAGE_CODE).toContain(
+      "!summaryLoading && !trendLoading && !teamLoading && !rankingLoading && !activityLoading && !anyFailed && summary !== undefined;",
+    );
+    expect(PAGE_CODE).toContain("usePageTour(hasTrend ? ANALYTICS_TOUR : ANALYTICS_EMPTY_TOUR, { ready: hasLoaded })");
+    expect(PAGE_CODE).toContain('data-tour={hasTrend ? "analytics-trend" : "analytics-trend-empty"}');
+    // The empty text shows exactly when hasTrend is false.
+    expect(PAGE_CODE).toContain("trendItems.length === 0 || seriesKeys.length === 0 ? (");
+    expect(PAGE_CODE).toContain("<TourButton ref={tour.buttonRef} onClick={tour.start} disabled={!hasLoaded} />");
+    expect(PAGE_CODE).toContain("<PageTour tour={tour} text={t.tour.analytics} previews={ANALYTICS_PREVIEWS} />");
+  });
+
+  it("names the cards in the order the page shows them", () => {
+    const cards = PAGE_CODE.slice(PAGE_CODE.indexOf("const analyticsCardData"), PAGE_CODE.indexOf("}, [summary, text, shared]);"));
+    expect(Array.from(cards.matchAll(/\btitle: (\w+\.\w+),/g), (m) => m[1])).toEqual([
+      "text.totalSales", "text.conversionRate", "text.topPerformer", "shared.averageDealSize",
+    ]);
+    expect(PAGE_CODE).toContain(
+      'data-tour={["analytics-stat-sales", "analytics-stat-conversion", "analytics-stat-top", "analytics-stat-average"][index]}',
+    );
+  });
+
+  it("gives the numbers the page asks the API for", () => {
+    // Sales Trend and Team Performance send no limit: the API's defaults are 3 and 20.
+    expect(PAGE_CODE).toContain('useSalesTrend("weekly", dateFromStr, dateToStr);');
+    expect(PAGE_CODE).toContain("useTeamPerformance(teamParams.date_from, teamParams.date_to);");
+    expect(PAGE_CODE).toContain("useRanking(10);");
+    expect(PAGE_CODE).toContain("useRecentActivity(5);");
+    for (const language of ["id", "en"] as const) {
+      const text = DICTIONARIES[language].tour.analytics;
+      for (const body of [text.trend.body, text.trend.bodyPhone!, text.trendEmpty.body]) expect(body).toMatch(/\b3\b/);
+      expect(text.team.body).toMatch(/\b20\b/);
+      expect(text.ranking.body).toMatch(/\b10\b/);
+      expect(text.activity.body).toMatch(/\b5\b/);
+    }
+  });
+
+  describe("after it was seen without Won deals", () => {
+    const now = Date.parse("2026-12-30T08:00:00Z");
+    const { key } = ANALYTICS_TOUR;
+    const after = (event: "completed" | "dismissed", { version }: TourDefinition) =>
+      afterEvent(undefined, event, { key, version }, now);
+
+    it("comes once more when there are Won deals", () => {
+      const seen = after("completed", ANALYTICS_EMPTY_TOUR);
+      expect(shouldAutoShow(seen, ANALYTICS_EMPTY_TOUR.version, now)).toBe(false);
+      expect(shouldAutoShow(seen, ANALYTICS_TOUR.version, now)).toBe(true);
+    });
+
+    it("stays away for who refused it, and does not come back when a period is empty again", () => {
+      expect(shouldAutoShow(after("dismissed", ANALYTICS_EMPTY_TOUR), ANALYTICS_TOUR.version, now)).toBe(false);
+      expect(shouldAutoShow(after("completed", ANALYTICS_TOUR), ANALYTICS_EMPTY_TOUR.version, now)).toBe(false);
+    });
+  });
+
+  it("has a key of its own, which the API accepts", () => {
+    const keys = [
+      PRODUCT_TOUR, LEADS_TOUR, PIPELINE_TOUR, QUOTATION_TOUR, QUOTATION_APPROVAL_TOUR, SMART_CAPTURE_TOUR, CONTACT_TOUR,
+      WA_RECIPIENT_TOUR, WA_TEMPLATE_TOUR, WA_GROUP_TOUR, WA_BROADCAST_TOUR, EMAIL_OVERVIEW_TOUR, EMAIL_SUBSCRIBER_TOUR,
+      EMAIL_CAMPAIGN_TOUR, EMAIL_MAILING_LIST_TOUR, OMNICHANNEL_TOUR, COMPANY_TOUR, DASHBOARD_TOUR,
+    ].map((tour) => tour.key);
+    expect(keys).not.toContain(ANALYTICS_TOUR.key);
+    // TOUR_KEY_PATTERN of the API (app/schemas/page_tour_schema.py), at most 64 characters.
+    expect(ANALYTICS_TOUR.key).toMatch(/^[a-z0-9]+([._-][a-z0-9]+)*$/);
+    expect(ANALYTICS_TOUR.key.length).toBeLessThanOrEqual(64);
+  });
+
+  it("points only at anchors that exist in the page's code", () => {
+    expectAnchorsInCode(ANALYTICS_TOUR, ["components/analytics/AnalyticsDashboardClient.tsx"]);
+  });
+
+  it.each(["id", "en"] as const)("names buttons, boxes, cards and columns as the app does (%s)", (language) => {
+    const { tour, dashboard, analyticsDashboard: page } = DICTIONARIES[language];
+    const text = tour.analytics;
+
+    expect(text.welcome.title).toContain(page.title);
+
+    for (const label of [dashboard.last30Days, dashboard.thisMonth, dashboard.selectDateRange, page.salesTrend, page.teamPerformance]) {
+      expect(text.period.body).toContain(label);
+    }
+    for (const label of ["CSV", "Excel", dashboard.selectFormat, dashboard.export]) expect(text.export.body).toContain(label);
+
+    expect(text.sales.title).toBe(page.totalSales);
+    expect(text.conversion.title).toBe(page.conversionRate);
+    expect(text.topPerformer.title).toBe(page.topPerformer);
+    expect(text.average.title).toBe(dashboard.averageDealSize);
+    expect(text.trend.title).toBe(page.salesTrend);
+    expect(text.team.title).toBe(page.teamPerformance);
+    expect(text.ranking.title).toBe(page.ranking);
+    expect(text.activity.title).toBe(page.recentActivity);
+
+    // The other two compared cards use the comparison explained on the first.
+    expect(text.sales.body).toContain(page.conversionRate);
+    expect(text.sales.body).toContain(dashboard.averageDealSize);
+    // In the ranking the API counts Won deals as "Deals Closed".
+    expect(text.ranking.body).toContain(page.conversionRate);
+    expect(text.ranking.body).toContain(page.columns.dealsClosed);
   });
 });
 

@@ -7,6 +7,7 @@ import {
     DsrRequestStatus,
     SuppressionEntriesResponse,
     SuppressionEntryItem,
+    SuppressionEntryType,
 } from "@/lib/types/compliance";
 
 const BASE_URL = () => `${process.env.NEXT_PUBLIC_API_URL}/compliance`;
@@ -26,11 +27,14 @@ async function handle<T>(res: Response, fallback: string): Promise<T> {
 
 export async function fetchSuppressionEntries(
     token: string,
-    params?: { page?: number; limit?: number }
+    params?: { page?: number; limit?: number; search?: string; entry_type?: SuppressionEntryType }
 ): Promise<SuppressionEntriesResponse> {
     const query = new URLSearchParams();
     if (params?.page) query.set("page", String(params.page));
     if (params?.limit) query.set("limit", String(params.limit));
+    // The API looks for the words in the reason only: the values are hashed.
+    if (params?.search) query.set("search", params.search);
+    if (params?.entry_type) query.set("entry_type", params.entry_type);
 
     const res = await fetchWithTimeout(`${BASE_URL()}/suppression?${query.toString()}`, {
         headers: { Authorization: `Bearer ${token}` },

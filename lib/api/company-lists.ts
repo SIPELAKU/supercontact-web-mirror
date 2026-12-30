@@ -76,14 +76,26 @@ export async function deleteCompanyList(token: string, id: string): Promise<{ de
     return handle(res, "Failed to delete list");
 }
 
+export interface CompanyListMembersParams {
+    page?: number;
+    limit?: number;
+    // Without a sort the newest added member comes first.
+    sort_by?: string;
+    sort_order?: "asc" | "desc";
+}
+
 export async function fetchCompanyListMembers(
     token: string,
     id: string,
-    params?: { page?: number; limit?: number }
+    params?: CompanyListMembersParams
 ): Promise<CompanyListMembersResponse> {
     const query = new URLSearchParams();
     if (params?.page) query.set("page", String(params.page));
     if (params?.limit) query.set("limit", String(params.limit));
+    if (params?.sort_by) {
+        query.set("sort_by", params.sort_by);
+        query.set("sort_order", params.sort_order ?? "asc");
+    }
 
     const res = await fetchWithTimeout(`${BASE_URL()}/${id}/members?${query.toString()}`, {
         headers: { Authorization: `Bearer ${token}` },

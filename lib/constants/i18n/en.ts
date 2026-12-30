@@ -128,7 +128,7 @@ export const en = {
   // switch; since 2026-12-10 (decision B) English is real English everywhere.
   contacts: {
     title: "Contacts",
-    breadcrumbHome: "Dashboard",
+    breadcrumbHome: "Home",
     loadFailed: "Failed to load contacts",
     columns: {
       name: "Name",
@@ -1822,6 +1822,58 @@ export const en = {
         title: "The biggest deals will appear here",
         body: "Once deals are Won in this period, the 5 with the highest value show here as in this example, with their Date, Salesperson, Customer, Deal Value and Status.",
         preview: "Example once deals are Won",
+      },
+    },
+    analytics: {
+      welcome: {
+        title: "Welcome to the Analytics Dashboard",
+        body: "The Analytics Dashboard sums up your team's sales from Won deals: the main figures, the trend, each salesperson's results, the ranking and the latest activity. The figures cover only the salespeople of your branch, unless your role may see all branches. Let's go through it part by part, about 1 minute.",
+      },
+      period: {
+        title: "Choose the period",
+        body: "Click Last 30 days or This Month, or pick your own dates under Select By Date Range. The figure cards and the Sales Trend follow this period; the Team Performance Overview has a period of its own. A deal counts on its expected close date, so the figures can differ from the Dashboard on Home.",
+      },
+      export: {
+        title: "Download the dashboard figures",
+        body: "Choose CSV or Excel under Select Format, then click Export. The file is the same as Export on Home: a deal counts on the date it last changed, so its figures can differ from this screen.",
+      },
+      sales: {
+        title: "Total Sales",
+        body: "The value of all deals Won in this period, counted as units times the product's price. The figure in brackets compares it with the previous period of the same length, just before this one: green is up, red is down, grey is no change. Conversion Rate and Average Deal Size use the same comparison.",
+      },
+      conversion: {
+        title: "Conversion Rate",
+        body: "Of the deals closed in this period, the share that was Won: Won deals divided by Won and Lost deals. Deals still open do not count.",
+      },
+      topPerformer: {
+        title: "Top Performer",
+        body: "The salesperson with the highest value of Won deals in this period, with their total value and number of deals. This card is not compared with the previous period.",
+      },
+      average: {
+        title: "Average Deal Size",
+        body: "The average value of one Won deal in this period.",
+      },
+      trend: {
+        title: "Sales Trend",
+        body: "One line per salesperson, for at most the 3 salespeople with the highest Won sales in this period. The figures above the chart are each one's total. Point at the chart to see each salesperson's value on that date.",
+        bodyPhone: "One line per salesperson, for at most the 3 salespeople with the highest Won sales in this period. The figures above the chart are each one's total. Touch the chart to see each salesperson's value on that date.",
+      },
+      trendEmpty: {
+        title: "The trend will show here",
+        body: "Once deals are Won in this period, one line per salesperson shows here like this example, for at most 3 salespeople, with each one's total above the chart.",
+        preview: "Example once deals are Won",
+      },
+      team: {
+        title: "Team Performance Overview",
+        body: "The value of each salesperson's Won deals, the highest at the top, up to 20 people. Its period is picked in the box at the top right, at first the 1st of this month to today, and does not follow the period above.",
+      },
+      ranking: {
+        title: "Performance Ranking",
+        body: "The 10 salespeople with the highest value of Won deals of all time; it does not follow the period. In this table, Conversion Rate is Won deals divided by Won and Lost deals, and Deals Closed is the number of Won deals.",
+      },
+      activity: {
+        title: "Recent Activity",
+        body: "The team's last 5 activities, such as a deal moving stage or closing, newest first. This part does not follow the period either.",
       },
     },
   },
@@ -4196,13 +4248,22 @@ export const en = {
       scorecard: "Scorecard",
       noScorecards: "No active scorecards. Create one under Settings → Support → QA Scorecards first.",
       subjectType: "Subject type",
+      // Shown when the form is opened from a ticket or a conversation.
       subjectId: "Subject ID",
-      subjectIdPlaceholder: "e.g. 1c9e4a2b-…",
+      subject: "Subject",
       // Keyed by the subject type.
-      subjectIdHint: {
-        ticket: "Paste the ticket's UUID (from its URL or the API).",
-        conversation: "Paste the conversation's UUID (from its URL or the API).",
+      subjectSearch: {
+        ticket: "Search by number, title or customer name",
+        conversation: "Search by name, email, number or message",
       },
+      subjectSearchHint: "Newest first. Type to search the whole company.",
+      subjectNoMatch: {
+        ticket: "No tickets match",
+        conversation: "No conversations match",
+      },
+      subjectNoTitle: "(no title)",
+      subjectAgent: "Agent: {agent}",
+      subjectLoadFailed: "Failed to load the list",
       reviewedAgent: "Reviewed agent",
       autoDetect: "Auto-detect from subject",
       agentHint: "Leave empty to use the subject's assigned agent automatically.",
@@ -4236,6 +4297,11 @@ export const en = {
       outOfRange: "\"{label}\" must be between 0 and {max}.",
       pickScorecard: "Pick a scorecard first.",
       subjectId: "Enter the subject's ID (a UUID, e.g. copied from its URL).",
+      // Keyed by the subject type.
+      pickSubject: {
+        ticket: "Pick a ticket first.",
+        conversation: "Pick a conversation first.",
+      },
       published: "QA review published",
       savedDraft: "QA review saved as draft",
       updated: "QA review updated",
@@ -8712,8 +8778,8 @@ export const en = {
     empty: "No users found",
     emptyDescription: "Invite teammates to collaborate in this workspace.",
     loadFailed: "Failed to load users",
-    invitationSent: "Invitation sent again",
-    invitationSentDescription: "A new invitation went to {email}. The previous link no longer works.",
+    invitationSent: "Invitation is being sent",
+    invitationSentDescription: "A new invitation is being sent to {email}. The previous link no longer works.",
     invitationFailed: "Failed to send the invitation",
     selectUser: "Please select a user.",
     notAuthorized: "You are not authorized to delete this user.",
@@ -8753,9 +8819,10 @@ export const en = {
       branchRequired: "Choose a branch from the list, or add a new one.",
       departmentAndRoleRequired: "Please select a department/branch and a role.",
       added: "User added",
-      addedDescription: "Invitation sent to {email}. Ask them to check the spam folder too.",
+      addedDescription: "The invitation is being sent to {email}. Ask them to check the spam folder too.",
       addFailed: "Failed to create user:",
       edited: "User edited successfully",
+      editedInvitationDescription: "A new invitation is being sent to {email}. The previous link no longer works.",
       editFailed: "Failed to edit user:",
       save: "Save User",
       saving: "Saving...",
@@ -11002,7 +11069,7 @@ export const en = {
       intro: "Values on this list are excluded from search results and blocked from being saved to CRM in this workspace. Values are stored as one-way hashes, never plaintext. Suppression is per-workspace - it does not apply to other tenants on this platform.",
       add: "Add Entry",
       entity: "entries",
-      search: "Search address or domain",
+      search: "Search by reason",
       reason: "Reason",
       added: "Added",
       // Keyed by the API value.
@@ -11019,6 +11086,8 @@ export const en = {
       removedDescription: "Entry removed from suppression list.",
       loadFailed: "Failed to load the suppression list. Please try again.",
       emptyTitle: "Suppression list is empty",
+      noMatch: "No entries match",
+      noMatchDescription: "The search looks only at the Reason, because the values are stored as hashes. Try other words or another Type.",
       emptyDescription: "Values you add here are excluded from future search results and CRM saves.",
       form: {
         title: "Add to Suppression List",
@@ -11185,7 +11254,7 @@ export const en = {
     vsPreviousPeriod: "vs previous period",
     noData: "No data",
     salesTrend: "Sales Trend",
-    salesTrendSubtitle: "Weekly performance trend, {from} – {to}",
+    salesTrendSubtitle: "Daily performance trend, {from} – {to}",
     noTrend: "No sales trend data available",
     teamPerformance: "Team Performance Overview",
     noTeam: "No team performance data available",
@@ -11198,6 +11267,7 @@ export const en = {
     },
     recentActivity: "Recent Activity",
     noActivity: "No recent activity",
+    loadFailed: "Failed to load the data",
   },
   // Custom fields while filling them in (product, quotation, contact and
   // company forms) and where their values are shown. Labels and options are

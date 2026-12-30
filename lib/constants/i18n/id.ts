@@ -113,7 +113,7 @@ export const id: Dictionary = {
   },
   contacts: {
     title: "Kontak",
-    breadcrumbHome: "Dasbor",
+    breadcrumbHome: "Beranda",
     loadFailed: "Gagal memuat kontak",
     columns: {
       name: "Nama",
@@ -1773,6 +1773,58 @@ export const id: Dictionary = {
         title: "Deal terbesar akan muncul di sini",
         body: "Setelah ada deal yang Won dalam periode ini, 5 deal dengan nilai terbesar tampil di sini seperti contoh ini, dengan Tanggal, Sales, Pelanggan, Nilai Deal, dan Status-nya.",
         preview: "Contoh setelah ada deal Won",
+      },
+    },
+    analytics: {
+      welcome: {
+        title: "Selamat datang di Dasbor Analitik",
+        body: "Dasbor Analitik merangkum hasil penjualan tim dari deal yang Won: angka utama, tren, performa tiap sales, peringkat, dan aktivitas terbaru. Angkanya hanya mencakup sales di cabang Anda, kecuali peran Anda boleh melihat semua cabang. Kita lihat bagiannya satu per satu, sekitar 1 menit.",
+      },
+      period: {
+        title: "Pilih periode",
+        body: "Klik 30 Hari Terakhir atau Bulan Ini, atau pilih tanggal sendiri di Pilih Rentang Tanggal. Kartu angka dan Tren Penjualan mengikuti periode ini; Ringkasan Performa Tim punya pilihan periodenya sendiri. Deal dihitung pada perkiraan tanggal tutupnya, jadi angkanya bisa berbeda dengan Dasbor di Beranda.",
+      },
+      export: {
+        title: "Unduh angka dasbor",
+        body: "Pilih CSV atau Excel di Pilih Format, lalu klik Ekspor. File-nya sama dengan Ekspor di Beranda: deal dihitung pada tanggal terakhir berubah, jadi angkanya bisa berbeda dengan layar ini.",
+      },
+      sales: {
+        title: "Total Penjualan",
+        body: "Jumlah nilai deal yang Won dalam periode ini, dihitung dari jumlah unit dikali harga produk. Angka dalam kurung membandingkannya dengan periode sebelumnya yang sama panjang, tepat sebelum periode ini: hijau naik, merah turun, abu-abu tidak berubah. Tingkat Konversi dan Rata-rata Nilai Deal memakai perbandingan yang sama.",
+      },
+      conversion: {
+        title: "Tingkat Konversi",
+        body: "Dari deal yang ditutup dalam periode ini, berapa persen yang Won: deal Won dibagi deal Won dan Lost. Deal yang masih berjalan tidak dihitung.",
+      },
+      topPerformer: {
+        title: "Performa Terbaik",
+        body: "Sales dengan nilai deal Won terbesar dalam periode ini, beserta total nilai dan jumlah deal-nya. Kartu ini tidak dibandingkan dengan periode sebelumnya.",
+      },
+      average: {
+        title: "Rata-rata Nilai Deal",
+        body: "Nilai rata-rata satu deal Won dalam periode ini.",
+      },
+      trend: {
+        title: "Tren Penjualan",
+        body: "Satu garis untuk setiap sales, paling banyak 3 sales dengan penjualan Won terbesar dalam periode ini. Angka di atas grafik adalah total tiap sales. Arahkan kursor ke grafik untuk melihat nilai setiap sales pada tanggal itu.",
+        bodyPhone: "Satu garis untuk setiap sales, paling banyak 3 sales dengan penjualan Won terbesar dalam periode ini. Angka di atas grafik adalah total tiap sales. Sentuh grafik untuk melihat nilai setiap sales pada tanggal itu.",
+      },
+      trendEmpty: {
+        title: "Tren akan muncul di sini",
+        body: "Setelah ada deal yang Won dalam periode ini, satu garis untuk setiap sales tampil di sini seperti contoh ini, paling banyak 3 sales, dengan total tiap sales di atas grafik.",
+        preview: "Contoh setelah ada deal Won",
+      },
+      team: {
+        title: "Ringkasan Performa Tim",
+        body: "Nilai deal Won setiap sales, yang terbesar di atas, sampai 20 orang. Periodenya dipilih di kotak kanan atas, awalnya tanggal 1 bulan ini sampai hari ini, dan tidak mengikuti periode di atas.",
+      },
+      ranking: {
+        title: "Peringkat Performa",
+        body: "10 sales dengan nilai deal Won terbesar sepanjang waktu, tidak mengikuti periode. Di tabel ini, Tingkat Konversi adalah deal Won dibagi deal Won dan Lost, dan Deal Ditutup adalah jumlah deal yang Won.",
+      },
+      activity: {
+        title: "Aktivitas Terbaru",
+        body: "5 aktivitas terakhir tim, misalnya deal pindah tahap atau ditutup, yang terbaru di atas. Bagian ini juga tidak mengikuti periode.",
       },
     },
   },
@@ -4055,11 +4107,19 @@ export const id: Dictionary = {
       noScorecards: "Belum ada scorecard aktif. Buat dulu di Pengaturan → Bantuan → Scorecard QA.",
       subjectType: "Jenis subjek",
       subjectId: "ID subjek",
-      subjectIdPlaceholder: "mis. 1c9e4a2b-…",
-      subjectIdHint: {
-        ticket: "Tempel UUID tiket (dari URL-nya atau API).",
-        conversation: "Tempel UUID percakapan (dari URL-nya atau API).",
+      subject: "Subjek",
+      subjectSearch: {
+        ticket: "Cari nomor, judul, atau nama pelanggan",
+        conversation: "Cari nama, email, nomor, atau pesan",
       },
+      subjectSearchHint: "Yang terbaru tampil lebih dulu. Ketik untuk mencari di seluruh perusahaan.",
+      subjectNoMatch: {
+        ticket: "Tidak ada tiket yang cocok",
+        conversation: "Tidak ada percakapan yang cocok",
+      },
+      subjectNoTitle: "(tanpa judul)",
+      subjectAgent: "Agen: {agent}",
+      subjectLoadFailed: "Gagal memuat daftar",
       reviewedAgent: "Agen yang direview",
       autoDetect: "Deteksi otomatis dari subjek",
       agentHint: "Kosongkan untuk memakai agen yang ditugaskan di subjek secara otomatis.",
@@ -4093,6 +4153,10 @@ export const id: Dictionary = {
       outOfRange: "\"{label}\" harus antara 0 dan {max}.",
       pickScorecard: "Pilih scorecard dulu.",
       subjectId: "Masukkan ID subjek (UUID, mis. disalin dari URL-nya).",
+      pickSubject: {
+        ticket: "Pilih tiket dulu.",
+        conversation: "Pilih percakapan dulu.",
+      },
       published: "Review QA diterbitkan",
       savedDraft: "Review QA disimpan sebagai draf",
       updated: "Review QA diperbarui",
@@ -8350,8 +8414,8 @@ export const id: Dictionary = {
     empty: "Pengguna tidak ditemukan",
     emptyDescription: "Undang rekan tim untuk bekerja sama di workspace ini.",
     loadFailed: "Gagal memuat pengguna",
-    invitationSent: "Undangan dikirim ulang",
-    invitationSentDescription: "Undangan baru dikirim ke {email}. Tautan sebelumnya tidak berlaku lagi.",
+    invitationSent: "Undangan sedang dikirim",
+    invitationSentDescription: "Undangan baru sedang dikirim ke {email}. Tautan sebelumnya tidak berlaku lagi.",
     invitationFailed: "Gagal mengirim undangan",
     selectUser: "Pilih pengguna dulu.",
     notAuthorized: "Anda tidak punya izin untuk menghapus pengguna ini.",
@@ -8391,9 +8455,10 @@ export const id: Dictionary = {
       branchRequired: "Pilih cabang dari daftar, atau tambahkan yang baru.",
       departmentAndRoleRequired: "Pilih departemen/cabang dan peran.",
       added: "Pengguna ditambahkan",
-      addedDescription: "Undangan dikirim ke {email}. Minta penerimanya mengecek folder spam juga.",
+      addedDescription: "Undangan sedang dikirim ke {email}. Minta penerimanya mengecek folder spam juga.",
       addFailed: "Gagal membuat pengguna:",
       edited: "Pengguna diperbarui",
+      editedInvitationDescription: "Undangan baru sedang dikirim ke {email}. Tautan sebelumnya tidak berlaku lagi.",
       editFailed: "Gagal mengubah pengguna:",
       save: "Simpan Pengguna",
       saving: "Menyimpan...",
@@ -10543,7 +10608,7 @@ export const id: Dictionary = {
       intro: "Nilai di daftar ini tidak muncul di hasil pencarian dan tidak bisa disimpan ke CRM di workspace ini. Nilai disimpan sebagai hash satu arah, bukan teks asli. Pengecualian berlaku per workspace - tidak berlaku untuk tenant lain di platform ini.",
       add: "Tambah Entri",
       entity: "entri",
-      search: "Cari alamat atau domain",
+      search: "Cari alasan",
       reason: "Alasan",
       added: "Ditambahkan",
       types: {
@@ -10559,6 +10624,8 @@ export const id: Dictionary = {
       removedDescription: "Entri dihapus dari daftar pengecualian.",
       loadFailed: "Daftar pengecualian gagal dimuat. Silakan coba lagi.",
       emptyTitle: "Daftar pengecualian masih kosong",
+      noMatch: "Tidak ada entri yang cocok",
+      noMatchDescription: "Pencarian hanya melihat Alasan, karena nilainya disimpan sebagai hash. Coba kata lain atau ganti Jenis.",
       emptyDescription: "Nilai yang Anda tambahkan di sini tidak muncul lagi di hasil pencarian dan tidak bisa disimpan ke CRM.",
       form: {
         title: "Tambah ke Daftar Pengecualian",
@@ -10715,7 +10782,7 @@ export const id: Dictionary = {
     vsPreviousPeriod: "vs periode sebelumnya",
     noData: "Belum ada data",
     salesTrend: "Tren Penjualan",
-    salesTrendSubtitle: "Tren performa per minggu, {from} – {to}",
+    salesTrendSubtitle: "Tren performa per hari, {from} – {to}",
     noTrend: "Belum ada data tren penjualan",
     teamPerformance: "Ringkasan Performa Tim",
     noTeam: "Belum ada data performa tim",
@@ -10728,6 +10795,7 @@ export const id: Dictionary = {
     },
     recentActivity: "Aktivitas Terbaru",
     noActivity: "Belum ada aktivitas terbaru",
+    loadFailed: "Gagal memuat data",
   },
   customFieldInput: {
     yes: "Ya",

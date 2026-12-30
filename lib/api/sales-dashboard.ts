@@ -31,6 +31,9 @@ export interface FunnelPeriodData {
   closed_won: number;
   closed_lost: number;
   period_start: string;
+  // The company's own stages in their Pipeline order, with their Pipeline
+  // names. Newer APIs only; the six counts above stay for older ones.
+  stages?: { name: string; count: number }[];
 }
 
 // Aggregated funnel (single period or summed)

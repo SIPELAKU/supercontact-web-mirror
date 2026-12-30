@@ -130,6 +130,20 @@ interface CompanyTableProps {
    * narrowing a filter while sitting on page >= 2 requests a page the
    * filtered set no longer has and renders a bogus empty state. */
   resetPageKey?: string | number;
+  /** Columns (by id) the caller sends to the API as its sort. The table's
+   * sorting is manual, so any other column offers no sort: clicking it would
+   * change nothing. Default none. */
+  sortableColumns?: readonly string[];
+}
+
+const NO_SORT: readonly string[] = [];
+
+/** Only the columns the caller sorts through the API offer a sort. */
+export function withSorting(
+  sortable: readonly string[],
+  defs: MRT_ColumnDef<CompanyIntelligenceItem>[],
+): MRT_ColumnDef<CompanyIntelligenceItem>[] {
+  return defs.map((def) => ({ ...def, enableSorting: sortable.includes(String(def.id ?? def.accessorKey)) }));
 }
 
 // ── Component ─────────────────────────────────────────────
@@ -155,6 +169,7 @@ export default function CompanyTable({
   enableColumnFilters = true,
   rowSelection = "multi",
   resetPageKey,
+  sortableColumns = NO_SORT,
 }: CompanyTableProps) {
   const { t, language } = useT();
   const text = t.companies.table;
@@ -162,7 +177,7 @@ export default function CompanyTable({
   const locale = dateLocale(language);
 
   const columns = useMemo<MRT_ColumnDef<CompanyIntelligenceItem>[]>(
-    () => [
+    () => withSorting(sortableColumns, [
       {
         accessorKey: "name",
         header: text.name,
@@ -278,8 +293,8 @@ export default function CompanyTable({
           );
         },
       },
-    ],
-    [enableColumnFilters, text, confidence, sources, locale]
+    ]),
+    [enableColumnFilters, text, confidence, sources, locale, sortableColumns]
   );
 
   return (

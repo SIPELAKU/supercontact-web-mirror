@@ -110,7 +110,11 @@ const GroupBroadcastDetailPage = () => {
 
     const handleTabChange = (tab: GroupTab) => {
         setActiveTab(tab);
-        router.replace(withTab(`/whatsapp-marketing/group-broadcasting/${broadcastGroupId}`, searchParams, tab), { scroll: false });
+        // Written straight into the address (Next.js reads it back into
+        // useSearchParams at once). A router.replace first waits for the server,
+        // and meanwhile the table that opens with the tab wrote the address it
+        // still saw (the old tab, or none): a reload opened the wrong tab.
+        window.history.replaceState(null, "", withTab(`/whatsapp-marketing/group-broadcasting/${broadcastGroupId}`, searchParams, tab));
     };
 
     // A plain refetch is not enough: the lazy table keeps the batches it has

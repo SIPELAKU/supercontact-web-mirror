@@ -42,6 +42,13 @@ import {
 } from "@/lib/types/company-intelligence";
 import { FilterCriteria, DEFAULT_FILTER_CRITERIA } from "@/lib/types/IndustryLeader";
 import { useCompanyLists, useCompanyListMembers, useRemoveCompanyListMember } from "@/lib/hooks/useCompanyLists";
+import {
+    DISCOVER_SORT_COLUMNS,
+    SAVED_SORT_COLUMNS,
+    companySortParams,
+    sameCompanySort,
+    type CompanySortParams,
+} from "./companySort";
 import { CompanyListMemberItem } from "@/lib/types/company-list";
 import { useT } from "@/lib/hooks/useT";
 import { formatText } from "@/lib/utils/language";
@@ -186,9 +193,14 @@ export default function CompaniesWorkspaceClient() {
     const [isDiscoverLoading, setIsDiscoverLoading] = useState(false);
     // The API's message ("" when it gave none); the table adds the fallback.
     const [discoverError, setDiscoverError] = useState<string | null>(null);
-    const [discoverTableState, setDiscoverTableState] = useState({
+    const [discoverTableState, setDiscoverTableState] = useState<{
+        pagination: { pageIndex: number; pageSize: number };
+        globalFilter: string;
+        sort: CompanySortParams;
+    }>({
         pagination: { pageIndex: 0, pageSize: 20 },
         globalFilter: "",
+        sort: {},
     });
     const [isBulkSaving, setIsBulkSaving] = useState(false);
     const [savingId, setSavingId] = useState<string | null>(null);
@@ -205,11 +217,14 @@ export default function CompaniesWorkspaceClient() {
         setDiscoverLoaded(false);
         try {
             const token = await getToken();
-            const payload = filterCriteriaToPayload(filterCriteria, {
-                page: discoverTableState.pagination.pageIndex + 1,
-                limit: discoverTableState.pagination.pageSize,
-                q: discoverTableState.globalFilter || "",
-            });
+            const payload = {
+                ...filterCriteriaToPayload(filterCriteria, {
+                    page: discoverTableState.pagination.pageIndex + 1,
+                    limit: discoverTableState.pagination.pageSize,
+                    q: discoverTableState.globalFilter || "",
+                }),
+                ...discoverTableState.sort,
+            };
             const response = await searchCompanyIntelligence(token, payload);
             if (request !== discoverRequestRef.current) return;
             setDiscoverCompanies(response.results);
@@ -235,11 +250,14 @@ export default function CompaniesWorkspaceClient() {
         const token = await getToken();
         return exportAllPages<CompanyIntelligenceItem>(
             async (page, limit) => {
-                const payload = filterCriteriaToPayload(filterCriteria, {
-                    page,
-                    limit,
-                    q: discoverTableState.globalFilter || "",
-                });
+                const payload = {
+                    ...filterCriteriaToPayload(filterCriteria, {
+                        page,
+                        limit,
+                        q: discoverTableState.globalFilter || "",
+                    }),
+                    ...discoverTableState.sort,
+                };
                 const response = await searchCompanyIntelligence(token, payload, { storedOnly: true });
                 return { items: response.results, total: response.total };
             },
@@ -286,9 +304,14 @@ export default function CompaniesWorkspaceClient() {
     const [isSavedLoading, setIsSavedLoading] = useState(false);
     const [savedError, setSavedError] = useState<string | null>(null);
     const [savedSummary, setSavedSummary] = useState<MyTargetCompaniesSummary | undefined>(undefined);
-    const [savedTableState, setSavedTableState] = useState({
+    const [savedTableState, setSavedTableState] = useState<{
+        pagination: { pageIndex: number; pageSize: number };
+        globalFilter: string;
+        sort: CompanySortParams;
+    }>({
         pagination: { pageIndex: 0, pageSize: 10 },
         globalFilter: "",
+        sort: {},
     });
 
     const fetchSaved = useCallback(async () => {
@@ -303,6 +326,7 @@ export default function CompaniesWorkspaceClient() {
                 search: savedTableState.globalFilter || "",
                 page: savedTableState.pagination.pageIndex + 1,
                 limit: savedTableState.pagination.pageSize,
+                ...savedTableState.sort,
             });
             setSavedCompanies(data.data || []);
             setSavedTotal(data.meta.total);
@@ -382,6 +406,7 @@ export default function CompaniesWorkspaceClient() {
                     search: savedTableState.globalFilter || "",
                     page,
                     limit,
+                    ...savedTableState.sort,
                 });
                 return { items: data.data || [], total: data.meta?.total || 0 };
             },
@@ -407,13 +432,18 @@ export default function CompaniesWorkspaceClient() {
         { enabled: canUseLists }
     );
     const lists = listsResponse?.data || [];
+    // A list's sort; none keeps the API's order (last added first).
+    const [listSort, setListSort] = useState<CompanySortParams>({});
     const {
         data: membersResponse,
         isLoading: isMembersLoading,
         isError: isMembersError,
         error: membersError,
         refetch: refetchMembers,
-    } = useCompanyListMembers(activeTab === "lists" && canUseLists ? selectedListId : null, { limit: 100 });
+    } = useCompanyListMembers(activeTab === "lists" && canUseLists ? selectedListId : null, {
+        limit: 100,
+        ...listSort,
+    });
     const listMembers = (membersResponse?.data || []).map(memberToCompanyItem);
     const removeMemberMutation = useRemoveCompanyListMember();
 
@@ -601,8 +631,13 @@ export default function CompaniesWorkspaceClient() {
                             emptyStateDescription={text.table.emptyDescription}
                             rowCount={discoverTotal}
                             enableColumnFilters={false}
+                            sortableColumns={DISCOVER_SORT_COLUMNS}
                             onStateChange={(s) =>
-                                setDiscoverTableState({ pagination: s.pagination, globalFilter: s.globalFilter || "" })
+                                setDiscoverTableState({
+                                    pagination: s.pagination,
+                                    globalFilter: s.globalFilter || "",
+                                    sort: companySortParams(s.sorting, DISCOVER_SORT_COLUMNS),
+                                })
                             }
                             // The filters live outside the table: a new filter
                             // starts again at page 1, which is also the only
@@ -670,8 +705,13 @@ export default function CompaniesWorkspaceClient() {
                             emptyStateDescription={text.saved.emptyDescription}
                             rowCount={savedTotal}
                             enableColumnFilters={false}
+                            sortableColumns={SAVED_SORT_COLUMNS}
                             onStateChange={(s) =>
-                                setSavedTableState({ pagination: s.pagination, globalFilter: s.globalFilter || "" })
+                                setSavedTableState({
+                                    pagination: s.pagination,
+                                    globalFilter: s.globalFilter || "",
+                                    sort: companySortParams(s.sorting, SAVED_SORT_COLUMNS),
+                                })
                             }
                             // The facet rail's filters live outside the table -
                             // when any of them changes, snap back to page 0 or a
@@ -821,6 +861,11 @@ export default function CompaniesWorkspaceClient() {
                             onRetry={() => refetchMembers()}
                             rowCount={listMembers.length}
                             enableColumnFilters={false}
+                            sortableColumns={SAVED_SORT_COLUMNS}
+                            onStateChange={(s) => {
+                                const next = companySortParams(s.sorting, SAVED_SORT_COLUMNS);
+                                setListSort((prev) => (sameCompanySort(prev, next) ? prev : next));
+                            }}
                             rowSelection="none"
                             emptyStateTitle={text.lists.noCompanies}
                             emptyStateDescription={

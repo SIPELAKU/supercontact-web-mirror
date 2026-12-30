@@ -156,7 +156,11 @@ export default function MailingListDetailClient() {
   const handleTabChange = (tab: ListTab) => {
     setActiveTab(tab);
     setSearchQuery('');
-    router.replace(withTab(`/email-marketing/mailing-lists/${listId}`, searchParams, tab), { scroll: false });
+    // Written straight into the address (Next.js reads it back into
+    // useSearchParams at once). A router.replace first waits for the server,
+    // and meanwhile the table that opens with the tab wrote the address it
+    // still saw (the old tab, or none): a reload opened the wrong tab.
+    window.history.replaceState(null, "", withTab(`/email-marketing/mailing-lists/${listId}`, searchParams, tab));
   };
 
   const handleRemoveOne = () =>

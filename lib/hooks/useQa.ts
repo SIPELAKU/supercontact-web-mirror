@@ -17,6 +17,8 @@ import {
     CreateQaReviewDTO,
     CreateQaScorecardDTO,
     QaReviewListParams,
+    QaSubjectItem,
+    QaSubjectType,
     UpdateQaReviewDTO,
     UpdateQaScorecardDTO,
     createQaReview,
@@ -26,9 +28,42 @@ import {
     fetchQaReviews,
     fetchQaScorecards,
     fetchQaSummary,
+    searchQaSubjects,
     updateQaReview,
     updateQaScorecard,
 } from "@/lib/api/qa";
+
+/** The last list while a new search loads, only if it is of the same subject type. */
+export function previousListOfSameType<T>(
+    subjectType: QaSubjectType,
+    previous: T | undefined,
+    previousKey: readonly unknown[] | undefined
+): T | undefined {
+    return previousKey?.[1] === subjectType ? previous : undefined;
+}
+
+/** How many tickets or conversations the review form lists at once. */
+export const QA_SUBJECT_LIMIT = 20;
+
+/**
+ * Tickets or conversations for the review form, newest first; `q` searches.
+ * While a new search loads the last list stays, but never one of the other
+ * subject type: a ticket must not be picked as a conversation.
+ */
+export function useQaSubjects(subjectType: QaSubjectType, q: string, enabled = true) {
+    const { getToken } = useAuth();
+    return useQuery<QaSubjectItem[], Error>({
+        queryKey: ["qa-subjects", subjectType, q.trim()],
+        queryFn: async () => {
+            const token = await getToken();
+            if (!token) throw new Error("No authentication token");
+            return searchQaSubjects(token, { subject_type: subjectType, q, limit: QA_SUBJECT_LIMIT });
+        },
+        enabled,
+        placeholderData: (previous, previousQuery) =>
+            previousListOfSameType(subjectType, previous, previousQuery?.queryKey),
+    });
+}
 
 // ---------------------------------------------------------------------------
 // Scorecards

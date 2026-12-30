@@ -7,6 +7,12 @@ import { highlightedQuickFilter } from "@/components/dashboard/quickFilter";
 import { AppSelect } from "@/components/ui/app-select";
 import CardStatistik, { UserStatType } from "@/components/ui/card-stat";
 import PageHeader from "@/components/ui/page-header";
+import { SectionError } from "@/components/analytics/SectionError";
+import { PageTour } from "@/components/tour/PageTour";
+import { TourButton } from "@/components/tour/TourButton";
+import { ANALYTICS_PREVIEWS } from "@/components/tour/previews/AnalyticsPreviews";
+import { usePageTour } from "@/lib/hooks/usePageTour";
+import { ANALYTICS_EMPTY_TOUR, ANALYTICS_TOUR } from "@/lib/tours/analytics";
 import {
   exportDashboard,
   type DashboardDateParams,
@@ -146,11 +152,28 @@ export default function AnalyticsDashboardClient() {
   const teamParams = getTeamParams();
 
   // ── API Hooks (wired to filter) ─────────────────────────────────────────
-  const { data: summaryRes, isLoading: summaryLoading } = useAnalyticsSummary(dateFromStr, dateToStr);
-  const { data: trendRes, isLoading: trendLoading } = useSalesTrend("weekly", dateFromStr, dateToStr);
-  const { data: teamRes, isLoading: teamLoading } = useTeamPerformance(teamParams.date_from, teamParams.date_to);
-  const { data: rankingRes, isLoading: rankingLoading } = useRanking(10);
-  const { data: activityRes, isLoading: activityLoading } = useRecentActivity(5);
+  // Each part has its own request: a failed one shows its own error box
+  // (SectionError) with Coba lagi for that part, and the others keep showing.
+  const {
+    data: summaryRes, isLoading: summaryLoading, isError: summaryFailed, error: summaryError,
+    refetch: refetchSummary, isFetching: summaryFetching,
+  } = useAnalyticsSummary(dateFromStr, dateToStr);
+  const {
+    data: trendRes, isLoading: trendLoading, isError: trendFailed, error: trendError,
+    refetch: refetchTrend, isFetching: trendFetching,
+  } = useSalesTrend("weekly", dateFromStr, dateToStr);
+  const {
+    data: teamRes, isLoading: teamLoading, isError: teamFailed, error: teamError,
+    refetch: refetchTeam, isFetching: teamFetching,
+  } = useTeamPerformance(teamParams.date_from, teamParams.date_to);
+  const {
+    data: rankingRes, isLoading: rankingLoading, isError: rankingFailed, error: rankingError,
+    refetch: refetchRanking, isFetching: rankingFetching,
+  } = useRanking(10);
+  const {
+    data: activityRes, isLoading: activityLoading, isError: activityFailed, error: activityError,
+    refetch: refetchActivity, isFetching: activityFetching,
+  } = useRecentActivity(5);
 
   const summary = summaryRes?.data;
   const trendItems = trendRes?.data?.items ?? [];
@@ -255,15 +278,27 @@ export default function AnalyticsDashboardClient() {
     return Math.max(...teamItems.map((m) => m.value), 1);
   }, [teamItems]);
 
+  // ── Page guide ──────────────────────────────────────────────────────────
+  // It waits until every part has loaded, so nothing moves under it, and
+  // does not open while a part shows an error box instead of its content.
+  // Without a Won deal in the period it shows an example of the Sales Trend.
+  const hasTrend = trendItems.length > 0 && seriesKeys.length > 0;
+  const anyFailed = summaryFailed || trendFailed || teamFailed || rankingFailed || activityFailed;
+  const hasLoaded =
+    !summaryLoading && !trendLoading && !teamLoading && !rankingLoading && !activityLoading && !anyFailed && summary !== undefined;
+  const tour = usePageTour(hasTrend ? ANALYTICS_TOUR : ANALYTICS_EMPTY_TOUR, { ready: hasLoaded });
+
   return (
     <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 space-y-6">
       <PageHeader
         title={text.title}
+        titleAction={tour.enabled && <TourButton ref={tour.buttonRef} onClick={tour.start} disabled={!hasLoaded} />}
         breadcrumbs={[
           { label: nav("Analytics") },
           { label: shared.title },
         ]}
       />
+      <PageTour tour={tour} text={t.tour.analytics} previews={ANALYTICS_PREVIEWS} />
 
       {/* ── FILTERS ────────────────────────────────────────────────── */}
       <Card sx={{ borderRadius: "16px", mb: 3, boxShadow: "0 4px 20px rgba(0,0,0,0.05)" }}>
@@ -276,7 +311,7 @@ export default function AnalyticsDashboardClient() {
           <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
             {/* Top Row: Date Range + Format Select */}
             <Box sx={{ display: "flex", gap: 2, flexDirection: { xs: "column", md: "row" } }}>
-              <Box sx={{ flex: 1 }}>
+              <Box sx={{ flex: 1 }} data-tour="analytics-date-range">
                 <AppDatePicker
                   mode="range"
                   value={[dateFrom, dateTo]}
@@ -287,7 +322,7 @@ export default function AnalyticsDashboardClient() {
                   maxDate={today}
                 />
               </Box>
-              <Box sx={{ flex: 1 }}>
+              <Box sx={{ flex: 1 }} data-tour="analytics-export-format">
                 <AppSelect
                   value={exportFormat}
                   onChange={(e: any) => setExportFormat(e.target.value as string)}
@@ -308,6 +343,7 @@ export default function AnalyticsDashboardClient() {
             {/* Bottom Row: Export + Quick Filters */}
             <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <Button
+                data-tour="analytics-export"
                 variant="outlined"
                 startIcon={exporting ? <CircularProgress size={16} /> : <Download size={16} />}
                 disabled={exporting || !exportFormat}
@@ -328,6 +364,7 @@ export default function AnalyticsDashboardClient() {
               </Button>
 
               <Tabs
+                data-tour="analytics-quick-filter"
                 value={highlightedQuickFilter(quickFilter, dateFrom, dateTo)}
                 onChange={(_, val) => {
                   setQuickFilter(val);
@@ -378,10 +415,22 @@ export default function AnalyticsDashboardClient() {
       {/* Stats Cards */}
       {summaryLoading ? (
         <SectionLoading />
+      ) : summaryFailed ? (
+        <Box sx={{ mb: 3 }}>
+          <SectionError error={summaryError} onRetry={() => refetchSummary()} retrying={summaryFetching} />
+        </Box>
       ) : (
         <Grid container spacing={3} sx={{ mb: 3 }}>
           {analyticsCardData.map((item, index) => (
-            <Grid item xs={12} sm={6} lg={3} key={index}>
+            <Grid
+              item
+              xs={12}
+              sm={6}
+              lg={3}
+              key={index}
+              // The page guide's anchors of the four cards, in the order they are drawn.
+              data-tour={["analytics-stat-sales", "analytics-stat-conversion", "analytics-stat-top", "analytics-stat-average"][index]}
+            >
               <CardStatistik {...item} />
             </Grid>
           ))}
@@ -389,7 +438,7 @@ export default function AnalyticsDashboardClient() {
       )}
 
       {/* Sales Trend Chart */}
-      <Card sx={{ mb: 3 }}>
+      <Card data-tour={hasTrend ? "analytics-trend" : "analytics-trend-empty"} sx={{ mb: 3 }}>
         <CardContent sx={{ p: 3 }}>
           <Box display="flex" justifyContent="space-between" alignItems="center" mb={1}>
             <Box>
@@ -451,6 +500,8 @@ export default function AnalyticsDashboardClient() {
 
           {trendLoading ? (
             <SectionLoading />
+          ) : trendFailed ? (
+            <SectionError error={trendError} onRetry={() => refetchTrend()} retrying={trendFetching} />
           ) : trendItems.length === 0 || seriesKeys.length === 0 ? (
             <Box display="flex" justifyContent="center" alignItems="center" py={6}>
               <Typography variant="body2" color="text.secondary">{text.noTrend}</Typography>
@@ -497,7 +548,7 @@ export default function AnalyticsDashboardClient() {
       </Card>
 
       {/* ── Team Performance Overview ──────────────────────────────── */}
-      <Card sx={{ borderRadius: "16px", mb: 3, boxShadow: "0 4px 20px rgba(0,0,0,0.05)" }}>
+      <Card data-tour="analytics-team" sx={{ borderRadius: "16px", mb: 3, boxShadow: "0 4px 20px rgba(0,0,0,0.05)" }}>
         <CardContent sx={{ p: 3 }}>
           <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
             <Typography variant="h6" fontWeight="bold">
@@ -522,6 +573,8 @@ export default function AnalyticsDashboardClient() {
 
           {teamLoading ? (
             <SectionLoading />
+          ) : teamFailed ? (
+            <SectionError error={teamError} onRetry={() => refetchTeam()} retrying={teamFetching} />
           ) : teamItems.length === 0 ? (
             <Box display="flex" justifyContent="center" alignItems="center" py={4}>
               <Typography variant="body2" color="text.secondary">{text.noTeam}</Typography>
@@ -578,13 +631,15 @@ export default function AnalyticsDashboardClient() {
       </Card>
 
       {/* Performance Ranking */}
-      <Card sx={{ mb: 3 }}>
+      <Card data-tour="analytics-ranking" sx={{ mb: 3 }}>
         <CardContent sx={{ p: 3 }}>
           <Typography variant="h6" fontWeight="bold" mb={3}>
             {text.ranking}
           </Typography>
           {rankingLoading ? (
             <SectionLoading />
+          ) : rankingFailed ? (
+            <SectionError error={rankingError} onRetry={() => refetchRanking()} retrying={rankingFetching} />
           ) : rankingItems.length === 0 ? (
             <Box display="flex" justifyContent="center" alignItems="center" py={4}>
               <Typography variant="body2" color="text.secondary">{text.noRanking}</Typography>
@@ -639,7 +694,7 @@ export default function AnalyticsDashboardClient() {
       </Card>
 
       {/* Recent Activity */}
-      <Card>
+      <Card data-tour="analytics-activity">
         <CardContent sx={{ p: 3 }}>
           <Box display="flex" justifyContent="space-between" alignItems="center" mb={3}>
             <Typography variant="h6" fontWeight="bold">
@@ -651,6 +706,8 @@ export default function AnalyticsDashboardClient() {
           </Box>
           {activityLoading ? (
             <SectionLoading />
+          ) : activityFailed ? (
+            <SectionError error={activityError} onRetry={() => refetchActivity()} retrying={activityFetching} />
           ) : activityItems.length === 0 ? (
             <Box display="flex" justifyContent="center" alignItems="center" py={4}>
               <Typography variant="body2" color="text.secondary">{text.noActivity}</Typography>

@@ -107,7 +107,7 @@ export default function InboxClient() {
     <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 space-y-6 h-[calc(100vh)] flex flex-col gap-5 overflow-hidden bg-transparent">
       {chat.viewMode === "inbox" ? (
         <>
-          <PageHeader title={title} breadcrumbs={[{ label: t.dashboard.title }, { label: title }]} />
+          <PageHeader title={title} breadcrumbs={[{ label: t.dashboard.breadcrumbHome }, { label: title }]} />
 
           <div className="bg-white rounded-[16px] shadow-sm border border-gray-200/60 flex flex-1 overflow-hidden relative">
             <ChatSidebar

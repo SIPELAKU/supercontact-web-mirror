@@ -13,6 +13,7 @@ import {
     fetchCompanyLists,
     fetchCompanyList,
     fetchCompanyListMembers,
+    type CompanyListMembersParams,
     createCompanyList,
     updateCompanyList,
     deleteCompanyList,
@@ -48,10 +49,10 @@ export function useCompanyList(id: string | null) {
     });
 }
 
-export function useCompanyListMembers(id: string | null, params?: { page?: number; limit?: number }) {
+export function useCompanyListMembers(id: string | null, params?: CompanyListMembersParams) {
     const { token } = useAuth();
     return useQuery<CompanyListMembersResponse, Error>({
-        queryKey: ["company-list-members", id, params?.page, params?.limit],
+        queryKey: ["company-list-members", id, params?.page, params?.limit, params?.sort_by ?? "", params?.sort_order ?? ""],
         queryFn: () => {
             if (!token || !id) throw new Error("No authentication token or list id");
             return fetchCompanyListMembers(token, id, params);

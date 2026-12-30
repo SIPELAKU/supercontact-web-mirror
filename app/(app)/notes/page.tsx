@@ -117,7 +117,7 @@ export default function NotesPage() {
     <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 space-y-6">
       <PageHeader
         title={nav("Notes")}
-        breadcrumbs={[{ label: nav("Dashboard") }, { label: nav("Notes") }]}
+        breadcrumbs={[{ label: nav("Home") }, { label: nav("Notes") }]}
       />
 
       <div className="w-full flex flex-col md:flex-row md:items-center gap-3 md:gap-4 border-b pb-4">

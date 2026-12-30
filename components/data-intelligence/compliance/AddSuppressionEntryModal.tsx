@@ -14,11 +14,13 @@ import { useT } from "@/lib/hooks/useT";
 interface AddSuppressionEntryModalProps {
     open: boolean;
     onClose: () => void;
+    /** After the entry is saved, before the modal closes: the page reloads its list. */
+    onSaved?: () => void;
 }
 
 const ENTRY_TYPES: SuppressionEntryType[] = ["email", "phone", "domain", "organization_id"];
 
-export default function AddSuppressionEntryModal({ open, onClose }: AddSuppressionEntryModalProps) {
+export default function AddSuppressionEntryModal({ open, onClose, onSaved }: AddSuppressionEntryModalProps) {
     const [entryType, setEntryType] = useState<SuppressionEntryType>("email");
     const [value, setValue] = useState("");
     const [reason, setReason] = useState("");
@@ -48,6 +50,7 @@ export default function AddSuppressionEntryModal({ open, onClose }: AddSuppressi
                 reason: reason.trim() || undefined,
             });
             notify.success(text.saved, { description: text.savedDescription });
+            onSaved?.();
             onClose();
         } catch (error: any) {
             notify.error(t.compliance.error, { description: handleError(error, "Add Suppression Entry") });

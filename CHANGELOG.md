@@ -9,6 +9,330 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.246.0] - 2026-12-30
+
+### Detail Versi 1.246.0
+
+#### ✨ Bantuan › QA › Review baru: cari tiket atau percakapan, tidak perlu menempel ID
+
+- **Deskripsi:**
+
+  - **Latar belakang:** form **Review baru** meminta **ID subjek**, yaitu UUID tiket atau percakapan yang harus disalin dari URL-nya.
+  - **Perubahan:**
+    - Kolom **ID subjek** diganti kotak cari **Subjek** yang mengikuti **Jenis subjek** (Tiket atau Percakapan)
+    - Saat dibuka langsung tampil 20 yang terbaru. Ketik untuk mencari di seluruh perusahaan: tiket menurut nomor, judul, atau nama pelanggan; percakapan menurut nama, email, nomor, judul, atau pesan terakhir. Percakapan dari semua kanal ikut, termasuk widget website
+    - Tiap pilihan dua baris: nomor dan judul tiket (percakapan: judul atau pesan terakhirnya), lalu pelanggan, kanal, agen, dan tanggal dibuat. Nama tampil apa adanya dari API; kanal memakai label yang sama dengan Workspace
+    - Mengganti **Jenis subjek** mengosongkan pilihan (tiket bukan percakapan)
+    - Simpan tanpa memilih: "Pilih tiket dulu." atau "Pilih percakapan dulu."
+    - Dibuka dari detail tiket atau dari Workspace: subjeknya tetap terkunci seperti sebelumnya
+  - **Technical Notes:**
+    - API baru `searchQaSubjects` (`GET /support/qa/subjects?subject_type=&q=&limit=`), kata kunci dipotong 200 karakter; hook `useQaSubjects` (cache per jenis dan kata kunci; daftar lama tetap tampil selama mencari, tapi tidak pernah daftar jenis yang lain)
+    - Komponen baru `QaSubjectPicker.tsx` dan helper `qaSubjects.ts`; `id` yang dipilih dikirim sebagai `subject_id`
+    - Teks lama `subjectIdPlaceholder` dan `subjectIdHint` dihapus
+  - **Rilis:** butuh API ≥ 1.204.0 (ada di DEV). Dengan API lama (staging/PROD sekarang) kotak cari hanya menampilkan pesan gagal dari API, jadi **Review baru** dari halaman QA tidak bisa dipakai. Jangan dirilis ke staging/PROD sebelum API-nya ada di sana.
+
+- **🧪 Testing:**
+
+  - **Tes baru:** 22 tes di `components/support/qa/qaSubjectSearch.test.ts`: alamat permintaan (jenis, kata kunci dipangkas dan dipotong 200, limit 20, tanpa `q` kalau kosong), pesan gagal dari API diteruskan, daftar lama hanya dipakai untuk jenis yang sama, mengetik mencari tapi memilih tidak, pilihan tetap ada di daftar, teks baris (judul kosong, kanal, agen, tanggal rusak), dan form (id terpilih disimpan, ganti jenis mengosongkan, pesan "Pilih … dulu", mode terkunci tetap)
+  - **Kesalahan sengaja:** 18, semua tertangkap
+  - **Browser:** (API palsu dengan data karangan, Chrome tanpa layar, 1440×900): saat dibuka tampil 20 tiket terbaru, masing-masing dua baris; ketik "tck-0028" → dikirim sebagai `q`; setelah dipilih kolom berisi "TCK-0028 · (tanpa judul) · Pelanggan Uji 3" tanpa pencarian baru; ganti ke Percakapan mengosongkan pilihan; kanal tampil Web Widget, WhatsApp, Email, dan nilai yang tidak dikenal ("telegram") apa adanya; Simpan draf tanpa subjek → "Pilih percakapan dulu.". Diperbaiki setelah dilihat: placeholder percakapan terpotong (dipendekkan menjadi "Cari nama, email, nomor, atau pesan"), dan baris kedua yang panjang memotong tanggal (sekarang turun ke baris berikutnya).
+
+---
+
+## [1.245.0] - 2026-12-30
+
+### Detail Versi 1.245.0
+
+#### ✨ Beranda: Funnel Penjualan mengikuti tahapan Pipeline perusahaan
+
+- **Deskripsi:**
+
+  - **Latar belakang:** Funnel Penjualan selalu menampilkan enam tahap tetap (Prospek, Terkualifikasi, Negosiasi, Proposal, Closed - Won, Closed - Lost). Perusahaan yang mengubah tahapannya (ganti nama, tambah, atau hapus tahap) melihat tahap yang tidak ada di Pipeline mereka, dan deal di tahap tambahan tidak terhitung.
+  - **Perubahan:**
+    - Satu batang per tahap dari daftar `stages` di API, dengan urutan dan nama yang sama persis dengan halaman Pipeline. Nama tidak diterjemahkan, sama seperti di Pipeline (contoh katalog bawaan: "Prospect", bukan "Prospek")
+    - Jumlah tiap tahap dijumlahkan dari semua periode yang dikirim API
+    - Tahap yang tidak aktif atau sudah dihapus hanya muncul kalau masih ada deal-nya, di tempat yang diberikan API
+    - Enam angka lama tidak ditambahkan lagi, jadi tidak ada deal yang terhitung dua kali
+    - API yang belum mengirim `stages`: tetap enam tahap lama dengan label terjemahan, seperti sebelumnya
+  - **Technical Notes:** helper baru `components/dashboard/funnelStages.ts` (`funnelBars`) menggantikan penjumlahan enam kolom di `DashboardClient.tsx`; tipe `FunnelPeriodData` dapat `stages?`
+  - **Rilis:** tahapan sendiri butuh API ≥ 1.204.0 (ada di DEV); API lama tetap jalan dengan enam tahap. Tim BE minta dikabari sebelum dirilis (untuk artikel panduan). Pilihan Mingguan/Bulanan tidak berubah.
+
+- **🧪 Testing:**
+
+  - **Tes baru:** 11 tes di `components/dashboard/funnelStages.test.ts`: urutan dan nama dari API tanpa terjemahan, jumlah dari semua periode, enam angka lama tidak ditambahkan, tahap dengan 0 deal tetap ada, tahap yang hanya ada di periode lain tetap di tempatnya, data rusak dilewati, cadangan enam tahap untuk API lama, Beranda memakai helper ini
+  - **Kesalahan sengaja:** 7, semua tertangkap
+  - **Browser:** (API palsu dengan data karangan, Chrome tanpa layar, 1440×900), dua periode: batangnya Prospect, Demo Produk, Tahap Lama, Proposal, Closed - Won, Closed - Lost dengan jumlah dari kedua periode (8, 5, 1, 4, 16, 2); API tanpa `stages`: Prospek, Terkualifikasi, Negosiasi, Proposal, Closed - Won, Closed - Lost seperti sebelumnya.
+
+---
+
+## [1.244.0] - 2026-12-30
+
+### Detail Versi 1.244.0
+
+#### ✨ Data Intelligence › Perusahaan: urutkan kolom di tab Jelajahi, Tersimpan, dan Daftar
+
+- **Deskripsi:**
+
+  - **Latar belakang:** judul kolom di ketiga tab bisa diklik dan panah urutnya muncul, tapi urutan baris tidak berubah: tabel menunggu server mengurutkan, dan halaman tidak pernah mengirim urutannya.
+  - **Perubahan:**
+    - Klik judul kolom untuk mengurutkan (teks mulai dari A, angka mulai dari yang terbesar), klik lagi untuk membalik, klik ketiga kembali ke urutan bawaan. Server yang mengurutkan semua data, bukan hanya baris yang sudah tampil. Menu **Urutkan** di atas tabel hanya menampilkan kolom yang bisa diurutkan
+    - Kolom yang bisa diurutkan: **Nama Perusahaan**, **Industri**, **Lokasi**, **Karyawan**, **Status**, **Sumber**; tab **Jelajahi** juga **Keyakinan**. Di **Tersimpan** dan **Daftar**, Keyakinan tidak lagi menampilkan panah urut (API tidak bisa mengurutkannya di sana)
+    - Urutan bawaan: **Jelajahi** paling cocok, **Tersimpan** terakhir disimpan, **Daftar** terakhir ditambahkan. Perusahaan tanpa nilai di kolom itu selalu di bawah
+    - Ekspor "semua baris" di **Jelajahi** dan **Tersimpan** ikut urutan yang dipilih
+    - Catatan perilaku API: di **Jelajahi**, saat diurutkan (sama seperti saat mencari atau membuka halaman 2 ke atas) API hanya mengambil dari perusahaan yang sudah tersimpan, paling banyak 300 yang paling cocok, tanpa pencarian baru ke sumber luar
+  - **Technical Notes:**
+    - Helper baru `companySort.ts` (`companySortParams`, kolom per tab); `CompanyTable` dapat prop `sortableColumns` (bawaan: tidak ada)
+    - `sort_by`/`sort_order`: di body pencarian **Jelajahi**, di query `my-target-companies` dan `company-lists/{id}/members`; kunci cache anggota daftar ikut urutan
+    - Filter banyak pilihan di **Tersimpan** sudah jalan tanpa perubahan di FE
+  - **Rilis:** butuh API ≥ 1.204.0 (ada di DEV). Dengan API lama urutan diabaikan server, sama seperti sekarang.
+
+- **🧪 Testing:**
+
+  - **Tes baru:** 23 tes di `components/data-intelligence/companies/companySort.test.ts`: urutan yang dikirim (kosong, naik/turun, hanya kolom pertama, Keyakinan hanya di Jelajahi), kolom yang bisa diklik, alamat dan body permintaan ketiga API, kunci cache, dan sambungan di halaman (pencarian dan ekspor, guard di tab Daftar); diubah: 1 tes di `companiesListsPermission.test.ts` (anggota daftar dimuat dengan urutannya) dan 1 tes di `CompanyPreviews.test.ts` (panduan Perusahaan tetap tidak menunjuk Urutkan; pernyataan bahwa halaman tidak mengirim urutan dihapus)
+  - **Kesalahan sengaja:** 18, semua tertangkap
+  - **Browser:** (API palsu dengan data karangan, Chrome tanpa layar, 1440×900):
+    - **Jelajahi** (45 perusahaan): 7 kolom berpanah. Karyawan klik 1 → terbesar dulu (104, 101, 100, …), klik 2 → terkecil dulu (5, 11, 12, …), klik 3 → urutan bawaan lagi; Lokasi → A–Z. Permintaan berisi `sort_by`/`sort_order`, dan urutannya tersimpan di alamat halaman
+    - **Tersimpan:** 6 kolom berpanah (tanpa Keyakinan); Lokasi naik lalu turun
+    - **Daftar:** Nama Perusahaan dan Industri terurut; tidak ada permintaan berulang saat halaman diam
+
+---
+
+## [1.243.4] - 2026-12-30
+
+### Detail Versi 1.243.4
+
+#### 🐛 Data Intelligence › Kepatuhan › Daftar Pengecualian: cari, filter jenis, dan halaman lewat API
+
+- **Deskripsi:**
+
+  - **Root Cause:** halaman hanya memuat 20 entri pertama, lalu mencari dan menyaring di browser. Entri ke-21 dan seterusnya tidak pernah tampil dan tidak bisa ditemukan lewat pencarian.
+  - **Perubahan:**
+    - Pencarian dikirim ke API dan mencocokkan kolom **Alasan** saja (nilainya disimpan sebagai hash, jadi email atau nomor tidak bisa dicari). Placeholder "Cari alamat atau domain" menjadi "Cari alasan"
+    - Filter **Jenis** dikirim ke API (email, phone, domain, organization_id)
+    - Menggulir memuat 25 entri berikutnya; jumlah total dari API
+    - Tidak ada hasil karena pencarian atau filter: "Tidak ada entri yang cocok", dengan penjelasan bahwa yang dicari hanya Alasan
+    - Urut kolom dimatikan (API tidak mengurutkan)
+    - Setelah menambah atau menghapus entri, daftar dimuat ulang dari atas
+  - **Technical Notes:** `fetchSuppressionEntries` dapat `search` (dipotong 200 karakter) dan `entry_type`; helper baru `suppressionParams.ts`; halaman memakai `useListRefresh` dan `markListsStale` seperti tabel lain
+  - **Rilis:** butuh API ≥ 1.204.0 (ada di DEV). Dengan API lama, server mengabaikan pencarian dan filter (semua entri tampil).
+
+- **🧪 Testing:**
+
+  - **Tes baru:** 13 tes di `components/data-intelligence/compliance/suppressionSearch.test.ts`
+  - **Kesalahan sengaja:** 13, semua tertangkap
+  - **Browser:** (API palsu dengan data karangan, Chrome tanpa layar, 1440×900): awalnya 25 baris; digulir memuat halaman 2 dan 3 (60 baris); cari "nomor" → dikirim sebagai `search`, 12 baris dan semuanya "Nomor salah"; kata yang tidak ada → "Tidak ada entri yang cocok"; tidak ada panah urut di judul kolom.
+
+---
+
+## [1.243.3] - 2026-12-30
+
+### Detail Versi 1.243.3
+
+#### 🐛 Pengaturan › Pengguna: pesan undangan menjadi "sedang dikirim"
+
+- **Deskripsi:**
+
+  - **Root Cause:** API sekarang mengirim email undangan di latar belakang, jadi saat pesan muncul emailnya belum tentu sudah terkirim. Pesan lama berbunyi seolah sudah terkirim ("Undangan dikirim ke …", "Undangan dikirim ulang"), dan mengubah email pengguna yang masih Pending (yang juga mengirim undangan baru) hanya berbunyi "Pengguna diperbarui".
+  - **Perubahan:**
+    - **Tambah pengguna:** "Undangan sedang dikirim ke {email}. Minta penerimanya mengecek folder spam juga."
+    - **Kirim ulang undangan** (menu ⋮ pengguna): judul "Undangan sedang dikirim", isi "Undangan baru sedang dikirim ke {email}. Tautan sebelumnya tidak berlaku lagi."
+    - **Edit pengguna** yang masih Pending dan emailnya diganti: "Pengguna diperbarui" dengan isi "Undangan baru sedang dikirim ke {email}. Tautan sebelumnya tidak berlaku lagi." Edit lainnya tetap "Pengguna diperbarui"
+    - Bahasa Inggris ikut diganti ("is being sent")
+  - **Technical Notes:** helper baru `components/users/invitationOnEdit.ts`. Undangan yang dikirim API karena pindahan pengguna yang belum selesai tidak bisa dikenali dari FE, jadi pesannya tetap "Pengguna diperbarui".
+  - **Rilis:** hanya teks; aman dengan API lama.
+
+- **🧪 Testing:**
+
+  - **Tes baru:** 8 tes di `components/users/invitationMessages.test.ts`
+  - **Kesalahan sengaja:** 7, semua tertangkap
+  - **Browser:** belum dicek (hanya teks pesan).
+
+---
+
+## [1.243.2] - 2026-12-30
+
+### Detail Versi 1.243.2
+
+#### 🐛 Analitik › Dasbor: bagian yang gagal dimuat menampilkan kotak gagal dan tombol Coba lagi
+
+- **Deskripsi:**
+
+  - **Root Cause:** kalau permintaan ke API gagal (misalnya server error atau koneksi putus), bagian itu tampil seperti tidak ada data: kartu ringkasan menunjukkan 0, Tren Penjualan menulis belum ada data. Pengguna mengira memang belum ada penjualan.
+  - **Perubahan:**
+    - Tiap bagian punya kotak gagal sendiri: kartu ringkasan, **Tren Penjualan**, **Ringkasan Performa Tim**, **Peringkat Performa**, **Aktivitas Terbaru**
+    - Kotaknya merah, berisi "⚠️ Gagal memuat data", pesan dari API apa adanya (tidak diterjemahkan), dan tombol **Coba lagi** yang memuat ulang bagian itu saja (nonaktif selama memuat)
+    - Bagian lain tetap tampil seperti biasa
+    - Panduan halaman tidak muncul sendiri selama ada bagian yang gagal
+  - **Technical Notes:** komponen baru `components/analytics/SectionError.tsx`; tiap query di `AnalyticsDashboardClient.tsx` memakai `isError`, `error`, `refetch`, `isFetching`
+  - **Rilis:** tidak butuh API baru.
+
+- **🧪 Testing:**
+
+  - **Tes baru:** 15 tes di `components/analytics/analyticsSectionErrors.test.ts` (urutan kotak per bagian, tombol Coba lagi, pesan API, tampilan); 1 tes diubah di `lib/tours/highlight.test.ts` (panduan menunggu tanpa bagian yang gagal)
+  - **Kesalahan sengaja:** 7, semua tertangkap
+  - **Browser:** (API palsu dengan data karangan, Chrome tanpa layar, 1440×900): Tren Penjualan gagal → kotak merah dengan pesan API ("Analytics service unavailable"), kartu dan bagian lain tetap tampil, panduan tidak muncul sendiri; **Coba lagi** setelah API pulih → grafik tampil; kartu ringkasan gagal → kotak di tempat kartu, tombol **Panduan** nonaktif.
+
+---
+
+## [1.243.1] - 2026-12-30
+
+### Detail Versi 1.243.1
+
+#### 🐛 Analitik › Dasbor: subjudul Tren Penjualan menjadi "per hari"
+
+- **Deskripsi:**
+
+  - **Root Cause:** subjudulnya "Tren performa per minggu, {dari} – {sampai}" (sejak 1.240.2), padahal tiap titik grafik adalah satu hari. Halaman meminta API dengan periode `weekly`, dan API memberi satu titik per hari dari tanggal awal sampai akhir. Contoh Bulan Ini: 01 Dec, 02 Dec, … 30 Dec.
+  - **Perubahan:** subjudul menjadi "Tren performa per hari, 1 Des 2026 – 30 Des 2026" (bahasa Inggris: "Daily performance trend, Dec 1, 2026 – Dec 30, 2026"). Grafik dan permintaan ke API tidak berubah.
+  - **Rilis:** tidak butuh API baru.
+
+- **🧪 Testing:**
+
+  - **Tes:** 1 tes baru dan 1 tes diubah di `components/analytics/salesTrendRange.test.ts`: subjudul bahasa Indonesia memakai "per hari", bahasa Inggris "Daily", tanpa kata minggu/week
+  - **Kesalahan sengaja:** 3, semua tertangkap
+  - **Browser:** belum dicek setelah perubahan teks ini (hanya teks di kamus bahasa).
+
+---
+
+## [1.243.0] - 2026-12-30
+
+### Detail Versi 1.243.0
+
+#### ✨ Analitik › Dasbor: panduan langkah demi langkah
+
+- **Deskripsi:**
+
+  - **Latar belakang:** Dasbor Analitik (`/analytics/dashboard`) belum punya panduan. Beberapa hal tidak terlihat dari layarnya:
+    - Angkanya hanya dari deal yang Won, dihitung pada perkiraan tanggal tutup. File Ekspor memakai tanggal terakhir deal berubah, sama seperti Beranda
+    - Tren Penjualan paling banyak 3 sales
+    - Ringkasan Performa Tim punya periode sendiri (awalnya tanggal 1 bulan ini sampai hari ini) dan paling banyak 20 orang
+    - Peringkat Performa dihitung sepanjang waktu (10 sales), dan Aktivitas Terbaru (5 terakhir) juga tidak mengikuti periode
+  - **Perubahan:**
+    - Tombol **Panduan** di samping judul **Dasbor Analitik**, dan panduan yang muncul sendiri untuk yang belum pernah melihatnya. 11 langkah:
+      - Pengenalan, termasuk aturan cabang: angka hanya mencakup sales di cabang sendiri, kecuali perannya boleh melihat semua cabang
+      - Pilih periode: 30 Hari Terakhir, Bulan Ini, Pilih Rentang Tanggal; bagian mana yang mengikutinya; perbedaan tanggal dengan Beranda
+      - Pilih Format dan Ekspor: file-nya sama dengan Ekspor di Beranda
+      - Total Penjualan (jumlah unit × harga produk), beserta arti angka dalam kurung (hijau naik, merah turun, abu-abu tetap)
+      - Tingkat Konversi: Won dibagi Won dan Lost
+      - Performa Terbaik (tidak dibandingkan dengan periode sebelumnya)
+      - Rata-rata Nilai Deal
+      - Tren Penjualan: satu garis per sales, paling banyak 3
+      - Ringkasan Performa Tim dan periodenya sendiri
+      - Peringkat Performa: arti Tingkat Konversi dan Deal Ditutup di tabel itu
+      - Aktivitas Terbaru
+    - Langkah Ekspor muncul untuk semua orang. Halaman ini memang butuh izin `analytics`, begitu juga Ekspor
+    - **Belum ada deal Won dalam periode itu:** langkah Tren Penjualan diganti satu langkah yang menunjuk tempat grafik akan muncul, dengan gambar contoh grafiknya. Setelah ada deal Won, panduan muncul sekali lagi dengan langkah lengkap, kecuali untuk yang memilih **Jangan tampilkan lagi**
+    - **Data sedang dimuat atau angka gagal dimuat:** panduan tidak muncul dan tombol Panduan tidak aktif
+    - **Gambar:** contoh kartu Tren Penjualan dengan 3 garis karangan dan warna garis yang sama dengan grafik asli. Nama dan total tampil sebagai garis abu-abu, tanpa data
+  - **Technical Notes:**
+    - Langkahnya ada di `lib/tours/analytics.ts` dengan key `analytics.dashboard`. Belum ada deal Won memakai versi 1, yang lengkap versi 2. Kalau isinya nanti diperbarui untuk semua orang, naikkan versinya 2 angka
+    - Penanda baru di `AnalyticsDashboardClient.tsx`: `analytics-date-range`, `analytics-quick-filter`, `analytics-export-format`, `analytics-export`, `analytics-stat-sales/-conversion/-top/-average`, `analytics-trend` (atau `analytics-trend-empty` kalau kosong), `analytics-team`, `analytics-ranking`, `analytics-activity`. Tampilan halaman tidak berubah
+    - Gambar ada di `components/tour/previews/AnalyticsPreviews.tsx`
+  - **Temuan, belum diperbaiki:**
+    - **Subjudul Tren Penjualan "Tren performa per minggu" tidak tepat:** tiap titik di grafik adalah satu hari. Diperbaiki di 1.243.1. Teks panduan menyebut "pada tanggal itu", tanpa "per minggu" atau "per hari"
+    - **Kalau API Analitik gagal, tidak ada pesan gagal:** kartu angka hilang, bagian lain bertuliskan "Belum ada data"
+    - Label tanggal di sumbu grafik berbahasa Inggris (02 Dec), langsung dari API, jadi tidak diterjemahkan
+  - **Rilis:** tidak butuh perubahan BE selain API `/user-profile/page-tours` yang dipakai 1.218.0. API itu sudah di DEV; per catatan terakhir belum di staging dan PROD. Tanpa API itu panduan tidak muncul sendiri, tetapi tombol **Panduan** tetap berfungsi.
+
+- **🧪 Testing:**
+
+  - **Tes baru:** 20 tes (13 di `lib/tours/highlight.test.ts`, 7 di `components/tour/previews/AnalyticsPreviews.test.ts`). Yang dicek:
+    - Jumlah langkah 11, dengan dan tanpa deal Won; versi kosong dan lengkap; panduan muncul lagi setelah ada deal Won
+    - Panduan menunggu semua bagian dimuat dan tidak muncul tanpa angka; dipilih dari Tren Penjualan
+    - Urutan langkah kartu sama dengan urutan kartu di halaman; angka 3, 20, 10 dan 5 di teks sama dengan yang diminta halaman ke API
+    - Key diterima pola API dan tidak sama dengan panduan lain; penanda ada di kode halaman
+    - Nama tombol, kartu dan kolom di teks (id dan en)
+    - Gambar: warna garis sama dengan grafik, 3 garis, judulnya, tanpa data dan tanpa yang bisa diklik
+  - **Kesalahan sengaja:** 24, semua tertangkap
+  - **Seluruh tes (sekali jalan untuk 1.242.1–1.243.0):** 2550 dari 2552 lulus. 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih. Kesalahan sengaja dijalankan dari PowerShell (40 untuk semua versi ini; 39 tertangkap, 1 tidak mengubah perilaku, lihat 1.242.1), dengan cek awal bahwa tesnya lulus
+  - **Browser (Chrome),** dengan data karangan dan API tiruan, dari salinan proyek terpisah (server dev di port 3100 tidak disentuh):
+    - Dengan deal: 11 langkah, urutan dan penanda benar
+    - Belum ada deal Won: 11 langkah, langkah ke-8 menunjuk grafik kosong dengan gambar contoh (tidak terpotong)
+    - Angka gagal dimuat: panduan tidak muncul, tombol Panduan tidak aktif
+    - Ukuran layar: laptop 1440×900, layar pendek 1366×650 (bahasa Indonesia terang, dan bahasa Inggris gelap), serta HP 390×844
+    - Masih kurang: di layar pendek dan HP, kartu langkah menutupi sebagian bagian yang besar (filter, Tren Penjualan, Peringkat Performa), karena kartunya lebih tinggi dari ruang yang tersisa; judul bagiannya tetap terlihat. Sama seperti panduan sebelumnya
+  - **Belum dites:** API asli dari BE, Safari/iPhone, dan `next build`.
+
+---
+
+## [1.242.3] - 2026-12-30
+
+### Detail Versi 1.242.3
+
+#### 🐛 Detail Mailing List dan detail Grup WA: tab yang dibuka tetap ada setelah halaman dimuat ulang
+
+- **Deskripsi:**
+
+  - **Root Cause:** sama seperti Perusahaan di 1.241.13. Halaman menulis `?tab=` ke alamat lewat navigasi router, yang menunggu jawaban server dulu. Tabel yang terbuka bersama tab baru menulis alamat yang masih ia lihat (tab lama, atau tanpa tab), dan navigasi halaman dibatalkan. Ini terjadi kalau jawaban server lambat, seperti di jaringan HP:
+    - **Email Marketing › Mailing List › detail:** klik **Kampanye Terkirim**, lalu muat ulang (F5): yang terbuka **Subscriber**
+    - **WhatsApp Marketing › Grup › detail:** dibuka di tab kampanye, klik **Penerima**, lalu muat ulang: yang terbuka tab kampanye lagi
+  - **Perubahan:** tab langsung ditulis ke alamat. Memuat ulang membuka tab yang sama, dengan pencarian tabelnya.
+  - **Technical Notes:**
+    - `MailingListDetailClient.tsx` dan `app/(app)/whatsapp-marketing/group-broadcasting/[id]/page.tsx`: `window.history.replaceState` menggantikan `router.replace` di `handleTabChange`
+    - Sinkronisasi alamat tabel bersama (`useUrlSync`) tidak diubah
+    - Dicek, tidak terpengaruh: Pengaturan › Custom Fields (tab dibaca dari alamat, tabelnya tidak dibuka ulang). Smart Capture memakai satu tabel untuk kedua tab, jadi menurut kodenya aman; tidak dites di browser
+  - **Rilis:** tidak butuh API baru.
+
+- **🧪 Testing:**
+
+  - **Tes baru:** 8 tes di `components/ui/super-table/tabInAddress.test.ts` (4 per halaman): alamat ditulis langsung, bukan lewat router; pencarian dan halaman tabel tetap ada di samping tab; tab dibaca lagi saat halaman dibuka; halaman memang punya tabel yang menulis alamat
+  - **Kesalahan sengaja:** 4, semua tertangkap
+  - **Browser,** dengan jaringan dilambatkan 500 ms per permintaan:
+    - Kode lama: klik **Kampanye Terkirim**, alamat tetap tanpa `?tab=` bahkan 9 detik kemudian, dan setelah dimuat ulang terbuka **Subscriber**. Di Grup WA, klik **Penerima**, alamat tetap `?tab=campaigns`. Di jaringan lokal yang cepat masalahnya tidak muncul
+    - Kode baru: kedua halaman, dua arah, tab tetap sama setelah dimuat ulang (`?tab=campaigns` / `?tab=subscribers`, `?tab=recipients` / `?tab=campaigns`). Perusahaan (1.241.13) juga lulus dengan jaringan lambat.
+
+---
+
+## [1.242.2] - 2026-12-30
+
+### Detail Versi 1.242.2
+
+#### 🐛 Breadcrumb: halaman awal disebut "Beranda" di semua halaman
+
+- **Deskripsi:**
+
+  - **Root Cause:** breadcrumb pertama tidak sama di semua halaman. Notifikasi, Profil dan Beranda menulis **Beranda**, tetapi:
+    - **Kontak** menulis **Dasbor**
+    - **Catatan** menulis **Dashboard** dalam bahasa Inggris walaupun bahasa Indonesia dipilih, karena nama menu "Dashboard" tidak ada di daftar terjemahan menu
+    - **Inbox** memakai judul halaman Dasbor (**Dasbor**)
+  - **Perubahan:** di ketiga halaman itu breadcrumb pertama menjadi **Beranda** (bahasa Inggris: **Home**). Tujuan klik tidak berubah.
+  - **Rilis:** tidak butuh API baru.
+
+- **🧪 Testing:**
+
+  - **Tes baru:** 8 tes di `components/layout/homeBreadcrumb.test.ts`: breadcrumb pertama Kontak, Catatan, Inbox, Notifikasi, Profil, Pengaturan Profil dan Beranda adalah Beranda / Home; tidak ada halaman yang memakai nama menu yang tidak ada di daftar terjemahan
+  - **Kesalahan sengaja:** 4, semua tertangkap
+  - **Browser:** bahasa Indonesia dan Inggris, di `/contact`, `/notes`, `/inbox`, `/notifications` dan `/dashboard`: semuanya Beranda / Home. Sebelumnya: Kontak "Dasbor", Catatan "Dashboard".
+
+---
+
+## [1.242.1] - 2026-12-30
+
+### Detail Versi 1.242.1
+
+#### 🐛 Beranda (Dasbor): ganti periode memuat data sekali, bukan dua kali
+
+- **Deskripsi:**
+
+  - **Root Cause:** `DashboardClient.tsx` punya dua efek: satu bereaksi pada tombol periode (30 Hari Terakhir / Bulan Ini), satu pada tanggal dan juga tombol periode. Klik tombol periode menjalankan keduanya, jadi keempat permintaan (angka, funnel, performa produk, deal teratas) dikirim dua kali. Sama halnya klik tombol periode saat rentang tanggal terpilih. Hasilnya benar, hanya permintaannya dobel. Di mode pengembangan (`npm run dev`) halaman bahkan dimuat 3 kali saat dibuka.
+  - **Perubahan:** satu kali muat untuk setiap ganti periode: klik tombol periode, rentang tanggal lengkap, atau menghapus rentang. Tanggal pertama saja belum memuat apa-apa (sama seperti sebelumnya). Tampilan tidak berubah.
+  - **Technical Notes:**
+    - `components/dashboard/quickFilter.ts`: `cardPeriodKey()` (periode sebagai satu kunci: rentang lengkap, kalau tidak ada tombol periode; `null` selama rentang baru setengah dipilih) dan `periodToLoad()`
+    - `DashboardClient.tsx`: dua efek lama diganti satu efek pada kunci itu; `loadedPeriod` mengingat periode yang angkanya sedang tampil. Muat pertama tetap dari efek saat halaman dibuka
+  - **Rilis:** tidak butuh API baru.
+
+- **🧪 Testing:**
+
+  - **Tes baru:** 16 tes di `components/dashboard/quickFilter.test.ts`: kunci periode (3); simulasi klik dan pilih tanggal, menghitung berapa kali dimuat (9); halaman hanya punya satu efek periode, mengingat periode yang dimuat, dan tidak memuat ulang saat dibuka (4). Satu cek impor lama ditulis ulang
+  - **Kesalahan sengaja:** 8, 7 tertangkap. Yang lolos (menghapus cek `key !== null` di `periodToLoad`) tidak mengubah perilaku, karena hasilnya tetap `null`. Dua cek ditambahkan setelah putaran pertama menemukan celah: halaman harus mengingat periode yang dimuat (kalau tidak, Bulan Ini → 30 Hari Terakhir → Bulan Ini tidak memuat ulang di klik terakhir), dan efeknya bereaksi pada kunci periode
+  - **Browser,** menghitung permintaan angka ke API tiruan (sebelum → sesudah):
+    - Membuka halaman (mode pengembangan): 3 → 1
+    - Klik **30 Hari Terakhir**: 2 → 1
+    - Pilih tanggal 1: 0 → 0; pilih tanggal 15: 1 → 1 (alamat permintaan dan teks "01 Des - 15 Des 2026" benar, tombol periode tidak menyala)
+    - Klik **Bulan Ini** saat rentang terpilih: 2 → 1, tombol **Bulan Ini** menyala, permintaan memakai tanggal 1–30 Desember.
+
+---
+
 ## [1.242.0] - 2026-12-30
 
 ### Detail Versi 1.242.0

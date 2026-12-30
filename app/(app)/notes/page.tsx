@@ -44,8 +44,10 @@ export default function NotesPage() {
       const token = await getToken();
       if (!token) return;
 
+      // Encoded, so a search with "&", "#" or "+" reaches the API whole.
+      const query = new URLSearchParams({ search: debouncedSearch, sort_order: order });
       const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/notes?search=${debouncedSearch}&sort_order=${order}`,
+        `${process.env.NEXT_PUBLIC_API_URL}/notes?${query.toString()}`,
         {
           headers: {
             Authorization: `Bearer ${token}`,

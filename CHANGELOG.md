@@ -9,6 +9,261 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.241.9] - 2026-12-30
+
+### Detail Versi 1.241.9
+
+#### 🐛 Kontak: ekspor mengikuti filter, Hapus Semua memberi hasil, avatar tanpa layanan luar
+
+- **Deskripsi:**
+
+  - **Root Cause:**
+    - **Ekspor "Semua baris":** jendela ekspor menulis "Semua baris yang cocok dengan pencarian dan filter saat ini", tetapi yang diambil semua kontak, tanpa pencarian, urutan, dan filter. Kalau gagal, ekspor diam-diam menghasilkan "tidak ada data".
+    - **Hapus Semua:** setelah konfirmasi tidak ada pesan apa pun, baik berhasil maupun gagal. API sebenarnya menjawab berapa kontak yang dihapus dan berapa yang tidak dihapus (masih terhubung ke calon klien atau pipeline).
+    - **Avatar di halaman detail kontak** diambil dari layanan luar (ui-avatars.com). Nama setiap kontak yang dibuka ikut terkirim ke layanan itu.
+  - **Perubahan:**
+    - Ekspor **Semua baris** mengambil baris yang sama dengan tabel: pencarian, urutan, dan filter (Tipe Pelanggan, Wilayah, Tag, Sumber). Jendela ekspor menampilkan kemajuannya. Kalau API gagal, muncul pesan ekspor gagal.
+    - Setelah **Hapus Semua**:
+      - "{N} kontak dihapus." (hijau)
+      - "{N} kontak tidak dihapus karena masih terhubung ke calon klien atau pipeline." (kuning), kalau ada
+      - "Tidak ada kontak untuk dihapus.", kalau memang kosong
+      - "Gagal menghapus semua kontak." dengan pesan dari API, kalau gagal
+    - Avatar di halaman detail kontak berisi inisial (maks. 2 huruf) dengan warna biru yang sama, dibuat di halaman sendiri. Tidak ada lagi nama yang dikirim ke luar.
+  - **Technical Notes:**
+    - `components/contact/contactListQuery.ts`: `contactListQuery()` membuat query pencarian/urutan/filter, dipakai `loadData` dan ekspor di `ContactClient.tsx`. Ekspor memakai `exportAllPages` (500 baris per permintaan, API menerima sampai 1000) dan `include_total=false` setelah halaman pertama
+    - `ContactTable.tsx`: prop `onExportRequest` meneruskan `onProgress`
+    - `lib/utils/initials.ts`: `getInitials` dipindah dari `workspaceHelpers.ts` (yang sekarang mengekspor ulang dari sana), dipakai `ContactHeader.tsx`
+    - Teks baru `contacts.deleteAll.deleted/skipped/nothing/failed` (id dan en)
+  - **Temuan, belum diperbaiki:** kalau daftar kontak gagal dimuat (API error 500), halaman menampilkan "Belum ada kontak", bukan pesan gagal dan tombol Coba lagi. `loadData` tidak memeriksa status jawaban API. Terlihat saat tes browser.
+  - **Rilis:** tidak butuh API baru (jumlah hapus dan `include_total` sudah ada di API 1.174.1).
+
+- **🧪 Testing:**
+
+  - **Tes baru:** 12 tes di `components/contact/contactsBacklog.test.ts`: query membawa pencarian, urutan, dan semua filter (tag berulang), sama untuk tabel dan ekspor; ekspor memakai keadaan tabel saat ini, helper bersama, dan melempar kegagalan; pesan Hapus Semua untuk dihapus, tidak dihapus, kosong, dan gagal; teks id/en dan bentuk tunggal/jamak; avatar tanpa ui-avatars, inisial 2 huruf, workspace tetap memakai fungsi yang sama
+  - **Kesalahan sengaja:** 8, semua tertangkap
+  - **Belum dites:** di browser (ekspor dan Hapus Semua butuh data dan login). Langkahnya ada di tes manual.
+
+---
+
+## [1.241.8] - 2026-12-30
+
+### Detail Versi 1.241.8
+
+#### 🐛 Tabel: pesan kosong dan pesan gagal tampil utuh
+
+- **Deskripsi:**
+
+  - **Root Cause:** tabel yang lebar dan dimuat bertahap (Kontak, Subscriber, Perusahaan) memakai tata letak grid. Saat tidak ada baris:
+    - Kotak pesannya selebar semua kolom (Kontak sekitar 2000px), jadi isinya berada di tengah kolom-kolom itu, jauh di kanan
+    - Badan tabel setinggi 0px (minimal 100px dari library), jadi pesan terpotong di bawah ikonnya
+    - Hasilnya hanya ikon yang terlihat, tanpa judul, keterangan, dan tombol (misalnya "Tambah Kontak" atau "Coba lagi")
+  - **Perubahan:** pesan kosong dan pesan gagal berada di tengah bagian tabel yang terlihat, setinggi isinya. Pesan tetap terlihat saat tabel digeser ke samping, dan di HP. Tabel yang berisi baris tidak berubah.
+  - **Technical Notes:**
+    - `components/ui/super-table/components/EmptyRowsArea.tsx`: kotak `position: sticky; left: 0` selebar area gulir tabel (diukur, ikut berubah saat ukuran layar berubah)
+    - `useTableConfig.tsx`: `renderEmptyRowsFallback` membungkus `ErrorState` dan empty state dengan `EmptyRowsArea`; `muiTableBodyProps` memberi `height: auto` saat tidak ada baris
+    - Berlaku untuk semua tabel SuperTable. Penanda panduan `table-empty` sekarang menyorot pesannya saja, bukan seluruh lebar kolom
+  - **Rilis:** tidak butuh API baru.
+
+- **🧪 Testing:**
+
+  - **Tes baru:** 4 tes di `components/ui/super-table/emptyRowsArea.test.ts`: isi kotak tampil; pesan kosong dan pesan gagal dibungkus; badan tabel tanpa baris tidak 0px; kotak sticky dan mengikuti lebar area gulir
+  - **Kesalahan sengaja:** 4, semua tertangkap
+  - **Browser (Chrome),** dengan data karangan dan API tiruan, dari salinan proyek terpisah (server dev di port 3100 tidak disentuh). Diukur posisi setiap teks terhadap kotak tabel yang terlihat:
+    - Kontak kosong 1440×900: ikon, "Belum ada kontak", keterangan, dan tombol Tambah Kontak semuanya di dalam kotak, di tengah
+    - Kontak kosong 1280×800 (EN, gelap) setelah tabel digeser 900px ke kanan: pesan tetap utuh di tengah
+    - Kontak kosong di HP 390×844: utuh, teks terlipat rapi
+    - Subscriber kosong dan Subscriber gagal (API 500): pesan, keterangan, dan tombol Coba lagi utuh
+    - Perusahaan (Jelajahi) kosong: utuh
+    - Kontak dengan 40 baris: tabel tampil seperti biasa
+
+---
+
+## [1.241.7] - 2026-12-30
+
+### Detail Versi 1.241.7
+
+#### 🐛 Email Marketing › Tambah Subscriber: semua mailing list bisa dicari
+
+- **Deskripsi:**
+
+  - **Root Cause:**
+    - Pilihan **Tambahkan ke Mailing List** hanya berisi 10 list terbaru. List yang lebih lama tidak bisa dipilih.
+    - Dibuka dari halaman sebuah list (Mailing List › detail › Tambah Subscriber), list itu hanya terpilih kalau termasuk 10 terbaru.
+  - **Perubahan:**
+    - Pilihan berisi 50 list terbaru. Mengetik nama mencari ke server (setelah jeda 0,4 detik), jadi list lama pun bisa ditemukan.
+    - Dibuka dari halaman sebuah list, list itu selalu terpilih.
+  - **Technical Notes:**
+    - `AddSubscriberModal.tsx`: `useMailingLists(1, 50, pencarian)` dengan `useDebounce`; prop `defaultListId` diganti `defaultList` (objek list dari `MailingListDetailClient.tsx`). Form tidak di-reset saat halaman memuat ulang list-nya (bergantung pada id)
+  - **Rilis:** tidak butuh API baru (`search` di `GET /mailing-lists` sudah ada di API 1.174.1).
+
+- **🧪 Testing:**
+
+  - **Tes baru:** 6 tes di `components/email-marketing/subscribers/modals/addSubscriberLists.test.ts`: 50 list dan pencarian nama, jeda ketik, pencarian kosong saat jendela dibuka, list dari halaman detail selalu terpilih, form tidak terhapus saat list dimuat ulang
+  - **Kesalahan sengaja:** 4, semua tertangkap
+  - **Browser:** dengan 60 list karangan, jendela meminta `limit=50`; mengetik "Lama" mengirim `search=Lama` dan menampilkan "Daftar Lama 01" (list paling lama). Dibuka dari halaman detail list belum dites di browser.
+
+---
+
+## [1.241.6] - 2026-12-30
+
+### Detail Versi 1.241.6
+
+#### 🐛 Menu samping Bantuan › Analytics hanya untuk yang bisa membuka tabnya
+
+- **Deskripsi:**
+
+  - **Root Cause:** menu samping memakai daftar izin sendiri, berbeda dengan halaman Analytics:
+    - Menu tampil untuk role yang hanya punya izin lama `tickets`. Halamannya lalu bilang tidak punya akses (sejak 1.240.4 halaman mengecek izin persis seperti API).
+    - Menu tidak tampil untuk role yang hanya punya `support:csat:view` atau `omnichannel:setup`, padahal mereka bisa membuka tab CSAT atau Percakapan.
+  - **Perubahan:** menu **Analytics** tampil kalau role bisa membuka minimal satu tab, dengan cara cek yang sama dengan halamannya.
+  - **Technical Notes:**
+    - `lib/config/supportAnalyticsTabs.ts`: daftar tab dan izinnya (dipindah dari `SupportAnalyticsClient.tsx`) dan `SUPPORT_ANALYTICS_PERMISSIONS` (gabungan semua izin tab)
+    - `sidebarNav.ts`: item menu bisa diberi `exactPermission: true`; `Sidebar.tsx` lalu memakai `canExactly`. Hanya menu Analytics yang memakainya; menu lain tidak berubah
+  - **Rilis:** tidak butuh API baru.
+
+- **🧪 Testing:**
+
+  - **Tes baru:** 5 tes di `components/support/supportPermissions.test.ts` (4 tes lama ditulis ulang karena daftar tab pindah file): menu memakai gabungan izin tab dan cek persis, tersembunyi untuk role tiket saja, tampil untuk setiap izin tab (termasuk CSAT dan `omnichannel:setup`), menu lain tetap
+  - **Kesalahan sengaja:** 4, semua tertangkap
+  - **Browser:** role dengan `tickets` + `tickets:read:my`: menu Bantuan tanpa Analytics. Role dengan hanya `support:csat:view`: Analytics tampil. Role dengan `tickets:reports:view`: Analytics tampil.
+
+---
+
+## [1.241.5] - 2026-12-30
+
+### Detail Versi 1.241.5
+
+#### 🐛 Catatan: pencarian dengan "&", "#", atau "+"
+
+- **Deskripsi:**
+
+  - **Root Cause:** teks pencarian di halaman Catatan ditempel langsung ke alamat permintaan. Mencari "Rapat A&B" hanya mengirim "Rapat A"; "#" dan "+" juga memotong atau mengubah teksnya.
+  - **Perubahan:** teks pencarian dikirim utuh (di-encode).
+  - **Technical Notes:** `app/(app)/notes/page.tsx` memakai `URLSearchParams` untuk `search` dan `sort_order`.
+  - **Rilis:** tidak butuh API baru.
+
+- **🧪 Testing:**
+
+  - **Tes baru:** 3 tes di `components/modal/notesSearch.test.ts`: query di-encode, teks tidak lagi ditempel langsung, "Rapat A&B #2 + C" sampai utuh (cara lama memotongnya jadi "Rapat A")
+  - **Kesalahan sengaja:** 1, tertangkap
+  - **Belum dites:** di browser. Langkahnya ada di tes manual.
+
+---
+
+## [1.241.4] - 2026-12-30
+
+### Detail Versi 1.241.4
+
+#### 🐛 Inteligen Data › Perusahaan: Daftar hanya untuk yang punya izin daftar
+
+- **Deskripsi:**
+
+  - **Root Cause:** tab **Daftar**, tombol **Simpan sebagai Daftar**, **Tambah ke Daftar** (Tersimpan), dan **Buat Daftar** tampil untuk semua orang. Semua API daftar butuh izin `data_intelligence:lists`, jadi tanpa izin itu membuat atau membuka daftar ditolak. Halaman juga selalu meminta daftar ke API, sehingga ditolak di setiap kunjungan.
+  - **Perubahan:**
+    - Tanpa `data_intelligence:lists`: hanya tab Jelajahi dan Tersimpan; tanpa Simpan sebagai Daftar, Tambah ke Daftar, dan Buat Daftar; tidak ada permintaan daftar ke API
+    - Tautan ke tab Daftar (`?tab=lists`) membuka Jelajahi untuk mereka
+    - Panduan halaman melewati langkah Simpan sebagai Daftar dan tab Daftar untuk mereka: 10 langkah (dengan izin daftar tetap 12). Role baca saja (`companies:read`) tanpa izin daftar: 7 langkah
+    - Dengan izin daftar tidak ada yang berubah
+  - **Technical Notes:**
+    - `CompaniesWorkspaceClient.tsx`: `canUseLists = can("data_intelligence:lists")`, `tabs`; pindah ke Jelajahi hanya setelah profil dimuat (sebelumnya semua izin terbaca kosong)
+    - `useCompanyLists(params, { enabled })`: bisa dimatikan; default tetap menyala
+    - Jendela Buat Daftar, Tambah Perusahaan, dan Tambah ke Daftar tidak dipasang tanpa izin
+    - Tes lama yang menandai potongan kode halaman ikut disesuaikan (`companiesPermission.test.ts`, `CompanyPreviews.test.ts`)
+  - **Temuan, belum diperbaiki:** tab yang dibuka tidak tersimpan di alamat halaman (tetap kosong saat pindah tab), walaupun kodenya menulis `?tab=`. Kemungkinan ditimpa sinkronisasi alamat milik tabel. Sudah begitu sebelum perubahan ini.
+  - **Rilis:** tidak butuh API baru.
+
+- **🧪 Testing:**
+
+  - **Tes baru:** 9 tes di `components/data-intelligence/companies/companiesListsPermission.test.ts`: izin yang dicek, tab Daftar, Simpan sebagai Daftar, Tambah ke Daftar (tanpa bilah kalau tidak ada tombol), Buat Daftar, jendela daftar, permintaan daftar dimatikan, pindah ke Jelajahi hanya setelah profil dimuat
+  - **Kesalahan sengaja:** 6, semua tertangkap
+  - **Browser:**
+    - Tanpa izin daftar, dibuka dengan `?tab=lists`: tab Jelajahi dan Tersimpan saja, Jelajahi terbuka, tanpa Simpan sebagai Daftar, tidak ada permintaan ke `/company-lists`
+    - Panduan tanpa izin daftar: 10 langkah, tidak ada yang menutupi sorotan
+    - Dengan izin daftar: tiga tab, Simpan sebagai Daftar ada, daftar diminta sekali
+
+---
+
+## [1.241.3] - 2026-12-30
+
+### Detail Versi 1.241.3
+
+#### 🐛 Inteligen Data › Perusahaan › Jelajahi: filter kembali ke halaman 1, ekspor semua baris
+
+- **Deskripsi:**
+
+  - **Root Cause:**
+    - Mengubah filter di Jelajahi tetap di halaman yang sedang dibuka. Di halaman 2 ke atas API hanya membaca data tersimpan, jadi filter baru tidak mencari perusahaan baru dari luar, dan halaman itu bisa kosong untuk hasil yang lebih sedikit. Tab Tersimpan sudah kembali ke halaman 1.
+    - Ekspor **Semua baris (N)** di Jelajahi hanya mengekspor baris yang sudah dimuat.
+  - **Perubahan:**
+    - Mengubah filter (rail atau chip) kembali ke halaman 1.
+    - Kalau dua pencarian berjalan bersamaan (halaman lama, lalu halaman 1), hanya jawaban terbaru yang dipakai.
+    - **Semua baris** mengambil semua halaman pencarian yang sedang aktif (filter dan kata cari), maksimal 300 sesuai API, dengan kemajuan di jendela ekspor. Ekspor hanya membaca data tersimpan, jadi tidak memicu pencarian baru ke luar. Kalau gagal, muncul pesan ekspor gagal.
+  - **Technical Notes:**
+    - `CompaniesWorkspaceClient.tsx`: `resetPageKey` dari payload pencarian; `discoverRequestRef` untuk jawaban terbaru; `handleDiscoverExport` dengan `exportAllPages` (100 per halaman, batas API)
+    - `searchCompanyIntelligence(token, payload, { storedOnly: true })` mengirim `?db_only=true`
+    - `exportAllPages` menerima ukuran halaman sebagai argumen ketiga (default tetap 500)
+  - **Rilis:** butuh API dengan paging pencarian (`page`, `q`), yaitu API 1.199.0 ke atas. Sudah di DEV; API 1.174.1 di staging dan PROD belum punya. Halaman Jelajahi sebelumnya sudah memakainya, jadi tidak ada syarat baru. `db_only` sudah ada di API 1.174.1.
+
+- **🧪 Testing:**
+
+  - **Tes baru:** 14 tes. 10 di `components/data-intelligence/companies/companiesDiscover.test.ts`: kembali ke halaman 1, jawaban lama dibuang (baris dan error), ekspor terpasang, semua halaman 100 per permintaan, hanya data tersimpan, kegagalan diteruskan, `db_only=true` hanya saat diminta. 4 di `lib/utils/exportAllPages.test.ts`: ukuran default, ukuran lebih kecil (250 baris = 3 permintaan dengan kemajuan), berhenti di halaman pendek, kegagalan diteruskan
+  - **Kesalahan sengaja:** 6, semua tertangkap
+  - **Belum dites:** di browser. Langkahnya ada di tes manual.
+
+---
+
+## [1.241.2] - 2026-12-30
+
+### Detail Versi 1.241.2
+
+#### 🐛 Analytics: tombol 30 Hari Terakhir / Bulan Ini tidak menyala saat rentang tanggal dipakai
+
+- **Deskripsi:**
+
+  - **Root Cause:** setelah memilih rentang tanggal sendiri, tombol "Bulan Ini" (atau "30 Hari Terakhir") tetap menyala, padahal data sudah mengikuti rentang tanggal.
+  - **Perubahan:** selama rentang tanggal lengkap dipakai, tidak ada tombol yang menyala. Menghapus rentang tanggal menyalakan lagi tombol terakhir, dan datanya kembali ke tombol itu. Klik tombol tetap menghapus rentang tanggal.
+  - **Technical Notes:** `AnalyticsDashboardClient.tsx`: `usesDateRange`, dan `Tabs value={usesDateRange ? false : quickFilter}`.
+  - **Temuan, belum diperbaiki:** Beranda (`/dashboard`) punya tombol dan bug yang sama (`DashboardClient.tsx`).
+  - **Rilis:** tidak butuh API baru.
+
+- **🧪 Testing:**
+
+  - **Tes baru:** 4 tes di `components/analytics/analyticsQuickFilter.test.ts`
+  - **Kesalahan sengaja:** 1, tertangkap
+  - **Belum dites:** di browser. Langkahnya ada di tes manual.
+
+---
+
+## [1.241.1] - 2026-12-30
+
+### Detail Versi 1.241.1
+
+#### 🐛 Bantuan › Analytics dan Dasbor Tiket: kartu tanpa pembanding tidak lagi "(+-)", 0% bukan naik
+
+- **Deskripsi:**
+
+  - **Root Cause:**
+    - Kartu di tab Percakapan (5 kartu) dan CSAT (4 kartu), serta kartu Tiket Terbuka di Dasbor Tiket, menampilkan "(+-)" hijau. API tidak mengirim perbandingan untuk kartu itu.
+    - Kartu Total Tiket, Rata-rata Penyelesaian, dan Kepatuhan SLA menganggap perubahan 0% ("flat") sebagai membaik (hijau).
+  - **Perubahan:**
+    - Kartu tanpa pembanding hanya menampilkan angka dan keterangannya, tanpa angka perubahan (sama seperti Top Performer di Analytics sejak 1.240.5).
+    - Perubahan 0% tampil abu-abu tanpa tanda, "(0%)".
+    - Rata-rata Penyelesaian: naik tetap merah, turun tetap hijau.
+  - **Technical Notes:**
+    - `ConversationsTab.tsx`, `CsatTab.tsx`: `trend`/`trendNumber` tidak diisi
+    - `TicketDashboardClient.tsx`: `statTrend`; untuk Rata-rata Penyelesaian `statTrendLowerIsBetter` (baru di `lib/utils/statTrend.ts`: naik = merah, turun = hijau, flat = abu-abu)
+  - **Temuan, belum diperbaiki:** di Rata-rata Penyelesaian, waktu yang naik 12% tampil "(-12%)" merah. Warnanya benar (lebih lama = buruk), tetapi tandanya terbaca seolah waktunya turun. Sudah begitu sebelum perubahan ini; kartu belum bisa memisahkan tanda dari warna.
+  - **Rilis:** tidak butuh API baru.
+
+- **🧪 Testing:**
+
+  - **Tes baru:** 10 tes di `components/support/analytics/supportStatCards.test.ts`: kartu Percakapan dan CSAT tanpa angka perubahan, kartu tanpa pembanding dirender tanpa kurung dan tanpa "(+-)", Tiket Terbuka tanpa angka perubahan, Total dan SLA memakai `statTrend`, Rata-rata Penyelesaian memakai `statTrendLowerIsBetter`, nilai `statTrendLowerIsBetter`
+  - **Kesalahan sengaja:** 6, semua tertangkap
+  - **Seluruh tes (sekali jalan untuk 1.241.1–1.241.9):** 2449 dari 2451 lulus. 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih. Kesalahan sengaja dijalankan dari PowerShell (40 untuk semua versi ini, semua tertangkap), dengan cek awal bahwa tesnya lulus
+  - **Belum dites:** di browser. Langkahnya ada di tes manual.
+
+---
+
 ## [1.241.0] - 2026-12-30
 
 ### Detail Versi 1.241.0

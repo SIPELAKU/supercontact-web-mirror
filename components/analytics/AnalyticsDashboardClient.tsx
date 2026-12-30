@@ -139,6 +139,9 @@ export default function AnalyticsDashboardClient() {
   }
 
   const params = getParams();
+  // A picked date range replaces the quick filter, so no quick filter is
+  // highlighted then; clearing the range brings the last one back.
+  const usesDateRange = !!(dateFrom && dateTo);
   const dateFromStr = params.date_from;
   const dateToStr = params.date_to;
 
@@ -327,7 +330,7 @@ export default function AnalyticsDashboardClient() {
               </Button>
 
               <Tabs
-                value={quickFilter}
+                value={usesDateRange ? false : quickFilter}
                 onChange={(_, val) => {
                   setQuickFilter(val);
                   setDateFrom(null);

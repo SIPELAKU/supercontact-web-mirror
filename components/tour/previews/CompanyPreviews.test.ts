@@ -32,7 +32,7 @@ const STATS_CODE = read("components/omnichannel/company/CompanyStats.tsx");
 
 const ids = (code: string, pattern: RegExp) => Array.from(code.matchAll(pattern), (m) => m[1]);
 const DISCOVER = between(PAGE_CODE, '{activeTab === "discover" && (', '{activeTab === "saved" && (');
-const SAVED = between(PAGE_CODE, '{activeTab === "saved" && (', '{activeTab === "lists" && (');
+const SAVED = between(PAGE_CODE, '{activeTab === "saved" && (', '{activeTab === "lists" && canUseLists && (');
 
 describe("the pictures of the Companies guide", () => {
   // They are drawn, not photographed: a new column, button or tab has to be added to the picture too.
@@ -97,7 +97,12 @@ describe("the pictures of the Companies guide", () => {
   });
 
   it("have the tabs, the Saved tab's summary, Print PDF and bulk buttons, and the Lists tab's buttons", () => {
-    expect(PAGE_CODE).toContain(`{([${WORKSPACE_TABS.map((id) => `"${id}"`).join(", ")}] as WorkspaceTab[]).map((tab) => (`);
+    // The Lists tab only for a role that may use lists.
+    const quoted = (tabs: readonly string[]) => tabs.map((id) => `"${id}"`).join(", ");
+    expect(PAGE_CODE).toContain(
+      `const tabs: WorkspaceTab[] = canUseLists ? [${quoted(WORKSPACE_TABS)}] : [${quoted(WORKSPACE_TABS.filter((id) => id !== "lists"))}];`,
+    );
+    expect(PAGE_CODE).toContain("{tabs.map((tab) => (");
     expect(ids(STATS_CODE, /\btitle: text\.(\w+),/g)).toEqual(SAVED_STATS);
     expect(SAVED).toContain("{text.saved.print}");
     const bulk = between(SAVED, "renderBulkActions={", "/>\n").split("<AppButton").slice(1);

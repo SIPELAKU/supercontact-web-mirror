@@ -33,19 +33,8 @@ const AVATAR_PALETTE = [
   "#0D9488",
 ];
 
-export function getInitials(name?: string | null): string {
-  const trimmed = (name || "").trim();
-  if (!trimmed) return "?";
-  return (
-    trimmed
-      .split(/\s+/)
-      .filter(Boolean)
-      .map((n) => n[0])
-      .join("")
-      .toUpperCase()
-      .slice(0, 2) || "?"
-  );
-}
+// Shared with the rest of the app now (the contact page's avatar).
+export { getInitials } from "@/lib/utils/initials";
 
 export function avatarColor(seed?: string | null): string {
   const s = seed || "";

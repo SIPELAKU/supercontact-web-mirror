@@ -204,6 +204,14 @@ export const en = {
       strong: "all contacts",
       after: "? This action cannot be undone.",
       confirm: "Delete All",
+      deleted: { one: "{count} contact deleted.", other: "{count} contacts deleted." },
+      // Kept by the API: linked to a lead or a pipeline deal.
+      skipped: {
+        one: "{count} contact was not deleted because it is still linked to a lead or the pipeline.",
+        other: "{count} contacts were not deleted because they are still linked to a lead or the pipeline.",
+      },
+      nothing: "There are no contacts to delete.",
+      failed: "Failed to delete all contacts.",
     },
     duplicated: "{count} contact(s) duplicated successfully.",
     duplicateFailed: "Failed to duplicate contact(s).",

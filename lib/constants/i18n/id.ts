@@ -188,6 +188,13 @@ export const id: Dictionary = {
       strong: "semua kontak",
       after: "? Tindakan ini tidak bisa dibatalkan.",
       confirm: "Hapus Semua",
+      deleted: { one: "{count} kontak dihapus.", other: "{count} kontak dihapus." },
+      skipped: {
+        one: "{count} kontak tidak dihapus karena masih terhubung ke calon klien atau pipeline.",
+        other: "{count} kontak tidak dihapus karena masih terhubung ke calon klien atau pipeline.",
+      },
+      nothing: "Tidak ada kontak untuk dihapus.",
+      failed: "Gagal menghapus semua kontak.",
     },
     duplicated: "{count} kontak berhasil diduplikasi.",
     duplicateFailed: "Gagal menduplikasi kontak.",

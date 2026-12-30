@@ -15,6 +15,7 @@ import { useSavedFilters } from './useSavedFilters';
 
 import { BulkActionsBar } from '../components/BulkActionsBar';
 import { ErrorState } from '../components/ErrorState';
+import { EmptyRowsArea } from '../components/EmptyRowsArea';
 import { TableToolbarActions } from '../components/TableToolbarActions';
 import { RowActionsCell } from '../components/RowActionsCell';
 import { FilterPanel } from '../components/FilterPanel';
@@ -590,29 +591,39 @@ export function useTableConfig<TData extends object>(
   }
 
   // Error States / Custom No-Record component
-  mrtConfig.renderEmptyRowsFallback = () => {
+  mrtConfig.renderEmptyRowsFallback = ({ table }) => {
     if (props.isError) {
       return (
-        <ErrorState
-          message={props.errorMessage}
-          onRetry={props.onRetry}
-        />
+        <EmptyRowsArea containerRef={table.refs.tableContainerRef}>
+          <ErrorState
+            message={props.errorMessage}
+            onRetry={props.onRetry}
+          />
+        </EmptyRowsArea>
       );
     }
     if (props.renderEmptyState) {
       return (
-        <div data-tour="table-empty">
-          {props.renderEmptyState({
-            clearFilters: () => tableState.setFilterValues({}),
-            hasActiveFilters: tableState.columnFilters.length > 0,
-            hasSearch: Boolean(tableState.globalFilter),
-          })}
-        </div>
+        <EmptyRowsArea containerRef={table.refs.tableContainerRef}>
+          <div data-tour="table-empty">
+            {props.renderEmptyState({
+              clearFilters: () => tableState.setFilterValues({}),
+              hasActiveFilters: tableState.columnFilters.length > 0,
+              hasSearch: Boolean(tableState.globalFilter),
+            })}
+          </div>
+        </EmptyRowsArea>
       );
     }
     // Jika tidak didefine renderEmptyState, MRT akan secara otomatis meren-der fallback loc default (noRecordsToDisplay)
     return undefined;
   };
+
+  // A virtualized table sizes its body to its rows: 0px with none, and MRT's
+  // own floor is 100px, so the empty or error message was cut off below its
+  // icon. With no rows the body grows to the message instead.
+  mrtConfig.muiTableBodyProps = ({ table }) =>
+    table.getRowModel().rows.length === 0 ? { sx: { height: 'auto' } } : {};
 
   // Detail Panel
   if (props.renderDetailPanel) {

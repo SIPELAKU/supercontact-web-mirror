@@ -20,11 +20,14 @@ import {
 
 export async function searchCompanyIntelligence(
     token: string,
-    payload: CompanyIntelligenceSearchPayload
+    payload: CompanyIntelligenceSearchPayload,
+    // storedOnly: only what is already stored, never a new outside search.
+    options?: { storedOnly?: boolean }
 ): Promise<CompanyIntelligenceSearchResult> {
     const baseUrl = process.env.NEXT_PUBLIC_API_URL;
+    const query = options?.storedOnly ? "?db_only=true" : "";
 
-    const res = await fetchWithTimeout(`${baseUrl}/company-intelligence/search`, {
+    const res = await fetchWithTimeout(`${baseUrl}/company-intelligence/search${query}`, {
         method: "POST",
         headers: {
             "Content-Type": "application/json",

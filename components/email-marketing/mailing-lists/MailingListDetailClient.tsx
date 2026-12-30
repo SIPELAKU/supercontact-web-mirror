@@ -497,7 +497,7 @@ export default function MailingListDetailClient() {
           setShowAddSubscriberModal(false);
           void listRefresh.refreshAfterSave();
         }}
-        defaultListId={listId}
+        defaultList={mailingList}
       />
 
       <ImportFileModal

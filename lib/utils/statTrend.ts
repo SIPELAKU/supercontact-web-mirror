@@ -11,6 +11,14 @@ export function statTrend(apiTrend: string | null | undefined): StatTrend {
   return "neutral";
 }
 
+/** The same for a figure where less is better, such as a resolution time:
+ *  a rise is bad (red), a fall is good (green). */
+export function statTrendLowerIsBetter(apiTrend: string | null | undefined): StatTrend {
+  if (apiTrend === "up") return "negative";
+  if (apiTrend === "down") return "positive";
+  return "neutral";
+}
+
 /** "+" for a rise, "-" for a fall, nothing for no change. */
 export function statTrendSign(trend: StatTrend): string {
   return trend === "positive" ? "+" : trend === "negative" ? "-" : "";

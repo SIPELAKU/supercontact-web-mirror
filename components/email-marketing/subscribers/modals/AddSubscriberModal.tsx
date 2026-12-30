@@ -7,6 +7,7 @@ import { AppAutocomplete } from '@/components/ui/app-autocomplete';
 import { AppTextarea } from '@/components/ui/app-textarea';
 import { useContacts } from '@/lib/hooks/useContacts';
 import { useMailingLists } from '@/lib/hooks/useMailingLists';
+import { useDebounce } from '@/lib/hooks/useDebounce';
 import { useCreateSubscriber } from '@/lib/hooks/useSubscribers';
 import { MailingList } from '@/lib/types/email-marketing';
 import { subscriberTarget } from './subscriberTarget';
@@ -38,10 +39,14 @@ interface AddSubscriberModalProps {
     open: boolean;
     onClose: () => void;
     onSuccess: () => void;
-    defaultListId?: string;
+    /** Picked from the start: the list whose page the window was opened on. */
+    defaultList?: MailingList;
 }
 
-const AddSubscriberModal = ({ open, onClose, onSuccess, defaultListId }: AddSubscriberModalProps) => {
+// Lists offered at a time; typing a name asks the server for more.
+const LIST_OPTIONS_LIMIT = 50;
+
+const AddSubscriberModal = ({ open, onClose, onSuccess, defaultList }: AddSubscriberModalProps) => {
     const [creationMode, setCreationMode] = useState<'manual' | 'from_contacts'>('manual');
     const [email, setEmail] = useState('');
     const [name, setName] = useState('');
@@ -52,13 +57,20 @@ const AddSubscriberModal = ({ open, onClose, onSuccess, defaultListId }: AddSubs
     const [selectedContacts, setSelectedContacts] = useState<any[]>([]);
     const [selectedLists, setSelectedLists] = useState<MailingList[]>([]);
     const [contactSearchQuery, setContactSearchQuery] = useState('');
+    const [listSearch, setListSearch] = useState('');
+    const debouncedListSearch = useDebounce(listSearch, 400);
 
     const [error, setError] = useState<FormError>(null);
     const { t, language } = useT();
     const text = t.emailSubscribers.form;
 
     const createMutation = useCreateSubscriber();
-    const { data: mailingListsData } = useMailingLists();
+    // Searched on the server: the first page alone missed every older list.
+    const { data: mailingListsData, isFetching: isLoadingLists } = useMailingLists(
+        1,
+        LIST_OPTIONS_LIMIT,
+        debouncedListSearch.trim() || undefined
+    );
     const { data: contactsData, isLoading: isLoadingContacts } = useContacts(contactSearchQuery, true);
 
     const listOptions = mailingListsData?.data?.mailing_lists || [];
@@ -75,21 +87,26 @@ const AddSubscriberModal = ({ open, onClose, onSuccess, defaultListId }: AddSubs
             setSelectedContacts([]);
             setSelectedLists([]);
             setContactSearchQuery('');
+            setListSearch('');
             setError('');
             setCreationMode('manual');
 
-            if (defaultListId && listOptions.length > 0) {
-                const defaultList = listOptions.find((list) => list.id === defaultListId);
-                if (defaultList) {
-                    setSelectedLists([defaultList]);
-                }
+            // Taken as given, so it is picked even when it is not among the
+            // lists offered.
+            if (defaultList) {
+                setSelectedLists([{
+                    id: defaultList.id,
+                    name: defaultList.name,
+                    subscriber_count: defaultList.subscriber_count,
+                    created_at: defaultList.created_at,
+                    updated_at: defaultList.updated_at,
+                }]);
             }
         }
-        // listOptions is a new array on every render (`|| []`): listing it would
-        // run this reset on every render and wipe what the user typed. The length
-        // is enough to pick the default list once the lists have loaded.
+        // By id: the page refetches its list (a new object) and that must not
+        // wipe what the user typed.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [open, defaultListId, listOptions.length]);
+    }, [open, defaultList?.id]);
 
     const handleClose = () => { onClose(); };
 
@@ -304,8 +321,10 @@ const AddSubscriberModal = ({ open, onClose, onSuccess, defaultListId }: AddSubs
                         isBgWhite
                         multiple
                         options={listOptions}
+                        loading={isLoadingLists}
                         getOptionLabel={(option) => typeof option === 'string' ? option : `${option.name} (${option.subscriber_count})`}
                         value={selectedLists}
+                        onInputChange={(_, newInputValue) => setListSearch(newInputValue)}
                         onChange={(_, newValue) => {
                             if (Array.isArray(newValue) && newValue.every(item => typeof item !== 'string')) {
                                 setSelectedLists(newValue as MailingList[]);

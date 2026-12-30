@@ -46,7 +46,7 @@ function findParentGroupName(activePath: string | null): string | null {
 export default function Sidebar() {
   const pathname = usePathname();
   const { isCollapsed, isMobileOpen, closeMobile, expandDesktop } = useSidebar();
-  const { can } = usePermission();
+  const { can, canExactly } = usePermission();
   const { nav } = useT();
   const [openMenus, setOpenMenus] = useState<Record<string, boolean>>({});
 
@@ -102,7 +102,10 @@ export default function Sidebar() {
       const items = section.items
         .map((item): MenuItem | null => {
           if (item.children) {
-            const children = item.children.filter((child) => !child.permission || can(child.permission));
+            const children = item.children.filter(
+              (child) =>
+                !child.permission || (child.exactPermission ? canExactly(child.permission) : can(child.permission))
+            );
             if (children.length === 0) return null;
             return { ...item, children };
           }

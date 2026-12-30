@@ -45,6 +45,7 @@ import { useCompanyLists, useCompanyListMembers, useRemoveCompanyListMember } fr
 import { CompanyListMemberItem } from "@/lib/types/company-list";
 import { useT } from "@/lib/hooks/useT";
 import { formatText } from "@/lib/utils/language";
+import { exportAllPages } from "@/lib/utils/exportAllPages";
 
 type WorkspaceTab = "discover" | "saved" | "lists";
 
@@ -121,7 +122,7 @@ const criteriaEqual = (a: FilterCriteria, b: FilterCriteria) => JSON.stringify(a
 export default function CompaniesWorkspaceClient() {
     const router = useRouter();
     const searchParams = useSearchParams();
-    const { getToken } = useAuth();
+    const { getToken, userProfile } = useAuth();
     const { confirm, confirmationPopup } = useConfirmationPopup();
     const { t, nav } = useT();
     const text = t.companies;
@@ -130,6 +131,11 @@ export default function CompaniesWorkspaceClient() {
     // does not see them at all.
     const { can } = usePermission();
     const canManage = can("companies");
+    // Lists need their own grant: every list call asks for
+    // data_intelligence:lists, so without it the Lists tab, "Save as List"
+    // and "Add to List" are not shown.
+    const canUseLists = can("data_intelligence:lists");
+    const tabs: WorkspaceTab[] = canUseLists ? ["discover", "saved", "lists"] : ["discover", "saved"];
 
     // ===== Tab + shared filter state =====
     // Both live in this one orchestrator, not per-tab - that's what lets
@@ -163,6 +169,13 @@ export default function CompaniesWorkspaceClient() {
         setActiveTabState(tab);
     };
 
+    // A link to the Lists tab for an account without lists opens Discover.
+    // Only once the profile is in: before that every permission reads false.
+    useEffect(() => {
+        if (userProfile && activeTab === "lists" && !canUseLists) setActiveTab("discover");
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [userProfile, activeTab, canUseLists]);
+
     // ===== Discover tab =====
     const [discoverCompanies, setDiscoverCompanies] = useState<CompanyIntelligenceItem[]>([]);
     const [discoverTotal, setDiscoverTotal] = useState(0);
@@ -177,8 +190,12 @@ export default function CompaniesWorkspaceClient() {
     const [savingId, setSavingId] = useState<string | null>(null);
     // The last search answered: the guide has rows, or the empty list, to point at.
     const [discoverLoaded, setDiscoverLoaded] = useState(false);
+    // Only the newest search fills the table: a filter change can send two
+    // (the old page, then page 1) and the one answered last must not win.
+    const discoverRequestRef = useRef(0);
 
     const fetchDiscover = useCallback(async () => {
+        const request = ++discoverRequestRef.current;
         setIsDiscoverLoading(true);
         setDiscoverError(null);
         setDiscoverLoaded(false);
@@ -190,16 +207,42 @@ export default function CompaniesWorkspaceClient() {
                 q: discoverTableState.globalFilter || "",
             });
             const response = await searchCompanyIntelligence(token, payload);
+            if (request !== discoverRequestRef.current) return;
             setDiscoverCompanies(response.results);
             setDiscoverTotal(response.total);
             setDiscoverLoaded(true);
         } catch (err: any) {
+            if (request !== discoverRequestRef.current) return;
             console.error("Failed to search companies:", err);
             setDiscoverError(err.message || "");
         } finally {
-            setIsDiscoverLoading(false);
+            if (request === discoverRequestRef.current) setIsDiscoverLoading(false);
         }
     }, [filterCriteria, discoverTableState, getToken]);
+
+    // "All rows": every page of the current search, read from what is stored
+    // only, so an export never starts a new outside search. The API gives at
+    // most 300 matches, 100 a page.
+    const handleDiscoverExport = async ({
+        onProgress,
+    }: {
+        onProgress?: (fetched: number, total: number) => void;
+    }): Promise<CompanyIntelligenceItem[]> => {
+        const token = await getToken();
+        return exportAllPages<CompanyIntelligenceItem>(
+            async (page, limit) => {
+                const payload = filterCriteriaToPayload(filterCriteria, {
+                    page,
+                    limit,
+                    q: discoverTableState.globalFilter || "",
+                });
+                const response = await searchCompanyIntelligence(token, payload, { storedOnly: true });
+                return { items: response.results, total: response.total };
+            },
+            onProgress,
+            100
+        );
+    };
 
     useEffect(() => {
         if (activeTab === "discover") fetchDiscover();
@@ -360,9 +403,10 @@ export default function CompaniesWorkspaceClient() {
 
     // ===== Lists tab =====
     const [selectedListId, setSelectedListId] = useState<string | null>(searchParams.get("list"));
-    const { data: listsResponse, isLoading: isListsLoading, refetch: refetchLists } = useCompanyLists({
-        limit: 100,
-    });
+    const { data: listsResponse, isLoading: isListsLoading, refetch: refetchLists } = useCompanyLists(
+        { limit: 100 },
+        { enabled: canUseLists }
+    );
     const lists = listsResponse?.data || [];
     const {
         data: membersResponse,
@@ -370,7 +414,7 @@ export default function CompaniesWorkspaceClient() {
         isError: isMembersError,
         error: membersError,
         refetch: refetchMembers,
-    } = useCompanyListMembers(activeTab === "lists" ? selectedListId : null, { limit: 100 });
+    } = useCompanyListMembers(activeTab === "lists" && canUseLists ? selectedListId : null, { limit: 100 });
     const listMembers = (membersResponse?.data || []).map(memberToCompanyItem);
     const removeMemberMutation = useRemoveCompanyListMember();
 
@@ -461,7 +505,7 @@ export default function CompaniesWorkspaceClient() {
                 }
                 breadcrumbs={[{ label: nav("Data Intelligence") }, { label: nav("Companies") }]}
                 actions={
-                    activeTab === "lists" ? (
+                    activeTab === "lists" && canUseLists ? (
                         <AppButton
                             variantStyle="primary"
                             onClick={() => openCreateList("static")}
@@ -475,7 +519,7 @@ export default function CompaniesWorkspaceClient() {
             <PageTour tour={tour} text={t.tour.companies} previews={COMPANY_PREVIEWS} />
 
             <Tabs
-                value={activeTab}
+                value={tabs.includes(activeTab) ? activeTab : false}
                 onChange={(_, val) => setActiveTab(val)}
                 sx={{
                     minHeight: "unset",
@@ -486,7 +530,7 @@ export default function CompaniesWorkspaceClient() {
                     "& .MuiTabs-indicator": { display: "none" },
                 }}
             >
-                {(["discover", "saved", "lists"] as WorkspaceTab[]).map((tab) => (
+                {tabs.map((tab) => (
                     <Tab
                         key={tab}
                         label={text.tabs[tab]}
@@ -532,14 +576,16 @@ export default function CompaniesWorkspaceClient() {
                                         {text.discover.import}
                                     </AppButton>
                                 )}
-                                <AppButton
-                                    data-tour="company-save-list"
-                                    variantStyle="outline"
-                                    onClick={() => openCreateList("dynamic")}
-                                    startIcon={<ListPlus size={16} />}
-                                >
-                                    {text.discover.saveAsList}
-                                </AppButton>
+                                {canUseLists && (
+                                    <AppButton
+                                        data-tour="company-save-list"
+                                        variantStyle="outline"
+                                        onClick={() => openCreateList("dynamic")}
+                                        startIcon={<ListPlus size={16} />}
+                                    >
+                                        {text.discover.saveAsList}
+                                    </AppButton>
+                                )}
                             </div>
                         </div>
                         <p className="text-sm text-gray-500">
@@ -559,6 +605,11 @@ export default function CompaniesWorkspaceClient() {
                             onStateChange={(s) =>
                                 setDiscoverTableState({ pagination: s.pagination, globalFilter: s.globalFilter || "" })
                             }
+                            // The filters live outside the table: a new filter
+                            // starts again at page 1, which is also the only
+                            // page that searches outside sources.
+                            resetPageKey={JSON.stringify(filterCriteriaToPayload(filterCriteria))}
+                            onExportRequest={handleDiscoverExport}
                             onRowClick={(row) => handleRowClick(row, "search")}
                             // Saving is the only thing to select rows for here,
                             // so a read-only role gets no checkboxes either.
@@ -657,35 +708,41 @@ export default function CompaniesWorkspaceClient() {
                                       ]
                                     : undefined
                             }
-                            renderBulkActions={({ selectedRows, clearSelection }) => (
-                                <>
-                                    <AppButton
-                                        variantStyle="outline"
-                                        startIcon={<ListPlus size={16} />}
-                                        onClick={() =>
-                                            openAddSelectedToList(selectedRows.map((r) => r.id), clearSelection)
-                                        }
-                                    >
-                                        {text.saved.addToList}
-                                    </AppButton>
-                                    {canManage && (
-                                        <AppButton
-                                            variantStyle="danger"
-                                            onClick={() =>
-                                                handleBulkDeleteSaved(selectedRows.map((r) => r.id), clearSelection)
-                                            }
-                                        >
-                                            {formatText(text.saved.deleteSelected, { count: selectedRows.length })}
-                                        </AppButton>
-                                    )}
-                                </>
-                            )}
+                            renderBulkActions={
+                                canUseLists || canManage
+                                    ? ({ selectedRows, clearSelection }) => (
+                                          <>
+                                              {canUseLists && (
+                                                  <AppButton
+                                                      variantStyle="outline"
+                                                      startIcon={<ListPlus size={16} />}
+                                                      onClick={() =>
+                                                          openAddSelectedToList(selectedRows.map((r) => r.id), clearSelection)
+                                                      }
+                                                  >
+                                                      {text.saved.addToList}
+                                                  </AppButton>
+                                              )}
+                                              {canManage && (
+                                                  <AppButton
+                                                      variantStyle="danger"
+                                                      onClick={() =>
+                                                          handleBulkDeleteSaved(selectedRows.map((r) => r.id), clearSelection)
+                                                      }
+                                                  >
+                                                      {formatText(text.saved.deleteSelected, { count: selectedRows.length })}
+                                                  </AppButton>
+                                              )}
+                                          </>
+                                      )
+                                    : undefined
+                            }
                         />
                     </div>
                 </div>
             )}
 
-            {activeTab === "lists" && (
+            {activeTab === "lists" && canUseLists && (
                 <div className="grid grid-cols-1 gap-6 lg:grid-cols-4">
                     <div className="lg:col-span-1">
                         <div className="rounded-2xl border border-gray-200 bg-white p-4">
@@ -804,21 +861,23 @@ export default function CompaniesWorkspaceClient() {
                 // which is what the Discover search surfaces.
                 onSuccess={fetchDiscover}
             />
-            <CreateListModal
-                open={showCreateList}
-                onClose={() => setShowCreateList(false)}
-                onSuccess={() => refetchLists()}
-                defaultListType={createListDefaultType}
-                // Always the live Discover filter state, regardless of how
-                // the modal was opened - the modal itself only cares about
-                // this once the user has Dynamic selected, so gating it on
-                // createListDefaultType here would wrongly show "no
-                // filters available" if someone opens via "Create List"
-                // (defaults to Static) and then switches to Dynamic inside
-                // the modal while real filters exist.
-                currentFilter={filterCriteriaToPayload(filterCriteria)}
-            />
-            {selectedListId && (
+            {canUseLists && (
+                <CreateListModal
+                    open={showCreateList}
+                    onClose={() => setShowCreateList(false)}
+                    onSuccess={() => refetchLists()}
+                    defaultListType={createListDefaultType}
+                    // Always the live Discover filter state, regardless of how
+                    // the modal was opened - the modal itself only cares about
+                    // this once the user has Dynamic selected, so gating it on
+                    // createListDefaultType here would wrongly show "no
+                    // filters available" if someone opens via "Create List"
+                    // (defaults to Static) and then switches to Dynamic inside
+                    // the modal while real filters exist.
+                    currentFilter={filterCriteriaToPayload(filterCriteria)}
+                />
+            )}
+            {canUseLists && selectedListId && (
                 <AddToListModal
                     open={showAddToSelectedList}
                     listId={selectedListId}
@@ -830,15 +889,17 @@ export default function CompaniesWorkspaceClient() {
                     }}
                 />
             )}
-            <AddSelectedToListModal
-                open={showAddSelectedToList}
-                crmCompanyIds={addToListIds}
-                onClose={() => setShowAddSelectedToList(false)}
-                onSuccess={() => {
-                    bulkClearSelectionRef.current();
-                    fetchSaved();
-                }}
-            />
+            {canUseLists && (
+                <AddSelectedToListModal
+                    open={showAddSelectedToList}
+                    crmCompanyIds={addToListIds}
+                    onClose={() => setShowAddSelectedToList(false)}
+                    onSuccess={() => {
+                        bulkClearSelectionRef.current();
+                        fetchSaved();
+                    }}
+                />
+            )}
             {confirmationPopup}
         </div>
     );

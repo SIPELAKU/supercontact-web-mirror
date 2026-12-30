@@ -70,6 +70,7 @@ export function ConversationsTab({ params }: { params: SupportAnalyticsParams })
 
     const avgFrt = formatMinutes(summary?.avg_first_response_minutes, t.supportAnalytics.duration);
 
+    // No change figure on these cards: the API gives no previous period.
     const statCards: UserStatType[] = [
         {
             title: text.total,
@@ -77,8 +78,6 @@ export function ConversationsTab({ params }: { params: SupportAnalyticsParams })
             avatarIcon: MessageSquare,
             avatarColor: "#5479EE",
             avatarBgColor: "#EEF2FD",
-            trend: "positive",
-            trendNumber: "-",
             subtitle: inPeriod,
             isLoading: isSummaryLoading,
         },
@@ -88,8 +87,6 @@ export function ConversationsTab({ params }: { params: SupportAnalyticsParams })
             avatarIcon: TimerReset,
             avatarColor: "#ea580c",
             avatarBgColor: "#FFF1E6",
-            trend: "positive",
-            trendNumber: "-",
             subtitle: text.awaiting,
             isLoading: isSummaryLoading,
         },
@@ -99,8 +96,6 @@ export function ConversationsTab({ params }: { params: SupportAnalyticsParams })
             avatarIcon: CheckCircle2,
             avatarColor: "#16a34a",
             avatarBgColor: "#EAF7ED",
-            trend: "positive",
-            trendNumber: "-",
             subtitle: inPeriod,
             isLoading: isSummaryLoading,
         },
@@ -110,8 +105,6 @@ export function ConversationsTab({ params }: { params: SupportAnalyticsParams })
             avatarIcon: Archive,
             avatarColor: "#64748b",
             avatarBgColor: "#F1F5F9",
-            trend: "positive",
-            trendNumber: "-",
             subtitle: inPeriod,
             isLoading: isSummaryLoading,
         },
@@ -121,8 +114,6 @@ export function ConversationsTab({ params }: { params: SupportAnalyticsParams })
             avatarIcon: Clock,
             avatarColor: "#0891b2",
             avatarBgColor: "#E0F7FA",
-            trend: "positive",
-            trendNumber: "-",
             subtitle: text.sampled,
             isLoading: isSummaryLoading,
         },

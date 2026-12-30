@@ -14,7 +14,7 @@ import {
   type RecipientFormValues,
 } from "./recipientRules";
 
-// The fixes agreed with BE on 23 Dec 2026 ("bug fixing/TASK_2026_12_22_BE_wa_recipients_bugs.md").
+// The fixes agreed with BE on 23 Dec 2026.
 const read = (file: string) => readFileSync(file, "utf8");
 const MODAL = read("components/whatsapp-marketing/recipients/AddRecipientModal.tsx");
 const CLIENT = read("components/whatsapp-marketing/recipients/RecipientsClient.tsx");

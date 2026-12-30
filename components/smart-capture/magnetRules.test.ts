@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { DICTIONARIES } from "@/lib/constants/i18n";
 import { SETTABLE_STATUSES, canEditContent, deleteDescription, phoneErrorText } from "./magnetRules";
 
-// The fixes agreed with BE on 23 Dec 2026 ("bug fixing/TASK_2026_12_22_BE_smart_capture_bugs.md").
+// The fixes agreed with BE on 23 Dec 2026.
 const read = (file: string) => readFileSync(file, "utf8");
 const STATUS_WINDOW = read("components/modal/BulkUpdateStatusModal.tsx");
 const HEADER = read("components/smart-capture/detail/sections/DetailHeader.tsx");

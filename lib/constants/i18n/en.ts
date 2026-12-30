@@ -1702,6 +1702,70 @@ export const en = {
         preview: "The right panel after clicking a contact",
       },
     },
+    companies: {
+      welcome: {
+        title: "Welcome to the Companies page",
+        body: "Here you find prospect companies, save them to your CRM and group them in lists. The page has three tabs: Discover, Saved and Lists. This guide runs on Discover, then introduces the other two. About 2 minutes.",
+      },
+      filters: {
+        title: "Narrow down the companies",
+        body: "Choose Industry, Location, Regency/City, Employee Count, Financial Status, Reachability and Minimum Confidence. Results are sorted best match first. Changing a filter also looks for new companies outside SmartSales, such as on Google Maps, so it can take a few seconds, and more results can appear when you come back later. Active filters show above the table: click × to drop one, or Clear all.",
+      },
+      import: {
+        title: "Import your own companies",
+        body: "Click Import CSV to bring in a list of companies from an .xlsx or .csv file. Use Download template first so the columns match; only Company Name is required. The steps are Upload, Map Columns, Preview, then Results. Imported companies appear in Discover; save them to the CRM to put them in Saved.",
+        preview: "After Import CSV is clicked",
+      },
+      saveList: {
+        title: "Save the filters as a list",
+        body: "Click Save as List, fill in List Name, then click Create. The type is already Dynamic: the list uses the current Discover filters, and matching companies are added automatically each time the list is opened. You find it in the Lists tab.",
+        preview: "After Save as List is clicked",
+      },
+      search: {
+        title: "Search companies",
+        body: "Type a name, domain or industry. Search only looks at companies already in SmartSales, not outside. Press / on the keyboard to jump to the search box.",
+        bodyPhone: "Type a name, domain or industry. Search only looks at companies already in SmartSales, not outside.",
+      },
+      row: {
+        title: "Click a row to open the profile",
+        body: "The profile has the key figures (Industry, Employees, Revenue, Financial Status), contacts, and the People & Org, Signals and Sources tabs. It also has Look Up Facebook/Instagram, and Save to CRM for whoever may change company data.",
+        preview: "After a row is clicked",
+      },
+      confidence: {
+        title: "What Confidence means",
+        body: "Where the company's data comes from. Verified: Google Maps, or a company listed on the stock exchange. High Confidence: a government registry, or a web result with its own website. Medium Confidence: an import file, or a website not confirmed elsewhere. Low Confidence: an AI guess without a website, so check the company exists before contacting it. Manually Added: entered by a person.",
+      },
+      select: {
+        title: "Save several at once",
+        body: "Tick the companies you want, then click Save Selected. They are all saved to the CRM and appear in the Saved tab.",
+        preview: "After one company is ticked",
+      },
+      actions: {
+        title: "Save one company to the CRM",
+        body: "In the ⋮ menu, Save to CRM saves this company to the Saved tab. If a company with the same domain or name is already saved, its data is updated instead of saved twice. Companies on the Compliance list cannot be saved.",
+        preview: "After the ⋮ menu is clicked",
+      },
+      empty: {
+        title: "Companies will appear here",
+        body: "No company matches yet. Change the filters or the search words. Each company shows as one row like this example; click it to open its profile.",
+        preview: "Example once there are companies",
+      },
+      view: {
+        title: "Adjust the view",
+        body: "Choose the columns shown, the row density and full screen.",
+        preview: "After the view icon is clicked",
+      },
+      saved: {
+        title: "The Saved tab",
+        body: "Companies saved to the CRM, with a summary above them. Filter by Industry, Location and Source. Print PDF and the Export data icon download the list. Tick companies, then click Add to List, or Delete for whoever may change company data.",
+        preview: "After the Saved tab is clicked",
+      },
+      lists: {
+        title: "The Lists tab",
+        body: "Group companies to follow up. Click Create List and choose its type. Static: you fill it yourself with Add Companies, or Add to List from the Saved tab. Dynamic: made from Discover filters, it fills itself. Click a list under My Lists to see its companies; Remove in the ⋮ menu takes a company out of the list.",
+        preview: "After the Lists tab is clicked",
+      },
+    },
   },
   // The product list (/sales/product), the Add/Update Product modal and the
   // image field.

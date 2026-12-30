@@ -22,6 +22,7 @@ import { EMAIL_SUBSCRIBER_EMPTY_TOUR, EMAIL_SUBSCRIBER_TOUR } from "./emailSubsc
 import { EMAIL_CAMPAIGN_EMPTY_TOUR, EMAIL_CAMPAIGN_TABLE, EMAIL_CAMPAIGN_TOUR } from "./emailCampaigns";
 import { EMAIL_MAILING_LIST_EMPTY_TOUR, EMAIL_MAILING_LIST_TOUR } from "./emailMailingLists";
 import { OMNICHANNEL_EMPTY_TOUR, OMNICHANNEL_TOUR } from "./omnichannel";
+import { COMPANY_EMPTY_TOUR, COMPANY_TOUR } from "./companies";
 import { afterEvent, shouldAutoShow } from "./rules";
 import type { TourDefinition } from "./types";
 
@@ -1725,6 +1726,175 @@ describe("the Omnichannel guide", () => {
     ]) {
       expect(text.details.body).toContain(label);
     }
+  });
+});
+
+describe("the Companies guide", () => {
+  // On the Discover tab; the two other tabs are named from their own tab.
+  const PAGE = ["company-filters", "company-save-list", "table-search", "table-view", "company-tab-saved", "company-tab-lists"];
+  const ROWS = ["table-row", "company-confidence"];
+  const MANAGE = ["company-import", "row-select", "row-actions"];
+  const stepsWith = (names: string[]) =>
+    visibleSteps(COMPANY_TOUR.steps, (step) => step.targets!.some((name) => names.includes(name))).map((step) => step.id);
+  const dir = "components/data-intelligence/";
+  const PAGE_CODE = readFileSync(`${dir}companies/CompaniesWorkspaceClient.tsx`, "utf8").replace(/\r\n/g, "\n");
+  const DISCOVER = PAGE_CODE.slice(PAGE_CODE.indexOf('{activeTab === "discover" && ('), PAGE_CODE.indexOf('{activeTab === "saved" && ('));
+
+  it("has 12 steps with companies for who may change company data, 9 for the others", () => {
+    expect(stepsWith([...PAGE, ...ROWS, ...MANAGE])).toEqual([
+      "welcome", "filters", "import", "saveList", "search", "row", "confidence", "select", "actions", "view", "saved", "lists",
+    ]);
+    expect(stepsWith([...PAGE, ...ROWS])).toEqual([
+      "welcome", "filters", "saveList", "search", "row", "confidence", "view", "saved", "lists",
+    ]);
+  });
+
+  it("shows where the companies will appear while none matches", () => {
+    expect(stepsWith([...PAGE, "company-import", "table-empty"])).toEqual([
+      "welcome", "filters", "import", "saveList", "search", "empty", "view", "saved", "lists",
+    ]);
+  });
+
+  it("explains import, ticking and the ⋮ menu only to who may change company data", () => {
+    // permissions_require("companies") on import and on saving to the CRM in the API.
+    expect(PAGE_CODE).toContain('const canManage = can("companies");');
+    expect(DISCOVER).toMatch(/\{canManage && \(\s+<AppButton\s+data-tour="company-import"/);
+    expect(DISCOVER).toContain('rowSelection={canManage ? "multi" : "none"}');
+    expect(DISCOVER).toMatch(/rowActions=\{\s+canManage\s+\?/);
+  });
+
+  it("highlights only the first row for what every row has, and two boxes to tick", () => {
+    const rowSteps = COMPANY_TOUR.steps.filter((step) => (step.targets ?? []).some((name) => [...ROWS, ...MANAGE].includes(name)));
+    expect(rowSteps.filter((step) => step.id !== "import").map((step) => [step.id, step.first])).toEqual([
+      ["row", 1], ["confidence", 1], ["select", 2], ["actions", 1],
+    ]);
+  });
+
+  it("is picked from the companies of the last answered search, on the Discover tab", () => {
+    expect(PAGE_CODE).toContain("discoverCompanies.length === 0 ? COMPANY_EMPTY_TOUR : COMPANY_TOUR");
+    expect(PAGE_CODE).toContain('ready: activeTab === "discover" && discoverLoaded,');
+    // Each search starts unloaded and is loaded only once it has answered.
+    const fetch = PAGE_CODE.slice(PAGE_CODE.indexOf("const fetchDiscover"), PAGE_CODE.indexOf("useEffect(", PAGE_CODE.indexOf("const fetchDiscover")));
+    expect(fetch).toMatch(
+      /setDiscoverLoaded\(false\);[^]*await searchCompanyIntelligence[^]*setDiscoverCompanies\(response\.results\);[^]*setDiscoverLoaded\(true\);[^]*\} catch/,
+    );
+    expect(PAGE_CODE).toContain('disabled={activeTab === "discover" && !discoverLoaded}');
+  });
+
+  it("from another tab, goes to Discover and opens once its companies have loaded; a tab picked meanwhile calls it off", () => {
+    expect(PAGE_CODE).toMatch(
+      /const openGuide = \(\) => \{\s+if \(activeTab === "discover"\) \{\s+tour\.start\(\);\s+return;\s+\}\s+setDiscoverLoaded\(false\);\s+setActiveTabState\("discover"\);\s+setGuideAfterLoad\(true\);/,
+    );
+    expect(PAGE_CODE).toContain('if (!guideAfterLoad || activeTab !== "discover" || !discoverLoaded) return;');
+    expect(PAGE_CODE).toMatch(/const setActiveTab = \(tab: WorkspaceTab\) => \{\s+setGuideAfterLoad\(false\);/);
+    expect(PAGE_CODE).toContain("onChange={(_, val) => setActiveTab(val)}");
+  });
+
+  describe("after it was seen without companies", () => {
+    const now = Date.parse("2026-12-30T08:00:00Z");
+    const { key } = COMPANY_TOUR;
+    const after = (event: "completed" | "dismissed", { version }: TourDefinition) =>
+      afterEvent(undefined, event, { key, version }, now);
+
+    it("comes once more when there are companies", () => {
+      const seen = after("completed", COMPANY_EMPTY_TOUR);
+      expect(shouldAutoShow(seen, COMPANY_EMPTY_TOUR.version, now)).toBe(false);
+      expect(shouldAutoShow(seen, COMPANY_TOUR.version, now)).toBe(true);
+    });
+
+    it("stays away for who refused it, and does not come back when the list is empty again", () => {
+      expect(shouldAutoShow(after("dismissed", COMPANY_EMPTY_TOUR), COMPANY_TOUR.version, now)).toBe(false);
+      expect(shouldAutoShow(after("completed", COMPANY_TOUR), COMPANY_EMPTY_TOUR.version, now)).toBe(false);
+    });
+  });
+
+  it("has a key of its own, which the API accepts", () => {
+    const keys = [
+      PRODUCT_TOUR, LEADS_TOUR, PIPELINE_TOUR, QUOTATION_TOUR, QUOTATION_APPROVAL_TOUR, SMART_CAPTURE_TOUR, CONTACT_TOUR,
+      WA_RECIPIENT_TOUR, WA_TEMPLATE_TOUR, WA_GROUP_TOUR, WA_BROADCAST_TOUR, EMAIL_OVERVIEW_TOUR, EMAIL_SUBSCRIBER_TOUR,
+      EMAIL_CAMPAIGN_TOUR, EMAIL_MAILING_LIST_TOUR, OMNICHANNEL_TOUR,
+    ].map((tour) => tour.key);
+    expect(keys).not.toContain(COMPANY_TOUR.key);
+    // TOUR_KEY_PATTERN of the API (app/schemas/page_tour_schema.py), at most 64 characters.
+    expect(COMPANY_TOUR.key).toMatch(/^[a-z0-9]+([._-][a-z0-9]+)*$/);
+    expect(COMPANY_TOUR.key.length).toBeLessThanOrEqual(64);
+  });
+
+  it("points only at anchors that exist in the page's code", () => {
+    expectAnchorsInCode(COMPANY_TOUR, [`${dir}companies/CompaniesWorkspaceClient.tsx`, `${dir}company-table/CompanyTable.tsx`]);
+  });
+
+  it.each(["id", "en"] as const)("names buttons, fields, tabs and menus as the app does (%s)", (language) => {
+    const dictionary = DICTIONARIES[language];
+    const { tour, table, companies, companyDetail, dataIntelligence, importWizard } = dictionary;
+    const text = tour.companies;
+    const { tabs, discover, listForm, lists, saved } = companies;
+    const { filters, confidence } = dataIntelligence;
+    const nav = (name: string) => navLabel(dictionary, name);
+    // "Simpan yang Dipilih ({count})" and "Jumlah Karyawan ({min} - {max})" are the words before the brackets in a sentence.
+    const word = (label: string) => label.replace(/ \([^)]*\)$/, "");
+
+    for (const label of [tabs.discover, tabs.saved, tabs.lists]) expect(text.welcome.body).toContain(label);
+
+    for (const label of [
+      filters.industry, filters.location, filters.regency, word(filters.employees), word(filters.financialStatus),
+      filters.reachability, filters.minConfidence, filters.chips.clearAll,
+      // New companies come from outside (Google Maps among them) only when the filters change.
+      "Google Maps",
+    ]) {
+      expect(text.filters.body).toContain(label);
+    }
+
+    for (const label of [
+      discover.import, companies.import.template, companies.import.fields.name, importWizard.steps.upload,
+      importWizard.steps.mapping, importWizard.steps.preview, companies.import.results, tabs.discover, tabs.saved,
+    ]) {
+      expect(text.import.body).toContain(label);
+    }
+    expect(text.import.preview).toContain(discover.import);
+
+    for (const label of [discover.saveAsList, listForm.name, listForm.submit, listForm.dynamic, tabs.discover, tabs.lists]) {
+      expect(text.saveList.body).toContain(label);
+    }
+    expect(text.saveList.preview).toContain(discover.saveAsList);
+
+    // The API sorts by match and takes no sort: the guide offers none.
+    for (const body of [text.search.body, text.search.bodyPhone!]) expect(body).not.toContain(table.sort);
+    expect(text.search.bodyPhone).not.toContain("/");
+
+    for (const label of [
+      companyDetail.stats.industry, companyDetail.stats.employees, companyDetail.stats.revenue,
+      companyDetail.stats.financialStatus, companyDetail.tabs["people-org"], companyDetail.tabs.signals,
+      companyDetail.tabs.sources, companyDetail.lookup.button, discover.save,
+    ]) {
+      expect(text.row.body).toContain(label);
+    }
+
+    // The tiers of the API (explain.py), with where each one's data comes from.
+    for (const label of [...Object.values(confidence), "Google Maps"]) expect(text.confidence.body).toContain(label);
+    expect(text.confidence.title).toContain(companies.table.confidence);
+
+    for (const label of [word(discover.saveSelected), tabs.saved]) expect(text.select.body).toContain(label);
+
+    for (const label of [discover.save, tabs.saved, nav("Compliance")]) expect(text.actions.body).toContain(label);
+
+    // Discover's export takes only the page that is loaded: the guide does not send anyone there.
+    expect(text.view.body).not.toContain(word(table.exportData));
+
+    for (const label of [
+      filters.industry, filters.location, filters.source, saved.print, table.exportData, saved.addToList, saved.delete,
+    ]) {
+      expect(text.saved.body).toContain(label);
+    }
+    expect(text.saved.title).toContain(tabs.saved);
+
+    for (const label of [
+      lists.create, listForm.static, listForm.dynamic, lists.addCompanies, saved.addToList, tabs.saved, tabs.discover,
+      lists.mine, lists.remove,
+    ]) {
+      expect(text.lists.body).toContain(label);
+    }
+    expect(text.lists.title).toContain(tabs.lists);
   });
 });
 

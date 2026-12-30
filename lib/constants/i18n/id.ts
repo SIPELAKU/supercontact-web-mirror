@@ -1654,6 +1654,70 @@ export const id: Dictionary = {
         preview: "Panel kanan setelah kontak diklik",
       },
     },
+    companies: {
+      welcome: {
+        title: "Selamat datang di halaman Perusahaan",
+        body: "Di sini Anda mencari perusahaan calon pelanggan, menyimpannya ke CRM, dan mengelompokkannya dalam daftar. Halaman ini punya tiga tab: Jelajahi, Tersimpan, dan Daftar. Panduan ini berjalan di Jelajahi, lalu memperkenalkan dua tab lainnya. Sekitar 2 menit.",
+      },
+      filters: {
+        title: "Saring perusahaan",
+        body: "Pilih Industri, Lokasi, Kabupaten/Kota, Jumlah Karyawan, Status Keuangan, Bisa Dihubungi, dan Keyakinan Minimal. Hasilnya diurutkan dari yang paling cocok. Mengubah filter juga mencari perusahaan baru dari luar, misalnya Google Maps, jadi bisa butuh beberapa detik, dan hasilnya bisa bertambah kalau dibuka lagi nanti. Filter yang aktif tampil di atas tabel: klik × untuk melepas satu, atau Hapus semua.",
+      },
+      import: {
+        title: "Impor perusahaan Anda sendiri",
+        body: "Klik Impor CSV untuk memasukkan daftar perusahaan dari file .xlsx atau .csv. Unduh template dulu agar kolomnya cocok; hanya Nama Perusahaan yang wajib diisi. Langkahnya Unggah, Petakan Kolom, Pratinjau, lalu Hasil. Perusahaan yang diimpor muncul di Jelajahi; simpan ke CRM agar masuk Tersimpan.",
+        preview: "Setelah Impor CSV diklik",
+      },
+      saveList: {
+        title: "Simpan filter sebagai daftar",
+        body: "Klik Simpan sebagai Daftar, isi Nama Daftar, lalu klik Buat. Tipenya sudah Dinamis: daftar memakai filter Jelajahi yang sedang aktif, dan perusahaan yang cocok ditambahkan otomatis setiap kali daftar dibuka. Daftarnya ada di tab Daftar.",
+        preview: "Setelah Simpan sebagai Daftar diklik",
+      },
+      search: {
+        title: "Cari perusahaan",
+        body: "Ketik nama, domain, atau industri. Pencarian hanya melihat perusahaan yang sudah ada di SmartSales, tidak mencari ke luar. Tekan / di keyboard untuk langsung ke kolom cari.",
+        bodyPhone: "Ketik nama, domain, atau industri. Pencarian hanya melihat perusahaan yang sudah ada di SmartSales, tidak mencari ke luar.",
+      },
+      row: {
+        title: "Klik baris untuk membuka profil",
+        body: "Profil berisi angka utama (Industri, Karyawan, Pendapatan, Status Keuangan), kontak, dan tab Orang & Organisasi, Sinyal, serta Sumber datanya. Di sana ada juga Cari Facebook/Instagram, dan Simpan ke CRM untuk yang boleh mengubah data perusahaan.",
+        preview: "Setelah baris diklik",
+      },
+      confidence: {
+        title: "Arti Keyakinan",
+        body: "Menunjukkan dari mana data perusahaan didapat. Terverifikasi: dari Google Maps, atau perusahaan yang tercatat di bursa. Keyakinan Tinggi: dari registri pemerintah, atau hasil web yang punya website sendiri. Keyakinan Sedang: dari file impor, atau punya website tapi belum terkonfirmasi di tempat lain. Keyakinan Rendah: tebakan AI tanpa website, jadi pastikan perusahaannya ada sebelum dihubungi. Ditambah Manual: diisi oleh orang.",
+      },
+      select: {
+        title: "Simpan beberapa sekaligus",
+        body: "Centang perusahaan yang Anda mau, lalu klik Simpan yang Dipilih. Semuanya disimpan ke CRM dan muncul di tab Tersimpan.",
+        preview: "Setelah satu perusahaan dicentang",
+      },
+      actions: {
+        title: "Simpan satu perusahaan ke CRM",
+        body: "Di menu ⋮, Simpan ke CRM menyimpan perusahaan ini ke tab Tersimpan. Kalau perusahaan dengan domain atau nama yang sama sudah tersimpan, datanya diperbarui, tidak dibuat dua kali. Perusahaan yang ada di daftar Kepatuhan tidak bisa disimpan.",
+        preview: "Setelah menu ⋮ diklik",
+      },
+      empty: {
+        title: "Perusahaan akan muncul di sini",
+        body: "Belum ada perusahaan yang cocok. Ubah filter atau kata pencarian. Setiap perusahaan tampil sebagai satu baris seperti contoh ini; klik barisnya untuk membuka profil.",
+        preview: "Contoh setelah ada perusahaan",
+      },
+      view: {
+        title: "Atur tampilan",
+        body: "Pilih kolom yang ditampilkan, kerapatan baris, dan layar penuh.",
+        preview: "Setelah ikon tampilan diklik",
+      },
+      saved: {
+        title: "Tab Tersimpan",
+        body: "Berisi perusahaan yang sudah disimpan ke CRM, dengan ringkasan di atasnya. Saring dengan Industri, Lokasi, dan Sumber. Cetak PDF dan ikon Ekspor data mengunduh daftarnya. Centang perusahaan lalu klik Tambah ke Daftar, atau Hapus untuk yang boleh mengubah data perusahaan.",
+        preview: "Setelah tab Tersimpan diklik",
+      },
+      lists: {
+        title: "Tab Daftar",
+        body: "Kelompokkan perusahaan untuk ditindaklanjuti. Klik Buat Daftar lalu pilih tipenya. Statis: Anda isi sendiri lewat Tambah Perusahaan, atau Tambah ke Daftar dari tab Tersimpan. Dinamis: dibuat dari filter Jelajahi dan isinya bertambah otomatis. Klik nama daftar di Daftar Saya untuk melihat isinya; Keluarkan di menu ⋮ mengeluarkan perusahaan dari daftar.",
+        preview: "Setelah tab Daftar diklik",
+      },
+    },
   },
   products: {
     title: "Produk",

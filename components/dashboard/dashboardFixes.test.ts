@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { statTrend, statTrendSign } from "@/lib/utils/statTrend";
+import { statTrend, statTrendSign, statTrendTone } from "@/lib/utils/statTrend";
 import { exportFailureDescription } from "./exportFailure";
 import { id } from "@/lib/constants/i18n/id";
 import { en } from "@/lib/constants/i18n/en";
@@ -85,7 +85,9 @@ describe("stat card changes", () => {
   });
 
   it("draws no change in grey without a sign", () => {
-    expect(CARD).toContain('trend === "neutral" ? "text.secondary"');
+    expect(statTrendTone("neutral")).toBe("none");
+    expect(statTrendSign("neutral")).toBe("");
+    expect(CARD).toContain('tone === "bad" ? "error.main" : tone === "good" ? "success.main" : "text.secondary"');
     expect(CARD).toContain("`(${statTrendSign(trend)}${trendNumber})`");
   });
 });

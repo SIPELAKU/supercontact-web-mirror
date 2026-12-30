@@ -1774,6 +1774,56 @@ export const en = {
         preview: "After the Lists tab is clicked",
       },
     },
+    dashboard: {
+      welcome: {
+        title: "Welcome to the Dashboard",
+        body: "The Dashboard sums up your company's sales: sales value, deals at each stage, best-selling products and the biggest deals. Let's go through it part by part, about 1 minute.",
+      },
+      period: {
+        title: "Choose the period",
+        body: "Click Last 30 days or This Month, or pick your own dates under Select By Date Range. The figure cards, the Sales Funnel and the Top Deal follow this period; Product Performance has a period of its own. A deal counts on the date it last changed, so a deal Won today counts today.",
+      },
+      export: {
+        title: "Download the dashboard figures",
+        body: "Choose CSV or Excel under Select Format, then click Export. The file holds the dashboard figures for the period chosen now.",
+      },
+      sales: {
+        title: "Total Sales Value",
+        body: "The value of all deals Won in this period, added up. The figure in brackets compares it with the previous period of the same length, right before this one: green is up, red is down, grey is no change. All three cards compare this way.",
+      },
+      deals: {
+        title: "Top Deals Value",
+        body: "How many deals were Won in this period. It stops at 50 Deals, even when more deals were Won.",
+      },
+      average: {
+        title: "Average Deal Size",
+        body: "The average value of one Won deal in this period: the Total Sales Value divided by the number of Won deals.",
+      },
+      funnel: {
+        title: "Sales Funnel",
+        body: "How many deals are at each pipeline stage, out of the deals that changed in this period. Point at a bar to see its count. Without deals it reads No funnel data available.",
+        bodyPhone: "How many deals are at each pipeline stage, out of the deals that changed in this period. Tap a bar to see its count. Without deals it reads No funnel data available.",
+      },
+      products: {
+        title: "Product Performance",
+        body: "Units sold per product in Won deals, the most at the top. Its period is chosen in the box at the top right, such as This month or Custom range, and does not follow the period above. Point at a bar to see the units sold and the Won deals.",
+        bodyPhone: "Units sold per product in Won deals, the most at the top. Its period is chosen in the box at the top right, such as This month or Custom range, and does not follow the period above. Tap a bar to see the units sold and the Won deals.",
+      },
+      productDetail: {
+        title: "Every product sold",
+        body: "Click Detail to open a table of every product sold, page by page: Product, Units Sold and Won Deals. You can change its period there without changing the chart.",
+        preview: "After Detail is clicked",
+      },
+      topDeals: {
+        title: "Top Deal",
+        body: "The 5 Won deals with the highest value in this period, with their Date, Salesperson, Customer, Deal Value and Status.",
+      },
+      topDealsEmpty: {
+        title: "The biggest deals will appear here",
+        body: "Once deals are Won in this period, the 5 with the highest value show here as in this example, with their Date, Salesperson, Customer, Deal Value and Status.",
+        preview: "Example once deals are Won",
+      },
+    },
   },
   // The product list (/sales/product), the Add/Update Product modal and the
   // image field.

@@ -1725,6 +1725,56 @@ export const id: Dictionary = {
         preview: "Setelah tab Daftar diklik",
       },
     },
+    dashboard: {
+      welcome: {
+        title: "Selamat datang di Dasbor",
+        body: "Dasbor merangkum penjualan perusahaan Anda: nilai penjualan, deal di setiap tahap, produk terlaris, dan deal terbesar. Kita lihat bagiannya satu per satu, sekitar 1 menit.",
+      },
+      period: {
+        title: "Pilih periode",
+        body: "Klik 30 Hari Terakhir atau Bulan Ini, atau pilih tanggal sendiri di Pilih Rentang Tanggal. Kartu angka, Funnel Penjualan, dan Deal Teratas mengikuti periode ini; Performa Produk punya pilihan periodenya sendiri. Deal dihitung pada tanggal terakhir berubah, jadi deal yang Won hari ini masuk ke hari ini.",
+      },
+      export: {
+        title: "Unduh angka dasbor",
+        body: "Pilih CSV atau Excel di Pilih Format, lalu klik Ekspor. File-nya berisi angka dasbor untuk periode yang sedang dipilih.",
+      },
+      sales: {
+        title: "Total Nilai Penjualan",
+        body: "Jumlah nilai semua deal yang Won dalam periode ini. Angka dalam kurung membandingkannya dengan periode sebelumnya yang sama panjang, tepat sebelum periode ini: hijau naik, merah turun, abu-abu tidak berubah. Ketiga kartu memakai perbandingan ini.",
+      },
+      deals: {
+        title: "Nilai Deal Teratas",
+        body: "Berapa deal yang Won dalam periode ini. Angka ini berhenti di 50 Deal, walaupun deal Won-nya lebih banyak.",
+      },
+      average: {
+        title: "Rata-rata Nilai Deal",
+        body: "Nilai rata-rata satu deal Won dalam periode ini: Total Nilai Penjualan dibagi jumlah deal Won.",
+      },
+      funnel: {
+        title: "Funnel Penjualan",
+        body: "Berapa deal ada di setiap tahap pipeline, dari deal yang berubah dalam periode ini. Arahkan kursor ke batang untuk melihat jumlahnya. Kalau belum ada deal, tertulis Belum ada data funnel.",
+        bodyPhone: "Berapa deal ada di setiap tahap pipeline, dari deal yang berubah dalam periode ini. Sentuh batang untuk melihat jumlahnya. Kalau belum ada deal, tertulis Belum ada data funnel.",
+      },
+      products: {
+        title: "Performa Produk",
+        body: "Unit terjual per produk dari deal Won, yang terbanyak di atas. Periodenya dipilih di kotak kanan atas, misalnya Bulan Ini atau Rentang Khusus, dan tidak mengikuti periode di atas. Arahkan kursor ke batang untuk melihat unit terjual dan jumlah deal Won.",
+        bodyPhone: "Unit terjual per produk dari deal Won, yang terbanyak di atas. Periodenya dipilih di kotak kanan atas, misalnya Bulan Ini atau Rentang Khusus, dan tidak mengikuti periode di atas. Sentuh batang untuk melihat unit terjual dan jumlah deal Won.",
+      },
+      productDetail: {
+        title: "Semua produk yang terjual",
+        body: "Klik Detail untuk membuka tabel semua produk yang terjual, per halaman: Produk, Unit Terjual, dan Deal Won. Periodenya bisa diganti di sana tanpa mengubah grafik.",
+        preview: "Setelah Detail diklik",
+      },
+      topDeals: {
+        title: "Deal Teratas",
+        body: "5 deal Won dengan nilai terbesar dalam periode ini, dengan Tanggal, Sales, Pelanggan, Nilai Deal, dan Status-nya.",
+      },
+      topDealsEmpty: {
+        title: "Deal terbesar akan muncul di sini",
+        body: "Setelah ada deal yang Won dalam periode ini, 5 deal dengan nilai terbesar tampil di sini seperti contoh ini, dengan Tanggal, Sales, Pelanggan, Nilai Deal, dan Status-nya.",
+        preview: "Contoh setelah ada deal Won",
+      },
+    },
   },
   products: {
     title: "Produk",

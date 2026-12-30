@@ -23,6 +23,8 @@ import { EMAIL_CAMPAIGN_EMPTY_TOUR, EMAIL_CAMPAIGN_TABLE, EMAIL_CAMPAIGN_TOUR } 
 import { EMAIL_MAILING_LIST_EMPTY_TOUR, EMAIL_MAILING_LIST_TOUR } from "./emailMailingLists";
 import { OMNICHANNEL_EMPTY_TOUR, OMNICHANNEL_TOUR } from "./omnichannel";
 import { COMPANY_EMPTY_TOUR, COMPANY_TOUR } from "./companies";
+import { DASHBOARD_EMPTY_TOUR, DASHBOARD_TOUR } from "./dashboard";
+import { formatText } from "@/lib/utils/language";
 import { afterEvent, shouldAutoShow } from "./rules";
 import type { TourDefinition } from "./types";
 
@@ -1895,6 +1897,145 @@ describe("the Companies guide", () => {
       expect(text.lists.body).toContain(label);
     }
     expect(text.lists.title).toContain(tabs.lists);
+  });
+});
+
+describe("the Home dashboard guide", () => {
+  const PAGE = [
+    "dashboard-date-range", "dashboard-quick-filter", "dashboard-stat-sales", "dashboard-stat-deals",
+    "dashboard-stat-average", "dashboard-funnel", "dashboard-products", "dashboard-product-detail",
+  ];
+  const EXPORT = ["dashboard-export-format", "dashboard-export"];
+  const stepsWith = (names: string[]) =>
+    visibleSteps(DASHBOARD_TOUR.steps, (step) => step.targets!.some((name) => names.includes(name))).map((step) => step.id);
+  const PAGE_CODE = readFileSync("components/dashboard/DashboardClient.tsx", "utf8").replace(/\r\n/g, "\n");
+
+  it("has 10 steps for who may export, 9 for the others", () => {
+    expect(stepsWith([...PAGE, ...EXPORT, "dashboard-top-deals"])).toEqual([
+      "welcome", "period", "export", "sales", "deals", "average", "funnel", "products", "productDetail", "topDeals",
+    ]);
+    expect(stepsWith([...PAGE, "dashboard-top-deals"])).toEqual([
+      "welcome", "period", "sales", "deals", "average", "funnel", "products", "productDetail", "topDeals",
+    ]);
+  });
+
+  it("shows an example of the Top Deal table while the period has no Won deal", () => {
+    expect(stepsWith([...PAGE, ...EXPORT, "dashboard-top-deals-empty"])).toEqual([
+      "welcome", "period", "export", "sales", "deals", "average", "funnel", "products", "productDetail", "topDealsEmpty",
+    ]);
+  });
+
+  it("explains Export only to who may download it", () => {
+    // The API answers 403 to Export without the "analytics" permission.
+    expect(PAGE_CODE).toContain('const canExport = can("analytics");');
+    expect(PAGE_CODE).toMatch(/\{canExport && \(\s+<Box sx=\{\{ flex: 1 \}\} data-tour="dashboard-export-format">/);
+    expect(PAGE_CODE).toMatch(/\{canExport && \(\s+<Button\s+data-tour="dashboard-export"/);
+  });
+
+  it("is picked from the Top Deal list, and opens only once every part has loaded without an error", () => {
+    expect(PAGE_CODE).toContain("const hasLoaded = !loading && !funnelLoading && !productsLoading && error === null;");
+    expect(PAGE_CODE).toContain("topDeals.length === 0 ? DASHBOARD_EMPTY_TOUR : DASHBOARD_TOUR, { ready: hasLoaded }");
+    expect(PAGE_CODE).toContain('data-tour={topDeals.length > 0 ? "dashboard-top-deals" : "dashboard-top-deals-empty"}');
+    expect(PAGE_CODE).toContain("<TourButton ref={tour.buttonRef} onClick={tour.start} disabled={!hasLoaded} />");
+    expect(PAGE_CODE).toContain("<PageTour tour={tour} text={t.tour.dashboard} previews={DASHBOARD_PREVIEWS} />");
+  });
+
+  it("names the cards in the order the page shows them", () => {
+    const cards = PAGE_CODE.slice(PAGE_CODE.indexOf("const statCards"), PAGE_CODE.indexOf("// \u2500\u2500\u2500 Page guide"));
+    expect(Array.from(cards.matchAll(/\btitle: t\.dashboard\.(\w+),/g), (m) => m[1])).toEqual([
+      "totalSalesValue", "topDealsValue", "averageDealSize",
+    ]);
+    expect(PAGE_CODE).toContain(
+      'data-tour={i === 0 ? "dashboard-stat-sales" : i === 1 ? "dashboard-stat-deals" : "dashboard-stat-average"}',
+    );
+  });
+
+  it("has no step for the funnel's Weekly / Monthly switch", () => {
+    expect(PAGE_CODE).not.toMatch(/<Tabs\s+data-tour="dashboard-funnel/);
+    for (const language of ["id", "en"] as const) {
+      const { tour, dashboard } = DICTIONARIES[language];
+      const texts = JSON.stringify(tour.dashboard);
+      expect(texts).not.toContain(dashboard.weekly);
+      expect(texts).not.toContain(dashboard.monthly);
+    }
+  });
+
+  describe("after it was seen without Won deals", () => {
+    const now = Date.parse("2026-12-30T08:00:00Z");
+    const { key } = DASHBOARD_TOUR;
+    const after = (event: "completed" | "dismissed", { version }: TourDefinition) =>
+      afterEvent(undefined, event, { key, version }, now);
+
+    it("comes once more when there are Won deals", () => {
+      const seen = after("completed", DASHBOARD_EMPTY_TOUR);
+      expect(shouldAutoShow(seen, DASHBOARD_EMPTY_TOUR.version, now)).toBe(false);
+      expect(shouldAutoShow(seen, DASHBOARD_TOUR.version, now)).toBe(true);
+    });
+
+    it("stays away for who refused it, and does not come back when a period is empty again", () => {
+      expect(shouldAutoShow(after("dismissed", DASHBOARD_EMPTY_TOUR), DASHBOARD_TOUR.version, now)).toBe(false);
+      expect(shouldAutoShow(after("completed", DASHBOARD_TOUR), DASHBOARD_EMPTY_TOUR.version, now)).toBe(false);
+    });
+  });
+
+  it("has a key of its own, which the API accepts", () => {
+    const keys = [
+      PRODUCT_TOUR, LEADS_TOUR, PIPELINE_TOUR, QUOTATION_TOUR, QUOTATION_APPROVAL_TOUR, SMART_CAPTURE_TOUR, CONTACT_TOUR,
+      WA_RECIPIENT_TOUR, WA_TEMPLATE_TOUR, WA_GROUP_TOUR, WA_BROADCAST_TOUR, EMAIL_OVERVIEW_TOUR, EMAIL_SUBSCRIBER_TOUR,
+      EMAIL_CAMPAIGN_TOUR, EMAIL_MAILING_LIST_TOUR, OMNICHANNEL_TOUR, COMPANY_TOUR,
+    ].map((tour) => tour.key);
+    expect(keys).not.toContain(DASHBOARD_TOUR.key);
+    // TOUR_KEY_PATTERN of the API (app/schemas/page_tour_schema.py), at most 64 characters.
+    expect(DASHBOARD_TOUR.key).toMatch(/^[a-z0-9]+([._-][a-z0-9]+)*$/);
+    expect(DASHBOARD_TOUR.key.length).toBeLessThanOrEqual(64);
+  });
+
+  it("points only at anchors that exist in the page's code", () => {
+    expectAnchorsInCode(DASHBOARD_TOUR, ["components/dashboard/DashboardClient.tsx"]);
+  });
+
+  it.each(["id", "en"] as const)("names buttons, boxes, cards and columns as the app does (%s)", (language) => {
+    const { tour, dashboard } = DICTIONARIES[language];
+    const text = tour.dashboard;
+    const { columns, detailModal, productRanges } = dashboard;
+
+    expect(text.welcome.title).toContain(dashboard.title);
+
+    for (const label of [
+      dashboard.last30Days, dashboard.thisMonth, dashboard.selectDateRange, dashboard.salesFunnel, dashboard.topDeal,
+      dashboard.productPerformance,
+    ]) {
+      expect(text.period.body).toContain(label);
+    }
+
+    for (const label of ["CSV", "Excel", dashboard.selectFormat, dashboard.export]) expect(text.export.body).toContain(label);
+
+    expect(text.sales.title).toBe(dashboard.totalSalesValue);
+    expect(text.deals.title).toBe(dashboard.topDealsValue);
+    expect(text.average.title).toBe(dashboard.averageDealSize);
+    expect(text.funnel.title).toBe(dashboard.salesFunnel);
+    expect(text.products.title).toBe(dashboard.productPerformance);
+    expect(text.topDeals.title).toBe(dashboard.topDeal);
+
+    // The API counts at most 50 Won deals for this card (top_deals_limit, le=50).
+    expect(text.deals.body).toContain(formatText(dashboard.dealsCount, { count: 50 }));
+    expect(text.average.body).toContain(dashboard.totalSalesValue);
+
+    for (const body of [text.funnel.body, text.funnel.bodyPhone!]) expect(body).toContain(dashboard.noFunnelData);
+
+    for (const body of [text.products.body, text.products.bodyPhone!]) {
+      expect(body).toContain(productRanges.this_month);
+      expect(body).toContain(productRanges.custom);
+    }
+
+    for (const label of [dashboard.detail, detailModal.product, detailModal.unitsSold, detailModal.wonDeals]) {
+      expect(text.productDetail.body).toContain(label);
+    }
+    expect(text.productDetail.preview).toContain(dashboard.detail);
+
+    for (const body of [text.topDeals.body, text.topDealsEmpty.body]) {
+      for (const label of Object.values(columns)) expect(body).toContain(label);
+    }
   });
 });
 

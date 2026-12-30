@@ -22,7 +22,8 @@ type GuideName =
   | "emailCampaigns"
   | "emailMailingLists"
   | "omnichannel"
-  | "companies";
+  | "companies"
+  | "dashboard";
 
 const render = (Preview: React.ComponentType) =>
   renderToStaticMarkup(React.createElement(LanguageProvider, null, React.createElement(Preview)));

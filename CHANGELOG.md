@@ -9,6 +9,188 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.242.0] - 2026-12-30
+
+### Detail Versi 1.242.0
+
+#### ✨ Beranda (Dasbor): panduan langkah demi langkah
+
+- **Deskripsi:**
+
+  - **Latar belakang:** Beranda (`/dashboard`) belum punya panduan. Beberapa hal tidak terlihat dari layarnya:
+    - Angka dihitung dari deal yang Won, menurut tanggal terakhir deal berubah
+    - Angka dalam kurung membandingkan dengan periode sebelumnya yang sama panjang
+    - Kartu Nilai Deal Teratas berhenti di 50 Deal
+    - Performa Produk punya pilihan periode sendiri, tidak mengikuti filter di atas
+  - **Perubahan:**
+    - Tombol **Panduan** di samping judul **Dasbor**, dan panduan yang muncul sendiri untuk yang belum pernah melihatnya. 10 langkah:
+      - Pengenalan
+      - Pilih periode: 30 Hari Terakhir, Bulan Ini, Pilih Rentang Tanggal; bagian mana yang mengikutinya
+      - Pilih Format dan Ekspor
+      - Total Nilai Penjualan, beserta arti angka dalam kurung (hijau naik, merah turun, abu-abu tetap)
+      - Nilai Deal Teratas (jumlah deal Won, berhenti di 50)
+      - Rata-rata Nilai Deal
+      - Funnel Penjualan
+      - Performa Produk dan periodenya sendiri
+      - Tombol Detail, dengan gambar jendela Performa Produk
+      - Deal Teratas
+    - **Tanpa izin `analytics`:** langkah Ekspor tidak muncul (9 langkah), karena tombolnya memang tersembunyi untuk mereka
+    - **Belum ada deal Won dalam periode itu:** langkah Deal Teratas diganti satu langkah yang menunjuk tempat deal akan muncul, dengan gambar contoh tabelnya. Setelah ada deal Won, panduan muncul sekali lagi dengan langkah lengkap, kecuali untuk yang memilih **Jangan tampilkan lagi**
+    - **Data sedang dimuat atau gagal dimuat:** panduan tidak muncul dan tombol Panduan tidak aktif
+    - Judul **Dasbor** dan breadcrumb **Beranda** sekarang digambar oleh halaman Dasbor sendiri (sebelumnya oleh file halaman). Tampilannya sama
+    - **Gambar:** jendela Performa Produk (setelah Detail diklik) dan contoh tabel Deal Teratas. Nama dan nilai tampil sebagai garis abu-abu, tanpa data
+    - Panduan tidak menyebut tombol Mingguan/Bulanan di Funnel Penjualan, karena keputusannya masih menunggu PO
+  - **Technical Notes:**
+    - Langkahnya ada di `lib/tours/dashboard.ts` dengan key `dashboard`. Belum ada deal Won memakai versi 1, yang lengkap versi 2. Kalau isinya nanti diperbarui untuk semua orang, naikkan versinya 2 angka
+    - Penanda baru di `DashboardClient.tsx`: `dashboard-date-range`, `dashboard-quick-filter`, `dashboard-export-format` dan `dashboard-export` (hanya dengan `analytics`), `dashboard-stat-sales/-deals/-average`, `dashboard-funnel`, `dashboard-products`, `dashboard-product-detail`, `dashboard-top-deals` (atau `dashboard-top-deals-empty` kalau kosong). Tampilan halaman tidak berubah
+    - `app/(app)/dashboard/page.tsx` tinggal membungkus `DashboardClient`, yang sekarang memasang `PageHeader` beserta tombol Panduan
+    - Gambar ada di `components/tour/previews/DashboardPreviews.tsx`
+  - **Temuan, belum diperbaiki:**
+    - **Nilai Deal Teratas** berhenti di 50 (API: `top_deals_limit`, bawaan 50, maksimal 50), tetapi persen perubahannya dihitung dari jumlah deal Won yang sebenarnya. Contoh: 80 deal Won bulan ini dan 40 bulan lalu tampil "50 Deal (+100%)". Perlu keputusan BE/PO
+    - **Klik 30 Hari Terakhir atau Bulan Ini memuat semua data dua kali**, karena dua efek di `DashboardClient.tsx` sama-sama bereaksi pada perubahan tombol. Hasilnya benar, hanya permintaannya dobel
+  - **Rilis:** tidak butuh perubahan BE selain API `/user-profile/page-tours` yang dipakai 1.218.0. API itu sudah di DEV; per catatan terakhir belum di staging dan PROD. Tanpa API itu panduan tidak muncul sendiri, tetapi tombol **Panduan** tetap berfungsi.
+
+- **🧪 Testing:**
+
+  - **Tes baru:** 22 tes (12 di `lib/tours/highlight.test.ts`, 10 di `components/tour/previews/DashboardPreviews.test.ts`). Yang dicek:
+    - Jumlah langkah: 10 lengkap, 9 tanpa `analytics`; versi kosong dan lengkap; panduan muncul lagi setelah ada deal Won
+    - Panduan menunggu semua data (angka, funnel, produk) dan tidak muncul saat gagal; dipilih dari Deal Teratas
+    - Urutan langkah kartu sama dengan urutan kartu di halaman; Ekspor hanya dengan `analytics`
+    - Key diterima pola API dan tidak sama dengan panduan lain; penanda ada di kode halaman
+    - Nama tombol dan bagian di teks (id dan en); teks tidak menyebut Mingguan/Bulanan
+    - Gambar sama dengan kodenya: kolom jendela Performa Produk dan periode awalnya, kolom tabel Deal Teratas, warna hijau status Won
+    - Tidak ada data dan tidak ada yang bisa diklik di gambar
+  - **Kesalahan sengaja:** 14, semua tertangkap
+  - **Seluruh tes (sekali jalan untuk 1.241.10–1.242.0):** 2499 dari 2501 lulus. 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih. Kesalahan sengaja dijalankan dari PowerShell (36 untuk semua versi ini, semua tertangkap), dengan cek awal bahwa tesnya lulus
+  - **Browser (Chrome),** dengan data karangan dan API tiruan, dari salinan proyek terpisah (server dev di port 3100 tidak disentuh):
+    - Dengan deal: 10 langkah; tanpa izin `analytics`: 9 langkah
+    - Belum ada deal Won: 10 langkah, langkah terakhir menunjuk tabel kosong dengan gambar contoh
+    - Data gagal dimuat: panduan tidak muncul, tombol Panduan tidak aktif
+    - Ukuran layar: laptop 1440×900, layar pendek 1366×650 (bahasa Indonesia terang, dan bahasa Inggris gelap), serta HP 390×844
+    - Masih kurang: di layar pendek dan HP, kartu langkah menutupi sebagian bagian yang besar (filter, Funnel, Performa Produk, Deal Teratas), karena kartunya lebih tinggi dari ruang yang tersisa; judul bagiannya tetap terlihat. Di HP gambar Detail terpotong 77px di bawah. Sama seperti panduan sebelumnya
+  - **Belum dites:** API asli dari BE, Safari/iPhone, dan `next build`.
+
+---
+
+## [1.241.14] - 2026-12-30
+
+### Detail Versi 1.241.14
+
+#### 🐛 Inteligen Data › Perusahaan › Tersimpan: ekspor yang gagal tidak lagi "tidak ada data"
+
+- **Deskripsi:**
+
+  - **Root Cause:** ekspor **Semua baris** di tab Tersimpan menelan kegagalan API dan mengembalikan daftar kosong, jadi yang muncul "tidak ada data", bukan pesan gagal. Ekspor juga meminta 50 baris per permintaan dan tidak menampilkan kemajuan.
+  - **Perubahan:**
+    - Kalau API gagal, muncul pesan **Ekspor gagal** dengan pesan dari API
+    - Ekspor mengambil semua halaman pencarian dan filter tab Tersimpan, 100 baris per permintaan (batas API), dengan kemajuan di jendela ekspor
+  - **Technical Notes:** `CompaniesWorkspaceClient.tsx`: `handleSavedExport` memakai `exportAllPages` (sama seperti Jelajahi di 1.241.3), tanpa `try/catch`.
+  - **Rilis:** tidak butuh API baru.
+
+- **🧪 Testing:**
+
+  - **Tes baru:** 4 tes di `components/data-intelligence/companies/companiesSavedTab.test.ts`: terpasang di tabel Tersimpan; semua halaman dengan pencarian dan filter, 100 per permintaan; kegagalan diteruskan; halaman yang ditolak API menjadi error
+  - **Kesalahan sengaja:** 4, semua tertangkap
+  - **Browser:** API menolak permintaan `limit=100`: muncul "Ekspor gagal — Internal Server Error".
+
+---
+
+## [1.241.13] - 2026-12-30
+
+### Detail Versi 1.241.13
+
+#### 🐛 Inteligen Data › Perusahaan: tab yang dibuka tetap ada setelah halaman dimuat ulang
+
+- **Deskripsi:**
+
+  - **Root Cause:** halaman menulis `?tab=` ke alamat lewat navigasi router, yang menunggu jawaban server dulu. Selama itu sinkronisasi alamat milik tabel menulis alamat dari keadaan sebelumnya, sehingga `?tab=` hilang. Akibatnya memuat ulang (F5) di tab Tersimpan atau Daftar selalu kembali ke Jelajahi.
+  - **Perubahan:** tab dan filter langsung ditulis ke alamat. Memuat ulang membuka tab yang sama, dengan pencarian tabelnya.
+  - **Technical Notes:**
+    - `CompaniesWorkspaceClient.tsx`: `window.history.replaceState` menggantikan `router.replace` (Next.js membaca alamat baru ke `useSearchParams` saat itu juga)
+    - Sinkronisasi alamat tabel bersama (`useUrlSync`) tidak diubah
+  - **Rilis:** tidak butuh API baru.
+
+- **🧪 Testing:**
+
+  - **Tes baru:** 3 tes di `components/data-intelligence/companies/companiesSavedTab.test.ts`: alamat ditulis langsung, bukan lewat router; tab dan filter tetap ada; dibaca lagi saat halaman dibuka
+  - **Kesalahan sengaja:** 1, tertangkap
+  - **Browser:** buka Tersimpan → alamat `?tab=saved`; cari "Uji" → `?tab=saved&companies-saved_q=Uji`; muat ulang → tab Tersimpan dengan pencarian "Uji"; kembali ke Jelajahi → `?tab=discover`.
+
+---
+
+## [1.241.12] - 2026-12-30
+
+### Detail Versi 1.241.12
+
+#### 🐛 Beranda (Dasbor): tombol 30 Hari Terakhir / Bulan Ini tidak menyala saat rentang tanggal dipakai
+
+- **Deskripsi:**
+
+  - **Root Cause:** sama seperti Analytics sebelum 1.241.2. Setelah memilih rentang tanggal sendiri di Beranda (`/dashboard`), tombol "Bulan Ini" tetap menyala, padahal angka sudah mengikuti rentang tanggal.
+  - **Perubahan:** selama rentang tanggal lengkap dipakai, tidak ada tombol yang menyala. Menghapus rentang tanggal menyalakan lagi tombol terakhir. Klik tombol tetap menghapus rentang tanggal.
+  - **Technical Notes:**
+    - `components/dashboard/quickFilter.ts`: `highlightedQuickFilter()`, dipakai Beranda dan Analytics
+    - `AnalyticsDashboardClient.tsx`: `usesDateRange` dari 1.241.2 diganti helper ini; perilakunya sama
+  - **Rilis:** tidak butuh API baru.
+
+- **🧪 Testing:**
+
+  - **Tes baru:** 9 tes di `components/dashboard/quickFilter.test.ts` (menggantikan 4 tes Analytics di `analyticsQuickFilter.test.ts`): aturan helper, rentang setengah terisi tetap memakai tombol; untuk Beranda dan Analytics: memakai helper, data mengikuti aturan yang sama, klik tombol menghapus rentang
+  - **Kesalahan sengaja:** 4, semua tertangkap
+  - **Belum dites:** memilih rentang tanggal di browser. Langkahnya ada di tes manual.
+
+---
+
+## [1.241.11] - 2026-12-30
+
+### Detail Versi 1.241.11
+
+#### 🐛 Bantuan › Dasbor Tiket: Rata-rata Penyelesaian yang naik tampil "(+12%)" merah
+
+- **Deskripsi:**
+
+  - **Root Cause:** waktu penyelesaian yang naik 12% tampil "(-12%)" merah. Warnanya benar (lebih lama = buruk), tetapi tandanya terbaca seolah waktunya turun. Kartu belum bisa memisahkan tanda dari warna (temuan di 1.241.1).
+  - **Perubahan:**
+    - Tanda mengikuti arah angka: naik "+", turun "-"
+    - Warna mengikuti baik atau buruknya: di Rata-rata Penyelesaian naik merah, turun hijau; 0% tetap abu-abu tanpa tanda
+    - Kartu lain tidak berubah: naik hijau, turun merah
+  - **Technical Notes:**
+    - `components/ui/card-stat.tsx`: prop baru `lowerIsBetter` (bawaan `false`); warna dari `statTrendTone()`, tanda tetap dari `statTrendSign()`
+    - `lib/utils/statTrend.ts`: `statTrendTone(trend, lowerIsBetter)` baru; `statTrendLowerIsBetter` dari 1.241.1 dihapus
+    - `TicketDashboardClient.tsx`: Rata-rata Penyelesaian memakai `statTrend` dan `lowerIsBetter: true`
+  - **Rilis:** tidak butuh API baru.
+
+- **🧪 Testing:**
+
+  - **Tes baru:** 11 tes di `components/support/analytics/supportStatCards.test.ts` (tes Dasbor Tiket ditulis ulang): kartu dirender dengan `lowerIsBetter`: naik "(+12%)" merah, turun "(-12%)" hijau, 0% abu-abu tanpa tanda, kartu lain tetap; nilai `statTrendTone`; hanya Rata-rata Penyelesaian yang `lowerIsBetter`. 1 tes di `dashboardFixes.test.ts` disesuaikan
+  - **Kesalahan sengaja:** 6, semua tertangkap
+  - **Browser:** API mengirim waktu penyelesaian naik 12%: Total Tiket "(+10%)" hijau, Tiket Terbuka tanpa angka perubahan, Rata-rata Penyelesaian "(+12%)" merah, Kepatuhan SLA "(0%)" abu-abu.
+
+---
+
+## [1.241.10] - 2026-12-30
+
+### Detail Versi 1.241.10
+
+#### 🐛 Kontak: daftar yang gagal dimuat tidak lagi "Belum ada kontak"
+
+- **Deskripsi:**
+
+  - **Root Cause:** kalau daftar kontak gagal dimuat (misalnya API error 500), halaman menampilkan "Belum ada kontak" beserta tombol Tambah Kontak. Pemuatan tabel tidak memeriksa status jawaban API (temuan di 1.241.9).
+  - **Perubahan:** daftar yang gagal dimuat menampilkan pesan gagal dari API dan tombol **Coba lagi**. Pesan dari API tidak diterjemahkan.
+  - **Technical Notes:**
+    - `components/contact/contactListQuery.ts`: `fetchContactPage()` meminta satu halaman dan melempar error kalau jawabannya gagal, bukan JSON, atau `success: false`. Dipakai tabel dan ekspor di `ContactClient.tsx`, jadi keduanya membaca jawaban API dengan cara yang sama
+    - Total dari halaman pertama tetap dipakai saat halaman berikutnya tidak menghitung ulang
+  - **Rilis:** tidak butuh API baru.
+
+- **🧪 Testing:**
+
+  - **Tes baru:** 12 tes di `components/contact/contactListLoad.test.ts`: error 500 dengan dan tanpa pesan, halaman error yang bukan JSON, jawaban 200 yang bukan JSON, `success: false`, baris dan total, daftar polos, total kosong, alamat dan token; tabel memakai permintaan yang sama dengan ekspor, kegagalan menjadi pesan gagal, total pertama dipertahankan. 1 tes di `contactsBacklog.test.ts` disesuaikan
+  - **Kesalahan sengaja:** 7, semua tertangkap
+  - **Browser:** API daftar kontak error 500: ikon, "Internal Server Error", dan tombol Coba lagi.
+
+---
+
 ## [1.241.9] - 2026-12-30
 
 ### Detail Versi 1.241.9

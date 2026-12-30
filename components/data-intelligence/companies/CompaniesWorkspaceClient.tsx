@@ -150,14 +150,18 @@ export default function CompaniesWorkspaceClient() {
         parseFilterFromParam(searchParams.get("f"))
     );
 
+    // Written straight into the address (Next.js reads it back into
+    // useSearchParams at once). A router.replace first waits for the server,
+    // and meanwhile the table's own address sync, built from the address it
+    // still saw, wrote over it: "?tab=" was gone, so a reload went back to
+    // Discover.
     useEffect(() => {
         const params = new URLSearchParams();
         params.set("tab", activeTab);
         if (!criteriaEqual(filterCriteria, DEFAULT_FILTER_CRITERIA)) {
             params.set("f", encodeURIComponent(JSON.stringify(filterCriteria)));
         }
-        router.replace(`/data-intelligence/companies?${params.toString()}`, { scroll: false });
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        window.history.replaceState(null, "", `/data-intelligence/companies?${params.toString()}`);
     }, [activeTab, filterCriteria]);
 
     // The page guide is written for Discover. From another tab its button
@@ -360,35 +364,30 @@ export default function CompaniesWorkspaceClient() {
         });
     };
 
-    // Export loops all pages (SuperTable's export feature calls this once
-    // and expects the full matching dataset back) - ported as-is from the
-    // page this replaces.
-    const handleExportRequest = async (): Promise<CompanyIntelligenceItem[]> => {
-        try {
-            const token = await getToken();
-            let allData: CompanyIntelligenceItem[] = [];
-            let currentPage = 1;
-            let totalPages = 1;
-            do {
+    // "All rows" of the Saved tab: every page of its current search and
+    // filters (the API allows 100 a page). A failure is thrown, so the export
+    // window says the export failed instead of "nothing to export".
+    const handleSavedExport = async ({
+        onProgress,
+    }: {
+        onProgress?: (fetched: number, total: number) => void;
+    }): Promise<CompanyIntelligenceItem[]> => {
+        const token = await getToken();
+        return exportAllPages<CompanyIntelligenceItem>(
+            async (page, limit) => {
                 const data = await getMyTargetCompanies(token, {
                     industry: filterCriteria.industries,
                     location: filterCriteria.locations,
                     sources: filterCriteria.sourcesSaved,
                     search: savedTableState.globalFilter || "",
-                    page: currentPage,
-                    limit: 50,
+                    page,
+                    limit,
                 });
-                const items = data.data || [];
-                const total = data.meta.total || 0;
-                totalPages = Math.ceil(total / 50) || 1;
-                allData = [...allData, ...items];
-                currentPage++;
-            } while (currentPage <= totalPages);
-            return allData;
-        } catch (err) {
-            console.error("Export error:", err);
-            return [];
-        }
+                return { items: data.data || [], total: data.meta?.total || 0 };
+            },
+            onProgress,
+            100
+        );
     };
 
     const printableRef = useRef<HTMLDivElement>(null);
@@ -683,7 +682,7 @@ export default function CompaniesWorkspaceClient() {
                                 filterCriteria.locations,
                                 filterCriteria.sourcesSaved,
                             ])}
-                            onExportRequest={handleExportRequest}
+                            onExportRequest={handleSavedExport}
                             onRowClick={(row) => handleRowClick(row, "saved")}
                             renderTopLeftToolbar={() => (
                                 <AppButton

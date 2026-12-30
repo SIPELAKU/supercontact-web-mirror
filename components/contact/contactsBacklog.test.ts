@@ -71,8 +71,9 @@ describe("Contacts export, All rows", () => {
     });
 
     it("a failed page is a failed export, not an empty one", () => {
-        expect(EXPORT).toContain("if (!res.ok || json?.success === false) {");
-        expect(EXPORT).toContain('throw new Error(json?.error?.message || json?.message || "");');
+        // fetchContactPage throws on a refused request (contactListLoad.test.ts).
+        expect(EXPORT).toContain("const result = await fetchContactPage(token, params);");
+        expect(EXPORT).not.toContain("catch");
         expect(EXPORT).not.toContain("return [];");
     });
 });

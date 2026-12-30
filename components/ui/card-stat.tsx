@@ -8,7 +8,7 @@ import CardContent from "@mui/material/CardContent";
 import Typography from "@mui/material/Typography";
 import { CircularProgress } from "@mui/material";
 import { darkTint } from "@/lib/constants/theme";
-import { statTrendSign, type StatTrend } from "@/lib/utils/statTrend";
+import { statTrendSign, statTrendTone, type StatTrend } from "@/lib/utils/statTrend";
 
 export type UserStatType = {
   title: string;
@@ -20,6 +20,9 @@ export type UserStatType = {
    *  without a sign. Leave both out for a card with nothing to compare. */
   trend?: StatTrend;
   trendNumber?: string;
+  /** For a figure where less is better, such as a resolution time: a rise
+   *  is then red and a fall green. The sign still follows the direction. */
+  lowerIsBetter?: boolean;
   subtitle: string;
   isLoading?: boolean;
 };
@@ -33,9 +36,11 @@ const CardStatistik = (props: UserStatType) => {
     avatarBgColor = "#fff",
     trend = "neutral",
     trendNumber,
+    lowerIsBetter = false,
     subtitle,
     isLoading,
   } = props;
+  const tone = statTrendTone(trend, lowerIsBetter);
 
   return (
     <Card
@@ -76,7 +81,7 @@ const CardStatistik = (props: UserStatType) => {
                 variant="body2"
                 sx={{
                   fontWeight: 600,
-                  color: trend === "negative" ? "error.main" : trend === "neutral" ? "text.secondary" : "success.main",
+                  color: tone === "bad" ? "error.main" : tone === "good" ? "success.main" : "text.secondary",
                 }}
               >
                 {isLoading ? (

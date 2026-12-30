@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-// Companies â€º Discover: a new filter starts again at page 1, only the newest
+// Companies › Discover: a new filter starts again at page 1, only the newest
 // search fills the table, and "All rows" exports every page of the search
 // from stored data (never a new outside search).
 const fetchWithTimeout = vi.fn();

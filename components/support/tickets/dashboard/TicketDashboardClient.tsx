@@ -20,7 +20,7 @@ import { AppSelect } from "@/components/ui/app-select";
 import CardStatistik, { UserStatType } from "@/components/ui/card-stat";
 import { useT } from "@/lib/hooks/useT";
 import { formatText, valueLabel } from "@/lib/utils/language";
-import { statTrend, statTrendLowerIsBetter } from "@/lib/utils/statTrend";
+import { statTrend } from "@/lib/utils/statTrend";
 import {
     useTicketDashboardSummary,
     useTicketSlaCompliance,
@@ -130,8 +130,9 @@ export function TicketDashboardPanel() {
             avatarIcon: Clock,
             avatarColor: "#0891b2",
             avatarBgColor: "#E0F7FA",
-            trend: statTrendLowerIsBetter(summary?.avg_resolution_growth.trend),
+            trend: statTrend(summary?.avg_resolution_growth.trend),
             trendNumber: `${Math.abs(summary?.avg_resolution_growth.percent ?? 0).toFixed(0)}%`,
+            lowerIsBetter: true,
             subtitle: text.vsPrevious,
             isLoading: isSummaryLoading,
         },

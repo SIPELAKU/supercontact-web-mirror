@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
-// Email Marketing â€º Tambah Subscriber: the mailing list picker searches the
+// Email Marketing › Tambah Subscriber: the mailing list picker searches the
 // server as you type (it offered only the 10 newest lists), and opened from a
 // list's page that list is picked even when it is an older one.
 const read = (path: string) => readFileSync(path, "utf8").replace(/\r\n/g, "\n");

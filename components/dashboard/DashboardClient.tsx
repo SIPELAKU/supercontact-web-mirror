@@ -26,7 +26,14 @@ import { darkChip, darkTint, themed } from "@/lib/constants/theme";
 import ProductPerformanceDetailModal from "@/components/dashboard/ProductPerformanceDetailModal";
 import DateBasisNote from "@/components/dashboard/DateBasisNote";
 import { notifyExportFailed } from "@/components/dashboard/exportFailure";
+import { highlightedQuickFilter } from "@/components/dashboard/quickFilter";
 import { AppButton } from "@/components/ui/app-button";
+import PageHeader from "@/components/ui/page-header";
+import { PageTour } from "@/components/tour/PageTour";
+import { TourButton } from "@/components/tour/TourButton";
+import { DASHBOARD_PREVIEWS } from "@/components/tour/previews/DashboardPreviews";
+import { usePageTour } from "@/lib/hooks/usePageTour";
+import { DASHBOARD_EMPTY_TOUR, DASHBOARD_TOUR } from "@/lib/tours/dashboard";
 import {
   DEFAULT_PRODUCT_RANGE,
   productChartRows,
@@ -427,10 +434,24 @@ export default function DashboardClient() {
     ]
     : [];
 
+  // ─── Page guide ───────────────────────────────────────────────────
+  // It waits until every part has loaded, so nothing moves under it, and
+  // does not open while the figures failed. Without a Won deal in the period
+  // it shows an example of the Top Deal table instead of the table.
+  const hasLoaded = !loading && !funnelLoading && !productsLoading && error === null;
+  const tour = usePageTour(topDeals.length === 0 ? DASHBOARD_EMPTY_TOUR : DASHBOARD_TOUR, { ready: hasLoaded });
+
   // ═════════════════════════════ RENDER ═════════════════════════════
 
   return (
     <>
+      <PageHeader
+        title={t.dashboard.title}
+        titleAction={tour.enabled && <TourButton ref={tour.buttonRef} onClick={tour.start} disabled={!hasLoaded} />}
+        breadcrumbs={[{ label: t.dashboard.breadcrumbHome }]}
+      />
+      <PageTour tour={tour} text={t.tour.dashboard} previews={DASHBOARD_PREVIEWS} />
+
       {/* ── FILTERS ────────────────────────────────────────────────── */}
       <Card sx={{ borderRadius: "16px", mb: 3, boxShadow: "0 4px 20px rgba(0,0,0,0.05)" }}>
         <CardContent sx={{ p: 3, "&:last-child": { pb: 3 } }}>
@@ -442,7 +463,7 @@ export default function DashboardClient() {
           <Box sx={{ display: "flex", flexDirection: "column", gap: 3 }}>
             {/* Top Row: Date Range + Format Select */}
             <Box sx={{ display: "flex", gap: 2, flexDirection: { xs: "column", md: "row" } }}>
-              <Box sx={{ flex: 1 }}>
+              <Box sx={{ flex: 1 }} data-tour="dashboard-date-range">
                 <AppDatePicker
                   mode="range"
                   value={[dateFrom, dateTo]}
@@ -455,7 +476,7 @@ export default function DashboardClient() {
                 />
               </Box>
               {canExport && (
-                <Box sx={{ flex: 1 }}>
+                <Box sx={{ flex: 1 }} data-tour="dashboard-export-format">
                   <AppSelect
                     value={exportFormat}
                     onChange={(e: any) => setExportFormat(e.target.value as string)}
@@ -479,6 +500,7 @@ export default function DashboardClient() {
             <Box sx={{ display: "flex", justifyContent: canExport ? "space-between" : "flex-end", alignItems: "center" }}>
               {canExport && (
                 <Button
+                  data-tour="dashboard-export"
                   variant="outlined"
                   startIcon={exporting ? <CircularProgress size={16} /> : <Download size={16} />}
                   disabled={exporting || !exportFormat}
@@ -500,7 +522,8 @@ export default function DashboardClient() {
               )}
 
               <Tabs
-                value={quickFilter}
+                data-tour="dashboard-quick-filter"
+                value={highlightedQuickFilter(quickFilter, dateFrom, dateTo)}
                 onChange={(_, val) => {
                   setQuickFilter(val);
                   setDateFrom(null);
@@ -574,14 +597,14 @@ export default function DashboardClient() {
             </Grid>
           ))
           : statCards.map((item, i) => (
-            <Grid item xs={12} sm={6} lg={4} key={i}>
+            <Grid item xs={12} sm={6} lg={4} key={i} data-tour={i === 0 ? "dashboard-stat-sales" : i === 1 ? "dashboard-stat-deals" : "dashboard-stat-average"}>
               <CardStatistik {...item} />
             </Grid>
           ))}
       </Grid>
 
       {/* ── SALES FUNNEL ───────────────────────────────────────────── */}
-      <Card sx={{ borderRadius: "16px", mb: 3, boxShadow: "0 4px 20px rgba(0,0,0,0.05)" }}>
+      <Card data-tour="dashboard-funnel" sx={{ borderRadius: "16px", mb: 3, boxShadow: "0 4px 20px rgba(0,0,0,0.05)" }}>
         <CardContent sx={{ p: 3 }}>
           <Box display="flex" justifyContent="space-between" alignItems="center" mb={2}>
             <Box>
@@ -656,7 +679,7 @@ export default function DashboardClient() {
       </Card>
 
       {/* ── PRODUCT PERFORMANCE (horizontal bar) ───────────────────── */}
-      <Card sx={{ borderRadius: "16px", mb: 3, boxShadow: "0 4px 20px rgba(0,0,0,0.05)" }}>
+      <Card data-tour="dashboard-products" sx={{ borderRadius: "16px", mb: 3, boxShadow: "0 4px 20px rgba(0,0,0,0.05)" }}>
         <CardContent sx={{ p: 3 }}>
           <Box display="flex" justifyContent="space-between" alignItems="center" flexWrap="wrap" gap={2} mb={3}>
             <Box>
@@ -692,6 +715,7 @@ export default function DashboardClient() {
                 </Box>
               )}
               <AppButton
+                data-tour="dashboard-product-detail"
                 variantStyle="outline"
                 onClick={() => {
                   setProductDetailKey((k) => k + 1);
@@ -741,7 +765,10 @@ export default function DashboardClient() {
       </Card>
 
       {/* ── TOP DEAL TABLE ─────────────────────────────────────────── */}
-      <Card sx={{ borderRadius: "16px", mb: 3, boxShadow: "0 4px 20px rgba(0,0,0,0.05)" }}>
+      <Card
+        data-tour={topDeals.length > 0 ? "dashboard-top-deals" : "dashboard-top-deals-empty"}
+        sx={{ borderRadius: "16px", mb: 3, boxShadow: "0 4px 20px rgba(0,0,0,0.05)" }}
+      >
         <CardContent sx={{ p: 3 }}>
           <Box mb={2}>
             <Typography variant="h6" fontWeight="bold">{t.dashboard.topDeal}</Typography>

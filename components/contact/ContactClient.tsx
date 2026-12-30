@@ -28,7 +28,7 @@ import { TourButton } from "@/components/tour/TourButton";
 import { CONTACT_PREVIEWS } from "@/components/tour/previews/ContactPreviews";
 import { usePageTour } from "@/lib/hooks/usePageTour";
 import { CONTACT_EMPTY_TOUR, CONTACT_TOUR } from "@/lib/tours/contacts";
-import { contactListQuery, type ContactFilters } from "./contactListQuery";
+import { contactListQuery, fetchContactPage, type ContactFilters } from "./contactListQuery";
 
 export const ContactClient = () => {
     const { t, language } = useT();
@@ -126,27 +126,12 @@ export const ContactClient = () => {
             // requests, so only the first of them needs to pay for it.
             if (page > 0) params.set("include_total", "false");
 
-            const res = await fetch(
-                `${process.env.NEXT_PUBLIC_API_URL}/contacts?${params.toString()}`,
-                {
-                    headers: {
-                        "Content-Type": "application/json",
-                        Authorization: `Bearer ${token}`,
-                    },
-                },
-            );
-            const json = await res.json();
+            const { contacts, total } = await fetchContactPage(token, params);
             if (!isLatest()) return;
-            const contacts = Array.isArray(json.data)
-                ? json.data
-                : Array.isArray(json.data?.contacts)
-                    ? json.data.contacts
-                    : [];
             // `null` when we asked the API to skip the count: keep the total
             // the first batch reported rather than resetting it to 0, which
             // would tell the table there is nothing more to load.
-            const total = json.data?.total ?? json.total;
-            if (typeof total === "number") setTotalCount(total);
+            if (total !== null) setTotalCount(total);
             setDataContact(contacts);
         } catch (err: any) {
             if (!isLatest()) return;
@@ -246,24 +231,9 @@ export const ContactClient = () => {
             params.set("limit", String(limit));
             // The total comes with the first page; counting again is slow.
             if (page > 1) params.set("include_total", "false");
-            const res = await fetch(
-                `${process.env.NEXT_PUBLIC_API_URL}/contacts?${params.toString()}`,
-                {
-                    headers: {
-                        "Content-Type": "application/json",
-                        Authorization: `Bearer ${token}`,
-                    },
-                },
-            );
-            const json = await res.json();
-            if (!res.ok || json?.success === false) {
-                throw new Error(json?.error?.message || json?.message || "");
-            }
-            const contacts: Contact[] = Array.isArray(json.data?.contacts)
-                ? json.data.contacts
-                : Array.isArray(json.data) ? json.data : [];
-            if (page === 1) total = json.data?.total ?? json.total ?? 0;
-            return { items: contacts, total };
+            const result = await fetchContactPage(token, params);
+            if (page === 1) total = result.total ?? 0;
+            return { items: result.contacts, total };
         }, onProgress);
     }, [getToken]);
 

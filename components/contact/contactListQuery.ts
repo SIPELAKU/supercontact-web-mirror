@@ -1,5 +1,7 @@
 // components/contact/contactListQuery.ts
 
+import type { Contact } from "@/lib/models/types";
+
 /**
  * The server-backed contact filters: the three Phase 3 added (spec A0.1 / E8)
  * plus `source` (BE-1.1). `tag_ids` is a LIST because the filter is an AND
@@ -37,4 +39,42 @@ export function contactListQuery(query: {
     for (const tagId of filters?.tag_ids ?? []) params.append("tag_ids", tagId);
     if (filters?.source) params.set("source", filters.source);
     return params;
+}
+
+export interface ContactPage {
+    contacts: Contact[];
+    /** `null` when the request asked the API to skip the count. */
+    total: number | null;
+}
+
+/**
+ * One page of the contact list. A refused request (HTTP error, or a body with
+ * `success: false`, or no JSON at all) is THROWN with the API's message, or ""
+ * when it gave none. Read as a page it had no `data`, so a server error used
+ * to show as "no contacts yet".
+ */
+export async function fetchContactPage(
+    token: string,
+    params: URLSearchParams,
+): Promise<ContactPage> {
+    const res = await fetch(
+        `${process.env.NEXT_PUBLIC_API_URL}/contacts?${params.toString()}`,
+        {
+            headers: {
+                "Content-Type": "application/json",
+                Authorization: `Bearer ${token}`,
+            },
+        },
+    );
+    const json = await res.json().catch(() => null);
+    if (!res.ok || !json || json.success === false) {
+        throw new Error(json?.error?.message || json?.message || "");
+    }
+    const contacts: Contact[] = Array.isArray(json.data)
+        ? json.data
+        : Array.isArray(json.data?.contacts)
+            ? json.data.contacts
+            : [];
+    const total = json.data?.total ?? json.total;
+    return { contacts, total: typeof total === "number" ? total : null };
 }

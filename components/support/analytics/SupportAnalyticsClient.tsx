@@ -8,30 +8,16 @@ import { AppTabs } from "@/components/ui/app-tabs";
 import { usePermission } from "@/lib/hooks/usePermission";
 import { useT } from "@/lib/hooks/useT";
 import { SupportAnalyticsParams } from "@/lib/api/support-analytics";
+import { SUPPORT_ANALYTICS_TABS, type SupportAnalyticsTab } from "@/lib/config/supportAnalyticsTabs";
 import { TicketDashboardPanel } from "@/components/support/tickets/dashboard/TicketDashboardClient";
 import { ConversationsTab } from "./ConversationsTab";
 import { AgentsTab } from "./AgentsTab";
 import { CsatTab } from "./CsatTab";
 
-type TabValue = "tickets" | "conversations" | "agents" | "csat";
+type TabValue = SupportAnalyticsTab;
 
-// Per-tab permission gates (any-of), the same lists the API checks
-// (support_analytics.py, ticket_dashboard.py). A tab a user cannot see is
-// hidden entirely - the page never renders a 403. Checked exactly: these APIs
-// do not let the old flat "tickets" stand for tickets:reports:view.
-// Labels: supportAnalytics.tabs.
-const TAB_DEFS: { value: TabValue; permission: string[] }[] = [
-    { value: "tickets", permission: ["tickets:reports:view"] },
-    {
-        value: "conversations",
-        permission: ["conversations:reports:view", "omnichannel:use", "omnichannel:setup"],
-    },
-    {
-        value: "agents",
-        permission: ["tickets:reports:view", "conversations:reports:view", "omnichannel:use"],
-    },
-    { value: "csat", permission: ["support:csat:view"] },
-];
+// A tab a user cannot see is hidden entirely - the page never renders a 403.
+// The gates live in supportAnalyticsTabs.ts, shared with the sidebar entry.
 
 // Days; labels: supportAnalytics.ranges.
 const RANGE_DAYS = ["7", "30", "90"] as const;
@@ -49,7 +35,7 @@ export function SupportAnalyticsClient() {
     const { canExactly } = usePermission();
     const { t, nav } = useT();
     const text = t.supportAnalytics;
-    const visibleTabs = TAB_DEFS.filter((tab) => canExactly(tab.permission));
+    const visibleTabs = SUPPORT_ANALYTICS_TABS.filter((tab) => canExactly(tab.permission));
 
     const [selectedTab, setSelectedTab] = useState<TabValue | null>(null);
     // Default to the first visible tab; also fall back there if the selected

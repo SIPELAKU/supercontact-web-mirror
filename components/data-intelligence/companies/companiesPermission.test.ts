@@ -16,7 +16,7 @@ const between = (code: string, start: string, end: string) => {
 };
 
 const DISCOVER = between(PAGE, '{activeTab === "discover" && (', '{activeTab === "saved" && (');
-const SAVED = between(PAGE, '{activeTab === "saved" && (', '{activeTab === "lists" && (');
+const SAVED = between(PAGE, '{activeTab === "saved" && (', '{activeTab === "lists" && canUseLists && (');
 
 describe("Companies list", () => {
     it("asks for the full companies permission", () => {
@@ -30,7 +30,7 @@ describe("Companies list", () => {
         expect(PAGE.split("setShowImportCompanies(true)")).toHaveLength(2);
     });
 
-    it("keeps Save as list for everyone", () => {
+    it("Save as list does not need it (lists have a permission of their own)", () => {
         expect(DISCOVER).toContain('onClick={() => openCreateList("dynamic")}');
         expect(between(DISCOVER, 'openCreateList("dynamic")', "</AppButton>")).not.toContain("canManage");
     });
@@ -54,7 +54,7 @@ describe("Companies list", () => {
         expect(rows).toContain(": undefined");
     });
 
-    it("Saved: Delete for selected rows only with it, Add to list stays", () => {
+    it("Saved: Delete for selected rows only with it, Add to list does not need it", () => {
         const bulk = between(SAVED, "renderBulkActions={", "/>\n");
         expect(between(bulk, "{canManage && (", ")}")).toContain("handleBulkDeleteSaved");
         expect(between(bulk, "openAddSelectedToList", "</AppButton>")).not.toContain("canManage");
@@ -62,7 +62,7 @@ describe("Companies list", () => {
     });
 
     it("Lists tab keeps its own actions (the API checks another permission there)", () => {
-        const lists = PAGE.slice(PAGE.indexOf('{activeTab === "lists" && ('));
+        const lists = PAGE.slice(PAGE.indexOf('{activeTab === "lists" && canUseLists && ('));
         expect(lists).toContain('id: "remove"');
         expect(between(lists, "rowActions={", "]}")).not.toContain("canManage");
     });

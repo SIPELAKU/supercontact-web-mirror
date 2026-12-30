@@ -20,6 +20,7 @@ import { AppSelect } from "@/components/ui/app-select";
 import CardStatistik, { UserStatType } from "@/components/ui/card-stat";
 import { useT } from "@/lib/hooks/useT";
 import { formatText, valueLabel } from "@/lib/utils/language";
+import { statTrend, statTrendLowerIsBetter } from "@/lib/utils/statTrend";
 import {
     useTicketDashboardSummary,
     useTicketSlaCompliance,
@@ -100,6 +101,8 @@ export function TicketDashboardPanel() {
         name: valueLabel(t.tickets.priorities, entry.label),
     }));
 
+    // The API's trend is "up", "down" or "flat"; flat (0%) is no change.
+    // Open tickets have no previous period, so that card shows no change.
     const statCards: UserStatType[] = [
         {
             title: text.total,
@@ -107,7 +110,7 @@ export function TicketDashboardPanel() {
             avatarIcon: Ticket,
             avatarColor: "#5479EE",
             avatarBgColor: "#EEF2FD",
-            trend: summary?.total_tickets_growth.trend === "down" ? "negative" : "positive",
+            trend: statTrend(summary?.total_tickets_growth.trend),
             trendNumber: `${Math.abs(summary?.total_tickets_growth.percent ?? 0).toFixed(0)}%`,
             subtitle: text.vsPrevious,
             isLoading: isSummaryLoading,
@@ -118,8 +121,6 @@ export function TicketDashboardPanel() {
             avatarIcon: TimerReset,
             avatarColor: "#ea580c",
             avatarBgColor: "#FFF1E6",
-            trend: "positive",
-            trendNumber: "-",
             subtitle: text.unresolved,
             isLoading: isSummaryLoading,
         },
@@ -129,7 +130,7 @@ export function TicketDashboardPanel() {
             avatarIcon: Clock,
             avatarColor: "#0891b2",
             avatarBgColor: "#E0F7FA",
-            trend: summary?.avg_resolution_growth.trend === "up" ? "negative" : "positive",
+            trend: statTrendLowerIsBetter(summary?.avg_resolution_growth.trend),
             trendNumber: `${Math.abs(summary?.avg_resolution_growth.percent ?? 0).toFixed(0)}%`,
             subtitle: text.vsPrevious,
             isLoading: isSummaryLoading,
@@ -140,7 +141,7 @@ export function TicketDashboardPanel() {
             avatarIcon: CheckCircle2,
             avatarColor: "#16a34a",
             avatarBgColor: "#EAF7ED",
-            trend: summary?.sla_compliance_growth.trend === "down" ? "negative" : "positive",
+            trend: statTrend(summary?.sla_compliance_growth.trend),
             trendNumber: `${Math.abs(summary?.sla_compliance_growth.percent ?? 0).toFixed(0)}%`,
             subtitle: text.vsPrevious,
             isLoading: isSummaryLoading,

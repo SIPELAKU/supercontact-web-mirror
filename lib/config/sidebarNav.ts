@@ -20,11 +20,15 @@ import {
   Target,
 } from "lucide-react";
 import type React from "react";
+import { SUPPORT_ANALYTICS_PERMISSIONS } from "./supportAnalyticsTabs";
 
 export type MenuSubItem = {
   name: string;
   path: string;
   permission?: string | string[];
+  /** Check `permission` as written, without the old flat "tickets" standing
+   *  for every tickets:* permission - for a page whose API does the same. */
+  exactPermission?: boolean;
 };
 
 export type MenuItem = {
@@ -194,9 +198,9 @@ export const sidebarNav: MenuSection[] = [
           // Phase 10 Support Analytics (tabs: Tickets / Conversations /
           // Agents / CSAT). The old /support/tickets/dashboard route still
           // renders the same Tickets dashboard, this entry just points at
-          // the tabbed page. Any-of union of the per-tab gates so anyone
-          // who can see at least one tab gets the entry.
-          { name: "Analytics", path: "/support/analytics", permission: ["tickets:reports:view", "tickets", "conversations:reports:view", "omnichannel:use"] },
+          // the tabbed page. Shown to anyone who can open at least one tab,
+          // checked the way the page checks its tabs.
+          { name: "Analytics", path: "/support/analytics", permission: SUPPORT_ANALYTICS_PERMISSIONS, exactPermission: true },
           // Phase 8D QA reviews - visible to anyone holding ANY qa grant
           // (viewers, reviewers, and scorecard admins all land here).
           { name: "QA Reviews", path: "/support/qa", permission: ["support:qa:view", "support:qa:review", "support:qa:manage"] },

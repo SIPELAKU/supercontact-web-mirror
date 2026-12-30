@@ -41,6 +41,7 @@ export function CsatTab({ params }: { params: SupportAnalyticsParams }) {
     const hasResponses = (summary?.answered ?? 0) > 0 || (summary?.histogram ?? []).some((h) => h.count > 0);
     const trend = summary?.trend ?? [];
 
+    // No change figure on these cards: the API gives no previous period.
     const statCards: UserStatType[] = [
         {
             title: text.sent,
@@ -48,8 +49,6 @@ export function CsatTab({ params }: { params: SupportAnalyticsParams }) {
             avatarIcon: Send,
             avatarColor: "#5479EE",
             avatarBgColor: "#EEF2FD",
-            trend: "positive",
-            trendNumber: "-",
             subtitle: t.supportAnalytics.inPeriod,
             isLoading,
         },
@@ -59,8 +58,6 @@ export function CsatTab({ params }: { params: SupportAnalyticsParams }) {
             avatarIcon: Inbox,
             avatarColor: "#0891b2",
             avatarBgColor: "#E0F7FA",
-            trend: "positive",
-            trendNumber: "-",
             subtitle: text.answered,
             isLoading,
         },
@@ -70,8 +67,6 @@ export function CsatTab({ params }: { params: SupportAnalyticsParams }) {
             avatarIcon: Percent,
             avatarColor: "#ea580c",
             avatarBgColor: "#FFF1E6",
-            trend: "positive",
-            trendNumber: "-",
             subtitle: text.answeredOfSent,
             isLoading,
         },
@@ -84,8 +79,6 @@ export function CsatTab({ params }: { params: SupportAnalyticsParams }) {
             avatarIcon: Star,
             avatarColor: "#eab308",
             avatarBgColor: "#FEF9C3",
-            trend: "positive",
-            trendNumber: "-",
             subtitle: text.acrossResponses,
             isLoading,
         },

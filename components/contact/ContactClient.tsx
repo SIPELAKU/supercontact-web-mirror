@@ -21,27 +21,17 @@ import { notify } from "@/lib/notifications";
 import type { SuperTableState } from "@/components/ui/super-table";
 import { contactSourceQuery } from "@/lib/constants/contact-source";
 import { useT } from "@/lib/hooks/useT";
-import { formatText } from "@/lib/utils/language";
+import { dateLocale, formatText, pluralText } from "@/lib/utils/language";
+import { exportAllPages } from "@/lib/utils/exportAllPages";
 import { PageTour } from "@/components/tour/PageTour";
 import { TourButton } from "@/components/tour/TourButton";
 import { CONTACT_PREVIEWS } from "@/components/tour/previews/ContactPreviews";
 import { usePageTour } from "@/lib/hooks/usePageTour";
 import { CONTACT_EMPTY_TOUR, CONTACT_TOUR } from "@/lib/tours/contacts";
-
-/**
- * The server-backed contact filters: the three Phase 3 added (spec A0.1 / E8)
- * plus `source` (BE-1.1). `tag_ids` is a LIST because the filter is an AND
- * across ids; `source` is one comma-joined string the API ORs.
- */
-interface ContactFilters {
-    customer_type_id?: string;
-    region_id?: string;
-    tag_ids?: string[];
-    source?: string;
-}
+import { contactListQuery, type ContactFilters } from "./contactListQuery";
 
 export const ContactClient = () => {
-    const { t } = useT();
+    const { t, language } = useT();
     const text = t.contacts;
     // Printable columns for PDF print
     const printableColumns = useMemo(
@@ -127,27 +117,14 @@ export const ContactClient = () => {
             const token = await getToken();
             if (!token) throw new Error("No authentication token");
 
-            const params = new URLSearchParams({
-                page: String(page + 1),
-                limit: String(pageSize),
-            });
+            const params = contactListQuery({ search, sortBy, sortOrder, filters });
+            params.set("page", String(page + 1));
+            params.set("limit", String(pageSize));
             // The total cannot change between batches of one query, and the
             // COUNT(*) that produces it re-runs the whole predicate over every
             // matching row. Lazy loading turned one page view into ~10
             // requests, so only the first of them needs to pay for it.
             if (page > 0) params.set("include_total", "false");
-            if (search) params.set("search", search);
-            if (sortBy) {
-                params.set("sort_by", sortBy);
-                params.set("sort_order", sortOrder ?? "asc");
-            }
-            // `tag_ids` is REPEATED, not comma-joined: the filter is an AND
-            // across ids (spec A0.1), and `append` is what the API's
-            // `List[UUID]` query parameter reads.
-            if (filters?.customer_type_id) params.set("customer_type_id", filters.customer_type_id);
-            if (filters?.region_id) params.set("region_id", filters.region_id);
-            for (const tagId of filters?.tag_ids ?? []) params.append("tag_ids", tagId);
-            if (filters?.source) params.set("source", filters.source);
 
             const res = await fetch(
                 `${process.env.NEXT_PUBLIC_API_URL}/contacts?${params.toString()}`,
@@ -244,46 +221,50 @@ export const ContactClient = () => {
         }
     }, [loadData]);
 
-    // --- Export handler: loop all pages ---
-    const handleExportRequest = useCallback(async () => {
-        try {
-            const token = await getToken();
-            if (!token) throw new Error("No authentication token");
+    // --- Export handler: every page of the rows the table shows now ---
+    // A failure is thrown: the export window then says the export failed,
+    // instead of "nothing to export".
+    const handleExportRequest = useCallback(async ({
+        onProgress,
+    }: {
+        onProgress?: (fetched: number, total: number) => void;
+    }) => {
+        const token = await getToken();
+        if (!token) throw new Error("No authentication token");
 
-            const allContacts: Contact[] = [];
-            let page = 1;
-            const limit = 100;
-            let hasMore = true;
+        const query = {
+            search: currentSearchRef.current,
+            sortBy: currentSortByRef.current,
+            sortOrder: currentSortOrderRef.current,
+            filters: currentFiltersRef.current,
+        };
+        let total = 0;
 
-            while (hasMore) {
-                const res = await fetch(
-                    `${process.env.NEXT_PUBLIC_API_URL}/contacts?page=${page}&limit=${limit}&search=`,
-                    {
-                        headers: {
-                            "Content-Type": "application/json",
-                            Authorization: `Bearer ${token}`,
-                        },
+        return exportAllPages<Contact>(async (page, limit) => {
+            const params = contactListQuery(query);
+            params.set("page", String(page));
+            params.set("limit", String(limit));
+            // The total comes with the first page; counting again is slow.
+            if (page > 1) params.set("include_total", "false");
+            const res = await fetch(
+                `${process.env.NEXT_PUBLIC_API_URL}/contacts?${params.toString()}`,
+                {
+                    headers: {
+                        "Content-Type": "application/json",
+                        Authorization: `Bearer ${token}`,
                     },
-                );
-                const json = await res.json();
-                const contacts = Array.isArray(json.data?.contacts)
-                    ? json.data.contacts
-                    : Array.isArray(json.data) ? json.data : [];
-                const total = json.data?.total || json.total || 0;
-
-                allContacts.push(...contacts);
-
-                if (allContacts.length >= total || contacts.length < limit) {
-                    hasMore = false;
-                }
-                page++;
+                },
+            );
+            const json = await res.json();
+            if (!res.ok || json?.success === false) {
+                throw new Error(json?.error?.message || json?.message || "");
             }
-
-            return allContacts;
-        } catch (err) {
-            console.error("Export failed:", err);
-            return [];
-        }
+            const contacts: Contact[] = Array.isArray(json.data?.contacts)
+                ? json.data.contacts
+                : Array.isArray(json.data) ? json.data : [];
+            if (page === 1) total = json.data?.total ?? json.total ?? 0;
+            return { items: contacts, total };
+        }, onProgress);
     }, [getToken]);
 
     // --- Reload after a write ---
@@ -392,13 +373,22 @@ export const ContactClient = () => {
         restartList();
     };
 
+    // The API keeps contacts still linked to a lead or a deal and answers how
+    // many it deleted and kept; the user is told both, and of a failure.
     const handleConfirmDeleteAll = async () => {
         try {
-            await deleteAllMutation.mutateAsync();
+            const result = await deleteAllMutation.mutateAsync();
             setConfirmAllOpen(false);
             restartList();
-        } catch (error) {
-            console.error("Failed to delete all contacts:", error);
+            const locale = dateLocale(language);
+            const deleted = Number(result?.data?.deleted_contacts ?? 0);
+            const skipped = Number(result?.data?.skipped_contacts ?? 0);
+            if (deleted > 0) notify.success(pluralText(text.deleteAll.deleted, deleted, locale));
+            if (skipped > 0) notify.warning(pluralText(text.deleteAll.skipped, skipped, locale));
+            if (deleted === 0 && skipped === 0) notify.info(text.deleteAll.nothing);
+        } catch (err: any) {
+            console.error("Failed to delete all contacts:", err);
+            notify.error(text.deleteAll.failed, { description: err?.message || undefined });
         }
     };
 

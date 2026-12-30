@@ -20,7 +20,9 @@ import {
     removeCompanyListMember,
 } from "../api/company-lists";
 
-export function useCompanyLists(params?: { page?: number; limit?: number }) {
+// enabled: false for an account without data_intelligence:lists - the API
+// refuses it every list call.
+export function useCompanyLists(params?: { page?: number; limit?: number }, options?: { enabled?: boolean }) {
     const { token } = useAuth();
     return useQuery<CompanyListsResponse, Error>({
         queryKey: ["company-lists", params?.page, params?.limit],
@@ -30,7 +32,7 @@ export function useCompanyLists(params?: { page?: number; limit?: number }) {
         },
         staleTime: 1000 * 30,
         refetchOnWindowFocus: false,
-        enabled: !!token,
+        enabled: !!token && (options?.enabled ?? true),
     });
 }
 

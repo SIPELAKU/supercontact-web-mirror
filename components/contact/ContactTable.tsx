@@ -33,7 +33,11 @@ interface ContactTableProps {
   restartKey?: number;
 
   onStateChange?: (state: SuperTableState) => void;
-  onExportRequest?: (params: { format: 'csv' | 'excel'; currentState: SuperTableState }) => Promise<Contact[]> | Contact[];
+  onExportRequest?: (params: {
+    format: 'csv' | 'excel';
+    currentState: SuperTableState;
+    onProgress?: (fetched: number, total: number) => void;
+  }) => Promise<Contact[]> | Contact[];
 
   onEdit: (item: Contact) => void;
   onDelete: (item: Contact) => void;

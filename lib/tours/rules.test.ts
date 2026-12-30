@@ -52,7 +52,7 @@ it("finalStatus tells why a guide will not open again", () => {
   expect(finalStatus(status({ status: "dismissed", shown_count: 3 }))).toBe("dismissed");
 });
 
-// The table the API follows (TASK_2026_12_21_BE.md, section 4).
+// The table the API follows.
 describe("afterEvent", () => {
   const run = (current: PageTourStatus | undefined, event: PageTourEvent, version = 2) => {
     const next = afterEvent(current, event, { key: "sales.products", version }, NOW);

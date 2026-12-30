@@ -50,6 +50,7 @@ import { themed } from "@/lib/constants/theme";
 import { useT } from "@/lib/hooks/useT";
 import { dateLocale, formatText } from "@/lib/utils/language";
 import { formatDateShort } from "@/lib/utils/priceGrid";
+import { statTrend } from "@/lib/utils/statTrend";
 import {
   CartesianGrid,
   Line,
@@ -187,9 +188,8 @@ export default function AnalyticsDashboardClient() {
   const analyticsCardData: UserStatType[] = useMemo(() => {
     if (!summary) return [];
 
-    const trendMap = (t: string): "positive" | "negative" =>
-      t === "down" ? "negative" : "positive";
-
+    // The API's trend is "up", "down" or "flat"; flat (0%) is no change,
+    // the same as on the Dashboard.
     return [
       {
         title: text.totalSales,
@@ -197,7 +197,7 @@ export default function AnalyticsDashboardClient() {
         avatarIcon: DollarSign,
         avatarColor: '#9c27b0',
         avatarBgColor: '#f3e5f5',
-        trend: trendMap(summary.total_sales.trend),
+        trend: statTrend(summary.total_sales.trend),
         trendNumber: `${Math.abs(summary.total_sales.percent)}%`,
         subtitle: text.vsPreviousPeriod
       },
@@ -207,7 +207,7 @@ export default function AnalyticsDashboardClient() {
         avatarIcon: Target,
         avatarColor: '#e91e63',
         avatarBgColor: '#fce4ec',
-        trend: trendMap(summary.conversion_rate.trend),
+        trend: statTrend(summary.conversion_rate.trend),
         trendNumber: `${Math.abs(summary.conversion_rate.percent)}%`,
         subtitle: text.vsPreviousPeriod
       },
@@ -217,8 +217,8 @@ export default function AnalyticsDashboardClient() {
         avatarIcon: Users,
         avatarColor: '#4caf50',
         avatarBgColor: '#e8f5e8',
-        trend: 'positive' as const,
-        trendNumber: '0%',
+        // No change shown: the API has no previous period for the top
+        // performer, so any figure here would be made up.
         subtitle: summary.top_performer
           ? `${formatCurrency(summary.top_performer.total_sales)} / ${formatText(shared.dealsCount, { count: summary.top_performer.deals_count })}`
           : text.noData
@@ -229,7 +229,7 @@ export default function AnalyticsDashboardClient() {
         avatarIcon: Activity,
         avatarColor: '#ff9800',
         avatarBgColor: '#fff3e0',
-        trend: trendMap(summary.avg_deal_size.trend),
+        trend: statTrend(summary.avg_deal_size.trend),
         trendNumber: `${Math.abs(summary.avg_deal_size.percent)}%`,
         subtitle: text.vsPreviousPeriod
       }

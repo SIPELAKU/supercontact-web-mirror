@@ -9,9 +9,9 @@
 import { en, type Dictionary } from "@/lib/constants/i18n/en";
 import { formatText, pluralText } from "@/lib/utils/language";
 
-// Rows per request, for Contacts, Recipients and Subscribers (FE-9). 10,000
-// rows was answered 502 on DEV, likely the API running out of memory
-// (TUGAS_BE_2026-11-05 BUG-7); 2,000 until the API has more room.
+// Rows per request, for Contacts, Recipients and Subscribers. 10,000 rows
+// was answered 502 on DEV, likely the API running out of memory; 2,000
+// until the API has more room.
 export const IMPORT_CHUNK_SIZE = 2_000;
 
 export function chunkRows<T>(rows: T[], size: number = IMPORT_CHUNK_SIZE): T[][] {

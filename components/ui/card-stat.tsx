@@ -16,9 +16,10 @@ export type UserStatType = {
   avatarIcon: React.ElementType;
   avatarColor?: string;
   avatarBgColor?: string;
-  /** "neutral" = no change: grey, without a sign. */
-  trend: StatTrend;
-  trendNumber: string;
+  /** The change against the previous period. "neutral" = no change: grey,
+   *  without a sign. Leave both out for a card with nothing to compare. */
+  trend?: StatTrend;
+  trendNumber?: string;
   subtitle: string;
   isLoading?: boolean;
 };
@@ -30,7 +31,7 @@ const CardStatistik = (props: UserStatType) => {
     avatarIcon: Icon,
     avatarColor = "#64748b",
     avatarBgColor = "#fff",
-    trend,
+    trend = "neutral",
     trendNumber,
     subtitle,
     isLoading,
@@ -70,19 +71,21 @@ const CardStatistik = (props: UserStatType) => {
           </Typography>
 
           <div className="flex items-center gap-2 flex-wrap">
-            <Typography
-              variant="body2"
-              sx={{
-                fontWeight: 600,
-                color: trend === "negative" ? "error.main" : trend === "neutral" ? "text.secondary" : "success.main",
-              }}
-            >
-              {isLoading ? (
-                <CircularProgress size={20} />
-              ) : (
-                `(${statTrendSign(trend)}${trendNumber})`
-              )}
-            </Typography>
+            {trendNumber !== undefined && (
+              <Typography
+                variant="body2"
+                sx={{
+                  fontWeight: 600,
+                  color: trend === "negative" ? "error.main" : trend === "neutral" ? "text.secondary" : "success.main",
+                }}
+              >
+                {isLoading ? (
+                  <CircularProgress size={20} />
+                ) : (
+                  `(${statTrendSign(trend)}${trendNumber})`
+                )}
+              </Typography>
+            )}
             <Typography variant="caption" sx={{ color: "text.secondary" }}>
               {subtitle}
             </Typography>

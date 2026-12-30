@@ -9,6 +9,35 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.240.5] - 2026-12-30
+
+### Detail Versi 1.240.5
+
+#### 🐛 Analytics: perubahan 0% tidak lagi tampil naik, Top Performer tanpa angka perubahan
+
+- **Deskripsi:**
+
+  - **Root Cause:**
+    - Kartu Total Penjualan, Tingkat Konversi, dan Rata-rata Nilai Deal menganggap semua yang bukan "turun" sebagai naik. API mengirim "flat" untuk perubahan 0%, jadi tampil hijau "(+0%)".
+    - Kartu Top Performer selalu menulis "(+0%)" hijau. API tidak mengirim perbandingan apa pun untuk Top Performer, jadi angka itu karangan.
+  - **Perubahan:**
+    - Perubahan 0% tampil abu-abu tanpa tanda, "(0%)", sama seperti di Dashboard sejak 1.238.8.
+    - Kartu Top Performer tidak menampilkan angka perubahan. Nama, total penjualan, dan jumlah deal tetap tampil.
+  - **Technical Notes:**
+    - `AnalyticsDashboardClient.tsx` memakai `statTrend` (`lib/utils/statTrend.ts`), sama dengan Dashboard. `trendMap` dihapus
+    - `CardStatistik` (`components/ui/card-stat.tsx`): `trend` dan `trendNumber` boleh tidak diisi. Tanpa `trendNumber`, angka perubahan tidak ditampilkan; tanpa `trend`, dianggap tidak berubah. Kartu lain (Dashboard, Support) tetap mengisi keduanya, jadi tampilannya tidak berubah
+    - Lain-lain: nama file tugas dihapus dari entri CHANGELOG lama (1.123.1, 1.126.2, 1.218.0, 1.230.1, 1.231.0, 1.231.1, 1.238.2, 1.238.3, 1.238.4, 1.238.8) dan dari komentar kode (`magnetRules`, `recipientRules`, `importJobUpload.ts`, `dashboardFixes.test.ts`, `lib/tours/rules.test.ts`). Isi lainnya tidak berubah
+  - **Rilis:** tidak butuh API baru.
+
+- **🧪 Testing:**
+
+  - **Tes baru:** 7 tes di `components/analytics/analyticsTrend.test.ts`. Kartu dirender ke HTML: naik "(+12%)", turun "(-3%)", tidak berubah "(0%)" tanpa tanda, tanpa pembanding tidak ada angka perubahan sama sekali. Kode Analytics: tiga kartu memakai `statTrend`, tidak ada lagi anggapan flat = naik, Top Performer tanpa angka perubahan
+  - **Kesalahan sengaja:** 8, semua tertangkap. Dijalankan dari PowerShell, dengan cek awal bahwa tesnya lulus tanpa kesalahan
+  - **Seluruh tes:** 2342 dari 2344 lulus. 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih
+  - **Belum dites:** di browser. Halaman ini butuh login. Langkahnya ada di tes manual.
+
+---
+
 ## [1.240.4] - 2026-12-29
 
 ### Detail Versi 1.240.4
@@ -288,7 +317,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Deskripsi:**
 
-  - **Latar belakang:** tugas dari tim AI BE (`TASK_2026_12_29_FE.md`). Sejak API 1.198.0, `GET /sales/dashboard/export` butuh izin `analytics` (tanpa izin: 403), dan `top-deals` tanpa izin itu dibatasi 5 baris.
+  - **Latar belakang:** tugas dari tim AI BE. Sejak API 1.198.0, `GET /sales/dashboard/export` butuh izin `analytics` (tanpa izin: 403), dan `top-deals` tanpa izin itu dibatasi 5 baris.
   - **Root Cause:**
     - Pilihan format dan tombol **Ekspor** tampil untuk semua orang, dan unduhan yang gagal hanya ditulis ke console, tanpa pesan.
     - Kartu **Top Deals Value**: perubahannya (`top_deals_growth.percent`) adalah persen, tapi ditulis sebagai jumlah deal, misalnya "(+100 Deal)".
@@ -407,7 +436,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Deskripsi:**
 
-  - **Latar belakang:** dua masalah lama ditemukan saat membuat panduan halaman Subscriber (1.233.0). Keduanya dikonfirmasi BE di `TASK_2026_12_23_BE_email_subscribers_bugs.md`, dan bagian BE selesai di API 1.196.2.
+  - **Latar belakang:** dua masalah lama ditemukan saat membuat panduan halaman Subscriber (1.233.0). Keduanya dikonfirmasi BE, dan bagian BE selesai di API 1.196.2.
   - **Masalah 1, pilihan mailing list diabaikan:** di halaman Subscriber, **Tambah Subscriber** dengan mailing list yang dipilih di **Tambahkan ke Mailing List (Opsional)** menyimpan subscriber-nya, tetapi orang itu tidak masuk ke mailing list tersebut. Hal yang sama terjadi di mode **Impor dari Kontak**.
     - **Root Cause:** halaman Subscriber selalu mengirim `target: "subscriber"`. API hanya membaca `mailing_list_ids` kalau `target` = `"mailing_list"`, tanpa pesan error.
     - **Perbaikan:** target sekarang ditentukan dari pilihan di jendela itu: ada mailing list yang dipilih → `"mailing_list"`, tidak ada → `"subscriber"` (API menolak `"mailing_list"` tanpa mailing list dengan 400). Aturan yang sama dipakai di halaman detail mailing list, jadi halaman itu tidak lagi memberi target sendiri. Akibatnya, kalau mailing list yang sudah terpilih di sana dihapus dari pilihan, orang itu disimpan sebagai subscriber saja; sebelumnya permintaan itu ditolak API.
@@ -439,7 +468,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Deskripsi:**
 
-  - **Latar belakang:** daftar kontak di `/omnichannel` hanya memuat 20 kontak teratas, karena permintaannya tanpa `page` dan `limit`. Kontak ke-21 dan seterusnya hanya bisa ditemukan lewat kotak cari. Memuat halaman berikutnya dengan `page` tidak aman: urutan daftar berubah setiap ada pesan baru, sehingga kontak bisa terlewat atau tampil dua kali. Karena itu BE menambahkan cursor di BE 1.195.0 (rencana dan jawaban BE di `TASK_2026_12_28_BE_omnichannel_contact_paging.md`).
+  - **Latar belakang:** daftar kontak di `/omnichannel` hanya memuat 20 kontak teratas, karena permintaannya tanpa `page` dan `limit`. Kontak ke-21 dan seterusnya hanya bisa ditemukan lewat kotak cari. Memuat halaman berikutnya dengan `page` tidak aman: urutan daftar berubah setiap ada pesan baru, sehingga kontak bisa terlewat atau tampil dua kali. Karena itu BE menambahkan cursor di BE 1.195.0, sesuai rencana yang disetujui BE.
   - **Perubahan:**
     - Daftar memuat 50 kontak. Saat ujung daftar tinggal sekitar empat baris, 50 kontak berikutnya ikut dimuat, terus sampai habis.
     - Selama memuat, di bawah daftar tertulis "Memuat kontak berikutnya...", dan kontak yang sudah tampil tetap di tempatnya.
@@ -490,7 +519,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Technical Notes:**
     - `refreshEmail` di `lib/api/omnichannel.ts`
     - Tipe `EmailRefreshRequest` (`lib/types/omnichannel.ts`) dihapus. Tipe itu menggambarkan body yang tidak dibaca API, dan tidak dipakai di mana pun
-  - **Rilis:** tidak butuh perubahan BE. Cara API membaca `full_sync` dicek dari kode BE `origin/dev` v1.192.1 (`app/api/v1/endpoints/omnichannels.py`, baris 758 dan 769). Konfirmasinya ditanyakan ke BE di `TASK_2026_12_28_BE_omnichannel_bugs.md` (pertanyaan 2.1).
+  - **Rilis:** tidak butuh perubahan BE. Cara API membaca `full_sync` dicek dari kode BE `origin/dev` v1.192.1 (`app/api/v1/endpoints/omnichannels.py`, baris 758 dan 769). Konfirmasinya sudah ditanyakan ke BE.
 
 - **🧪 Testing:**
 
@@ -935,7 +964,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Deskripsi:**
 
-  - **Latar belakang:** saat membuat panduan Penerima (1.227.0) ditemukan 6 masalah lama. BE sudah menjawab dan menyetujui rencana FE pada 23 Des 2026 (`doc\bug fixing\TASK_2026_12_22_BE_wa_recipients_bugs.md`). BE 1.186.0 menambah pemeriksaan Nama dan Nomor Telepon saat mengubah, dan angka hapus untuk penerima yang dicentang.
+  - **Latar belakang:** saat membuat panduan Penerima (1.227.0) ditemukan 6 masalah lama. BE sudah menjawab dan menyetujui rencana FE pada 23 Des 2026. BE 1.186.0 menambah pemeriksaan Nama dan Nomor Telepon saat mengubah, dan angka hapus untuk penerima yang dicentang.
   - **Perubahan:**
     - **F1, Ekspor "Semua baris":** dulu hanya berisi baris yang sudah dimuat tabel. Contoh: dengan 60 penerima dan 25 yang sudah dimuat, filenya hanya berisi 25. Sekarang semua halaman diambil dari server dengan pencarian dan urutan yang sedang dipakai, 500 baris per permintaan dan berurutan, jadi filenya berisi 60
     - **F2, aturan Tambah dan Ubah Penerima:**
@@ -972,7 +1001,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
   - **Tes baru:** 25 tes di `components/whatsapp-marketing/recipients/recipientRules.test.ts`. Yang dicek:
     - Ekspor: semua halaman, 500 baris, satu per satu, berhenti di halaman pendek dan di batas halaman, dengan pencarian dan urutan saat ini
-    - Aturan isian, termasuk contoh dari md BE (hanya email, nama "Al", jabatan "IT"), dan tanda * di Nama dan Nomor Telepon
+    - Aturan isian, termasuk contoh dari BE (hanya email, nama "Al", jabatan "IT"), dan tanda * di Nama dan Nomor Telepon
     - Pesan 422 BE masuk ke isiannya apa adanya
     - Isian kosong di Ubah dikirim `null` bersama Nama dan Nomor Telepon
     - Kontak tanpa nama atau nomor diblokir beserta alasannya, dan tidak bisa masuk pilihan
@@ -1016,7 +1045,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Deskripsi:**
 
-  - **Latar belakang:** di halaman detail magnet, kolom **Pesan Error** di tabel Calon Klien Terbaru kosong kalau nomor teleponnya tidak valid. Pengguna hanya melihat Status Telepon "Invalid" tanpa tahu sebabnya. BE 1.185.0 menambahkan field `phone_error` berisi kode alasannya, dan meminta FE menampilkannya (F9 di `doc\bug fixing\TASK_2026_12_22_BE_smart_capture_bugs.md`).
+  - **Latar belakang:** di halaman detail magnet, kolom **Pesan Error** di tabel Calon Klien Terbaru kosong kalau nomor teleponnya tidak valid. Pengguna hanya melihat Status Telepon "Invalid" tanpa tahu sebabnya. BE 1.185.0 menambahkan field `phone_error` berisi kode alasannya, dan meminta FE menampilkannya.
   - **Perubahan:** kolom **Pesan Error** sekarang menampilkan alasannya:
 
     | `phone_error`                                | Indonesia                              | Inggris                                  |
@@ -1044,7 +1073,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Deskripsi:**
 
-  - **Latar belakang:** saat membuat panduan Smart Capture (1.225.0) ditemukan 6 masalah lama. BE sudah menjawab dan menyetujui rencana FE pada 23 Des 2026 (`doc\bug fixing\TASK_2026_12_22_BE_smart_capture_bugs.md`). Bug `valid_leads` dan `stats` diperbaiki BE di 1.185.0.
+  - **Latar belakang:** saat membuat panduan Smart Capture (1.225.0) ditemukan 6 masalah lama. BE sudah menjawab dan menyetujui rencana FE pada 23 Des 2026. Bug `valid_leads` dan `stats` diperbaiki BE di 1.185.0.
   - **Perubahan:**
     - **F1, tulisan di bawah Total Dilihat:** "Total pengunjung unik ke tautan/formulir magnet" menjadi "Berapa kali formulir dibuka". BE memang menghitung setiap pembukaan, bukan pengunjung unik
     - **F2, jendela Ubah Status di daftar:** pilihan **Diarsipkan** dihapus, karena BE selalu menolaknya (422). Tinggal Aktif dan Nonaktif
@@ -1554,7 +1583,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - `PageHeader` punya prop baru `titleAction`. Halaman yang tidak memakainya tidak berubah
     - Tidak ada library baru
   - **Rilis:** butuh API `/user-profile/page-tours` dari BE, yang belum ada di DEV per 21 Des 2026. Tanpa API itu panduan **tidak muncul sendiri**, tetapi tombol **Panduan** tetap berfungsi, dan pilihan **Selesai** atau **Jangan tampilkan lagi** dikirim begitu API-nya ada. Jadi aman dirilis sebelum BE. Flag `pageTour` di `lib/config/featureFlags.ts` hanya untuk menyembunyikan semuanya.
-- **🧪 Testing:** 57 tes baru: aturan kapan muncul, tabel perubahan status yang sama dengan BE, salinan di localStorage, panggilan API, penanda di halaman, teks tombol, dan isi gambar. Seluruhnya 1539 dari 1541 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, dan `next build` berhasil. Dites di browser (Chrome) dengan API tiruan yang dibuat dari md BE: pengguna baru, tutup ✕ lalu 24 jam dan 3 kali, Selesai lalu browser kedua, Jangan tampilkan lagi dari tombol Panduan, koneksi putus, API belum ada, dua pengguna di satu browser, dan API lambat. Tampilan dites untuk Admin, Staff, katalog kosong, HP, tablet, laptop kecil, mode gelap, bahasa Inggris, API error, data lambat, dan ubah ukuran jendela. API DEV yang belum punya alamat ini menjawab 404, dan itu sama dengan skenario "API belum ada" di atas. **Belum dites:** API asli dari BE, dan Safari/iPhone.
+- **🧪 Testing:** 57 tes baru: aturan kapan muncul, tabel perubahan status yang sama dengan BE, salinan di localStorage, panggilan API, penanda di halaman, teks tombol, dan isi gambar. Seluruhnya 1539 dari 1541 lulus, 2 yang gagal adalah tes lama `languageSwitch` dan `themeSwitch`. tsc bersih, dan `next build` berhasil. Dites di browser (Chrome) dengan API tiruan yang dibuat sesuai rancangan API dari BE: pengguna baru, tutup ✕ lalu 24 jam dan 3 kali, Selesai lalu browser kedua, Jangan tampilkan lagi dari tombol Panduan, koneksi putus, API belum ada, dua pengguna di satu browser, dan API lambat. Tampilan dites untuk Admin, Staff, katalog kosong, HP, tablet, laptop kecil, mode gelap, bahasa Inggris, API error, data lambat, dan ubah ukuran jendela. API DEV yang belum punya alamat ini menjawab 404, dan itu sama dengan skenario "API belum ada" di atas. **Belum dites:** API asli dari BE, dan Safari/iPhone.
 
 ---
 
@@ -5238,7 +5267,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     - Aturan email (`isImportEmail`) mengikuti email-validator untuk karakter non-ASCII: di domain hanya huruf dan tanda gabung (bukan di awal), jadi `¶` dan simbol lain ditolak; di bagian lokal karakter kontrol/format (zero-width space dan sejenisnya) dan tanda gabung di awal ditolak. Baris seperti ini sekarang muncul sebagai invalid di langkah Check, bukan menggagalkan import. Angka non-ASCII di domain juga ditolak (API menerima sebagian, menolak sebagian), karena lebih ketat hanya menandai baris invalid.
   - **Technical Notes:**
     - `lib/utils/importFileRead.ts` (murni): `decodeUtf8`, `importFileReadArgs(fileName, bytes)` → argumen `XLSX.read`; dipakai `ImportContactModal.parseFile`
-    - Recipient dan Subscribers membaca CSV dengan cara lama dan punya bug yang sama; tidak diubah (aturan ruang lingkup), dicatat di `TUGAS_FE_2026-11-05.md`
+    - Recipient dan Subscribers membaca CSV dengan cara lama dan punya bug yang sama; tidak diubah (aturan ruang lingkup), dicatat sebagai temuan
 - **🧪 Testing:** 5 tes baru `importFileRead.test.ts`; 12 contoh email baru. **49 contoh email dicocokkan langsung ke `EmailStr` API** (pydantic 2.12.5 + email-validator 2.3.0 di `.venv` BE): 0 beda. Mutasi: aturan email 7/7, pembacaan file 5/5; 93 file / 993 tes lolos; tsc bersih
 
 ---
@@ -5419,7 +5448,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Deskripsi:**
 
-  - **Masalah:** kiriman 10.000 baris dibalas **502** di DEV (file 33.333 baris, 5 Nov), sehingga file besar gagal di kiriman pertama. Kiriman 5.000 baris lolos. Dugaan BE: memori API hampir penuh (`TUGAS_BE_2026-11-05.md` bagian 1). Selain itu, nginx DEV menolak body di atas 1 MiB (413), dan 10.000 kontak ±1,08 MB.
+  - **Masalah:** kiriman 10.000 baris dibalas **502** di DEV (file 33.333 baris, 5 Nov), sehingga file besar gagal di kiriman pertama. Kiriman 5.000 baris lolos. Dugaan BE: memori API hampir penuh. Selain itu, nginx DEV menolak body di atas 1 MiB (413), dan 10.000 kontak ±1,08 MB.
   - **Perbaikan:** semua import mengirim **2.000 baris per kiriman** (keputusan user 5 Nov, sementara sampai memori API dinaikkan):
     - **Contact** dan **Recipient**: tetap satu job per file, dikirim per 2.000 baris (`/rows`).
     - **Subscribers**: satu job per 2.000 baris, `"<file> (Part i/n)"` di Import History. Pesan biru di Preview muncul untuk file di atas 2.000 baris dan menyebut *2,000 rows*.

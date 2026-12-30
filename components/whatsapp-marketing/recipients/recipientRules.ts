@@ -1,5 +1,5 @@
-// Rules of the Recipients page that must match the API (BE answers of
-// 23 Dec 2026, doc\bug fixing\TASK_2026_12_22_BE_wa_recipients_bugs.md).
+// Rules of the Recipients page that must match the API (agreed with BE on
+// 23 Dec 2026).
 // Pure functions, so the tests can check them without the page.
 import type { Dictionary } from "@/lib/constants/i18n";
 import type { UpdateWaRecipientData } from "@/lib/types/whatsapp-marketing";

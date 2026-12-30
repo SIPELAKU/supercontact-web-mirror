@@ -1,7 +1,7 @@
 // components/smart-capture/magnetRules.ts
 //
 // What the API allows for a lead magnet, and the texts that follow from it.
-// Agreed with BE on 23 Dec 2026 (doc "bug fixing/TASK_2026_12_22_BE_smart_capture_bugs.md").
+// Agreed with BE on 23 Dec 2026.
 
 import type { Dictionary } from "@/lib/constants/i18n";
 import type { SmartCaptureStatus } from "@/lib/models/types";

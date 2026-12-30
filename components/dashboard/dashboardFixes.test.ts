@@ -5,7 +5,7 @@ import { exportFailureDescription } from "./exportFailure";
 import { id } from "@/lib/constants/i18n/id";
 import { en } from "@/lib/constants/i18n/en";
 
-// Dashboard (menu Home), TASK_2026_12_29_FE.md:
+// Dashboard (menu Home):
 // - since API 1.198.0 the export needs the "analytics" permission (403 without);
 // - the Top Deals change is a percent;
 // - a 0% change ("flat") is neither a rise nor a fall.

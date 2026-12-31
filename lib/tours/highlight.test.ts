@@ -25,6 +25,7 @@ import { OMNICHANNEL_EMPTY_TOUR, OMNICHANNEL_TOUR } from "./omnichannel";
 import { COMPANY_EMPTY_TOUR, COMPANY_TOUR } from "./companies";
 import { DASHBOARD_EMPTY_TOUR, DASHBOARD_TOUR } from "./dashboard";
 import { ANALYTICS_EMPTY_TOUR, ANALYTICS_TOUR } from "./analytics";
+import { NOTE_EMPTY_TOUR, NOTE_TOUR } from "./notes";
 import { formatText } from "@/lib/utils/language";
 import { afterEvent, shouldAutoShow } from "./rules";
 import type { TourDefinition } from "./types";
@@ -1861,8 +1862,12 @@ describe("the Companies guide", () => {
     }
     expect(text.saveList.preview).toContain(discover.saveAsList);
 
-    // The API sorts by match and takes no sort: the guide offers none.
-    for (const body of [text.search.body, text.search.bodyPhone!]) expect(body).not.toContain(table.sort);
+    // Discover sorts through the API, which then (as for a search) looks only at the stored companies.
+    for (const body of [text.search.body, text.search.bodyPhone!]) {
+      expect(body).toContain(table.sort);
+      expect(body).toContain("SmartSales");
+    }
+    expect(text.search.preview).toContain(table.sort);
     expect(text.search.bodyPhone).not.toContain("/");
 
     for (const label of [
@@ -2170,6 +2175,116 @@ describe("the Analytics dashboard guide", () => {
 });
 
 /** A renamed or removed anchor would drop its step without any error. */
+describe("the Notes guide", () => {
+  const TOOLBAR = ["note-add", "note-search", "note-sort"];
+  const CARDS = ["note-reminder", "note-row", "note-delete"];
+  const stepsWith = (names: string[]) =>
+    visibleSteps(NOTE_TOUR.steps, (step) => step.targets!.some((name) => names.includes(name))).map((step) => step.id);
+  const PAGE_CODE = readFileSync("app/(app)/notes/page.tsx", "utf8").replace(/\r\n/g, "\n");
+  /** The page's code from `start` up to the next `end`. */
+  const slice = (start: string, end: string) => {
+    const from = PAGE_CODE.indexOf(start);
+    expect(from, start).toBeGreaterThan(-1);
+    return PAGE_CODE.slice(from, PAGE_CODE.indexOf(end, from));
+  };
+
+  it("has 6 steps with notes", () => {
+    expect(stepsWith([...TOOLBAR, ...CARDS])).toEqual(["welcome", "add", "search", "reminder", "row", "delete"]);
+  });
+
+  it("shows where the notes will appear instead of the cards while there are none", () => {
+    expect(stepsWith([...TOOLBAR, "note-empty"])).toEqual(["welcome", "add", "search", "empty"]);
+  });
+
+  it("is picked from the notes shown, once a load has answered", () => {
+    expect(PAGE_CODE).toContain('const [loadState, setLoadState] = useState<"loading" | "ok" | "failed">("loading");');
+    expect(PAGE_CODE).toContain('setLoadState(response.ok ? "ok" : "failed");');
+    expect(slice("} catch (error) {", "};")).toContain('setLoadState("failed");');
+    expect(PAGE_CODE).toContain('const hasLoaded = loadState === "ok";');
+    expect(PAGE_CODE).toContain("usePageTour(dataNote.length === 0 ? NOTE_EMPTY_TOUR : NOTE_TOUR, { ready: hasLoaded });");
+    expect(PAGE_CODE).toContain("<TourButton ref={tour.buttonRef} onClick={tour.start} disabled={!hasLoaded} />");
+    expect(PAGE_CODE).toContain("<PageTour tour={tour} text={t.tour.notes} previews={NOTE_PREVIEWS} />");
+  });
+
+  it("highlights only the first note for what every note has", () => {
+    const cardSteps = NOTE_TOUR.steps.filter((step) => (step.targets ?? []).some((name) => CARDS.includes(name)));
+    expect(cardSteps.map((step) => [step.id, step.first])).toEqual([["reminder", 1], ["row", 1], ["delete", 1]]);
+  });
+
+  it("puts each anchor on the part it names", () => {
+    expect(slice('data-tour="note-search"', "</div>")).toContain("placeholder={text.search}");
+    expect(slice('data-tour="note-sort"', "</div>")).toContain("placeholder={text.sortBy}");
+    expect(slice('data-tour="note-add"', "</AppButton>")).toContain("{text.add}");
+    expect(slice('data-tour="note-empty"', "</div>")).toContain("{text.noneFound}");
+    expect(slice('data-tour="note-row"', "className")).toContain("onClick={() => handleEdit(item, item.id)}");
+    expect(slice('data-tour="note-reminder"', "</div>")).toContain("GetRelativeTime(");
+    expect(slice('data-tour="note-delete"', "/>")).toContain("handleDelete(item);");
+  });
+
+  describe("after it was seen without notes", () => {
+    const now = Date.parse("2026-12-31T08:00:00Z");
+    const { key } = NOTE_TOUR;
+    const after = (event: "completed" | "dismissed", { version }: TourDefinition) =>
+      afterEvent(undefined, event, { key, version }, now);
+
+    it("comes once more when there are notes", () => {
+      const seen = after("completed", NOTE_EMPTY_TOUR);
+      expect(shouldAutoShow(seen, NOTE_EMPTY_TOUR.version, now)).toBe(false);
+      expect(shouldAutoShow(seen, NOTE_TOUR.version, now)).toBe(true);
+    });
+
+    it("stays away for who refused it, and does not come back when the list is empty again", () => {
+      expect(shouldAutoShow(after("dismissed", NOTE_EMPTY_TOUR), NOTE_TOUR.version, now)).toBe(false);
+      expect(shouldAutoShow(after("completed", NOTE_TOUR), NOTE_EMPTY_TOUR.version, now)).toBe(false);
+    });
+  });
+
+  it("has a key of its own, which the API accepts", () => {
+    const keys = [
+      PRODUCT_TOUR, LEADS_TOUR, PIPELINE_TOUR, QUOTATION_TOUR, QUOTATION_APPROVAL_TOUR, SMART_CAPTURE_TOUR, CONTACT_TOUR,
+      WA_RECIPIENT_TOUR, WA_TEMPLATE_TOUR, WA_GROUP_TOUR, WA_BROADCAST_TOUR, EMAIL_OVERVIEW_TOUR, EMAIL_SUBSCRIBER_TOUR,
+      EMAIL_CAMPAIGN_TOUR, EMAIL_MAILING_LIST_TOUR, OMNICHANNEL_TOUR, COMPANY_TOUR, DASHBOARD_TOUR, ANALYTICS_TOUR,
+    ].map((tour) => tour.key);
+    expect(keys).not.toContain(NOTE_TOUR.key);
+    // TOUR_KEY_PATTERN of the API (app/schemas/page_tour_schema.py), at most 64 characters.
+    expect(NOTE_TOUR.key).toMatch(/^[a-z0-9]+([._-][a-z0-9]+)*$/);
+    expect(NOTE_TOUR.key.length).toBeLessThanOrEqual(64);
+  });
+
+  it("points only at anchors that exist in the page's code", () => {
+    expectAnchorsInCode(NOTE_TOUR, ["app/(app)/notes/page.tsx"]);
+  });
+
+  it.each(["id", "en"] as const)("names buttons, fields and menus as the app does (%s)", (language) => {
+    const dictionary = DICTIONARIES[language];
+    const { tour, notes, topbar, common } = dictionary;
+    const text = tour.notes;
+    const { form, reminderTime } = notes;
+
+    for (const label of [notes.add, form.title, form.content, form.reminder, form.save, topbar.notifications, "255"]) {
+      expect(text.add.body).toContain(label);
+    }
+    expect(text.add.preview).toContain(notes.add);
+
+    // The API searches the title only, and sorts by when the note was created.
+    for (const label of [notes.sortBy, notes.newest, notes.oldest]) expect(text.search.body).toContain(label);
+    expect(text.search.body).not.toContain("/");
+
+    for (const label of [
+      formatText(reminderTime.inHours, { count: 3 }),
+      formatText(reminderTime.inDays, { count: 2 }),
+      formatText(reminderTime.daysAgo, { count: 2 }),
+    ]) {
+      expect(text.reminder.body).toContain(label);
+    }
+
+    for (const label of [form.editTitle, form.title, form.content, form.reminder, form.saveChanges]) {
+      expect(text.row.body).toContain(label);
+    }
+    expect(text.delete.body).toContain(common.actions.delete);
+  });
+});
+
 function expectAnchorsInCode(tour: TourDefinition, pageFiles: string[]) {
   const table = "components/ui/super-table/";
   const code = [

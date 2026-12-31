@@ -1730,9 +1730,10 @@ export const en = {
         preview: "After Save as List is clicked",
       },
       search: {
-        title: "Search companies",
-        body: "Type a name, domain or industry. Search only looks at companies already in SmartSales, not outside. Press / on the keyboard to jump to the search box.",
-        bodyPhone: "Type a name, domain or industry. Search only looks at companies already in SmartSales, not outside.",
+        title: "Search and sort",
+        body: "Type a name, domain or industry. Press / on the keyboard to jump to the search box. Use Sort to order the list, for example by most employees. Search and Sort only use companies already in SmartSales, not outside.",
+        bodyPhone: "Type a name, domain or industry. Use Sort to order the list, for example by most employees. Search and Sort only use companies already in SmartSales, not outside.",
+        preview: "After clicking Sort",
       },
       row: {
         title: "Click a row to open the profile",
@@ -1874,6 +1875,39 @@ export const en = {
       activity: {
         title: "Recent Activity",
         body: "The team's last 5 activities, such as a deal moving stage or closing, newest first. This part does not follow the period either.",
+      },
+    },
+    notes: {
+      welcome: {
+        title: "Welcome to Notes",
+        body: "Notes are where you write down what you need to remember, with a reminder. Only you can see your notes, not your colleagues. Let's go through the features one by one. It takes about a minute.",
+      },
+      add: {
+        title: "Add a note",
+        body: "Click Add Note, fill in Title and Content (up to 255 characters each), then pick a date and time under Set Reminder. The reminder starts at the current time, so change it to when you want to be reminded, then click Save Notes. From a day before that time, the reminder shows under Notifications (the bell icon at the top).",
+        preview: "After clicking Add Note",
+      },
+      search: {
+        title: "Search and sort",
+        body: "Type a note title; the content is not searched. Several words are searched together: client meeting finds titles that contain both words. Under Sort by, choose Newest or Oldest, by when the note was created. Without a choice, the newest is on top.",
+      },
+      reminder: {
+        title: "When the reminder is",
+        body: "The yellow label shows the time left until the reminder, for example In 3 hours or In 2 days. Once the time has passed, it says for example 2 days ago.",
+      },
+      row: {
+        title: "Click a note to edit it",
+        body: "The Edit Notes window opens. Change Title, Content, or the date and time under Set Reminder, then click Save Changes.",
+        preview: "After clicking a note",
+      },
+      delete: {
+        title: "Delete a note",
+        body: "Click the bin icon (Delete) on the right of the note, then confirm in the window that opens. A deleted note cannot be brought back.",
+      },
+      empty: {
+        title: "Your notes will appear here",
+        body: "Once notes are created, each one shows like in this example: the reminder label, the title and the content. Click a note to edit it, or the bin icon to delete it.",
+        preview: "Example once notes are created",
       },
     },
   },

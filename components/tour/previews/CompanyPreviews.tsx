@@ -6,7 +6,7 @@ import { COMPANY_TABLE, type CompanyTourStepId } from "@/lib/tours/companies";
 import { cn } from "@/lib/utils";
 import { formatText } from "@/lib/utils/language";
 import { CheckBox, ChipPreview, FormButtons, FormPanel, HiddenValue, Panel } from "./parts";
-import { BulkPreview, bulkButtonClass, MenuPreview, ViewPreview } from "./TablePreviews";
+import { BulkPreview, bulkButtonClass, MenuPreview, SortPreview, ViewPreview } from "./TablePreviews";
 
 /** How many companies the pictures with a bulk bar have ticked. */
 export const TICKED = 1;
@@ -146,6 +146,12 @@ const ProfilePage = () => {
       </div>
     </Panel>
   );
+};
+
+/** Discover's Sort menu: seven columns, so two a line, as the Campaigns guide draws its eight. */
+const Sort = () => {
+  const { table } = useT().t.companies;
+  return <SortPreview columns={COMPANY_TABLE.sortable.map((id) => table[id])} twoColumns />;
 };
 
 const Bulk = () => {
@@ -362,6 +368,7 @@ const ListsTab = () => {
 export const COMPANY_PREVIEWS: Partial<Record<CompanyTourStepId, React.ComponentType>> = {
   import: ImportWindow,
   saveList: CreateListWindow,
+  search: Sort,
   row: ProfilePage,
   select: Bulk,
   actions: RowMenu,

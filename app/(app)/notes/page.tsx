@@ -24,6 +24,11 @@ import { useConfirmationPopup } from "@/components/ui/confirmation-popup";
 import { DeleteButton } from "@/components/ui/app-action-buttons-table";
 import { useT } from "@/lib/hooks/useT";
 import { richText } from "@/lib/utils/richText";
+import { PageTour } from "@/components/tour/PageTour";
+import { TourButton } from "@/components/tour/TourButton";
+import { NOTE_PREVIEWS } from "@/components/tour/previews/NotePreviews";
+import { usePageTour } from "@/lib/hooks/usePageTour";
+import { NOTE_EMPTY_TOUR, NOTE_TOUR } from "@/lib/tours/notes";
 
 export default function NotesPage() {
   const { getToken } = useAuth();
@@ -38,6 +43,8 @@ export default function NotesPage() {
   const [search, setSearch] = useState("");
   const debouncedSearch = useDebounce(search, 400);
   const { confirm, confirmationPopup } = useConfirmationPopup();
+  // Whether the last load answered: the guide waits for it, and does not start after a failed one.
+  const [loadState, setLoadState] = useState<"loading" | "ok" | "failed">("loading");
 
   const loadDataAgain = async () => {
     try {
@@ -62,12 +69,14 @@ export default function NotesPage() {
           ? res.data.notes
           : [];
       setDataNote(notes);
+      setLoadState(response.ok ? "ok" : "failed");
     } catch (error) {
       const message = handleError(error, "Loading notes")
       notify.error(text.errorTitle, {
         description: message,
       });
       setDataNote([]);
+      setLoadState("failed");
     }
   };
 
@@ -113,15 +122,19 @@ export default function NotesPage() {
   // The assistant saved, changed or deleted a note while this page is open.
   useSalesChanged(["note"], loadDataAgain);
 
+  const hasLoaded = loadState === "ok";
+  const tour = usePageTour(dataNote.length === 0 ? NOTE_EMPTY_TOUR : NOTE_TOUR, { ready: hasLoaded });
+
   return (
     <div className="w-full max-w-full mx-auto px-4 sm:px-6 md:px-8 pt-6 space-y-6">
       <PageHeader
         title={nav("Notes")}
+        titleAction={tour.enabled && <TourButton ref={tour.buttonRef} onClick={tour.start} disabled={!hasLoaded} />}
         breadcrumbs={[{ label: nav("Home") }, { label: nav("Notes") }]}
       />
 
       <div className="w-full flex flex-col md:flex-row md:items-center gap-3 md:gap-4 border-b pb-4">
-        <div className="w-full md:flex-1">
+        <div data-tour="note-search" className="w-full md:flex-1">
           <AppInput
             startIcon={<IoIosSearch />}
             placeholder={text.search}
@@ -136,7 +149,7 @@ export default function NotesPage() {
 
         {/* RIGHT CONTROLS */}
         <div className="w-full md:w-auto flex flex-col sm:flex-row gap-2 md:gap-3 md:shrink-0">
-          <div className="w-full sm:w-48">
+          <div data-tour="note-sort" className="w-full sm:w-48">
             <AppSelect
               value={order}
               placeholder={text.sortBy}
@@ -153,6 +166,7 @@ export default function NotesPage() {
 
           <div className="w-full sm:w-auto">
             <AppButton
+              data-tour="note-add"
               onClick={() => setOpenAdd(true)}
               variantStyle="primary"
               color="primary"
@@ -166,13 +180,14 @@ export default function NotesPage() {
       </div>
 
       {dataNote.length === 0 && (
-        <div className="flex justify-center items-center h-64">
+        <div data-tour="note-empty" className="flex justify-center items-center h-64">
           <p className="text-gray-500">{text.noneFound}</p>
         </div>
       )}
       <Stack spacing={2}>
         {dataNote.map((item, i) => (
           <div
+            data-tour="note-row"
             onClick={() => handleEdit(item, item.id)}
             key={i}
             role="button"
@@ -184,7 +199,7 @@ export default function NotesPage() {
           >
             <div className="flex justify-between rounded-md items-center p-4 border-l-8 border-[#6739EC] bg-white">
               <div className="flex flex-col items-start gap-2">
-                <div className="flex gap-2 items-center text-sm bg-amber-200 text-amber-500 px-4 py-2 rounded-full">
+                <div data-tour="note-reminder" className="flex gap-2 items-center text-sm bg-amber-200 text-amber-500 px-4 py-2 rounded-full">
                   <BiSolidBellRing />
                   {GetRelativeTime(item.reminder_date, item.reminder_time, text.reminderTime)}
                 </div>
@@ -194,6 +209,7 @@ export default function NotesPage() {
               <div className="flex items-center gap-2">
                 <div>{GetRelativeTime(item.reminder_date, item.reminder_time, text.reminderTime)}</div>
                 <DeleteButton
+                  data-tour="note-delete"
                   onClick={(e) => {
                     e.stopPropagation();
                     handleDelete(item);
@@ -220,6 +236,8 @@ export default function NotesPage() {
       />
 
       {confirmationPopup}
+
+      <PageTour tour={tour} text={t.tour.notes} previews={NOTE_PREVIEWS} />
     </div>
   );
 }

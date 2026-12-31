@@ -17,6 +17,7 @@ import {
 } from "@/lib/api/sales-dashboard";
 import { formatRupiah } from "@/lib/helper/currency";
 import { funnelBars } from "./funnelStages";
+import { latestRequest } from "./latestRequest";
 import { useT } from "@/lib/hooks/useT";
 import { usePermission } from "@/lib/hooks/usePermission";
 import { statTrend } from "@/lib/utils/statTrend";
@@ -165,6 +166,10 @@ export default function DashboardClient() {
 
   // Avoid fetch on mount running twice in StrictMode
   const mountFetched = useRef(false);
+  // One per part: when loads overlap, only the newest one writes that part.
+  const [cardsLoad] = useState(latestRequest);
+  const [funnelLoad] = useState(latestRequest);
+  const [productsLoad] = useState(latestRequest);
 
   // ─── Compute params ───────────────────────────────────────────────
   function getParams(): DashboardDateParams {
@@ -191,8 +196,15 @@ export default function DashboardClient() {
 
   // ─── Fetch ────────────────────────────────────────────────────────
   async function fetchAll() {
+    const productParams = getProductParams();
+    const cards = cardsLoad.start();
+    const funnel = funnelLoad.start();
+    // No products load while their own range is half picked: the chart keeps
+    // what it shows, and a products load already running is not cut off.
+    const productsTicket = productParams ? productsLoad.start() : null;
+    const ownsProducts = () => productsTicket !== null && productsLoad.isLatest(productsTicket);
     setLoading(true);
-    setProductsLoading(true);
+    if (productsTicket !== null) setProductsLoading(true);
     setFunnelLoading(true);
     setError(null);
     try {
@@ -200,7 +212,6 @@ export default function DashboardClient() {
       const params = getParams();
       console.log("[Dashboard] fetching with params:", params);
 
-      const productParams = getProductParams();
       const [summaryRes, funnelRes, productsRes, topDealsRes] = await Promise.all([
         fetchDashboardSummary(params),
         fetchSalesFunnel({ ...params, group_by: funnelView }),
@@ -208,9 +219,11 @@ export default function DashboardClient() {
         fetchTopDeals({ ...params, limit: 5 }),
       ]);
 
+      if (funnelLoad.isLatest(funnel) && funnelRes.success) setFunnelPeriods(funnelRes.data);
+      if (ownsProducts() && productsRes?.success) setProducts(productsRes.data.items);
+      // A newer load of the period has started: its answer fills the cards.
+      if (!cardsLoad.isLatest(cards)) return;
       if (summaryRes.success) setSummary(summaryRes.data);
-      if (funnelRes.success) setFunnelPeriods(funnelRes.data);
-      if (productsRes?.success) setProducts(productsRes.data.items);
       if (topDealsRes.success) setTopDeals(topDealsRes.data.items);
 
       // Handle errors if any
@@ -224,37 +237,39 @@ export default function DashboardClient() {
       }
     } catch (err: any) {
       console.error("Dashboard fetch error:", err);
-      setError(err?.response?.data?.error?.message || err?.message || "");
+      if (cardsLoad.isLatest(cards)) setError(err?.response?.data?.error?.message || err?.message || "");
     } finally {
-      setLoading(false);
-      setProductsLoading(false);
-      setFunnelLoading(false);
+      if (cardsLoad.isLatest(cards)) setLoading(false);
+      if (ownsProducts()) setProductsLoading(false);
+      if (funnelLoad.isLatest(funnel)) setFunnelLoading(false);
     }
   }
 
   async function fetchProductsOnly() {
     const productParams = getProductParams();
     if (!productParams) return;
+    const ticket = productsLoad.start();
     setProductsLoading(true);
     try {
       const res = await fetchProductPerformance({ ...productParams, limit: 50 });
-      if (res.success) setProducts(res.data.items);
+      if (productsLoad.isLatest(ticket) && res.success) setProducts(res.data.items);
     } catch (err) {
       console.error("Product fetch error:", err);
     } finally {
-      setProductsLoading(false);
+      if (productsLoad.isLatest(ticket)) setProductsLoading(false);
     }
   }
 
   async function fetchFunnelOnly() {
+    const ticket = funnelLoad.start();
     setFunnelLoading(true);
     try {
       const res = await fetchSalesFunnel({ ...getParams(), group_by: funnelView });
-      if (res.success) setFunnelPeriods(res.data);
+      if (funnelLoad.isLatest(ticket) && res.success) setFunnelPeriods(res.data);
     } catch (err) {
       console.error("Funnel fetch error:", err);
     } finally {
-      setFunnelLoading(false);
+      if (funnelLoad.isLatest(ticket)) setFunnelLoading(false);
     }
   }
 

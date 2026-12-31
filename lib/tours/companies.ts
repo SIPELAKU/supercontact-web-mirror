@@ -5,12 +5,13 @@ export type CompanyTourStepId = keyof Dictionary["tour"]["companies"];
 
 /**
  * The columns of CompanyTable, for the pictures, in the same order (the keys of
- * `t.companies.table`). A test compares them with the table. Neither list the
- * table shows can be sorted by the API (POST /company-intelligence/search and
- * GET /my-target-companies take no sort), so no step points at Sort.
+ * `t.companies.table`). A test compares them with the table. The guide runs on
+ * Discover, which sorts by every column (Saved and Lists have no Confidence
+ * sort); the API then looks only at the companies already stored.
  */
 export const COMPANY_TABLE = {
   columns: ["name", "industry", "location", "employees", "status", "confidence", "source"],
+  sortable: ["name", "industry", "location", "employees", "status", "confidence", "source"],
 } as const satisfies Record<string, readonly string[]>;
 
 /**
@@ -32,7 +33,7 @@ export const COMPANY_TOUR: TourDefinition<CompanyTourStepId> = {
     { id: "filters", targets: ["company-filters"], placement: "right" },
     { id: "import", targets: ["company-import"] },
     { id: "saveList", targets: ["company-save-list"] },
-    { id: "search", targets: ["table-search"] },
+    { id: "search", targets: ["table-search", "table-sort"] },
     // Under the tabs and buttons, the first row of a low laptop screen has no room for the card.
     { id: "row", targets: ["table-row"], first: 1, startWhenSmall: true, placement: "bottom-start" },
     { id: "confidence", targets: ["company-confidence"], first: 1, placement: "bottom-start" },

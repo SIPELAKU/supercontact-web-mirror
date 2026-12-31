@@ -1681,9 +1681,10 @@ export const id: Dictionary = {
         preview: "Setelah Simpan sebagai Daftar diklik",
       },
       search: {
-        title: "Cari perusahaan",
-        body: "Ketik nama, domain, atau industri. Pencarian hanya melihat perusahaan yang sudah ada di SmartSales, tidak mencari ke luar. Tekan / di keyboard untuk langsung ke kolom cari.",
-        bodyPhone: "Ketik nama, domain, atau industri. Pencarian hanya melihat perusahaan yang sudah ada di SmartSales, tidak mencari ke luar.",
+        title: "Cari dan urutkan",
+        body: "Ketik nama, domain, atau industri. Tekan / di keyboard untuk langsung ke kolom cari. Pakai Urutkan untuk menyusun daftar, misalnya dari karyawan terbanyak. Cari dan Urutkan hanya memakai perusahaan yang sudah ada di SmartSales, tidak mencari ke luar.",
+        bodyPhone: "Ketik nama, domain, atau industri. Pakai Urutkan untuk menyusun daftar, misalnya dari karyawan terbanyak. Cari dan Urutkan hanya memakai perusahaan yang sudah ada di SmartSales, tidak mencari ke luar.",
+        preview: "Setelah Urutkan diklik",
       },
       row: {
         title: "Klik baris untuk membuka profil",
@@ -1825,6 +1826,39 @@ export const id: Dictionary = {
       activity: {
         title: "Aktivitas Terbaru",
         body: "5 aktivitas terakhir tim, misalnya deal pindah tahap atau ditutup, yang terbaru di atas. Bagian ini juga tidak mengikuti periode.",
+      },
+    },
+    notes: {
+      welcome: {
+        title: "Selamat datang di halaman Catatan",
+        body: "Catatan adalah tempat menulis hal yang perlu Anda ingat, lengkap dengan pengingat. Catatan hanya terlihat oleh Anda sendiri, tidak oleh rekan satu perusahaan. Kita lihat fiturnya satu per satu, sekitar 1 menit.",
+      },
+      add: {
+        title: "Tambah catatan",
+        body: "Klik Tambah Catatan, isi Judul dan Isi (masing-masing paling banyak 255 karakter), lalu pilih tanggal dan jam di Atur Pengingat. Pengingat otomatis berisi waktu sekarang, jadi ganti dengan kapan Anda ingin diingatkan, lalu klik Simpan Catatan. Mulai sehari sebelum waktunya, pengingat muncul di Notifikasi (ikon lonceng di atas).",
+        preview: "Setelah Tambah Catatan diklik",
+      },
+      search: {
+        title: "Cari dan urutkan",
+        body: "Ketik judul catatan; isinya tidak ikut dicari. Beberapa kata dicari bersamaan: rapat klien menemukan judul yang berisi kedua kata itu. Di Urutkan, pilih Terbaru atau Terlama menurut waktu catatan dibuat. Tanpa pilihan, yang terbaru di atas.",
+      },
+      reminder: {
+        title: "Kapan pengingatnya",
+        body: "Label kuning menunjukkan sisa waktu sampai pengingat, misalnya 3 jam lagi atau 2 hari lagi. Kalau waktunya sudah lewat, tertulis misalnya 2 hari yang lalu.",
+      },
+      row: {
+        title: "Klik catatan untuk mengubahnya",
+        body: "Jendela Ubah Catatan terbuka. Ganti Judul, Isi, atau tanggal dan jam di Atur Pengingat, lalu klik Simpan Perubahan.",
+        preview: "Setelah catatan diklik",
+      },
+      delete: {
+        title: "Hapus catatan",
+        body: "Klik ikon tempat sampah (Hapus) di kanan catatan, lalu pastikan di jendela yang muncul. Catatan yang sudah dihapus tidak bisa dikembalikan.",
+      },
+      empty: {
+        title: "Catatan Anda akan muncul di sini",
+        body: "Setelah catatan dibuat, setiap catatan tampil seperti contoh ini: label pengingat, judul, dan isinya. Klik catatannya untuk mengubah, atau ikon tempat sampah untuk menghapus.",
+        preview: "Contoh setelah catatan dibuat",
       },
     },
   },

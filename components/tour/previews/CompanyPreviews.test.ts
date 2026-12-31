@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import * as React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { DICTIONARIES } from "@/lib/constants/i18n";
+import { DISCOVER_SORT_COLUMNS } from "@/components/data-intelligence/companies/companySort";
 import { COMPANY_TABLE, COMPANY_TOUR } from "@/lib/tours/companies";
 import { formatText } from "@/lib/utils/language";
 import {
@@ -42,8 +43,19 @@ describe("the pictures of the Companies guide", () => {
     EXAMPLE_COLUMNS.forEach((id) => expect(COMPANY_TABLE.columns).toContain(id));
   });
 
-  it("point at no Sort (the tabs sort through the API; the guide does not show it)", () => {
-    expect(COMPANY_TOUR.steps.flatMap((step) => step.targets ?? [])).not.toContain("table-sort");
+  it("point at Sort with the search, on Discover, which sorts by these columns", () => {
+    expect(COMPANY_TOUR.steps.find((step) => step.id === "search")?.targets).toEqual(["table-search", "table-sort"]);
+    expect(COMPANY_PREVIEWS.search).toBeDefined();
+    expect(DISCOVER).toContain("sortableColumns={DISCOVER_SORT_COLUMNS}");
+    // Each column's sort name (its id, or accessorKey) and its header key, in the table's order.
+    const columns = between(TABLE_CODE, "const columns", "[enableColumnFilters, text, confidence, sources, locale, sortableColumns]");
+    const pairs = Array.from(
+      columns.matchAll(/(?:accessorKey|id): "(\w+)",[\s\S]*?header: text\.(\w+)/g),
+      (m) => ({ sortName: m[1], header: m[2] }),
+    );
+    expect(pairs.map((pair) => pair.header)).toEqual(COMPANY_TABLE.columns);
+    const sortable: readonly string[] = DISCOVER_SORT_COLUMNS;
+    expect(pairs.filter((pair) => sortable.includes(pair.sortName)).map((pair) => pair.header)).toEqual(COMPANY_TABLE.sortable);
   });
 
   it("point at the confidence of a row, which the table draws as a chip", () => {

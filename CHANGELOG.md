@@ -9,6 +9,85 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.248.0] - 2026-12-31
+
+### Detail Versi 1.248.0
+
+#### ✨ Catatan: panduan langkah demi langkah
+
+- **Deskripsi:**
+
+  - **Latar belakang:** halaman Catatan (`/notes`) belum punya panduan. Beberapa hal tidak terlihat dari layarnya:
+    - Catatan hanya terlihat oleh pemiliknya, bukan oleh rekan satu perusahaan (API menyimpan catatan per pengguna, tanpa izin khusus)
+    - Pengingat dikirim ke Notifikasi (ikon lonceng) mulai sehari sebelum waktunya; tanggal dan jam pengingat otomatis berisi waktu sekarang
+    - Pencarian hanya membaca judul, bukan isi; Urutkan menyusun menurut waktu catatan dibuat, dan kalau belum dipilih, yang terbaru di atas
+  - **Perubahan:** tombol **Panduan** di samping judul halaman, dan panduan yang terbuka sendiri sekali, sama seperti halaman lain:
+    - **Ada catatan (6 langkah):** selamat datang, Tambah Catatan (dengan gambar jendela Tambah Catatan), cari dan urutkan, label pengingat kuning (catatan pertama), klik catatan (dengan gambar jendela Ubah Catatan, judul dan isi berupa bar abu-abu), ikon tempat sampah
+    - **Belum ada catatan (4 langkah):** selamat datang, Tambah Catatan, cari dan urutkan, lalu tempat catatan akan muncul, dengan gambar contoh kartu catatan tanpa satu kata pun (semua isinya bar abu-abu)
+    - Kalau daftar gagal dimuat, panduan tidak terbuka dan tombol **Panduan** nonaktif
+    - Yang sudah menyelesaikan versi tanpa catatan melihat panduan lengkap sekali lagi setelah punya catatan
+  - **Technical Notes:**
+    - Baru: `lib/tours/notes.ts` (kunci `notes`, versi 2 lengkap / 1 tanpa catatan), `components/tour/previews/NotePreviews.tsx` (jendela Tambah/Ubah Catatan dan contoh kartu)
+    - `app/(app)/notes/page.tsx`: penanda `note-add`, `note-search`, `note-sort`, `note-reminder`, `note-row`, `note-delete`, `note-empty`; `loadState` mencatat apakah muat terakhir berhasil (`response.ok`) untuk menentukan kapan panduan boleh mulai. Tampilan halaman tidak berubah
+    - Teks panduan id/en di `t.tour.notes`; `previewChecks.ts` mengenal panduan `notes`
+  - **Rilis:** tidak butuh API baru selain API panduan yang sudah dipakai halaman lain.
+
+- **🧪 Testing:**
+
+  - **Tes baru:** 24 (`NotePreviews.test.ts` 13: teks dan urutan gambar jendela sama dengan jendela aslinya, gambar Ubah tanpa placeholder, contoh kartu tanpa kata; `highlight.test.ts` 11: langkah, penanda di bagian yang benar, panduan menunggu daftar berhasil dimuat, versi, kunci, teks id/en)
+  - **Kesalahan sengaja:** 19 kesalahan dicoba (mis. pengingat di dua kartu, muat gagal dianggap berhasil, gambar Ubah memakai "Simpan Catatan", ada kata di contoh kartu), semua 19 tertangkap
+  - **Browser** (API tiruan, data karangan): 6 langkah di layar 1440 (id), 1366×650 (en, gelap), dan ponsel 390×844, tanpa tumpang tindih dan semua di dalam layar. Gambar tidak terpotong di laptop; di ponsel gambar jendela terpotong 111px, sama seperti gambar jendela di panduan lain. Tanpa catatan: 4 langkah, gambar contoh tidak terpotong. Daftar gagal: panduan tidak terbuka dan tombol **Panduan** nonaktif. Setelah ditutup, tombol **Panduan** membuka lagi dari "1 dari 6"
+
+---
+
+## [1.247.0] - 2026-12-31
+
+### Detail Versi 1.247.0
+
+#### ✨ Panduan Perusahaan: langkah Cari dan urutkan
+
+- **Deskripsi:**
+
+  - **Latar belakang:** saat panduan Perusahaan dibuat (1.241.0), tombol **Urutkan** belum berfungsi, jadi panduannya sengaja tidak menunjuknya. Sejak 1.244.0 tab Jelajahi, Tersimpan, dan Daftar sudah diurutkan oleh API.
+  - **Perubahan:** langkah "Cari perusahaan" menjadi **Cari dan urutkan**. Sorotannya mencakup kolom cari dan tombol **Urutkan**, dengan gambar menu Urutkan tab Jelajahi (7 kolom, dua per baris). Teksnya menyebut bahwa Cari dan Urutkan hanya memakai perusahaan yang sudah ada di SmartSales, tidak mencari ke luar (API memang hanya membaca data tersimpan saat ada `sort_by`). Jumlah langkah tidak berubah.
+  - **Technical Notes:**
+    - `lib/tours/companies.ts`: `COMPANY_TABLE.sortable`, langkah `search` menunjuk `table-search` + `table-sort`
+    - `CompanyPreviews.tsx`: gambar `search` memakai `SortPreview` (dua kolom, seperti panduan Kampanye)
+    - Teks id/en `t.tour.companies.search` (judul, isi, keterangan gambar)
+    - Versi panduan tidak dinaikkan: panduan ini belum dirilis ke staging/PROD
+  - **Rilis:** tidak butuh API baru selain yang dibutuhkan 1.244.0.
+
+- **🧪 Testing:**
+
+  - **Tes:** 1 tes diganti (langkah cari menunjuk Urutkan, kolom gambar = kolom Urutkan tab Jelajahi, urutan dan namanya sama dengan judul kolom tabel) dan 1 tes teks diubah (isi dan gambar menyebut Urutkan dan SmartSales); `CompanyPreviews.test.ts` 29/29, `highlight.test.ts` 199/199
+  - **Kesalahan sengaja:** 5 kesalahan dicoba, 4 tertangkap; 1 lolos karena tidak mengubah arti: kata "Urutkan" dihapus dari satu kalimat, tapi kalimat berikutnya ("Cari dan Urutkan …") masih menyebutnya
+  - **Browser:** 12 langkah, semua gambar tidak terpotong; kotak "Cari dan urutkan" berada di bawah kolom cari dan tombol **Urutkan** sekaligus
+
+---
+
+## [1.246.1] - 2026-12-31
+
+### Detail Versi 1.246.1
+
+#### 🐛 Beranda (Dasbor): jawaban lama tidak lagi menimpa angka periode yang baru
+
+- **Deskripsi:**
+
+  - **Root Cause:** setiap bagian Beranda (kartu angka dan Deal Teratas, Funnel Penjualan, Performa Produk) menulis jawaban API apa pun yang datang, dalam urutan datangnya. Kalau **30 Hari Terakhir** lalu **Bulan Ini** diklik cepat, atau asisten menyimpan deal saat halaman sedang memuat, jawaban yang lebih lama bisa datang terakhir dan menimpa angka periode yang baru, padahal tombol **Bulan Ini** yang menyala. Tanda memuat juga bisa hilang terlalu cepat, karena muat yang lama ikut mematikannya.
+  - **Perubahan:** setiap bagian mencatat muat terbarunya. Hanya jawaban muat terbaru yang mengisi angka, pesan gagal, dan mematikan tanda memuat; jawaban lama yang datang belakangan diabaikan. Ini juga berlaku untuk ganti periode Performa Produk dan tombol Mingguan/Bulanan di Funnel. Saat rentang khusus Performa Produk baru setengah dipilih, muat periode tidak lagi menyalakan tanda memuat produk.
+  - **Technical Notes:**
+    - Baru: `components/dashboard/latestRequest.ts` (`latestRequest()`: `start()` memberi nomor muat, `isLatest()` mengecek apakah masih yang terbaru)
+    - `DashboardClient.tsx`: satu pencatat per bagian (`cardsLoad`, `funnelLoad`, `productsLoad`) di `fetchAll`, `fetchProductsOnly`, dan `fetchFunnelOnly`
+  - **Rilis:** tidak butuh API baru.
+
+- **🧪 Testing:**
+
+  - **Tes baru:** 13 (`latestRequest.test.ts`: pencatat muat, simulasi dua muat dengan jawaban lama datang terakhir, dan setiap tulisan/tanda memuat di `fetchAll`, `fetchProductsOnly`, `fetchFunnelOnly` memakai pencatatnya)
+  - **Kesalahan sengaja:** 16 kesalahan dicoba (mis. kartu, funnel, atau produk ditulis oleh muat lama, muat lama mematikan tanda memuat, pesan gagal lama tampil), semua 16 tertangkap
+  - **Browser:** **30 Hari Terakhir** diklik (jawabannya sengaja ditahan 2,5 detik dan berisi Rp 777.000.000), lalu **Bulan Ini** (Rp 200.000.000). Kode baru: kartu menampilkan Rp 200.000.000 sejak 0,5 detik dan tetap begitu setelah jawaban lama datang. Kode sebelumnya (dev): kartu berubah menjadi Rp 777.000.000 saat jawaban lama datang, padahal **Bulan Ini** yang menyala
+
+---
+
 ## [1.246.0] - 2026-12-30
 
 ### Detail Versi 1.246.0

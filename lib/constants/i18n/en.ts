@@ -14,6 +14,9 @@ export const en = {
     notifications: "Notifications",
     notificationsUnread: "Notifications, {count} unread",
     language: "Language",
+    theme: "Theme",
+    displayMenu: "Theme and language",
+    darkMode: "Dark mode",
   },
   profileMenu: {
     profile: "profile",

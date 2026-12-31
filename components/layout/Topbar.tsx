@@ -7,8 +7,7 @@ import { useNotifications } from "@/lib/context/NotificationsContext"
 import { Bell, Menu } from "lucide-react"
 import Notification from "../modal/Notification"
 import ProfileDropdown from "./ProfileDropdown"
-import LanguageSwitch from "./LanguageSwitch"
-import ThemeSwitch from "./ThemeSwitch"
+import DisplayMenu from "./DisplayMenu"
 import { TOPBAR_BADGE, TOPBAR_ICON_BUTTON } from "./topbarButton"
 import { useT } from "@/lib/hooks/useT"
 import { cn } from "@/lib/utils"
@@ -49,8 +48,7 @@ export default function Header() {
       </div>
 
       <div className="flex items-center gap-1.5">
-        <ThemeSwitch className={TOPBAR_ICON_BUTTON} />
-        <LanguageSwitch />
+        <DisplayMenu />
         <AssistantTopbarButton />
         <AppButton
           onClick={(e) => setNotifAnchorEl(e.currentTarget)}

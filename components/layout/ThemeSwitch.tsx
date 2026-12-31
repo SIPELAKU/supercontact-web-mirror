@@ -1,7 +1,7 @@
 "use client";
 
-// Light/Dark switch: in the app Topbar, and on the public pages that already
-// have their dark colours (isDarkReadyPath). Hidden while
+// Light/Dark switch on the public pages that already have their dark colours
+// (isDarkReadyPath); the app Topbar has it in DisplayMenu. Hidden while
 // HIDDEN_FEATURES.themeSwitch is true, and on a page that would stay light.
 
 import { Tooltip } from "@mui/material";

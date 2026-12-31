@@ -9,6 +9,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [1.249.0] - 2026-12-31
+
+### Detail Versi 1.249.0
+
+#### ✨ Header aplikasi: tombol tema dan bahasa digabung dalam satu menu ⌄
+
+- **Deskripsi:**
+
+  - **Latar belakang:** header di semua halaman aplikasi berisi 5 tombol di kanan (tema, bahasa, asisten, notifikasi, profil). Deretannya panjang, dan di HP bagian atas terasa penuh.
+  - **Perubahan:**
+    - Tombol tema (ikon bulan) dan tombol bahasa (`ID`) diganti satu tombol panah **⌄** di kiri ikon asisten. Saat diklik, panah berputar ke atas dan panel kecil terbuka **ke bawah**, rata kanan dengan tombolnya.
+    - Isi panel: **Mode gelap** dengan sakelar (seluruh baris bisa diklik), dan **Bahasa** dengan pilihan **ID | EN** (yang aktif tampak ditekan; mengklik pilihan yang sudah aktif tidak mengubah apa pun). Panel tetap terbuka setelah memilih; tertutup dengan klik di luar atau Escape.
+    - Pilihan tema dan bahasa tetap tersimpan seperti sebelumnya, dan bahasa tetap sama dengan pilihan di situs publik.
+    - Kalau tema atau bahasa disembunyikan lewat flag, barisnya tidak tampil dan nama tombol menyesuaikan ("Tema" atau "Bahasa"); kalau keduanya disembunyikan, tombol ⌄ tidak tampil.
+    - Header halaman publik (login, landing) tidak berubah.
+  - **Technical Notes:**
+    - Baru: `components/layout/DisplayMenu.tsx` (tombol + `Popover` MUI dengan `Switch` dan `ToggleButtonGroup`), `components/layout/displayMenuRows.ts` (`displayMenuRows()` menentukan baris dari flag `themeSwitch`/`languageSwitch` dan `isDarkReadyPath`, `displayMenuLabelKey()`, urutan bahasa ID lalu EN)
+    - `Topbar.tsx` memakai `<DisplayMenu />`; `LanguageSwitch.tsx` dihapus karena hanya dipakai di sana. `ThemeSwitch.tsx` tetap untuk halaman publik (hanya komentarnya diperbarui)
+    - Teks baru id/en: `topbar.displayMenu`, `topbar.theme`, `topbar.darkMode`
+  - **Rilis:** tidak butuh API baru. Flag `languageSwitch` dan `themeSwitch` tetap menentukan apakah tiap baris tampil.
+
+- **🧪 Testing:**
+
+  - **Tes baru:** 14 (`components/layout/displayMenu.test.ts`: baris menurut flag dan halaman, nama tombol, letak di kiri asisten, tombol lama hilang, panel terbuka ke bawah, sakelar dan pilihan bahasa, urutan ID/EN, teks id/en)
+  - **Kesalahan sengaja:** 16 dicoba (mis. panel terbuka ke atas, sakelar terbalik, pilihan bahasa bisa dikosongkan, tombol tampil tanpa isi, EN di depan), semua 16 tertangkap
+  - **Seluruh tes:** 2709 dari 2718 lulus. Yang gagal: 2 tes lama `languageSwitch`/`themeSwitch`, dan 7 tes `lib/api/omnichannel.credentials.test.ts` dari perubahan lain yang sudah ada di dev. tsc: hanya 5 error dari perubahan lain itu
+  - **Browser** (API tiruan, data karangan, laptop 1440 dan HP 390×844): deretan tombol kanan header 274px → 197px (5 → 4 tombol), tidak meluber. Panel terbuka 9px di bawah tombol dan tetap di dalam layar di HP. Klik tulisan "Mode gelap" mengganti tema dan panel tetap terbuka; EN mengganti bahasa ("Dark mode", "Language", judul halaman "Notes"); setelah dimuat ulang tema gelap dan EN tetap terpilih; Escape menutup panel. Tampilan mode gelap rapi
+
+---
+
 ## [1.248.0] - 2026-12-31
 
 ### Detail Versi 1.248.0

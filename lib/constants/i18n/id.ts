@@ -11,6 +11,9 @@ export const id: Dictionary = {
     notifications: "Notifikasi",
     notificationsUnread: "Notifikasi, {count} belum dibaca",
     language: "Bahasa",
+    theme: "Tema",
+    displayMenu: "Tema dan bahasa",
+    darkMode: "Mode gelap",
   },
   profileMenu: {
     profile: "profil",
